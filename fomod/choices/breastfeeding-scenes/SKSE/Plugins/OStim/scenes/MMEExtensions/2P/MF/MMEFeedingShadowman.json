@@ -1,0 +1,26 @@
+{
+  "name": "MME Feeding Shadowman",
+  "modpack": "MME Extensions",
+  "speeds": [
+    {
+      "animation": "mfbxMMEFeedShadowman1",
+      "displaySpeed": 1.0
+    }
+  ],
+  "actors": [
+    {
+      "intendedSex": "male"
+    },
+    {
+      "intendedSex": "female"
+    }
+  ],
+  "actions": [
+    {
+      "type": "suckingnipples",
+      "actor": 0,
+      "target": 1
+    }
+  ],
+  "length": 7.6833334
+}

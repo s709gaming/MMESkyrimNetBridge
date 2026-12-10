@@ -1,0 +1,38 @@
+{
+  "name": "MME Feeding Ace",
+  "modpack": "MME Extensions",
+  "speeds": [
+    {
+      "animation": "mfbxMMEFeedAce1",
+      "displaySpeed": 1.0
+    },
+    {
+      "animation": "mfbxMMEFeedAce2",
+      "displaySpeed": 2.0
+    },
+    {
+      "animation": "mfbxMMEFeedAce3",
+      "displaySpeed": 3.0
+    },
+    {
+      "animation": "mfbxMMEFeedAce4",
+      "displaySpeed": 4.0
+    }
+  ],
+  "actors": [
+    {
+      "intendedSex": "male"
+    },
+    {
+      "intendedSex": "female"
+    }
+  ],
+  "actions": [
+    {
+      "type": "suckingnipples",
+      "actor": 0,
+      "target": 1
+    }
+  ],
+  "length": 10.0
+}

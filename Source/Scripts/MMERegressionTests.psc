@@ -22,6 +22,11 @@ String Function RunAll() Global
     Int[] travel = MMEFastTravelProductionTests.Run()
     Int failed = travel[1] + patronFailures + sounds[1] + drink[1] + rescue[1] + soreness[1] + mimic[1] + targets[1]
     Int total = travel[0] + 1 + sounds[0] + drink[0] + rescue[0] + soreness[0] + mimic[0] + targets[0]
+    total += 1
+    If MMEFeedingChoice.Resolve(False, False, 0) != 0 || MMEFeedingChoice.Resolve(False, True, 1) != 2 || MMEFeedingChoice.Resolve(True, True, 2) != 2
+        failed += 1
+        MMELog.MasterDiagnostic("[MME Regression] breastfeeding scene selection failed")
+    EndIf
     String result = "Regression tests: " + (total - failed) + " passed, " + failed + " failed."
     MMELog.MasterDiagnostic("[MME Regression] " + result)
     Return result

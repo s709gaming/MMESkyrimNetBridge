@@ -1,0 +1,71 @@
+{
+  "name": "MME Feeding",
+  "animations": [
+    {
+      "id": "MMEFeedingAce",
+      "name": "MME Feeding Ace",
+      "sound": "none",
+      "tags": "Breastfeeding,BreastSucking,Standing,MF",
+      "actors": [
+        {
+          "type": "Female",
+          "stages": [
+            {
+              "id": "mfbxMMEFeedAce1_1"
+            },
+            {
+              "id": "mfbxMMEFeedAce2_1"
+            },
+            {
+              "id": "mfbxMMEFeedAce3_1"
+            },
+            {
+              "id": "mfbxMMEFeedAce4_1"
+            }
+          ]
+        },
+        {
+          "type": "Male",
+          "stages": [
+            {
+              "id": "mfbxMMEFeedAce1_0"
+            },
+            {
+              "id": "mfbxMMEFeedAce2_0"
+            },
+            {
+              "id": "mfbxMMEFeedAce3_0"
+            },
+            {
+              "id": "mfbxMMEFeedAce4_0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MMEFeedingShadowman",
+      "name": "MME Feeding Shadowman",
+      "sound": "none",
+      "tags": "Breastfeeding,BreastSucking,Standing,MF",
+      "actors": [
+        {
+          "type": "Female",
+          "stages": [
+            {
+              "id": "mfbxMMEFeedShadowman1_1"
+            }
+          ]
+        },
+        {
+          "type": "Male",
+          "stages": [
+            {
+              "id": "mfbxMMEFeedShadowman1_0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

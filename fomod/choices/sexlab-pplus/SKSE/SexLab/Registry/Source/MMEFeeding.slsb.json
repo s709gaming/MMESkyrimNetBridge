@@ -1,0 +1,449 @@
+{
+  "version": 4,
+  "pack_name": "MMEFeeding",
+  "pack_author": "MME Extensions",
+  "prefix_hash": "mfbx",
+  "scenes": {
+    "mfbace01": {
+      "id": "mfbace01",
+      "name": "MME Feeding Ace",
+      "stages": [
+        {
+          "id": "ace00001",
+          "name": "",
+          "positions": [
+            {
+              "event": [
+                "MMEFeedAce1_1"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            },
+            {
+              "event": [
+                "MMEFeedAce1_0"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            }
+          ],
+          "tags": [
+            "Breastfeeding",
+            "BreastSucking",
+            "MF",
+            "Standing"
+          ],
+          "extra": {
+            "fixed_len": 0.0,
+            "nav_text": ""
+          }
+        },
+        {
+          "id": "ace00002",
+          "name": "",
+          "positions": [
+            {
+              "event": [
+                "MMEFeedAce2_1"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            },
+            {
+              "event": [
+                "MMEFeedAce2_0"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            }
+          ],
+          "tags": [
+            "Breastfeeding",
+            "BreastSucking",
+            "MF",
+            "Standing"
+          ],
+          "extra": {
+            "fixed_len": 0.0,
+            "nav_text": ""
+          }
+        },
+        {
+          "id": "ace00003",
+          "name": "",
+          "positions": [
+            {
+              "event": [
+                "MMEFeedAce3_1"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            },
+            {
+              "event": [
+                "MMEFeedAce3_0"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            }
+          ],
+          "tags": [
+            "Breastfeeding",
+            "BreastSucking",
+            "MF",
+            "Standing"
+          ],
+          "extra": {
+            "fixed_len": 0.0,
+            "nav_text": ""
+          }
+        },
+        {
+          "id": "ace00004",
+          "name": "",
+          "positions": [
+            {
+              "event": [
+                "MMEFeedAce4_1"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            },
+            {
+              "event": [
+                "MMEFeedAce4_0"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            }
+          ],
+          "tags": [
+            "Breastfeeding",
+            "BreastSucking",
+            "MF",
+            "Standing"
+          ],
+          "extra": {
+            "fixed_len": 0.0,
+            "nav_text": ""
+          }
+        }
+      ],
+      "root": "ace00001",
+      "graph": {
+        "ace00001": {
+          "dest": [
+            "ace00002"
+          ],
+          "x": 200,
+          "y": 0
+        },
+        "ace00002": {
+          "dest": [
+            "ace00003"
+          ],
+          "x": 400,
+          "y": 0
+        },
+        "ace00003": {
+          "dest": [
+            "ace00004"
+          ],
+          "x": 600,
+          "y": 0
+        },
+        "ace00004": {
+          "dest": [],
+          "x": 800,
+          "y": 0
+        }
+      },
+      "furniture": {
+        "furni_types": [
+          "None"
+        ],
+        "allow_bed": false,
+        "offset": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "r": 0.0
+        }
+      },
+      "private": false,
+      "tags": [
+        "Breastfeeding",
+        "BreastSucking",
+        "MF",
+        "Standing"
+      ],
+      "positions": [
+        {
+          "sex": {
+            "male": false,
+            "female": true,
+            "futa": true
+          },
+          "race": "Human",
+          "scale": 1.0,
+          "submissive": true,
+          "vampire": false,
+          "dead": false
+        },
+        {
+          "sex": {
+            "male": true,
+            "female": false,
+            "futa": true
+          },
+          "race": "Human",
+          "scale": 1.0,
+          "submissive": false,
+          "vampire": false,
+          "dead": false
+        }
+      ],
+      "has_warnings": false
+    },
+    "mfbshd01": {
+      "id": "mfbshd01",
+      "name": "MME Feeding Shadowman",
+      "stages": [
+        {
+          "id": "shd00001",
+          "name": "",
+          "positions": [
+            {
+              "event": [
+                "MMEFeedShadowman1_1"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            },
+            {
+              "event": [
+                "MMEFeedShadowman1_0"
+              ],
+              "anim_obj": "",
+              "offset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "r": 0.0
+              },
+              "strip_data": {
+                "default": true,
+                "everything": false,
+                "nothing": false,
+                "helmet": false,
+                "gloves": false,
+                "boots": false
+              },
+              "climax": false,
+              "tags": []
+            }
+          ],
+          "tags": [
+            "Breastfeeding",
+            "BreastSucking",
+            "MF",
+            "Standing"
+          ],
+          "extra": {
+            "fixed_len": 0.0,
+            "nav_text": ""
+          }
+        }
+      ],
+      "root": "shd00001",
+      "graph": {
+        "shd00001": {
+          "dest": [],
+          "x": 200,
+          "y": 0
+        }
+      },
+      "furniture": {
+        "furni_types": [
+          "None"
+        ],
+        "allow_bed": false,
+        "offset": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "r": 0.0
+        }
+      },
+      "private": false,
+      "tags": [
+        "Breastfeeding",
+        "BreastSucking",
+        "MF",
+        "Standing"
+      ],
+      "positions": [
+        {
+          "sex": {
+            "male": false,
+            "female": true,
+            "futa": true
+          },
+          "race": "Human",
+          "scale": 1.0,
+          "submissive": true,
+          "vampire": false,
+          "dead": false
+        },
+        {
+          "sex": {
+            "male": true,
+            "female": false,
+            "futa": true
+          },
+          "race": "Human",
+          "scale": 1.0,
+          "submissive": false,
+          "vampire": false,
+          "dead": false
+        }
+      ],
+      "has_warnings": false
+    }
+  }
+}
