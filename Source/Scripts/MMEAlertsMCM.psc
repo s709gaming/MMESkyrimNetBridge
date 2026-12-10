@@ -131,6 +131,7 @@ Int maidLevelSpeedScalingOption
 Int customMilkWeightOption
 Int milkWeightMultiplierOption
 Int addMilkDebugOption
+Int feedingAnimationOption = -1
 Int breastfeedingMilkEffectsOption
 Int flushSpecialArmorOption
 Int shoutDetectedOption
@@ -2000,6 +2001,7 @@ Event OnPageReset(String page)
     customMilkWeightOption = -1
     milkWeightMultiplierOption = -1
     addMilkDebugOption = -1
+    feedingAnimationOption = -1
     breastfeedingMilkEffectsOption = -1
     flushSpecialArmorOption = -1
     shoutDetectedOption = -1
@@ -2270,6 +2272,10 @@ EndEvent
 
 ; Gives every visible setting a short explanation for players and screen readers.
 Event OnOptionHighlight(Int option)
+    If option >= 0 && option == feedingAnimationOption
+        SetInfoText(MMELocalization.Text("Choose a pose for the next breastfeeding scene. Random uses compatible poses. A forced pose must support both actors."))
+        Return
+    EndIf
     If TrapMixIndex(option) >= 0
         SetInfoText(MMELocalization.Text("Share of triggered chest traps. Adjusting one balances the others. Only eligible outcomes participate at each chest."))
         Return
@@ -6240,6 +6246,7 @@ Function DrawMilkDrinkingPage()
     SetCursorPosition(1)
     AddHeaderOption(MMELocalization.Text("Breastfeeding"))
     breastfeedingMilkEffectsOption = AddToggleOption(MMELocalization.Text("Breastfeeding Gives Milk"), JsonUtil.GetIntValue(SettingsFile, "enableBreastfeedingMilkEffects", 1) == 1)
+    feedingAnimationOption = AddMenuOption(MMELocalization.Text("Breastfeeding Animation"), MMELocalization.Text(MMEFeedingChoice.GetMode()))
     Bool elsieDetected = MMEElsieBreastfeeding.IsDetected()
     elsieDetectedOption = AddToggleOption(MMELocalization.Text("Elsie LaVache Detected"), elsieDetected, OPTION_FLAG_DISABLED)
     Int elsieMilkFlags = OPTION_FLAG_NONE
@@ -6888,6 +6895,19 @@ String[] Function FemaleVoiceChoices()
 EndFunction
 
 Event OnOptionMenuOpen(Int option)
+    If option >= 0 && option == feedingAnimationOption
+        String[] modes = MMEFeedingChoice.Modes()
+        Int idx = modes.Find(MMEFeedingChoice.GetMode())
+        Int i = 0
+        While i < modes.Length
+            modes[i] = MMELocalization.Text(modes[i])
+            i += 1
+        EndWhile
+        SetMenuDialogOptions(modes)
+        SetMenuDialogStartIndex(idx)
+        SetMenuDialogDefaultIndex(0)
+        Return
+    EndIf
     If option == femaleVoiceOption && option >= 0
         SetMenuDialogOptions(FemaleVoiceChoices())
         SetMenuDialogDefaultIndex(0)
@@ -6926,6 +6946,14 @@ Event OnOptionMenuOpen(Int option)
 EndEvent
 
 Event OnOptionMenuAccept(Int option, Int index)
+    If option >= 0 && option == feedingAnimationOption
+        String[] modes = MMEFeedingChoice.Modes()
+        If index >= 0 && index < modes.Length
+            MMEFeedingChoice.SetMode(modes[index])
+            SetMenuOptionValue(option, MMELocalization.Text(MMEFeedingChoice.GetMode()))
+        EndIf
+        Return
+    EndIf
     If option == femaleVoiceOption && option >= 0
         If index >= 0 && index <= 1
             String[] choices = FemaleVoiceChoices()
@@ -7467,6 +7495,11 @@ State DungeonReleaseNarration
 EndState
 
 Event OnOptionDefault(Int option)
+    If option >= 0 && option == feedingAnimationOption
+        MMEFeedingChoice.SetMode("Random")
+        SetMenuOptionValue(option, MMELocalization.Text(MMEFeedingChoice.GetMode()))
+        Return
+    EndIf
     If option == dungeonTrapKeyOption && option >= 0
         JsonUtil.SetIntValue(SettingsFile, "dungeonTrapEscapeKey", 17)
         JsonUtil.Save(SettingsFile, False)

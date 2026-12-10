@@ -47,6 +47,9 @@ Int Function StartBreastfeeding(MilkQUEST milkController, Actor milkSource, Acto
     Bool ace = SexlabRegistry.SceneExists("mfbace01") && SexlabRegistry.ValidateScene("mfbace01", participants, "", milkSource)
     Bool shadow = SexlabRegistry.SceneExists("mfbshd01") && SexlabRegistry.ValidateScene("mfbshd01", participants, "", milkSource)
     Int picked = MMEFeedingChoice.Draw(ace, shadow)
+    If picked < 0
+        Return -1
+    EndIf
     If picked == 1
         sceneID = "mfbace01"
     ElseIf picked == 2

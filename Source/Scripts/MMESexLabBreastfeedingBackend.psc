@@ -44,6 +44,9 @@ Int Function StartBreastfeeding(MilkQUEST milkController, Actor milkSource, Acto
         shadow = milkController.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
     EndIf
     Int picked = MMEFeedingChoice.Draw(ace != None && ace.Enabled, shadow != None && shadow.Enabled)
+    If picked < 0
+        Return -1
+    EndIf
     If picked == 1
         animation = ace
         registrar = "MMEFeedingAce"

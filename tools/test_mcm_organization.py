@@ -64,7 +64,8 @@ for option, page in homes.items():
 assert 'regularChestMilkMaidChanceOption' not in assignments
 assert assignments['regressionOption'] == 'DrawDebugPage'
 assert assignments['femaleVoiceOption'] == assignments['soundsOption']
-assert len(assignments) == 329
+assert assignments['feedingAnimationOption'] == 'DrawMilkDrinkingPage'
+assert len(assignments) == 330
 assert 'dungeonTrapKeyOption' not in assignments
 assert assignments['patronEncounterOption'] == 'DrawGeneralPage'
 for option in ('moraArmorChestTrapOption', 'moraArmorOutsideRegionOption'):

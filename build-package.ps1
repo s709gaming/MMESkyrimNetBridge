@@ -312,6 +312,8 @@ if ($ostimSceneData.actors.Count -ne 2 -or
 & (Join-Path $projectRoot "tools\Test-JugsCompatibilityContracts.ps1")
 & python -B (Join-Path $projectRoot "tools/test_feeding_choices.py")
 if ($LASTEXITCODE) { throw "Breastfeeding scene contracts failed" }
+& python -B (Join-Path $projectRoot "tools/test_feeding_pilot.py")
+if ($LASTEXITCODE) { throw "Breastfeeding animation pilot contracts failed" }
 & (Join-Path $projectRoot "tools\Test-SexLabPPlusCompatibilityContracts.ps1")
 & (Join-Path $projectRoot "tools\Test-PapyrusLoggingContracts.ps1")
 & (Join-Path $projectRoot "tools\Test-ArousalEffectsContracts.ps1")

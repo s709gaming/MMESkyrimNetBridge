@@ -15,6 +15,35 @@ String Function FindSemanticScene(Actor[] actors, Int actorPosition, Int targetP
         Return ""
     EndIf
 
+    If actionType == "suckingnipples"
+        If actors.Length != 2 || actorPosition != 0 || targetPosition != 1 || actors[1].GetLeveledActorBase().GetSex() != 1
+            Return ""
+        EndIf
+        String mode = MMEFeedingChoice.GetMode()
+        String[] candidates = new String[3]
+        candidates[0] = "MMEExt2PStandingNippleSuckingFF"
+        If actors[0].GetLeveledActorBase().GetSex() == 0
+            candidates[0] = "OStim2PStandingNippleSuckingMF"
+            candidates[1] = "MMEFeedingAce"
+            candidates[2] = "MMEFeedingShadowman"
+        EndIf
+        String[] modes = MMEFeedingChoice.Modes()
+        Int count = 0
+        Int i = 0
+        While i < candidates.Length
+            String exact = candidates[i]
+            If exact != "" && (mode == "Random" || mode == modes[i + 1]) && OMetadata.GetActorCount(exact) == 2 && OMetadata.FindActionForActorAndTarget(exact, 0, 1, actionType) >= 0
+                candidates[count] = exact
+                count += 1
+            EndIf
+            i += 1
+        EndWhile
+        If count > 0
+            Return candidates[Utility.RandomInt(0, count - 1)]
+        EndIf
+        MMELog.MasterDiagnostic("[MME Feeding] no compatible OStim scene | mode=" + mode)
+        Return ""
+    EndIf
     String sceneID = OLibrary.GetRandomSceneWithActionForActorAndTarget(actors, actorPosition, targetPosition, actionType)
     If sceneID == ""
         Report(diagnostic, context + "no compatible OStim " + actionType + " scene found")
@@ -76,6 +105,8 @@ Int Function StartManualScene(Actor[] actors, String sceneID, String metadata, B
     If threadID < 0
         OThreadBuilder.Cancel(builderID)
         Report(diagnostic, context + "OStim scene start rejected for " + sceneID)
+    Else
+        MMELog.MasterDiagnostic("[MME Feeding] OStim accepted | request=" + sceneID + " | thread=" + threadID)
     EndIf
     Return threadID
 EndFunction
