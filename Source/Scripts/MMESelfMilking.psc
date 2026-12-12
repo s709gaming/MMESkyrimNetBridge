@@ -131,7 +131,12 @@ String Function GetManualBlockReason(Actor candidate) Global
     If blocked != ""
         Return blocked
     EndIf
-    If MME_Storage.getMilkCurrent(candidate) <= 0.0
+    Float previous = StorageUtil.GetFloatValue(candidate, "MMEExtensions.ManualMilk.DispatchTime", -10.0)
+    Float now = Utility.GetCurrentRealTime()
+    If now >= previous && now - previous < 5.0
+        Return "recent dispatch pending"
+    EndIf
+    If MMEState.Amount(candidate) <= 0.0
         Return "no milk available"
     EndIf
     Armor wornArmor = candidate.GetWornForm(Armor.GetMaskForSlot(32)) as Armor

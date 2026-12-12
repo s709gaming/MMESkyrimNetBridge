@@ -37,6 +37,11 @@ String Function RunAll() Global
         failed += 1
         MMELog.MasterDiagnostic("[MME Regression] public state check failed")
     EndIf
+    total += 1
+    If !MMEActionTests.Check()
+        failed += 1
+        MMELog.MasterDiagnostic("[MME Regression] action and actor query checks failed")
+    EndIf
     String result = "Regression tests: " + (total - failed) + " passed, " + failed + " failed."
     MMELog.MasterDiagnostic("[MME Regression] " + result)
     Return result

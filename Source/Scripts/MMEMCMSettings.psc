@@ -86,6 +86,24 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return MMEState.Status()
     ElseIf operation == "check"
         Return MMEState.Check(origin)
+    ElseIf operation == "action_check"
+        Return MMEActions.Check(MMEActions.Resolve(settingKey), value)
+    ElseIf operation == "self_milk" || operation == "create_maid"
+        Return MMEActions.Submit(MMEActions.Resolve(settingKey), operation, value)
+    ElseIf operation == "action_result"
+        Return MMEActions.Result(MMEActions.Resolve(settingKey), value)
+    ElseIf operation == "inventory"
+        Return MMEGameInfo.Inventory(MMEActions.Resolve(settingKey), MMEActions.Resolve(value))
+    ElseIf operation == "effects"
+        Return MMEExtensionsAPI.GetActiveMilkEffects(MMEActions.Resolve(settingKey))
+    ElseIf operation == "progress"
+        Return MMEExtensionsAPI.GetMilkMaidProgress(MMEActions.Resolve(settingKey))
+    ElseIf operation == "production"
+        Return MMEExtensionsAPI.GetMilkProductionStatus(MMEActions.Resolve(settingKey))
+    ElseIf operation == "features"
+        Return MMEGameInfo.Features()
+    ElseIf operation == "cooldowns"
+        Return MMEExtensionsAPI.GetMilkCooldowns()
     ElseIf operation == "actor"
         Return MMEState.ByReference(settingKey)
     ElseIf operation == "roster"

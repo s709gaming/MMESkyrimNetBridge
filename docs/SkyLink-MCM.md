@@ -19,6 +19,8 @@ separate. Keep it outside the game.
 | `mme_status` | Check the quest, enabled features, installed plugins, production settings and update interval. |
 | `mme_roster` | List registered Milk Maids. Set group to `slaves` for that roster. Follow the next offset for more. |
 | `mme_actor_status` | Inspect the player or pass the eight-digit reference ID from the roster. |
+| `mme_check_action` | Check an actor without starting anything. |
+| `mme_request_action` | Request normal Milk Maid creation or self-milking after a successful check. |
 | `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
 | `mme_list_settings` | Search by words or browse one menu page. |
 | `mme_get_setting` | Read a saved preference and see whether you can change it. |
@@ -30,9 +32,52 @@ Look at registration, stored milk, capacity, production multiplier and recent
 removals. A cached fullness sample may be older. A missing amount is unknown.
 The generation factor alone cannot predict the next hour.
 
-The tool does not add actors, change their milk, repair saves, open the menu or
-start scenes. Ordinary reads produce no MME traces. SkyrimNet and SkyLink have
-their own connection logs.
+Use `mme_status(include_features=true, include_cooldowns=true)` for add-on
+checks, switches and SkyrimNet action cooldowns in real seconds. The status
+also lists free NPC slots. The player has a separate slot. A value of -1 means
+the roster is unavailable. `mme_roster(group="nearby")` lists loaded Milk Maids
+within 2000 game units of the player, excluding the player.
+
+Choose `detail` on `mme_actor_status` to get one focused answer.
+
+| Detail | What it shows |
+| --- | --- |
+| `overview` | The existing actor report, including recent activity |
+| `inventory` | Bottle counts and which item would be selected. Optional `recipient` defaults to the owner. |
+| `production` | Stored milk, capacity, rate settings and possible blockers |
+| `progress` | Current progress, next level threshold and Lactacid requirement |
+| `effects` | Recovery, soreness, animation and armor state. Refit status is player-only. |
+
+Inventory is a preview. A Milk Maid can receive Lactacid first. When
+`temporary` is true, Easy Mode would supply a jug. Previewing adds nothing.
+
+## Request a gameplay action
+
+Use the action tools only when the user asks for gameplay changes. Creating
+a Milk Maid changes registration and can display a confirmation prompt.
+Self-milking uses MME's own spell. Keep the game running and let the player
+answer any prompts. No request forces conversion, edits slots or repairs a save.
+
+1. Call `mme_check_action(actor="FF000863", action="self_milk")` with the
+   actual reference from the running game. For normal creation use
+   `create_maid` and an eligible unregistered actor. The player is `player`.
+2. If the answer is `blocked`, explain the reason. If `ready`, copy the
+   returned `requestId` into `request_id` for `mme_request_action` with the
+   same actor and action. A check never reserves an actor or slot.
+3. Use `mme_actor_status(actor="FF000863", request_id="…")` with that ID.
+   Only `completed` confirms the result. For milking, inspect `netRemoved`
+   and `bottles`. A completed session can remove zero milk.
+
+A new request can make an unused check stale. Check again before starting
+another action. Each accepted request has a separate result. Reusing an
+accepted ID returns the recorded result while retained. After a timeout,
+read the same ID before doing anything else. Never send a fresh action to
+recover a lost reply. The last eight receipts are kept until the next load.
+
+`queued`, `running` and `started` are still in progress. A player may
+decline. `blocked` can occur after a check if gameplay changes. `busy`
+means another request is being recorded. `unknown` or `unconfirmed` cannot
+prove the action happened. Check the roster or recent session first.
 
 ## Menu pages
 
@@ -52,7 +97,7 @@ it. A saved preference can still be present when a required plugin is missing.
 4. Check `mme_status` for the new production rate. To undo the change,
    set the old value. A default may differ from what the player chose.
 
-API 26 lists 261 controls including the three quick choices. Up to 260 accept
+API 27 lists 261 controls including the three quick choices. Up to 260 accept
 changes. The master mod switch stays in SkyUI because turning it off can remove
 active effects. Missing add-ons can block other switches. If `writable` is
 false, read `reason`. A saved preference can still depend on a parent switch.
@@ -94,7 +139,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-For the seven named tools, run `mme_mcm.py` as a local stdio MCP server in
+For the nine named tools, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.
@@ -157,8 +202,14 @@ as text. The optional developer tools handle ID conversion and reply checks.
 | --- | --- | --- | --- |
 | - | status | - | Health and installed features |
 | - | check | - | Same report with an optional trace |
-| maids or slaves | roster | 0 | Count, reference IDs with names, and next offset. Stop at -1. |
+| maids, nearby or slaves | roster | 0 | Count, reference IDs with names, and next offset. Stop at -1. |
 | player or signed decimal reference ID | actor | - | Stored state, activity and equipment |
+| - | features or cooldowns | - | Add-on checks or real seconds remaining |
+| player or signed actor ID | action_check | self_milk or create_maid | Ready and requestId, or a reason |
+| same actor | self_milk or create_maid | requestId | Request stage |
+| same actor | action_result | requestId | Latest known result |
+| owner | inventory | recipient | Bottle counts and selection. Pass owner again for self. |
+| actor | progress, production or effects | - | Focused actor report |
 | - | pages | - | Page names |
 | body | page | - | Menu entries for the Body page |
 | body.enableCapacityNotifications | get | - | On or Off |

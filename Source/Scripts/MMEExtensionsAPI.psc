@@ -4,7 +4,7 @@ Scriptname MMEExtensionsAPI Hidden
 ; For delayed requests, listen for the completion event before assuming the action finished.
 
 Int Function GetAPIVersion() Global
-    Return 26
+    Return 27
 EndFunction
 
 ; Play an exhaustion pose without changing milk or applying effects. Use -1 for random, 0 for front or 1 for back.
@@ -490,4 +490,62 @@ EndFunction
 ; Version 26. Describe a setting before changing it. Sliders report their limits, step and unit.
 String Function MenuSetting(String settingKey, String operation, String value = "") Global
     Return MMEMCMSettings.Request(settingKey, operation, value, "Papyrus")
+EndFunction
+
+; Version 27. Get a fresh check before requesting an action. A queued request may still be declined.
+String Function GetActionBlockReason(Actor target, String actionName) Global
+    Return MMEActions.BlockReason(target, actionName)
+EndFunction
+
+String Function GetMilkMaidCreationBlockReason(Actor target) Global
+    Return MMEActions.BlockReason(target, "create_maid")
+EndFunction
+
+String Function CheckAction(Actor target, String actionName) Global
+    Return MMEActions.Check(target, actionName)
+EndFunction
+
+String Function RequestAction(Actor target, String actionName, String requestId) Global
+    Return MMEActions.Submit(target, actionName, requestId)
+EndFunction
+
+String Function GetActionResult(Actor target, String requestId) Global
+    Return MMEActions.Result(target, requestId)
+EndFunction
+
+; Only free NPC slots count. The player has a separate slot. Minus one means unavailable.
+Int Function GetMilkMaidSlotsAvailable() Global
+    Return MMEGameInfo.OpenSlots(MMEState.Milk())
+EndFunction
+
+Actor[] Function GetNearbyMilkMaids(Float radius = 2000.0) Global
+    Return MMEGameInfo.Nearby(radius)
+EndFunction
+
+String Function GetMilkMaidProgress(Actor target) Global
+    Return MMEGameInfo.Progress(target, MMEState.Milk())
+EndFunction
+
+String Function GetMilkProductionStatus(Actor target) Global
+    Return MMEGameInfo.Production(target, MMEState.Milk())
+EndFunction
+
+; Leave recipient empty to preview the owner's own drink.
+String Function GetMilkInventory(Actor owner, Actor recipient = None) Global
+    If recipient == None
+        recipient = owner
+    EndIf
+    Return MMEGameInfo.Inventory(owner, recipient)
+EndFunction
+
+String Function GetMilkCooldowns() Global
+    Return MMEGameInfo.Cooldowns()
+EndFunction
+
+String Function GetActiveMilkEffects(Actor target) Global
+    Return MMEGameInfo.Effects(target)
+EndFunction
+
+String Function GetFeatureAvailability() Global
+    Return MMEGameInfo.Features()
 EndFunction

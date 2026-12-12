@@ -1,7 +1,7 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **26**.
+for other Skyrim mods. The current API version is **27**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
@@ -15,6 +15,7 @@ API names are deliberately explicit:
 - A function with **OStim** in its name is OStim-only.
 - A function without a framework name is backend-neutral and does not promise
   OStim, SexLab, or any other scene framework.
+- Version 27 adds action checks, confirmed results, inventory previews and actor details.
 - Version 26 adds menu sliders, choices and more switches with live limits and readback.
 - Version 25 adds roster, actor, system and menu access for Papyrus, SkyLink and SkyrimNet.
 - Version 23 adds reusable timed exhaustion with start/cancel/status, explicit or random poses, and standalone/caller-owned cleanup. See [exhaustion API](Exhaustion-API.md).
@@ -42,7 +43,57 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `26` for this release. Versions through 25 keep their existing signatures.
+Returns `27` for this release. Versions through 26 keep their existing signatures.
+
+### Actions and actor details in version 27
+
+Pass an actor reference and one of `self_milk` or `create_maid`. The check is
+read-only. The request can change the game. Use MME's normal confirmation
+and let the player answer it. Never send a second request to infer success.
+
+```papyrus
+; Only call this after the player has asked to start the action.
+String Function AskForSelfMilking(Actor who)
+    String check = MMEExtensionsAPI.CheckAction(who, "self_milk")
+    String prefix = "stage=ready|requestId="
+    If StringUtil.Find(check, prefix) != 0
+        Return check
+    EndIf
+    String ticket = StringUtil.Substring(check, StringUtil.GetLength(prefix))
+    Return MMEExtensionsAPI.RequestAction(who, "self_milk", ticket)
+EndFunction
+```
+
+- `GetActionBlockReason(target, actionName)` and
+  `GetMilkMaidCreationBlockReason(target)` explain current gameplay restrictions.
+  An empty reason allows a check. Only `CheckAction` supplies the next ID.
+- `RequestAction(target, actionName, requestId)` rechecks the actor.
+  `GetActionResult(target, requestId)` reads that receipt. Keep IDs as text.
+  The most recent eight accepted requests are retained until reload.
+- `queued`, `running` and `started` are provisional. `completed` confirms
+  registration or a finished milking session. Check `netRemoved` and
+  `bottles` for actual yield. `declined`, `blocked` and `failed` are
+  unsuccessful outcomes. For `busy`, `unknown` or `unconfirmed`, verify
+  the actor and original request before proceeding.
+- Register for `MMEExtensions_ActionResult` before requesting an action.
+  The callback takes `Form subject, String ticket, String outcome` in order.
+  The outcome starts with the stage, for example `completed|registered=True`.
+  Match both subject and ticket. The event covers dispatched work. A rejected
+  submission, interrupted session or reload may have no event.
+
+All reports below use pipe-separated name/value pairs. Split each pair only
+at the first equals sign. Text capitalization can vary.
+
+| Call | Returns |
+| --- | --- |
+| `GetMilkMaidSlotsAvailable()` | Free NPC slots within mastery and actual array limits. -1 means unavailable. |
+| `GetNearbyMilkMaids(radius)` | Loaded registered Milk Maids, excluding the player. Default 2000, maximum 4096 game units. |
+| `GetMilkMaidProgress(target)` | Stored progress and next threshold, or capped, unknown or unavailable. |
+| `GetMilkProductionStatus(target)` | Cycle settings and stored amounts. Configured does not guarantee a particular yield. |
+| `GetMilkInventory(owner, recipient)` | Counts by type and a preview for the recipient. Omit recipient for the owner's drink. A temporary jug is not an owned item. |
+| `GetMilkCooldowns()` | SkyrimNet feeding and give-milk cooldowns in real seconds. |
+| `GetActiveMilkEffects(target)` | Activity, recovery, active locks and chest armor. Player refit status when loaded. |
+| `GetFeatureAvailability()` | Add-on detection, switches and pause status. Check the actor separately. |
 
 ### Read MME state
 

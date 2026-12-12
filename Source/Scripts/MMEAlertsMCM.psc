@@ -284,6 +284,205 @@ Int diagnosticGateStatusOption
 
 ; SkyrimNet confirms delivery before the game finishes.
 ; Match the number before using the answer.
+; Keep a small set of receipts for this game only. No work runs between requests.
+Int actionEpoch
+Int actionSerial
+String[] actionTickets
+String[] actionNames
+String[] actionStages
+Int[] actionActors
+Int[] actionSessions
+Float[] actionTimes
+
+Event OnGameReload()
+    Parent.OnGameReload()
+    UnregisterForModEvent("MME_MilkingDone")
+    actionEpoch = Utility.RandomInt(1, 2000000000)
+    actionSerial = 0
+    actionTickets = new String[8]
+    actionNames = new String[8]
+    actionStages = new String[8]
+    actionActors = new Int[8]
+    actionSessions = new Int[8]
+    actionTimes = new Float[8]
+    StorageUtil.UnsetIntValue(Self, "MME.Actions.Lock")
+    RegisterForModEvent("MMEExtensions_RunAction", "OnRequestedAction")
+EndEvent
+
+String Function NextTicket(Actor target, String actionName)
+    Return "r" + actionEpoch + "." + (actionSerial + 1) + "." + target.GetFormID() + "." + actionName
+EndFunction
+
+String Function CheckRequest(Actor target, String actionName)
+    If actionEpoch <= 0 || actionTickets.Length != 8
+        Return "stage=blocked|reason=Wait for the menu to finish loading"
+    EndIf
+    Int slot = actionSerial % 8
+    Int i = 0
+    While i < 8
+        If actionTickets[i] != "" && (i == slot || actionActors[i] == target.GetFormID() || (actionName == "create_maid" && actionNames[i] == actionName))
+            If RequestBusy(i)
+                Return "stage=blocked|reason=Wait for the previous request"
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    Return "stage=ready|requestId=" + NextTicket(target, actionName)
+EndFunction
+
+Bool Function RequestBusy(Int slot)
+    String stage = actionStages[slot]
+    If stage == "queued" || stage == "running"
+        Float age = Utility.GetCurrentRealTime() - actionTimes[slot]
+        Return age >= 0.0 && age < 120.0
+    ElseIf stage == "started"
+        Actor who = Game.GetFormEx(actionActors[slot]) as Actor
+        Return who != None && MMEMilkingSource.GetCurrentSession(who) == actionSessions[slot]
+    EndIf
+    Return False
+EndFunction
+
+String Function RequestResult(Actor target, String ticket)
+    If target == None || actionTickets.Length != 8 || ticket == ""
+        Return "stage=unknown"
+    EndIf
+    Int slot = actionTickets.Find(ticket)
+    If slot < 0 || actionActors[slot] != target.GetFormID()
+        Return "stage=unknown"
+    EndIf
+    String stage = actionStages[slot]
+    If stage == "started"
+        stage = MMEActions.SessionResult(target, actionSessions[slot])
+    ElseIf (stage == "queued" || stage == "running") && !RequestBusy(slot)
+        stage = "unconfirmed"
+    EndIf
+    String result = "stage=" + stage + "|requestId=" + ticket + "|action=" + actionNames[slot] + "|id=" + actionActors[slot]
+    If actionTickets[slot] != ticket
+        Return "stage=unknown"
+    EndIf
+    Return result
+EndFunction
+
+String Function QueueRequest(Actor target, String actionName, String ticket)
+    If StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", 1) != 1
+        StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", -1)
+        Return "stage=busy|reason=Check your request ID before retrying"
+    EndIf
+    String result = ReserveRequest(target, actionName, ticket)
+    StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", -1)
+    Return result
+EndFunction
+
+String Function ReserveRequest(Actor target, String actionName, String ticket)
+    If target == None || ticket == "" || actionTickets.Length != 8 || (actionName != "self_milk" && actionName != "create_maid")
+        Return "stage=unknown"
+    EndIf
+    Int prior = actionTickets.Find(ticket)
+    If prior >= 0
+        If actionNames[prior] != actionName
+            Return "stage=unknown"
+        EndIf
+        Return RequestResult(target, ticket)
+    EndIf
+    If ticket != NextTicket(target, actionName)
+        Return "stage=blocked|reason=Stale request. Check this actor and action again"
+    EndIf
+    String check = MMEActions.Check(target, actionName)
+    If check != "stage=ready|requestId=" + ticket
+        Return check
+    EndIf
+    Int slot = actionSerial % 8
+    actionSerial += 1
+    actionTickets[slot] = ""
+    actionNames[slot] = actionName
+    actionActors[slot] = target.GetFormID()
+    actionTimes[slot] = Utility.GetCurrentRealTime()
+    actionSessions[slot] = 0
+    actionStages[slot] = "queued"
+    actionTickets[slot] = ticket
+    Int handle = ModEvent.Create("MMEExtensions_RunAction")
+    If handle
+        ModEvent.PushString(handle, ticket)
+        ModEvent.PushForm(handle, target)
+        If ModEvent.Send(handle)
+            If MMELog.IsDiagnosticEnabled()
+                MMELog.MasterDiagnostic("[MME Actions] queued " + ticket)
+            EndIf
+            Return RequestResult(target, ticket)
+        EndIf
+    EndIf
+    actionStages[slot] = "failed|reason=Could not send the request"
+    MMEMilkingSource.Alarm(target, "queue " + actionName, "Could not deliver the action event")
+    Return RequestResult(target, ticket)
+EndFunction
+
+Event OnRequestedAction(String ticket, Form subject)
+    Actor target = subject as Actor
+    If target == None || ticket == "" || actionTickets.Length != 8
+        Return
+    EndIf
+    Int slot = actionTickets.Find(ticket)
+    If slot < 0 || actionActors[slot] != target.GetFormID() || actionStages[slot] != "queued" || !RequestBusy(slot)
+        Return
+    EndIf
+    actionStages[slot] = "running"
+    String outcome = MMEActions.Run(target, actionNames[slot])
+    If actionTickets[slot] != ticket
+        Return
+    EndIf
+    If StringUtil.Find(outcome, "started|session=") == 0
+        actionSessions[slot] = StringUtil.Substring(outcome, 16) as Int
+        RegisterForModEvent("MME_MilkingDone", "OnRequestedMilkingDone")
+        actionStages[slot] = "started"
+        ; A short session may have ended while the listener was being attached.
+        outcome = MMEActions.SessionResult(target, actionSessions[slot])
+        If StringUtil.Find(outcome, "started|") == 0
+            If MMELog.IsDiagnosticEnabled()
+                MMELog.MasterDiagnostic("[MME Actions] " + ticket + " " + outcome)
+            EndIf
+            Return
+        EndIf
+    EndIf
+    FinishRequest(slot, target, ticket, outcome)
+EndEvent
+
+; Original MME publishes this after the session records its final amount.
+Event OnRequestedMilkingDone(Form subject, Int bottles, Int reactions, Int extra)
+    Actor target = subject as Actor
+    If target == None || actionTickets.Length != 8
+        Return
+    EndIf
+    Int i = 0
+    Int actorId = target.GetFormID()
+    Int session = MMEMilkingSource.GetLastSession(target)
+    While i < 8
+        If actionStages[i] == "started" && actionActors[i] == actorId && actionSessions[i] == session
+            FinishRequest(i, target, actionTickets[i], MMEActions.SessionResult(target, session))
+        EndIf
+        i += 1
+    EndWhile
+EndEvent
+
+Function FinishRequest(Int slot, Actor target, String ticket, String outcome)
+    If slot < 0 || slot >= 8 || actionTickets[slot] != ticket || (actionStages[slot] != "running" && actionStages[slot] != "started")
+        Return
+    EndIf
+    actionStages[slot] = outcome
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Actions] " + ticket + " " + outcome)
+    EndIf
+    Int handle = ModEvent.Create("MMEExtensions_ActionResult")
+    If handle
+        ModEvent.PushForm(handle, target)
+        ModEvent.PushString(handle, ticket)
+        ModEvent.PushString(handle, outcome)
+        ModEvent.Send(handle)
+    EndIf
+    If actionStages.Find("started") < 0
+        UnregisterForModEvent("MME_MilkingDone")
+    EndIf
+EndFunction
+
 String Property MMESettingReply Auto Hidden
 
 Function MMESetting(Int requestId, String settingKey, String operation, String value)

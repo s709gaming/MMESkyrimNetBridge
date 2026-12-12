@@ -58,14 +58,19 @@ String Function Label(String text) Global
 EndFunction
 
 String Function Roster(String group, Int offset) Global
-    If (group != "maids" && group != "slaves") || offset < 0
+    If (group != "maids" && group != "slaves" && group != "nearby") || offset < 0
         Return "invalid"
     EndIf
     MilkQUEST controller = Milk()
-    If controller == None || (group == "maids" && controller.MilkMaid.Length == 0) || (group == "slaves" && controller.MilkSlave.Length == 0)
+    If controller == None || (group != "slaves" && controller.MilkMaid.Length == 0) || (group == "slaves" && controller.MilkSlave.Length == 0)
         Return "roster_unavailable"
     EndIf
-    Actor[] actors = Members(controller, group == "slaves")
+    Actor[] actors
+    If group == "nearby"
+        actors = MMEGameInfo.Nearby(2000.0)
+    Else
+        actors = Members(controller, group == "slaves")
+    EndIf
     Int count = actors.Length
     If offset > count
         Return "invalid"
@@ -102,6 +107,7 @@ String Function Status() Global
     result += "|slaveRoster=" + (controller.MilkSlave.Length > 0) + "|milkingSpell=" + (controller.BeingMilkedPassive != None)
     result += "|productionPercent=" + controller.MilkProdMod + "|fixed=" + controller.FixedMilkGen + "|fixedNPC=" + controller.FixedMilkGen4Followers
     result += "|suspended=" + MMEAlertsController.IsDhlpSuspended()
+    result += "|freeNpcSlots=" + MMEGameInfo.OpenSlots(controller)
     result += "|poll=" + controller.MilkPoll
     If controller.MilkPoll > 24
         Return result + "|pollUnits=real seconds"

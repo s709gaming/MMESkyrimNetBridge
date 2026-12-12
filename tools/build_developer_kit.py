@@ -26,6 +26,7 @@ if __name__ == "__main__":
              "docs/MMEExtensions-Modding-API.md", "docs/Milk-Fullness-API.md",
              "docs/Exhaustion-API.md", "docs/Shout-Breastfeeding.md",
              "docs/maintenance/public-api-checks.md", "docs/maintenance/mcm-control-checks.md",
+             "docs/maintenance/api-27-checks.md",
              "tools/examples/MMEStatusExample.psc")
     with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr(STUB, declarations())

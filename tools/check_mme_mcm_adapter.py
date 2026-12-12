@@ -76,6 +76,49 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("patch", result["reason"])
         self.assertEqual(request.await_count, 5)
 
+    async def test_action_receipts_and_signed_actors(self):
+        ticket = "R101.1.-2.create_maid"
+        request = AsyncMock(side_effect=["stage=ready|requestId=" + ticket, "stage=queued|requestId=" + ticket,
+                                         "stage=declined|id=-2", "inventory=ready|itemId=20|temporary=TRUE"])
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        server = menu.build_server(None)
+        actor = "FFFFFFFE"
+        args = dict(actor=actor, action="create_maid")
+        with patch.object(menu, "connect", connect):
+            _, check = await server.call_tool("mme_check_action", args)
+            self.assertEqual(check["requestId"], ticket)
+            _, result = await server.call_tool("mme_request_action", dict(**args, request_id=ticket))
+            self.assertEqual(result["stage"], "queued")
+            _, result = await server.call_tool("mme_actor_status", dict(actor=actor, request_id=ticket))
+            self.assertEqual(result, {"stage": "declined", "id": actor})
+            _, result = await server.call_tool("mme_actor_status", dict(actor=actor, detail="inventory"))
+            self.assertEqual(result["itemId"], "00000014")
+            self.assertTrue(result["temporary"])
+            with self.assertRaises(Exception):
+                await server.call_tool("mme_request_action", dict(**args, request_id="garbage"))
+            with self.assertRaises(Exception):
+                await server.call_tool("mme_request_action", dict(actor=actor, action="force", request_id=ticket))
+        self.assertEqual([c.args for c in request.await_args_list], [
+            ("-2", "action_check", "create_maid"), ("-2", "create_maid", ticket),
+            ("-2", "action_result", ticket), ("-2", "inventory", "-2")])
+
+    async def test_late_action_reply_never_resends(self):
+        session = AsyncMock()
+        session.call_tool.side_effect = [
+            result(success=True), *[result(value="4|old") for _ in range(5)],
+            result(value="12|stage=queued"),
+        ]
+        with patch.object(menu.secrets, "randbelow", return_value=11), patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            answer = await menu.skyrimnet(session, "player", "self_milk", "r5.1.20.self_milk")
+        self.assertEqual(answer, "stage=queued")
+        names = [call.args[0] for call in session.call_tool.await_args_list]
+        self.assertEqual(names.count("execute_quest_function"), 1)
+        self.assertEqual(names.count("get_quest_property_value"), 6)
+
     async def test_skylink_uses_strings(self):
         session = AsyncMock()
         session.call_tool.return_value = result(result="Off")
@@ -115,6 +158,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({t.name: t.annotations.readOnlyHint for t in tools}, {
             "mme_status": True, "mme_diagnostics": True, "mme_roster": True, "mme_actor_status": True,
             "mme_list_settings": True, "mme_get_setting": True, "mme_set_setting": False,
+            "mme_check_action": True, "mme_request_action": False,
         })
         with patch.object(menu, "connect", connect), self.assertRaisesRegex(Exception, "different value"):
             await server.call_tool("mme_set_setting", {"key": "logging.papyrus", "value": "On"})

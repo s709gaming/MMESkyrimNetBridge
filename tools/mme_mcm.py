@@ -72,7 +72,10 @@ async def skyrimnet(session, key, operation, value):
     token = str(1 + secrets.randbelow(2_147_483_646))
     await call(session, "execute_quest_function", **QUEST, function_name="MMESetting",
                arguments=[token, key, operation, value])
-    for delay in (0.08, 0.15, 0.3, 0.6, 1.2):
+    delays = (0.08, 0.15, 0.3, 0.6, 1.2)
+    if operation in ("action_check", "create_maid", "self_milk", "inventory"):
+        delays += (1.5, 2.0)
+    for delay in delays:
         await asyncio.sleep(delay)
         reply = await call(session, "get_quest_property_value", **QUEST, property_name="MMESettingReply")
         number, _, answer = reply["value"].partition("|")
@@ -170,6 +173,23 @@ async def save(request, key, value):
     return dict(key=key, current=normalized(current) if numeric(current) else current, verified=True)
 
 
+ACTION = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False)
+
+
+def receipt(value):
+    if not re.fullmatch(r"r[0-9]{1,10}\.[0-9]{1,10}\.-?[0-9]{1,10}\.(self_milk|create_maid)", value, re.I):
+        raise ValueError("Use the requestId returned by mme_check_action.")
+    return value
+
+
+def outcome(text):
+    result = fields(text)
+    if not isinstance(result.get("stage"), str):
+        raise RuntimeError("Missing action result. Check the installed MME version.")
+    result["stage"] = result["stage"].casefold()
+    return result
+
+
 def reference(value):
     """Translate a full reference ID to Papyrus' signed 32-bit representation."""
     if value.casefold() == "player":
@@ -189,11 +209,11 @@ def fields(text):
     result = {}
     for pair in text.split("|"):
         key, value = pair.split("=", 1)
-        if key in ("id", "lockedArmorId", "chestArmorId"):
+        if key in ("id", "lockedArmorId", "chestArmorId", "recipientId", "itemId"):
             value = hex_id(value)
         elif key == "cached":
             value = json.loads(value)
-        elif key not in ("name", "animationOwner", "chestArmor", "lockedArmor"):
+        elif key not in ("name", "itemName", "animationOwner", "chestArmor", "lockedArmor"):
             if value.lower() in ("true", "false"):
                 value = value.lower() == "true"
             elif re.fullmatch(r"-?\d+(?:\.\d+)?", value):
@@ -293,10 +313,15 @@ def build_server(server):
                 raise RuntimeError(str(reason)) from reason
 
     @mcp.tool(annotations=READ)
-    async def mme_status() -> dict[str, Any]:
-        """Check MME version, quest, menu, production settings and installed frameworks. Plugin presence alone does not prove readiness."""
+    async def mme_status(include_cooldowns: bool = False, include_features: bool = False) -> dict[str, Any]:
+        """Check MME, installed frameworks, production and free NPC slots. Optionally include add-on and switch checks or SkyrimNet action cooldowns in real seconds."""
         async with menu() as request:
-            return health(fields(await request("-", "status")))
+            result = health(fields(await request("-", "status")))
+            if include_features:
+                result["features"] = fields(await request("-", "features"))
+            if include_cooldowns:
+                result["cooldowns"] = fields(await request("-", "cooldowns"))
+            return result
 
     @mcp.tool(annotations=READ)
     async def mme_diagnostics() -> dict[str, Any]:
@@ -305,8 +330,8 @@ def build_server(server):
             return health(fields(await request("-", "check")))
 
     @mcp.tool(annotations=READ)
-    async def mme_roster(group: Literal["maids", "slaves"] = "maids", offset: int = 0) -> dict[str, Any]:
-        """List up to eight living registered actors. Pass next as offset for more. Use reference IDs for actor checks."""
+    async def mme_roster(group: Literal["maids", "slaves", "nearby"] = "maids", offset: int = 0) -> dict[str, Any]:
+        """List registered actors by reference ID. Nearby lists loaded Milk Maids within 2000 game units, excluding the player. Use next as offset."""
         if offset < 0 or offset > 2_147_483_647:
             raise ValueError("Use zero or the next offset returned by mme_roster.")
         async with menu() as request:
@@ -317,11 +342,41 @@ def build_server(server):
                         actors=[dict(id=hex_id(k), name=v) for k, v in items.items()])
 
     @mcp.tool(annotations=READ)
-    async def mme_actor_status(actor: str = "player") -> dict[str, Any]:
-        """Inspect player or an eight-digit actor reference ID. Shows registration, milk, activity and armor. Generation is a factor, not bottles per hour."""
+    async def mme_actor_status(actor: str = "player",
+                               detail: Literal["overview", "inventory", "progress", "production", "effects"] = "overview",
+                               recipient: str | None = None, request_id: str | None = None) -> dict[str, Any]:
+        """Inspect player or an eight-digit actor reference. Inventory previews a drink for the owner or recipient. Pass request_id alone with actor to check an action. Unknown never means success."""
         key = reference(actor)
+        if recipient is not None and detail != "inventory":
+            raise ValueError("Choose inventory to preview a drink for another actor.")
+        if request_id is not None and detail != "overview":
+            raise ValueError("Check the request separately from actor details.")
         async with menu() as request:
+            if request_id is not None:
+                return outcome(await request(key, "action_result", receipt(request_id)))
+            if detail == "inventory":
+                return fields(await request(key, detail, reference(recipient) if recipient is not None else key))
+            if detail != "overview":
+                return fields(await request(key, detail))
             return actor_report(await request(key, "actor"))
+
+    @mcp.tool(annotations=READ)
+    async def mme_check_action(actor: str, action: Literal["self_milk", "create_maid"]) -> dict[str, Any]:
+        """Check a nearby adult actor without changing the game. Use player or an eight-digit reference. Ready gives a requestId for that actor and action. Checking does not reserve a slot."""
+        async with menu() as request:
+            return outcome(await request(reference(actor), "action_check", action))
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_request_action(actor: str, action: Literal["self_milk", "create_maid"],
+                                 request_id: str) -> dict[str, Any]:
+        """Only on explicit request, start self-milking or normal Milk Maid registration. Use requestId from mme_check_action. Creation can change a save and may prompt in game. Check mme_actor_status with the same actor and request_id before any retry."""
+        key = reference(actor)
+        token = receipt(request_id)
+        async with menu() as request:
+            try:
+                return outcome(await request(key, action, token))
+            except TimeoutError as exc:
+                raise TimeoutError(f"Delivery uncertain. Check mme_actor_status for {actor} with request_id {token}.") from exc
 
     @mcp.tool(annotations=READ)
     async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet"] = "quick", search: str = "") -> list[dict[str, Any]]:
