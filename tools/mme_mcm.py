@@ -480,7 +480,7 @@ def build_server(server):
 
     @mcp.tool(annotations=ACTION)
     async def mme_regression() -> dict[str, Any]:
-        """Run MME's in-game developer checks once and return pass and failure counts. Requires Dev Quick Start. Does not enable it or play scenes."""
+        """Use a disposable test save with Dev Quick Start already enabled. Run MME's in-game checks once and return pass and failure counts. This tool never enables Dev Quick Start or plays scenes."""
         async with menu() as request:
             text = await request("-", "regression")
         if text.startswith("stage="):
@@ -525,7 +525,7 @@ def build_server(server):
 
     @mcp.tool(annotations=WRITE)
     async def mme_set_setting(key: str, value: str) -> dict[str, Any]:
-        """Save one MCM preference and verify it. Send a listed choice or a number without units, e.g. On, Random or 25. Reopen the menu to see changes."""
+        """Change one MCM setting and verify it. Send a listed choice or number as text without units, such as "On" or "25". Save the game to keep General's Production, Speed, Duration or Prices. Other changes go to a shared settings file and can affect other saves even if you quit without saving. Reopen the menu to see changes."""
         async with menu() as request:
             return await save(request, key, value)
 
