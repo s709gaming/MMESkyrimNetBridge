@@ -30,7 +30,7 @@ String Function RunAll() Global
     total += 1
     If !MMESkyLinkMCMTests.Check()
         failed += 1
-        MMELog.MasterDiagnostic("[MME Regression] SkyLink settings interface failed")
+        MMELog.MasterDiagnostic("[MME Regression] MME menu settings check failed")
     EndIf
     String result = "Regression tests: " + (total - failed) + " passed, " + failed + " failed."
     MMELog.MasterDiagnostic("[MME Regression] " + result)

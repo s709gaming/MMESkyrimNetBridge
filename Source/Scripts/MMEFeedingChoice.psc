@@ -22,18 +22,32 @@ EndFunction
 
 ; Save the pose for the next request. A failed save restores the previous choice.
 String Function SetMode(String mode) Global
+    Return SetModeFrom(mode, "MCM")
+EndFunction
+
+String Function SetModeFrom(String mode, String origin) Global
     String[] values = Modes()
     Int idx = values.Find(mode)
     If idx < 0
         Return "invalid"
     EndIf
-    String old = GetMode()
+    String old = JsonUtil.GetStringValue("/MMEAlerts/Settings", "breastfeedingAnimation", "Random")
+    If old == values[idx]
+        Return values[idx]
+    EndIf
+    Bool existed = JsonUtil.HasStringValue("/MMEAlerts/Settings", "breastfeedingAnimation")
     JsonUtil.SetStringValue("/MMEAlerts/Settings", "breastfeedingAnimation", values[idx])
     If !JsonUtil.Save("/MMEAlerts/Settings", False)
-        JsonUtil.SetStringValue("/MMEAlerts/Settings", "breastfeedingAnimation", old)
+        If existed
+            JsonUtil.SetStringValue("/MMEAlerts/Settings", "breastfeedingAnimation", old)
+        Else
+            JsonUtil.UnsetStringValue("/MMEAlerts/Settings", "breastfeedingAnimation")
+        EndIf
         Return "save_failed"
     EndIf
-    MMELog.MasterDiagnostic("[MME Feeding] animation changed | from=" + old + " | to=" + values[idx])
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Settings] Breastfeeding Animation changed from " + old + " to " + values[idx] + " via " + origin)
+    EndIf
     Return values[idx]
 EndFunction
 

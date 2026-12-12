@@ -1,0 +1,157 @@
+Scriptname MMEMCMSettings Hidden
+
+; Only these menu controls are available. Keep existing numbers stable.
+String Function KeyAt(Int index) Global
+    If index == 0
+        Return "feeding.animation"
+    ElseIf index == 1
+        Return "logging.papyrus"
+    ElseIf index == 2
+        Return "traps.chestChance"
+    EndIf
+    Return ""
+EndFunction
+
+; List the controls without reading a save or opening the menu.
+String Function Keys() Global
+    String keys = KeyAt(0)
+    Int i = 1
+    String nextKey = KeyAt(i)
+    While nextKey != ""
+        keys += "|" + nextKey
+        i += 1
+        nextKey = KeyAt(i)
+    EndWhile
+    Return keys
+EndFunction
+
+; Use the same odds as the next eligible chest. Fullness and bonuses still apply.
+Int Function ChestChance() Global
+    Return JsonUtil.GetIntValue(MMELog.GetSettingsFile(), "chestEventPoolChance", 10)
+EndFunction
+
+String Function SwitchText(Bool enabled) Global
+    If enabled
+        Return "On"
+    EndIf
+    Return "Off"
+EndFunction
+
+; A failed save must leave both the menu and the running game as they were.
+String Function SaveNumber(Bool logging, Int number, String origin) Global
+    String file = MMELog.GetSettingsFile()
+    String field = "chestEventPoolChance"
+    Int fallback = 10
+    If logging
+        If number != 0 && number != 1
+            Return "invalid"
+        EndIf
+        field = "enablePapyrusTrace"
+        fallback = 0
+    ElseIf number < 0 || number > 100 || number % 5 != 0
+        Return "invalid"
+    EndIf
+    Int previous = JsonUtil.GetIntValue(file, field, fallback)
+    If previous != number
+        Bool existed = JsonUtil.HasIntValue(file, field)
+        JsonUtil.SetIntValue(file, field, number)
+        If !JsonUtil.Save(file, False)
+            If existed
+                JsonUtil.SetIntValue(file, field, previous)
+            Else
+                JsonUtil.UnsetIntValue(file, field)
+            EndIf
+            Return "save_failed"
+        EndIf
+        If logging
+            MMEExtensionsNative.ReportMasterLoggingState(number == 1, "MME settings")
+        EndIf
+        If MMELog.IsDiagnosticEnabled()
+            If logging
+                MMELog.MasterDiagnostic("[MME Settings] Papyrus Logging turned on via " + origin)
+            Else
+                MMELog.MasterDiagnostic("[MME Settings] Chest Trap Chance changed from " + previous + "% to " + number + "% via " + origin)
+            EndIf
+        EndIf
+    EndIf
+    If logging
+        Return SwitchText(number == 1)
+    EndIf
+    Return number as String
+EndFunction
+
+; Each control uses its menu rules. Reads and rejected changes stay silent.
+String Function Request(String settingKey, String operation, String value, String origin) Global
+    If operation == "list"
+        Return Keys()
+    ElseIf operation == "describe"
+        ; Send one complete menu entry in a single reply.
+        String kind = Request(settingKey, "type", "", origin)
+        If kind == "unknown_key"
+            Return kind
+        EndIf
+        String details = kind + "|" + Request(settingKey, "get", "", origin)
+        details += "|" + Request(settingKey, "default", "", origin)
+        details += "|" + Request(settingKey, "help", "", origin)
+        Return details + "|" + Request(settingKey, "choices", "", origin)
+    ElseIf settingKey == KeyAt(0)
+        If operation == "get"
+            Return MMEFeedingChoice.GetMode()
+        ElseIf operation == "set"
+            Return MMEFeedingChoice.SetModeFrom(value, origin)
+        ElseIf operation == "help"
+            Return "Milk Drinking > Breastfeeding Animation. Choose the next pose. A fixed pose skips the scene if the pair cannot use it."
+        ElseIf operation == "choices"
+            String[] modes = MMEFeedingChoice.Modes()
+            String choices = modes[0]
+            Int i = 1
+            While i < modes.Length
+                choices += "|" + modes[i]
+                i += 1
+            EndWhile
+            Return choices
+        ElseIf operation == "type"
+            Return "enum"
+        ElseIf operation == "default"
+            Return "Random"
+        EndIf
+    ElseIf settingKey == KeyAt(1)
+        If operation == "get"
+            Return SwitchText(MMELog.IsDiagnosticEnabled())
+        ElseIf operation == "set"
+            If value != "On" && value != "Off"
+                Return "invalid"
+            EndIf
+            Return SaveNumber(True, (value == "On") as Int, origin)
+        ElseIf operation == "help"
+            Return "Troubleshoot > Papyrus Logging. Record MME activity now. Turn it off after testing."
+        ElseIf operation == "choices"
+            Return "Off|On"
+        ElseIf operation == "type"
+            Return "toggle"
+        ElseIf operation == "default"
+            Return "Off"
+        EndIf
+    ElseIf settingKey == KeyAt(2)
+        If operation == "get"
+            Return ChestChance() as String
+        ElseIf operation == "set"
+            Int percent = value as Int
+            If value != (percent as String)
+                Return "invalid"
+            EndIf
+            Return SaveNumber(False, percent, origin)
+        ElseIf operation == "help"
+            Return "Traps & Curses > Chest Trap Chance. Set the base chance for eligible chests. Fullness and first-time bonuses can raise it."
+        ElseIf operation == "choices"
+            Return "0|5|10|15|20|25|30|35|40|45|50|55|60|65|70|75|80|85|90|95|100"
+        ElseIf operation == "type"
+            Return "percent"
+        ElseIf operation == "default"
+            Return "10"
+        EndIf
+    Else
+        Return "unknown_key"
+    EndIf
+    Return "unknown_operation"
+EndFunction

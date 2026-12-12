@@ -282,6 +282,18 @@ Int diagnosticOStimStatusOption
 Int diagnosticSexLabStatusOption
 Int diagnosticGateStatusOption
 
+; SkyrimNet confirms delivery before the game finishes.
+; Match the number before using the answer.
+String Property MMESettingReply Auto Hidden
+
+Function MMESetting(Int requestId, String settingKey, String operation, String value)
+{Use a fresh positive number. Use list to find controls, describe to see choices, get to read or set to save. Use - for unused text. Read MMESettingReply for number|answer.}
+    If requestId <= 0
+        Return
+    EndIf
+    String answer = MMEMCMSettings.Request(settingKey, operation, value, "SkyrimNet")
+    MMESettingReply = requestId + "|" + answer
+EndFunction
 ; SkyUI uses this version to run settings migrations on existing saves.
 Int Function GetVersion()
     Return 186
@@ -2878,11 +2890,9 @@ Event OnOptionSelect(Int option)
     ElseIf option == dwemerEffectPlayerNarrationOption
         ToggleArmorSetting(option, "enableDwemerEffectPlayerNarration", 1)
     ElseIf option == papyrusTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePapyrusTrace", value)
-        MMEExtensionsNative.ReportMasterLoggingState(value == 1, "MCM switch changed")
-        MMELog.MasterDiagnostic("[MME Extensions DEBUG] Master Papyrus Logging ON")
-        SetToggleOptionValue(option, value == 1)
+        MMEMCMSettings.SaveNumber(True, (!MMELog.IsDiagnosticEnabled()) as Int, "MCM")
+        SetToggleOptionValue(option, MMELog.IsDiagnosticEnabled())
+        Return
     ElseIf option == regressionOption
         If !regressionRunning && MMEDevQuickStart.Enabled()
             regressionRunning = True
@@ -5079,7 +5089,7 @@ Function DrawTrapsPage()
     AddHeaderOption(MMELocalization.Text("Chest Types"))
     AddToggleOptionST("enableNormalChestTraps", MMELocalization.Text("Normal Chests"), MMEChestEventPool.ChestEnabled(False))
     AddToggleOptionST("enableBossChestTraps", MMELocalization.Text("Boss Chests"), MMEChestEventPool.ChestEnabled(True))
-    AddSliderOptionST("PoolChance", MMELocalization.Text("Chest Trap Chance"), JsonUtil.GetIntValue(SettingsFile, "chestEventPoolChance", 10), "{0}%")
+    AddSliderOptionST("PoolChance", MMELocalization.Text("Chest Trap Chance"), MMEMCMSettings.ChestChance(), "{0}%")
     AddToggleOptionST("PoolBonus", MMELocalization.Text("First-Time Player Bonus"), JsonUtil.GetIntValue(SettingsFile, "enableChestPoolFirstBonus", 1) == 1)
     AddSliderOptionST("TrapFullnessBonus", MMELocalization.Text("Milk Fullness Chance Bonus"), JsonUtil.GetIntValue(SettingsFile, "trapMilkFullnessBonusPercent", 100), "{0}%")
     AddHeaderOption(MMELocalization.Text("Trap Targets & Effects"))
@@ -6269,14 +6279,14 @@ EndState
 
 State PoolChance
     Event OnSliderOpenST()
-        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "chestEventPoolChance", 10))
+        SetSliderDialogStartValue(MMEMCMSettings.ChestChance())
         SetSliderDialogDefaultValue(10.0)
         SetSliderDialogRange(0.0, 100.0)
         SetSliderDialogInterval(5.0)
     EndEvent
     Event OnSliderAcceptST(Float value)
-        JsonUtil.SetIntValue(SettingsFile, "chestEventPoolChance", value as Int)
-        SetSliderOptionValueST(value, "{0}%")
+        MMEMCMSettings.SaveNumber(False, value as Int, "MCM")
+        SetSliderOptionValueST(MMEMCMSettings.ChestChance(), "{0}%")
     EndEvent
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Normal and boss chests use these odds and the Chest Trap Mix. Fullness can raise the chance. Your first-time bonus skips one roll."))
