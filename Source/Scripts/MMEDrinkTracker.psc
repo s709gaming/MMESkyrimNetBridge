@@ -85,6 +85,11 @@ Event OnInit()
 EndEvent
 
 Event OnPlayerLoadGame()
+    ; Loading an earlier save must not let an old request run again.
+    MMEAlertsMCM requestHost = MMEActions.Host()
+    If requestHost != None
+        requestHost.ResetActionRequests()
+    EndIf
     MMEReverseLevel reverseService = MMEReverseLevel.GetService()
     If reverseService != None
         reverseService.RecoverAfterLoad()

@@ -89,11 +89,11 @@ class RequestChecks(unittest.TestCase):
         self.session = SimpleNamespace(GetCurrentSession=lambda actor: 0, GetLastSession=lambda actor: 0)
         self.events = SimpleNamespace(Create=lambda name: 1, PushForm=lambda *args: None,
                                       PushString=lambda *args: None, Send=lambda handle: self.sent.append(handle) or True)
-        epochs = iter((21, 22))
+        epochs = iter((21, 21, 44))  # A repeated random draw must still invalidate the previous ID.
         self.locks = {"MME.Actions.Lock"}
         self.callbacks = {}
         env = self.env = dict(
-            Parent=SimpleNamespace(OnGameReload=lambda: None), Self=self, Tickets=Tickets,
+            Parent=SimpleNamespace(OnGameReload=lambda: None), Self=self, Tickets=Tickets, actionEpoch=0,
             RegisterForModEvent=self.callbacks.__setitem__,
             UnregisterForModEvent=lambda name: self.callbacks.pop(name, None),
             StorageUtil=SimpleNamespace(UnsetIntValue=lambda owner, key: self.locks.discard(key),
@@ -106,9 +106,9 @@ class RequestChecks(unittest.TestCase):
 
         # Convert the reload event to a function for the shared Papyrus test translator.
         reload = MENU.split("Event OnGameReload()", 1)[1].split("EndEvent", 1)[0]
-        reload = reload.replace("new String[8]", 'Tickets([""] * 8)')
         source = "Function Reload()" + reload + "EndFunction\n" + MENU
-        for name, params in (("Reload", ""), ("NextTicket", "target, actionName"),
+        source = source.replace("new String[8]", 'Tickets([""] * 8)')
+        for name, params in (("Reload", ""), ("ResetActionRequests", ""), ("NextTicket", "target, actionName"),
                              ("RequestBusy", "slot"), ("CheckRequest", "target, actionName"),
                              ("RequestResult", "target, ticket"), ("ReserveRequest", "target, actionName, ticket"),
                              ("SessionResult", "target, expected")):
@@ -117,7 +117,7 @@ class RequestChecks(unittest.TestCase):
             for term in ("actionEpoch", "(actionSerial + 1)", "target.GetFormID()", "actionActors[slot]",
                          "expected", "amount", "bottles"):
                 code = code.replace(" + " + term, " + str(" + term + ")")
-            if name in ("Reload", "ReserveRequest"):
+            if name in ("ResetActionRequests", "ReserveRequest"):
                 code = code.replace("\n", "\n    global actionEpoch, actionSerial, actionTickets, actionNames, "
                                     "actionStages, actionActors, actionSessions, actionTimes\n", 1)
             exec(code, env)
@@ -158,17 +158,43 @@ class RequestChecks(unittest.TestCase):
                 self.assertEqual(self.result(self.actor, ticket).startswith("stage=unconfirmed"), not busy)
         self.submit(self.other, "create_maid")
 
+    def load_save(self):
+        # SkyUI can skip its reload callback. Execute the actual player alias entry point.
+        event = script("DrinkTracker").split("Event OnPlayerLoadGame()", 1)[1].split("EndEvent", 1)[0]
+        source = "Function PlayerLoad()" + event + "EndFunction"
+        source = source.replace("MMEAlertsMCM requestHost", "Actor requestHost")
+        source = source.replace("MMEReverseLevel reverseService", "Actor reverseService")
+        env = self.env
+        env["MMEActions"].Host = lambda: SimpleNamespace(ResetActionRequests=env["ResetActionRequests"])
+        env["MMEReverseLevel"] = SimpleNamespace(GetService=lambda: None)
+        env["StorageUtil"].SetIntValue = env["StorageUtil"].SetFloatValue = lambda *args: None
+        env["RegisterNativeDrink"] = lambda: None
+        exec(translate("PlayerLoad", "", source), env)
+        env["PlayerLoad"]()
+
+    def test_rolling_back_before_submission_invalidates_unused_id(self):
+        old = self.check(self.actor, "create_maid").split("requestId=")[1]
+        self.load_save()
+        fresh = self.check(self.actor, "create_maid").split("requestId=")[1]
+        self.assertNotEqual(old, fresh)
+        self.assertIn("Stale request", self.reserve(self.actor, "create_maid", old))
+        self.assertEqual(self.sent, [])
+        self.assertEqual(self.submit(self.actor, "create_maid"), fresh)
+
     def test_reload_clears_lock_and_rejects_old_tickets(self):
         ticket = self.submit(self.actor)
         self.locks.add("MME.Actions.Lock")
         self.callbacks["MME_MilkingDone"] = "old"
-        self.env["Reload"]()
+        self.load_save()
         self.assertFalse(self.locks)
         self.assertNotIn("MME_MilkingDone", self.callbacks)
         self.assertEqual(self.callbacks["MMEExtensions_RunAction"], "OnRequestedAction")
         self.assertEqual(self.result(self.actor, ticket), "stage=unknown")
         self.assertIn("Stale request", self.reserve(self.actor, "self_milk", ticket))
-        self.assertNotEqual(self.submit(self.actor), ticket)
+        fresh = self.submit(self.actor)
+        self.assertNotEqual(fresh, ticket)
+        self.env["Reload"]()
+        self.assertTrue(self.result(self.actor, fresh).startswith("stage=queued|"))
         self.assertEqual(len(self.sent), 2)
 
     def test_slot_wrap_keeps_live_work_and_rejects_evicted_tickets(self):

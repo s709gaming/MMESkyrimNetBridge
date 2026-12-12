@@ -34,3 +34,23 @@ For a new Papyrus suite, include it in the package and call it from `MMERegressi
 Offline checks simulate action requests, reloads, event delivery and both MCP connections. They do not measure Papyrus queue pressure or prove that a save survives an upgrade.
 
 For a gameplay release, use a disposable profile. Run **Troubleshoot → Run Regression Tests** with Dev Quick Start enabled. Record the result and check the Papyrus log for new errors. Repeat after loading a previous save. For API changes, verify both connections read the same setting, restore its value and confirm that retrying an action never starts it twice. Keep diagnostic traces under the master switch.
+
+## Repeating the save and reload check
+
+Use a disposable profile with local saves and one unregistered test NPC. Keep the offline checks and Skyrim in separate runs so the Papyrus assembler has enough memory.
+
+1. Check creation through one connection and keep the request ID. Save before submitting it.
+2. Submit the request, accept the normal prompt, then replay the ID through the other connection. Verify one registration and one fewer open NPC slot. Save again.
+3. Load the second save. The NPC should stay registered, but both connections should report the old receipt as unknown.
+4. Load the first save. The NPC should be unregistered again. The next check must issue a different ID. Submitting the original ID must return a stale request without opening a prompt. A fresh request should still work.
+5. Repeat with master logging off. The result must be the same, with no extra action history traces.
+
+SkyLink can look in the standard saves folder when MO2 uses local saves. Check for both the ESS and SKSE files in the test profile before retrying a save. Load the named test save in Skyrim and verify the actor state. Never replace a player's save to run this check.
+
+### Live check on December 12, 2026
+
+The OStim lab reproduced a repeated request ID when loading an earlier save. The menu reset worked when called directly. SkyUI did not always call it on reload. The player alias now resets the request history on each save load.
+
+The patched scripts passed 138 checks on each of two earlier saves, a save made with the fix and a fresh start. SkyLink and SkyrimNet rejected the old IDs. A new request still registered the test actor once. Repeated status checks on a dead test creature returned `dead` without growing queues.
+
+The QASmoke cell also produced base MilkECON location errors. The lab has no matching Creature Framework setup for the original report. This run cannot establish compatibility with that load order.

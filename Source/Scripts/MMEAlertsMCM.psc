@@ -296,8 +296,16 @@ Float[] actionTimes
 
 Event OnGameReload()
     Parent.OnGameReload()
+    ; Set up a new game here. The player alias handles every saved game load.
+    If actionEpoch <= 0
+        ResetActionRequests()
+    EndIf
+EndEvent
+
+Function ResetActionRequests()
+    Int previousEpoch = actionEpoch
+    actionEpoch = 0
     UnregisterForModEvent("MME_MilkingDone")
-    actionEpoch = Utility.RandomInt(1, 2000000000)
     actionSerial = 0
     actionTickets = new String[8]
     actionNames = new String[8]
@@ -307,7 +315,15 @@ Event OnGameReload()
     actionTimes = new Float[8]
     StorageUtil.UnsetIntValue(Self, "MME.Actions.Lock")
     RegisterForModEvent("MMEExtensions_RunAction", "OnRequestedAction")
-EndEvent
+    Int nextEpoch = Utility.RandomInt(1, 2000000000)
+    If nextEpoch == previousEpoch
+        nextEpoch += 1
+    EndIf
+    actionEpoch = nextEpoch
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Actions] request history cleared")
+    EndIf
+EndFunction
 
 String Function NextTicket(Actor target, String actionName)
     Return "r" + actionEpoch + "." + (actionSerial + 1) + "." + target.GetFormID() + "." + actionName
@@ -343,7 +359,7 @@ Bool Function RequestBusy(Int slot)
 EndFunction
 
 String Function RequestResult(Actor target, String ticket)
-    If target == None || actionTickets.Length != 8 || ticket == ""
+    If actionEpoch <= 0 || target == None || actionTickets.Length != 8 || ticket == ""
         Return "stage=unknown"
     EndIf
     Int slot = actionTickets.Find(ticket)
@@ -374,7 +390,7 @@ String Function QueueRequest(Actor target, String actionName, String ticket)
 EndFunction
 
 String Function ReserveRequest(Actor target, String actionName, String ticket)
-    If target == None || ticket == "" || actionTickets.Length != 8 || (actionName != "self_milk" && actionName != "create_maid")
+    If actionEpoch <= 0 || target == None || ticket == "" || actionTickets.Length != 8 || (actionName != "self_milk" && actionName != "create_maid")
         Return "stage=unknown"
     EndIf
     Int prior = actionTickets.Find(ticket)
