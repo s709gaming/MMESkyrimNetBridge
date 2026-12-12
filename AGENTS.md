@@ -11,7 +11,8 @@
   - **[Skyrim.Net](https://Skyrim.Net):** Prompts and narration.
   - **SkyLink AI:** Engine and Papyrus.
   - **MO2 Agent Control:** Mod Organizer management.
-- **In-game Tools:** Use the Computer Use tool and screenshots to inspect the game and MCM. Use Gameplayer for controls.
+  - **Gameplayer:** In-game controls.
+- **In-game Tools:** Use the Computer Use tool and screenshots to inspect the game and MCM.
   - **Navigation:** Use the keyboard in dialogue menus when mouse clicks are unreliable.
 
 ## General
