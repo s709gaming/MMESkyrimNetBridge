@@ -2771,8 +2771,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText("Read-only. Enabled when SkyrimNet.esp is active in the load order.")
     ElseIf option == skyrimNetMilkStatusesOption
         SetInfoText(MMELocalization.Text("Include current milk amounts, fullness and confirmed leaking in each Milk Maid's Skyrim.Net prompt. Current state takes precedence over older memories."))
-    ElseIf option == skyrimNetStatusIntervalOption
-        SetInfoText(MMELocalization.Text("Retired: milk and armor state are read when actor prompts render. The saved interval is preserved for compatibility."))
     ElseIf option == milkFullNarrationOption
         SetInfoText(MMELocalization.Text("Ask Skyrim.Net for one immediate Milk Maid reaction at full capacity. Uses LLM tokens."))
     ElseIf option == milkFullNarrationCooldownOption
@@ -4584,11 +4582,6 @@ Event OnOptionSliderOpen(Int option)
         SetSliderDialogDefaultValue(100.0)
         SetSliderDialogRange(0.0, 100.0)
         SetSliderDialogInterval(5.0)
-    ElseIf option == skyrimNetStatusIntervalOption
-        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "skyrimNetStatusInterval", 15.0))
-        SetSliderDialogDefaultValue(15.0)
-        SetSliderDialogRange(15.0, 300.0)
-        SetSliderDialogInterval(15.0)
     ElseIf option == breastfeedingActionCooldownOption
         SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "breastfeedingActionCooldown", 45.0))
         SetSliderDialogDefaultValue(45.0)
@@ -5167,11 +5160,6 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetIntValue(SettingsFile, "dwemerEffectNarrationChance", value as Int)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-    ElseIf option == skyrimNetStatusIntervalOption
-        JsonUtil.SetFloatValue(SettingsFile, "skyrimNetStatusInterval", value)
-        JsonUtil.Save(SettingsFile, False)
-        SetSliderOptionValue(option, value, "{0} seconds")
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
     ElseIf option == breastfeedingActionCooldownOption
         JsonUtil.SetFloatValue(SettingsFile, "breastfeedingActionCooldown", value)
         JsonUtil.Save(SettingsFile, False)
