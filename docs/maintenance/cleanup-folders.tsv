@@ -1,0 +1,373 @@
+path_or_group	files	logical_bytes	tracked_files	tracked_bytes	disposition
+(root files)	17	464947	16	172466	Keep; see tracked file catalog or plan
+.	1731475	33612331821	1494	105846470	Project total
+.codex-attachments	1	48462	0	0	Review attachment provenance
+.codex-remote-attachments	1	8267	1	8267	Review attachment provenance
+.git	1302	424109286	0	0	Keep; see tracked file catalog or plan
+.vscode	2	446	2	446	Keep; see tracked file catalog or plan
+Reference mods	19671	3022193962	1	78	Protect until a clean rebuild succeeds
+Reference mods/Animations	17	370918	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Curse of Life	106	22005953	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Dang Its Mimic - Base Object Swapper 1.2a	3	38403	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Extra Evil Traps 1.2.3	48	1065304	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Fertility Mode Reloaded v 1.0.3	674	475499838	0	0	Preserve provenance and build or rollback inputs
+Reference mods/MME SLP+ Edit	25	1253797	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Milk Mod Economy Original	131	6813089	0	0	Preserve provenance and build or rollback inputs
+Reference mods/O Skyrim Has Insane Traps 1.4.3	37	9699969	0	0	Preserve provenance and build or rollback inputs
+Reference mods/O.M.N.O.M.S 1.3.0	49	3528744	0	0	Preserve provenance and build or rollback inputs
+Reference mods/OMania 4_0_3	585	457045646	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Ostim	8932	426641255	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Sever Actions	665	374439396	0	0	Preserve provenance and build or rollback inputs
+Reference mods/SexLab Framework PPLUS - V2.18.1	978	649200171	0	0	Preserve provenance and build or rollback inputs
+Reference mods/SexLab Slut Shout - v2_5c	52	684236	0	0	Preserve provenance and build or rollback inputs
+Reference mods/Spank That Ass v4.8 BETA SE	449	56406856	0	0	Preserve provenance and build or rollback inputs
+Reference mods/The Milk Maid SE(with convo tags) v1.2	228	3531631	0	0	Preserve provenance and build or rollback inputs
+Reference mods/baka integrations	207	116808891	0	0	Preserve provenance and build or rollback inputs
+Reference mods/devious device awareness	18	815401	0	0	Preserve provenance and build or rollback inputs
+Reference mods/dripping when aroused ng	62	14790864	0	0	Preserve provenance and build or rollback inputs
+Reference mods/estrus unified	799	149720835	0	0	Preserve provenance and build or rollback inputs
+Reference mods/fomod for modesty animations	4165	78041062	0	0	Preserve provenance and build or rollback inputs
+Reference mods/magelightUI	19	60650868	0	0	Preserve provenance and build or rollback inputs
+Reference mods/oninus lactis ng	36	3248660	0	0	Preserve provenance and build or rollback inputs
+Reference mods/osexlife	8	220136	0	0	Preserve provenance and build or rollback inputs
+Reference mods/prisma ui	1376	109671597	0	0	Preserve provenance and build or rollback inputs
+SEQ	2	20	2	20	Keep; see tracked file catalog or plan
+SKSE	49	1780497	49	1780497	Keep; see tracked file catalog or plan
+SKSE/Plugins	49	1780497	49	1780497	Keep; see tracked file catalog or plan
+Scripts	144	2654304	0	0	Keep; see tracked file catalog or plan
+SkyrimNet25	3	7512	3	7512	Keep; see tracked file catalog or plan
+SkyrimNetActions	6	6932	6	6932	Keep; see tracked file catalog or plan
+SkyrimNetPrompts	6	7093	6	7093	Keep; see tracked file catalog or plan
+Sound	82	7789340	82	7789340	Keep; see tracked file catalog or plan
+Sound/fx	82	7789340	82	7789340	Keep; see tracked file catalog or plan
+Source	143	2607787	143	2607787	Keep; see tracked file catalog or plan
+assets	197	39243232	197	39243232	Keep; see tracked file catalog or plan
+assets/animations	7	228978	7	228978	Keep; see tracked file catalog or plan
+assets/sounds	141	16557641	141	16557641	Keep; see tracked file catalog or plan
+assets/thumbnails	49	22456613	49	22456613	Keep; see tracked file catalog or plan
+backups	129	379080819	0	0	Compare recovery material or preserve evidence before pruning
+backups/blacksmith-bus-production-20260830-211507	10	458602	0	0	Compare recovery material or preserve evidence before pruning
+backups/blacksmith-direct-array-fix-20260830-212906	10	422176	0	0	Compare recovery material or preserve evidence before pruning
+backups/blacksmith-og-validator-fix-20260830-213420	4	119246	0	0	Compare recovery material or preserve evidence before pruning
+backups/blacksmith-production-20260830-204833	5	103330	0	0	Compare recovery material or preserve evidence before pruning
+backups/ctda-crash-20260915-191915	1	19743	0	0	Compare recovery material or preserve evidence before pruning
+backups/dwemer-blacksmith-dialogue-20261004	2	42208	0	0	Compare recovery material or preserve evidence before pruning
+backups/female-only-new-milkmaid-20260913-205721	1	19667	0	0	Compare recovery material or preserve evidence before pruning
+backups/give-milk-easy-mode-20260913-112502	1	19772	0	0	Compare recovery material or preserve evidence before pruning
+backups/give-milk-previous-dialog-20260913-180145	1	19506	0	0	Compare recovery material or preserve evidence before pruning
+backups/give-milk-separate-topic-20260913-192303	1	19496	0	0	Compare recovery material or preserve evidence before pruning
+backups/male-sound-pools-20260908-141500	1	19563	0	0	Compare recovery material or preserve evidence before pruning
+backups/milk-dialogue-timing-20260913-102826	1	19735	0	0	Compare recovery material or preserve evidence before pruning
+backups/mmediagnostics-vmad-20260907-211344	1	19582	0	0	Compare recovery material or preserve evidence before pruning
+backups/retired-breast-bounce-companion	61	29528571	0	0	Compare recovery material or preserve evidence before pruning
+backups/reverse-leveling-final-20260907-133406	3	35196	0	0	Compare recovery material or preserve evidence before pruning
+backups/service-gestures-20260907-143032	1	19225	0	0	Compare recovery material or preserve evidence before pruning
+backups/single-worktree-20261031	7	347303474	0	0	Compare recovery material or preserve evidence before pruning
+backups/universal-give-milk-20260913-122354	1	19582	0	0	Compare recovery material or preserve evidence before pruning
+backups/universal-give-milk-20260913-174129	1	19544	0	0	Compare recovery material or preserve evidence before pruning
+build	1676662	27346341359	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/3bb1387e29a44cccb555d57cbf8c61f9	1	13	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/arrival-qa	7	1203007	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/auto-relief-check	1	15658	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/blacksmith-cleanup	235	820688334	0	0	Compare recovery material or preserve evidence before pruning
+build/body-effects-output	1	25769	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/bug-report-compiled	2	314366	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/creature-death-qa-20261210	48	11477086	0	0	Compare recovery material or preserve evidence before pruning
+build/dead-actor	9	665126	0	0	Compare recovery material or preserve evidence before pruning
+build/diagnostics	1614405	7827085837	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/actor-preparation-live	3	3119784	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/actor-prompt	42	22218406	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/addon-page	4	18304	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/ap-repeat-worm	9	27856	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/armor-live-test	398	17459610	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/armor-milk-fixes	21	12896201	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/armor-signatures	15	12807417	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/arousal-framework	2	161273	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/attachment-traps	21	1776368	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/audio-convert-deps	21	105516387	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/auto-relief-live	14	1343750	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/bannered-mare-status	14	9779732	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/base-sexlab-preflight	1	776	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/base-sexlab-test	60	69395484	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/body-display	1	26763	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/breastfeeding-confirmation	3	117361	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/built-in-shout	17	194369	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/chest-narration	4	24778	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/chinese	14	710504	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/consolidated-worktrees	33	3201566	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/conversion-baseline	1	26653	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/curse-surge	4	176583	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dashboard	454	15628935	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dashboard-before-divider-20261031-084632	2	42819	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/decorator-load-fix	26	14368699	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/decorator-status-investigation	2	7223	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/decorator-status-preflight	1	7566	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dialogue-input-live	4	564867	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dialogue-knowledge	30	21569768	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/direct-prompts	59	26742920	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/display-backup-20261031-084522	1	4110	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dungeon-equipment	42	116542831	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dungeon-reactions	32	1507758	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dungeon-surprises	1370	2554176882	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dwemer-instance-tests	2	5194844	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dwemer-label-live-20261110	4	394229	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dwemer-label-live-backup	7	1405591	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dwemer-label-live-pass-20261110	2	382044	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/dwemer-label-papyrus	2	8800	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/editor-copy	709	43586933	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/elsie-compile-*	404	744780	0	0	Compiler scratch; verify outputs and retain latest failing evidence
+build/diagnostics/estrus-bytecode	6	817320	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/estrus-compile	3	146649	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/estrus-compile-*	200	29336640	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/estrus-output-lock-backup	74	775831	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/estrus-preselection	5	23341029	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/estrus-test-compile-*	201	1410417	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/estrus-tests	2	566985	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/exit-crash	15	649432	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/fixed-lactacid-bytecode	16	5186478	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/fixes	3	124996	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/flop-pre-30-percent	2	776248	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/fomod-gating-before	1	11043818	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/fomod-xml-audit	3	28065	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/fullness-idles	17	1649817	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/fullness-status	1	1912	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/git-history-cleanup	39	375643650	0	0	Compare recovery material or preserve evidence before pruning
+build/diagnostics/global-milking-cooldown	16	24493603	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/group-reference-review	1	5390	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/group-shout	561	37819070	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/item-array-fix-install-backup	4	334751	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/item-array-fix-live-20261110	3	392215	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/item-migration-compile	17	467335	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/item-migration-install-backup	23	2425896	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/item-migration-live-20261110	2	353608	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/json-dashboard-qa	2	539	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/jugs-bytecode	304	760845	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/jugs-compile-*	4343	6440265	0	0	Compiler scratch; verify outputs and retain latest failing evidence
+build/diagnostics/knowledge-pack	234	15252230	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/korean-install	1	4388	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/lactacid-investigation-20261101	1	157331	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/lactacid-meter-preview	699	30322263	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/lactacid-property	1	4363	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/lactacid-repair	10	23591067	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/leak-furniture-compiled-*	2	30733	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/leak-furniture-fix	2	88962	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/leak-voice-fixes	58	30017374	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/leak-voice-investigation	1	2316	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/live-skyrimnet-verification	7	44084	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/localization-tests	1773	176267934	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/lock-protection	21	13741214	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/logging-marker	2	360644	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/logging-marker-ostim	1	90874	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/lore-editor-tests	3332	44095213	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/magelight-preflight	317	36829637	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/maid-morph-bytecode	2	55949	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/maintenance22	15	1703652	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mannequin-drink	1	119255	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mcm-cleanup-compile-final	1	241194	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mcm-cleanup-locked-roster	1	27317	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mcm-cleanup-preflight	4	11997785	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mcm-layout-priority	1	307972	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mcm-quick-settings-preflight	2	11591347	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/menu-full-shout-live	43	7046036	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/menu-story-cleanup	4	28196	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/milk-leaks-compiled-*	1053	6039687	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/milking-source-bytecode	8	3217688	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/milking-source-final-*	4	36113	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/milkmaid-bytecode	196	660624	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/milkmaid-lore	3	56102	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/milkmaid-port-audit	60	29523422	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mimic-alert-live	36	1608898	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mimic-compatibility	3	3060281	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mme-startup-review	2	3333	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mo2-fomod-source	57	214461	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/mora-armor	3	938220	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-125-backup	7	2954559	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-125-payload	7	2801642	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-catalog	4	4527405	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-dropdown	11	1350450	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-dropdown-fix	3	2665	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-layout	6	121214	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-report-fix	19	4750836	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-report-live	78	7411701	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-responsive	431	18959762	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-six	1	528	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-six-mcm	1	284751	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/movement-sounds-live-20261111	2	284248	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/narration-baseline	7	518651	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/narration-compile	1	12327	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/narration-reaction	17	443950	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/noncrash-fixes	12	23902016	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/nov28-followup	24	1932816	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/nov28-triple	22	1589410	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/npc-movement	445	32322781	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/optional-framework-guards	13	163919	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/osa-native-preflight	2	19808	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/osexlife-reference	2	93426	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/ostim-compiled-*	3501	85406088	0	0	Compiler scratch; verify outputs and retain latest failing evidence
+build/diagnostics/ostim-only-bytecode-*	17335	607189946	0	0	Compiler scratch; verify outputs and retain latest failing evidence
+build/diagnostics/ostim-only-imports	13370	19173707	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/ostim-only-imports-*	1558435	2081151050	0	0	Retain one validated import set and prune older sets
+build/diagnostics/pace-menu	3	313748	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/patron-encounter	17	691891	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/patron-social	3	118349	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/patron-social-live	12	537253	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/player-patron-live-fix	19	3798919	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/player-patron-three-turn	7	226534	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/post-milking	81	42043388	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/pplus-compile-*	417	5404520	0	0	Compiler scratch; verify outputs and retain latest failing evidence
+build/diagnostics/pplus-focused-compile	1	20532	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/pplus-preserved-choice-outputs	81	1129110	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/pplus-runtime-test	15	4352706	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/preferred-milk	15	13018665	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/presets-menu	130	37695131	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/prompt-callbacks	12	23944275	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/prompt-icons	61	400205938	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/prompt-trim	15	12693196	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/quick-settings-compile	1	14435	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/quickstart-compile-*	204	1174330	0	0	Compiler scratch; verify outputs and retain latest failing evidence
+build/diagnostics/quickstart-copy-compile	1	9054	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/robot-mode-compiled	1	17569	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/robot-mode-compiled-final	1	17628	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/robot-mode-preflight	6	11722277	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/roster-actions	10	305192	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/roster-compiled-*	579	8801728	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/roster-missing-values	10	1425970	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/russian	39	26999731	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/safe-exit-install	25	183770581	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/sever-ui-audit	2	4381	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/sexlab-pplus-preflight	10	317020	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shared-guidance	7	23704828	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-breastfeeding	246	26072373	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-feeder-strip	4	20500	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-feeder-torso	4	63326	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-fix	49	8182946	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-four-backup	15	2481250	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-four-payload	16	1864004	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-four-save-backup	2	3194035	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-narrator	8	464281	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-narrator-uuid	1	14429	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-one-drink	5	244504	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-player-voice	15	115608	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-review	3	977440	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-speed-candidate	5	98437	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/shout-tradition-payload	1	53960	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/skyrimnet-event-memory-research	10	23349	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/skyrimnet-self-comments	1	4428	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/sound-master-check	9	552497	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/sprint-sounds-install-backup	6	1463756	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/sprint-sounds-live	4	411359	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/startup-compile-*	175	3079988	0	0	Compiler scratch; verify outputs and retain latest failing evidence
+build/diagnostics/startup-fix-existing-save-log	1	208363	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/startup-fix-install-backup	2	16830	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/startup-fix-new-game	2	139964	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/startup-negative-*	89	63190	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/startup-preflight	3	114286	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/story-reader-preflight	1	286	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/succubus-compile-check	2	6294	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/tavern-milestones	20	661366	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/tentacle-compile	1	15825	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/tentacle-timing-ostim	2	31834	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/text-pool-fix	3	18112	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/title-editor	23	1431345	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-fullness-chance	2	3712	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-lore-live	27	3879296	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-menu-install-20261121-221101	4	984475	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-preflight	15	328091	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-range	16	657933	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-scope-install	18	730668	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-split	24	988730	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/trap-stories	14	1132418	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/vendor-rescue	7	223780	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/diagnostics/workspace-cleanup	7	319031	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/dialogue-output	1	21078	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/dwemer-dialogue-candidate	1	23008	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/elsie-decompiled	3	1798	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/fast-travel-qa	15890	27430607	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/feeding-pilot	62	9890574	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/follower-dialogue-repair-output	1	25036	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/follower-rescue	1	25042	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/follower-rescue-preserved	1	25078	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/inspect-045-archive	141	9301009	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/inspect-dwemer-location	58	29527591	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/investigate_mme_living	1	151145	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/investigate_mme_spriggan	1	5772	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/investigate_mme_startmilking	1	545	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/investigation-20261003-milkquest	1	151145	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/investigation-effect-diagnostics	1	545	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/mimic-installer-copy	1	72409774	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/mora-install	90	125676004	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/mutagen-dialogue-repair	114	59295502	0	0	Protect until a clean rebuild succeeds
+build/native-release	3872	2872812464	0	0	Protect until a clean rebuild succeeds
+build/native-vr-release	4521	2842041248	0	0	VR deferred
+build/papyrus-check	2	98303	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/patron-dialogue	1	45615	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/plugin-backups	4	89691	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/pre-refit-package	272	13416749	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/pre-single-worktree	6839	6995729588	0	0	Compare recovery material or preserve evidence before pruning
+build/previews	1	7077	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/refit-binding-repair	1	23961	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/refit-plugin	1	23971	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/repaired-plugin	1	20235	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/restore-original-plugin	2	28803	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/reverse-leveling-handoff-20260907-110553	14	438433	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/scene-pool-compile	10	77774	0	0	Compare recovery material or preserve evidence before pruning
+build/scene-pool-input	80	23552409	0	0	Compare recovery material or preserve evidence before pruning
+build/scene-pool-output	4	16369	0	0	Compare recovery material or preserve evidence before pruning
+build/scene-pool-slsb	1567	1411599164	0	0	Compare recovery material or preserve evidence before pruning
+build/scene-pool-tools	28098	3446461823	0	0	Compare recovery material or preserve evidence before pruning
+build/skylink-api-qa	43	9552861	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/soreness-length-qa	8	990538	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/soreness-radius-qa	8	554732	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/timed-indicator-output	1	20303	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/vendor-rescue	1	45615	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/xedit-dialogue-run	1	1944	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/xedit-refit-data	78	416500094	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+build/xedit-vmad-repair-6499dccfa54d4d55b4fe0a902222cf29	24	310198849	0	0	Mixed local output; classify inputs, snapshots and evidence before pruning
+dist	977	600498250	0	0	Preserve provenance and build or rollback inputs
+dist/MME Extensions	972	228522052	0	0	Preserve provenance and build or rollback inputs
+docs	98	1112027	98	1112027	Keep; see tracked file catalog or plan
+docs/licenses	1	1075	1	1075	Keep; see tracked file catalog or plan
+extern	30387	1239928505	7	65037	Preserve provenance and build or rollback inputs
+extern/CommonLibSSE-NG	2166	13618975	0	0	Preserve provenance and build or rollback inputs
+extern/oar-api	7	65037	7	65037	Preserve provenance and build or rollback inputs
+extern/vcpkg	28214	1226244493	0	0	Preserve provenance and build or rollback inputs
+fomod	467	210133420	391	14990186	Protect until a clean rebuild succeeds
+fomod/choices	465	210102463	389	14959229	Protect until a clean rebuild succeeds
+include	20	327094	20	327094	Keep; see tracked file catalog or plan
+migration	9	37408	9	37408	Preserve provenance and build or rollback inputs
+migration/skyrimnet-beta25-attempt	9	37408	9	37408	Preserve provenance and build or rollback inputs
+src	11	172877	11	172877	Keep; see tracked file catalog or plan
+textures	4	4194816	4	4194816	Keep; see tracked file catalog or plan
+tools	1085	329583159	446	33323355	Keep; see tracked file catalog or plan
+tools/__pycache__	56	750172	0	0	Regenerable cache
+tools/arousal-sdk	2	672	2	672	Keep; see tracked file catalog or plan
+tools/body-display-builder	61	29533576	3	3367	Keep builder sources; review bin and obj
+tools/breastfeeding-confirmation-builder	60	29535091	60	29535091	Keep builder sources; review bin and obj
+tools/deferred-mimic-patches	8	24986	8	24986	Keep; see tracked file catalog or plan
+tools/development	2	5054	2	5054	Keep; see tracked file catalog or plan
+tools/dungeon-surprise-builder	61	29546811	3	6234	Keep builder sources; review bin and obj
+tools/elsie-fix-builder	60	29543150	2	6019	Keep builder sources; review bin and obj
+tools/elsie-sdk	3	231	3	231	Keep; see tracked file catalog or plan
+tools/estrus-unified-sdk	1	306	1	306	Keep; see tracked file catalog or plan
+tools/jugs-sdk	7	1788	7	1788	Keep; see tracked file catalog or plan
+tools/localization	16	1840304	14	1814190	Keep; see tracked file catalog or plan
+tools/magelight-sdk	2	8255	2	8255	Keep; see tracked file catalog or plan
+tools/maid-roster-builder	61	29534423	3	3888	Keep builder sources; review bin and obj
+tools/maid-roster-sdk	6	1669	6	1669	Keep; see tracked file catalog or plan
+tools/maintenance-builder	60	29528075	2	2476	Keep builder sources; review bin and obj
+tools/milk-leak-builder	60	29537633	2	4262	Keep builder sources; review bin and obj
+tools/mimic-compat-sdk	5	696	5	696	Keep; see tracked file catalog or plan
+tools/mme-diagnostic-sdk	20	19843	20	19843	Keep; see tracked file catalog or plan
+tools/mme-load-sdk	5	4307	5	4307	Keep; see tracked file catalog or plan
+tools/mme-sdk	14	10794	14	10794	Keep; see tracked file catalog or plan
+tools/omania-sdk	1	301	1	301	Keep; see tracked file catalog or plan
+tools/ostim-only-builder	65	29580296	6	13137	Keep builder sources; review bin and obj
+tools/ostim-sdk	6	1887	6	1887	Keep; see tracked file catalog or plan
+tools/patron-encounter-builder	60	29626490	2	27529	Keep builder sources; review bin and obj
+tools/pplus-hook-sdk	17	6668	17	6668	Keep; see tracked file catalog or plan
+tools/sexlab-pplus-sdk	7	1731	7	1731	Keep; see tracked file catalog or plan
+tools/shout-core-builder	61	29593842	3	15621	Keep builder sources; review bin and obj
+tools/skyrimnet-sdk	1	2573	1	2573	Keep; see tracked file catalog or plan
+tools/skyui-sdk	3	41068	3	41068	Keep; see tracked file catalog or plan
+tools/templates	1	199	1	199	Keep; see tracked file catalog or plan
+tools/vendor-rescue-builder	61	29546849	3	5094	Keep builder sources; review bin and obj
