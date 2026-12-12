@@ -1,9 +1,9 @@
 Scriptname MMEAlertsPlayerEffect extends ActiveMagicEffect
 
-; Permanent Player ability host. It owns no polling itself; lifecycle callbacks
-; reinitialize the controller and optional installer profiles after save load.
+; After loading a save, this player ability restarts the controller and restores
+; optional installer settings. It needs no timer.
 
-; Forwards lifecycle changes to the quest controller; the ESP form ID is fixed.
+; Tell the quest when the player state changes. Keep the same ESP form ID.
 Function Refresh(String reason)
     MMEAlertsController controller = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
     If controller != None

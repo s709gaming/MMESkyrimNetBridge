@@ -98,10 +98,8 @@ String LastBreastfeedingCompletionBackend = ""
 Int LastBreastfeedingCompletionThreadID = -1
 Float LastBreastfeedingCompletionTime = -10.0
 
-; SexLab exposes ordered actors at AnimationEnding but remains in control until
-; AnimationEnd. Retain one verified handoff so the vanilla drink idle can begin
-; only after SexLab has released the actor. A second concurrent completion
-; fails closed instead of overwriting the first actor's cleanup identity.
+; Remember the pair at AnimationEnding. Wait for AnimationEnd before starting the drink pose.
+; Keep the first pair if another scene finishes during that wait.
 Actor PendingSexLabBreastfeedingAnimationDrinker = None
 Int PendingSexLabBreastfeedingAnimationThreadID = -1
 String PendingSexLabBreastfeedingAnimationIntent = ""
@@ -167,9 +165,7 @@ Event OnInit()
     UpdateDebugLoop()
 EndEvent
 
-; MMEAlertsController already schedules OnUpdate on this shared quest form.
-; This event adds no registration or polling loop; it only recovers a rare
-; pending Give if the registered Dialogue Menu close event was missed.
+; The controller already updates this quest. Finish a pending gift here if the dialogue close was missed.
 Event OnUpdate()
     CheckDialogueMilkAnimationWatchdog()
 EndEvent
@@ -181,9 +177,8 @@ Function UpdateDebugLoop()
     EndIf
 EndFunction
 
-; Save/load can restore Papyrus fields after OStim's runtime thread has ended.
-; Resume only an exact owned transaction; otherwise discard our bookkeeping
-; without stopping a thread or removing a spell we can no longer prove we own.
+; After loading, resume only the exact OStim scene we started. Otherwise forget the saved request.
+; Leave other scenes and spells alone.
 Function RecoverAfterLoad()
     BFPlayerReplyTag = ""
     BFPlayerReplyState = 3
@@ -1304,10 +1299,7 @@ Bool Function IsOriginalMMESexLabBreastfeedingAvailable(MilkQUEST milkController
     Return MMESexLabBreastfeedingBackend.IsAvailable(milkController)
 EndFunction
 
-; The native MME SexLab hook and the OStim parity adapter equip basic milk at
-; scene start. Suppress that equip from the ordinary drink transaction so it
-; cannot add the Extensions bonus early or trigger narration, animation, or a
-; drink notification. The validated scene-end path below owns the two effects.
+; Both frameworks equip milk at scene start. Wait until the scene finishes to apply bonuses and reactions once.
 Bool Function ShouldSuppressBreastfeedingDrink(Actor drinker)
     If !IsGroupSession()
         MMEBreastfeedingSession worker = MMEGroupShoutController.WorkerForActor(drinker)
@@ -1339,10 +1331,7 @@ Bool Function ShouldSuppressBreastfeedingDrink(Actor drinker)
     Return StorageUtil.GetStringValue(drinker, SexLabRoleKey, "") == "drinker" && StorageUtil.GetIntValue(drinker, SexLabThreadKey, -1) >= 0
 EndFunction
 
-; Commits one verified scene-end drink. This deliberately bypasses
-; MMEDrinkTracker's potion transaction: MME already equips a basic milk at
-; scene start and ShouldSuppressBreastfeedingDrink prevents that synthetic
-; equip from applying these effects early or twice.
+; Apply the drink effects once at scene end. The milk equipped at the start was already handled separately.
 Bool Function CompleteBreastfeedingDrink(Actor milkSource, Actor drinker, String backend, Int threadID, String semanticIntent = "")
     String configFile = "/MMEAlerts/Settings"
     Bool diagnostic = JsonUtil.GetIntValue(configFile, "enableBreastfeedingMilkEffectsDebug", 0) == 1
@@ -1656,10 +1645,7 @@ Bool Function StartBreastfeeding(Actor milkSource, Actor drinker, Bool callerDia
     EndIf
     ActiveThreadID = threadID
     PublishAPIAccepted()
-    ; Do not wait for OStim inside a TopicInfo result fragment. OStim may defer
-    ; scene activation until the dialogue menu has fully closed, and waiting
-    ; here prevents that close from completing. Events plus the controller's
-    ; one-shot watchdog now confirm startup after this function returns.
+    ; Return so the dialogue can close and OStim can start. The controller checks for a missed start event.
     ActiveStartupDeadline = Utility.GetCurrentRealTime() + 30.0
     ActiveLaunching = False
     TraceActive("OStim builder returned thread=" + threadID + " | startup queued asynchronously | NoPlayerControl applied=" + suppressPlayerControl + " | OStim duration=" + sceneDuration + " seconds")

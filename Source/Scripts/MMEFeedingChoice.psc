@@ -1,5 +1,6 @@
 Scriptname MMEFeedingChoice Hidden
 
+; List the choices in the same order as the menu.
 String[] Function Modes() Global
     String[] values = new String[4]
     values[0] = "Random"
@@ -9,6 +10,7 @@ String[] Function Modes() Global
     Return values
 EndFunction
 
+; Use Random if the saved choice is missing or unrecognized.
 String Function GetMode() Global
     String[] values = Modes()
     Int idx = values.Find(JsonUtil.GetStringValue("/MMEAlerts/Settings", "breastfeedingAnimation", "Random"))
@@ -18,6 +20,7 @@ String Function GetMode() Global
     Return values[idx]
 EndFunction
 
+; Save the pose for the next request. A failed save restores the previous choice.
 String Function SetMode(String mode) Global
     String[] values = Modes()
     Int idx = values.Find(mode)
@@ -54,6 +57,7 @@ Int Function Draw(Bool ace, Bool shadow) Global
     Return Resolve(ace, shadow, Utility.RandomInt(0, count))
 EndFunction
 
+; Match a random slot to a pose that both characters can use.
 Int Function Resolve(Bool ace, Bool shadow, Int slot) Global
     If slot == 1 && ace
         Return 1

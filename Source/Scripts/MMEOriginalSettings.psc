@@ -1,7 +1,7 @@
 Scriptname MMEOriginalSettings Hidden
 
-; Per-actor mirror of original MilkMCM.Debug_MM_Maid_MilkingMode.
-; Original Off (1) remains readable; this two-choice facade writes only 0/2.
+; Use the character's original milking mode. Older saves can still show Off (1). This
+; menu only sets 0 or 2.
 Int Function GetMilkingMode(Actor candidate) Global
     If candidate == None
         Return -1
@@ -62,8 +62,8 @@ Bool Function SetMilkingMode(Actor candidate, Int requestedMode) Global
     Return success
 EndFunction
 
-; Thin MME facade: the original quest, StorageUtil mastery and player spells
-; remain authoritative. Preferred milk has a one-time default marker, not a settings copy.
+; Keep mastery and spells in the original MME settings. Remember only whether the
+; preferred milk default has been set.
 MilkQUEST Function Resolve() Global
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     Failure("quest", milk == None, "resolve settings", None, "MME_MilkQUEST script unavailable")

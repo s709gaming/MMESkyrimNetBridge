@@ -1,7 +1,9 @@
 Scriptname MMEItemAttachments Hidden
 
-; Exact inventory item facade. Built-in Dwemer suits remain base-form compatibility.
-; Operations: -1 resolve, 0 capture, 1 install, 2 remove, 3 refit, 4 label; 5-7 exact lock, 8 validated trap install, 9 owned-lock recovery.
+; Track the exact item in the wearer's inventory. Built-in Dwemer suits still use the
+; armor type.
+; Use -1 to find, 0 to capture, 1 to install, 2 to remove, 3 to refit or 4 to label.
+; Use 5 to 7 for locks, 8 for a checked trap installation and 9 to recover an owned lock.
 String Function Request(Actor wearer, Armor item, Int operation, String expected = "", Int fittedLevel = 0, Int armorClass = 4) Global
     If wearer == None || item == None || (!MMEAlertsController.IsExtensionsEnabled() && operation != 2 && operation != 6)
         Return "skip|feature disabled or target missing"

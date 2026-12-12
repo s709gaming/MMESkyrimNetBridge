@@ -202,7 +202,7 @@ Bool Function ApplyArousalAmountForActor(Actor target, Float configuredAmount, S
     Return False
 EndFunction
 
-; Prefer the framework's authoritative read after known prerequisites are ready.
+; Read arousal directly from the framework once it is ready.
 Int Function GetCurrentArousal(Actor actorRef) Global
     If actorRef == None || !IsReady(actorRef)
         Return -1

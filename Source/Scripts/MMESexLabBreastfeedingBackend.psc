@@ -1,7 +1,7 @@
 Scriptname MMESexLabBreastfeedingBackend Hidden
 
-; Standard SexLab implementation. The FOMOD P+ choice replaces only this
-; facade with an API-compatible build that knows SLSB scene IDs.
+; The P+ installer option replaces this script so it can find scenes by SLSB ID. Both
+; versions accept the same calls.
 
 String Function GetBackendName() Global
     Return "Standard SexLab"

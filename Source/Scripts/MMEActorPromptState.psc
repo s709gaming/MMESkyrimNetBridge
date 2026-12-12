@@ -1,11 +1,6 @@
 Scriptname MMEActorPromptState Hidden
 
-; Actor-local prompt data; existing scans/events supply updates, with one load bootstrap.
-; No independent polling, MME writes, inventory changes or LLM calls.
-; Native papyrus_util reads the milk floats again at actual template render time.
-; Decorator metadata: two parts, fullness + recognized equipment; third-person actor name.
-; Natural-language AI context, not notifications. Target 90 characters before name substitution.
-; Equipped-only prose promises sensations; never establishes active teasing or extraction.
+; Keep each character's details current on load and during existing checks. No extra timer is needed.
 String Function GetActorState(Actor target) Global
     MMEAlertsSkyrimNet.TracePromptCallback("GetActorState", target, "entry")
     If target == None || target.IsDead() || target.IsDisabled()

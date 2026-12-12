@@ -109,10 +109,7 @@ Function RegisterNativeDrink()
     RegisterForModEvent("MMEExtensions_PotionConsumed", "OnNativePotionConsumed")
 EndFunction
 
-; Player consumption is observed by the player quest alias. Skyrim reliably
-; sends OnObjectEquipped for a consumed potion to this alias, while the global
-; TESEquipEvent source does not publish player potion use on every runtime/menu
-; path. The native bridge remains the NPC source only.
+; Some menus miss player drinks in the global equip event. Use the player alias here and the native event for NPCs.
 Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
     ; Always leave a low-cost breadcrumb before any setting or item filter. The
     ; staged MCM audit can therefore distinguish a missing alias attachment from
@@ -197,10 +194,7 @@ EndEvent
 
 ; Returns True when this native event is a duplicate within the given window.
 Bool Function IsDuplicateDrink(Actor drinker, Form drinkItem, String keyPrefix, Float window)
-    ; Used only by the NPC path, where dialogue-driven consumption and the
-    ; native potion event can describe the same item close together. Per-actor
-    ; form/time keys suppress that narrow duplicate window. The player path no
-    ; longer uses this because its native event is one-per-consumption.
+    ; Dialogue and the native event can report the same NPC drink. Count it once per character, item and short time window.
     Float now = Utility.GetCurrentRealTime()
     Float lastTime = StorageUtil.GetFloatValue(drinker, keyPrefix + ".LastTime", -10.0)
     Int lastForm = StorageUtil.GetIntValue(drinker, keyPrefix + ".LastForm", 0)
@@ -226,24 +220,16 @@ Function HandlePlayerDrink(Actor drinker, Form drinkItem, Int drinkKind, String 
         EndIf
         MMELog.Diagnostic("[MMEAlert Player Drink] event accepted | " + eventSource + ":" + (eventFormID as Int) + " | " + traceDrinkName + " | t=" + Utility.GetCurrentRealTime())
     EndIf
-    ; Snapshot established-Milkmaid state before any effects run, because MME's
-    ; Lactacid conversion can add a brand-new Milk Maid during this drink. We
-    ; only want our ordinary fondle animation for actors who were already
-    ; established Milk Maids before this drink, never for a new conversion.
+    ; Check before the drink. Only existing Milk Maids get the usual pose and restraint bonus.
     Bool wasKnownMilkmaid = MMEAlertsController.IsKnownMilkmaid(drinker)
     Float milkDelta = HandleDrinkDetected(drinker, drinkItem, drinkKind)
-    ; Ordinary recognized milk may now enter the same native Lactacid-backed
-    ; conversion used by the proven New Milk Maid routes. Real Lactacid remains
-    ; wholly owned by MME and is never rolled a second time here.
+    ; Ordinary milk can create a Milk Maid. MME already handles Lactacid, so never roll twice.
     Bool createdMilkMaid = False
     If !wasKnownMilkmaid && drinkKind != 2
         createdMilkMaid = MMENewMilkMaid.TryPlayerMilkDrinkConversion(drinker, drinkItem, drinkKind, diagnostic)
     EndIf
-    ; A successful ordinary-milk conversion owns the one spoken reaction. Real
-    ; Lactacid may start MME's native conversion asynchronously, so suppress its
-    ; ordinary drink narration preemptively for a previously unknown Milk Maid.
-    ; The short-lived drink context event and every gameplay effect were already
-    ; published by HandleDrinkDetected and remain unchanged.
+    ; Let the conversion provide the only spoken reaction. Lactacid may still be working when this event arrives.
+    ; The drink effects and recent history have already been recorded.
     Bool conversionNarrationExpected = createdMilkMaid || (!wasKnownMilkmaid && drinkKind == 2)
     If conversionNarrationExpected
         MMELog.MasterDiagnostic("[MMEAlert Player Drink] ordinary narration suppressed: Milk Maid conversion reaction owns this drink")
@@ -363,10 +349,7 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     Bool establishedMilkmaid = milkController != None && MMEArmorScript.IsMMEMilkMaid(drinker, milkController)
     Int actorSex = baseInfo.GetSex()
-    ; A non-Milkmaid Lactacid drink belongs to MME's conversion effect. The
-    ; equip event can arrive before that effect finishes assigning the new maid,
-    ; so treating it as an ordinary milk drink would add a second reaction while
-    ; MME is still converting the actor.
+    ; Lactacid can arrive before MME finishes creating a Milk Maid. Let the conversion provide her reaction.
     If drinkKind == 2 && !establishedMilkmaid
         StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "MME Lactacid conversion owned")
         ReportNPCDrink(diagnostic, diagnosticTest, "02 DELEGATED | non-Milkmaid Lactacid belongs to MME conversion")
@@ -470,10 +453,7 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
     MMELog.Diagnostic("[MMEAlert NPC Drink] processed " + actorName + " | " + pluginName + ":" + localFormID)
 EndFunction
 
-; Optional post-drink caller for the public heavy-restraint reaction facade.
-; Eligibility is checked before rolling so ordinary actors, new conversions,
-; and installations without Devious Devices consume no random roll. The API
-; bypasses the hourly bound chance; this function owns the one drink chance.
+; Check for an eligible restrained Milk Maid before rolling once. Her hourly thoughts use a separate chance.
 Bool Function TryBoundMilkDrinkReaction(Actor drinker, Bool establishedMilkmaid, Bool diagnosticTest = False) Global
     If diagnosticTest || !establishedMilkmaid || drinker == None
         Return False
@@ -513,9 +493,7 @@ Bool Function TryBoundMilkDrinkReaction(Actor drinker, Bool establishedMilkmaid,
     Return shown
 EndFunction
 
-; Explicit Troubleshoot harness. It simulates the post-consumption callback with
-; HearthFires milk and intentionally applies the same gameplay effects as a real
-; global event, but does not add, remove, or equip an inventory item.
+; Simulate drinking HearthFires milk. The gameplay effects are real and inventory stays intact.
 Function RunCrosshairNPCDrinkTest()
     Actor candidate = Game.GetCurrentCrosshairRef() as Actor
     If candidate == None
@@ -608,15 +586,7 @@ Bool Function IsEligibleDrinker(Actor drinker)
     If drinker == playerActor
         Return True
     EndIf
-    ; NPC DRINK DETECTION DISABLED FOR NOW.
-    ; The event-time validation is retained here for later SPID testing:
-    ;If drinker.IsDead() || drinker.IsDisabled() || !drinker.Is3DLoaded()
-    ;    Return False
-    ;EndIf
-    ;If playerActor.GetDistance(drinker) > 2000.0
-    ;    Return False
-    ;EndIf
-    ;Return True
+    ; This check accepts only player drinks. NPC drinks arrive through the native event.
     Return False
 EndFunction
 
@@ -638,9 +608,7 @@ EndFunction
 ; Centralizes drink publication, sound playback, and optional debug output.
 ; Returns the actual milk delta applied, so callers can gate follow-up effects.
 Float Function HandleDrinkDetected(Actor drinker, Form drinkItem, Int drinkKind)
-    ; Milk Drinking Diagnostics is the single player-drink diagnostic gate. It is
-    ; read once here and propagated to every helper so one toggle reports the
-    ; whole transaction: detection, sound, milk math, arousal, and notification.
+    ; One diagnostic switch follows the drink from detection through milk, arousal, sound and messages.
     Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableAddMilkDebug", 0) == 1
     If diagnostic
         String itemName = drinkItem.GetName()

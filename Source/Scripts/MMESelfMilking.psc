@@ -1,8 +1,7 @@
 Scriptname MMESelfMilking Hidden
 
-; One dependency-neutral facade for every route that starts MME's existing
-; self-milking spell. This script validates and dispatches; MME still owns the
-; actual scene, milk removal, animations, and authoritative start/end events.
+; Check whether self-milking can start, then cast MME's spell. MME runs the scene,
+; removes milk and reports when the scene starts and ends.
 
 Bool Function IsAutoEnabled() Global
     Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableAutoSelfMilking", 1) == 1

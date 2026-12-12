@@ -1,8 +1,7 @@
 Scriptname MMEArousalAnimations Hidden
 
-; Three-second, sex-aware arousal animation facade. The threshold monitor and
-; public API both enter here so safety, movement ownership, and diagnostics do
-; not drift into separate implementations.
+; Play a three-second reaction suited to the character's sex. Automatic and requested
+; reactions share the same safety checks and movement controls.
 
 String Function GetSettingsFile() Global
     Return "/MMEAlerts/Settings"

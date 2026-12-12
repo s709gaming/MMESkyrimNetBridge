@@ -1,7 +1,7 @@
 Scriptname MMEReverseLevelEffect extends ActiveMagicEffect
 
-; Lifecycle only; arithmetic, duration, and all user entry points live in
-; MMEReverseLevel. No timers on this magic effect.
+; MMEReverseLevel handles level changes and timing. This effect only reports when it
+; starts and ends.
 MMEReverseLevel service
 
 Event OnEffectStart(Actor target, Actor caster)

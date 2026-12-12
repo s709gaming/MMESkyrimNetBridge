@@ -22,9 +22,8 @@ Bool Function StartKneeling(Actor target, String owner, String requestLabel, Boo
     Return StartSelected(target, owner, requestLabel, "Kneeling", "ZaZAPCHorFd", diagnostic, wasEstablishedMilkmaid)
 EndFunction
 
-; Presentation-only entry point for one-shot armor introductions. Unlike the
-; ordinary reaction path, this deliberately does not require Milk Maid status;
-; it retains the same lifecycle, scene, restraint, and cooperative-lock safety.
+; Armor introductions can play for anyone, including non-Maids. Keep the usual scene,
+; restraint and movement checks.
 Bool Function StartPresentationKneeling(Actor target, String owner, String requestLabel, Bool diagnostic) Global
     If target == None
         Report(diagnostic, requestLabel, "rejected: actor missing")
@@ -49,9 +48,8 @@ Bool Function StartPresentationKneeling(Actor target, String owner, String reque
     Return True
 EndFunction
 
-; General-purpose entry point for short, explicitly registered behavior events.
-; Unlike StartSelected, this does not require Milk Maid status. The caller owns
-; event selection and duration; this facade owns scene safety and movement.
+; Play a registered animation for any character, including non-Maids. The caller chooses
+; the animation and duration. This script checks scene safety and manages movement.
 Bool Function StartCustomEvent(Actor target, String owner, String requestLabel, String animationEvent, Bool holdMovement = True, Bool diagnostic = True) Global
     If target == None
         Report(diagnostic, requestLabel, "rejected: actor missing")

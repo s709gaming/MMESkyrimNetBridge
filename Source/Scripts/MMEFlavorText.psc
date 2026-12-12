@@ -1,6 +1,6 @@
 Scriptname MMEFlavorText Hidden
 
-; Event-only wording facade. The caller already owns every gameplay decision.
+; Choose the wording after the game has decided what happened.
 String Function Select(String pool, Actor subject) Global
     String fileName = "/MMEAlerts/FlavorNotifications"
     String[] personal = MMENarrationOverrides.PersonalPool(fileName, pool, subject)

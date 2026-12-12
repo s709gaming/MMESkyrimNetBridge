@@ -1,7 +1,7 @@
 Scriptname MMETextPool Hidden
 
-; Read-only adapter for ordinary JSON arrays, with legacy typed-list support.
-; A present canonical member is authoritative, even when malformed or empty.
+; Read the new JSON list first. Use the older list only if the new one is missing. An
+; empty or broken list still counts as present.
 Bool Function IsBlank(String value) Global
     Int index = 0
     While index < StringUtil.GetLength(value)

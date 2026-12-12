@@ -1,11 +1,11 @@
 Scriptname MMESkyLinkMCM Hidden
 
-; SkyLink calls these globals on demand. No quest or menu must be running.
+; Check which settings interface is available. The menu can stay closed.
 Int Function GetVersion() Global
     Return 1
 EndFunction
 
-; Return an empty string at the end. Keep existing indices stable.
+; List settings from index zero until the result is empty. Keep existing numbers stable.
 String Function KeyAt(Int index) Global
     If index == 0
         Return "feeding.animation"
@@ -13,7 +13,7 @@ String Function KeyAt(Int index) Global
     Return ""
 EndFunction
 
-; Each registered setting delegates writes to the same owner as the player menu.
+; Read or change the same setting the player sees. A new pose applies to the next scene request.
 String Function Request(String settingKey, String operation, String value) Global
     If settingKey == KeyAt(0)
         If operation == "get"

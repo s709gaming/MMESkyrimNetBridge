@@ -1,8 +1,7 @@
 Scriptname MMEArousalEffects Hidden
 
-; Nearby arousal threshold reactions. The long-lived controller owns polling
-; and supplies one native actor snapshot; this facade owns all feature state,
-; selection, notification, sound, diagnostics, and future presentation hooks.
+; The controller checks nearby characters. This script chooses who reacts when arousal
+; crosses the limit and plays the sound and message.
 
 String Function GetSettingsFile() Global
     Return "/MMEAlerts/Settings"
@@ -33,9 +32,8 @@ Function ResetBaselines(String reason = "settings changed") Global
     MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] baselines reset | generation=" + generation + " | reason=" + reason)
 EndFunction
 
-; Records only a threshold crossing caused by a recognized milk-drink arousal
-; change. Presentation remains owned by the existing five-second nearby scan so
-; drink animations get time to finish and this facade creates no second loop.
+; If a milk drink pushes arousal past the limit, save the reaction for the next five-
+; second check. This gives the drinking animation time to finish.
 Function RecordMilkDrinkCrossing(Actor target, Int arousalBefore, Int arousalAfter) Global
     If target == None || !IsEnabled()
         Return

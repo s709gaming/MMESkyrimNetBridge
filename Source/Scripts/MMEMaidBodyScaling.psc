@@ -1,6 +1,6 @@
 Scriptname MMEMaidBodyScaling Hidden
 
-; Cosmetic contribution only. MME remains authoritative for Maid level and breasts.
+; Change appearance only. MME controls Maid level and breast size.
 String Function SettingsFile() Global
     Return "/MMEAlerts/Settings"
 EndFunction

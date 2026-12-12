@@ -1,27 +1,15 @@
 Scriptname MMEExtensionsAPI Hidden
 
-; =============================================================================
-; MME Extensions public Papyrus API (version 24)
-; =============================================================================
-; This is the stable entry point for other mods. Call these wrappers instead
-; of MMEDebug, MMENewMilkMaid, MMEOStimBreastfeeding, or other internal scripts.
-;
-; IMPORTANT BACKEND LABELING
-; - A function containing "OStim" is OStim-only.
-; - Functions without a framework name are not promises about any one scene
-;   framework. Version 1 intentionally exposes no generic scene-start function.
-;
-; Async calls return when a request is accepted, not when its scene or gameplay
-; transaction finishes. Listen for the documented ModEvents to observe results.
+; Other mods can call these functions to use MME Extensions. Names containing OStim require OStim.
+; For delayed requests, listen for the completion event before assuming the action finished.
 
 Int Function GetAPIVersion() Global
     Return 24
 EndFunction
 
-; Version 23: presentation-only exhaustion; no milk, effects, text or conversion.
-; pose -1=random, 0=front, 1=back. Positive request token means accepted.
-; Empty callerOwner acquires/cleans its own lock. A supplied owner must already
-; own the actor; caller retains movement/graph/lock cleanup responsibility.
+; Play an exhaustion pose without changing milk or applying effects. Use -1 for random, 0 for front or 1 for back.
+; A positive number means accepted. Leave callerOwner empty for automatic cleanup.
+; If you supply an owner, it must already hold the actor's lock and restore movement, animation and the lock afterward.
 Int Function StartExhaustion(Actor target, Float duration = 10.0, Int pose = -1, String callerOwner = "") Global
     Return MMEExhaustion.Start(target, duration, pose, callerOwner)
 EndFunction
@@ -34,10 +22,8 @@ Bool Function IsExhaustionActive(Actor target) Global
     Return MMEExhaustion.IsActive(target)
 EndFunction
 
-; Version 17: commits the gameplay effects for one externally owned,
-; successfully completed breastfeeding scene. The caller remains responsible
-; for starting, observing, and completing its scene. This call does not consume
-; an inventory item or play the cup-drinking animation.
+; Call once after your own breastfeeding scene succeeds. You manage the scene.
+; MME applies the effects without using a bottle or playing the drinking animation.
 Bool Function CompleteBreastfeedingMilkShare(Actor milkSource, Actor drinker, String backend, Int sceneID) Global
     String prefix = "[MME Extensions BF API] "
     If milkSource == None || drinker == None || milkSource == drinker
@@ -61,55 +47,43 @@ Bool Function CompleteBreastfeedingMilkShare(Actor milkSource, Actor drinker, St
     Return service.CompleteBreastfeedingDrink(milkSource, drinker, backend, sceneID, "ExternalBreastfeedingAPI")
 EndFunction
 
-; Version 15: plays the configured sex-aware arousal clip for tier 1-3 on any
-; otherwise safe adult humanoid. This latent call owns and immobilizes the actor
-; for three seconds, then restores movement. It honors the Arousal Animations
-; MCM toggle and does not alter arousal, display text, or play a sound.
+; Play the adult character's tier 1–3 pose if Arousal Animations is enabled and it is safe.
+; Movement returns after three seconds. Arousal, sounds and messages are unaffected.
 Bool Function TryPlayArousalAnimation(Actor target, Int tier) Global
     Return MMEArousalAnimations.TryPlay(target, tier, "Public API")
 EndFunction
 
-; Backend-neutral query. Returns true only for a current, authoritative MME
-; Milk Maid registration. This does not depend on Skyrim.Net or OStim.
+; Check whether MME currently lists this character as a Milk Maid.
 Bool Function IsMilkMaid(Actor target) Global
     Return MMEArmorScript.IsMMEMilkMaid(target)
 EndFunction
 
-; Backend-neutral, player-facing story presentation introduced in API version
-; 8. The subject supplies {actor}/{ActorName}; it may be the player or an NPC.
-; True means a nonblank message was submitted to Skyrim's game-pausing story
-; box. It does not report when the player dismisses that box.
+; Show a story that pauses the game. The player or NPC supplies {actor} and {ActorName}.
+; True means the message was submitted. The player may still be reading it.
 Bool Function ShowStoryPopup(Actor subject, String storyText) Global
     Return MMEStoryPopup.ShowStoryPopup(subject, storyText, "Public API")
 EndFunction
 
-; Selects one entry from a PapyrusUtil typed stringList pool, substitutes the
-; subject tokens, and displays it through the same story box. fallbackText is
-; used when the file or pool cannot provide a valid entry.
+; Pick a story from a PapyrusUtil stringList and fill in the character's name.
+; Use fallbackText if the file has no usable story.
 Bool Function ShowRandomStoryPopup(Actor subject, String configFile, String poolName, String fallbackText = "") Global
     Return MMEStoryPopup.ShowRandomStoryPopup(subject, configFile, poolName, fallbackText, "Public API")
 EndFunction
 
-; Backend-neutral one-time armor presentation introduced in API version 9.
-; Supports Milking (1), Living (2), Parasite (3), and Dwemer (4) armor. It displays the
-; category story, plays the shared high sound, and runs the safe kneeling
-; animation, but does not create a Milk Maid. A successful call is latent and
-; returns after the approximately ten-second presentation has been cleaned up.
+; Play the first armor story, sound and kneeling animation without creating a Milk Maid.
+; Use 1 for Milking, 2 for Living, 3 for Parasite or 4 for Dwemer. Allow about ten seconds.
 Bool Function TryFirstArmorIntroduction(Actor target, Armor equippedArmor) Global
     Return MMEArmorIntroduction.TryIntroduction(target, equippedArmor, "Public API")
 EndFunction
 
-; Repeatable, backend-neutral presentation for a confirmed trapped-armor equip.
-; Supports player or NPC Milking, Living, Parasite, and Dwemer armor. This does not
-; equip or lock armor and does not create a Milk Maid. Successful calls are
-; latent for roughly ten seconds while the shared animation is owned.
+; Replay the story after a trap equips supported armor on you or an NPC. Allow about ten seconds.
+; The story itself cannot equip or lock armor or create a Milk Maid.
 Bool Function TryTrapArmorEquipStory(Actor target, Armor equippedArmor) Global
     Return MMEArmorIntroduction.TryTrapIntroduction(target, equippedArmor, "Public API/Trap Armor Equip Story")
 EndFunction
 
-; Repeatable presentation for an ordinary equip or an artisan installation.
-; This does not prove who initiated the equip, equip or lock the armor, or
-; create a Milk Maid. It supports both the player and NPC wearers.
+; Replay an armor story after a normal equip or artisan fitting. The caller checks who fitted it.
+; This only presents the story and leaves gear, locks and Milk Maid status alone.
 Bool Function TryRepeatArmorEquipStory(Actor target, Armor equippedArmor) Global
     Return MMEArmorIntroduction.TryRepeatIntroduction(target, equippedArmor, "Public API/Repeat Armor Equip Story")
 EndFunction
@@ -122,9 +96,7 @@ Bool Function ResetArmorIntroduction(Actor target, Int armorClass) Global
     Return MMEArmorIntroduction.Reset(target, armorClass)
 EndFunction
 
-; Standalone timed armor bonds introduced in API version 10. These calls do
-; not require Devious Devices. Registered forms must be chest armor using slot
-; 32; armorClass uses the same 1-4 values as the custom armor registry.
+; Timed locks work without Devious Devices. Register chest armor in slot 32 using armor classes 1–4.
 Bool Function RegisterTimedArmor(String pluginName, Int localFormID, Int armorClass) Global
     Return MMETimedArmorLock.RegisterArmor(pluginName, localFormID, armorClass)
 EndFunction
@@ -133,15 +105,13 @@ Bool Function UnregisterTimedArmor(String pluginName, Int localFormID) Global
     Return MMETimedArmorLock.UnregisterArmor(pluginName, localFormID)
 EndFunction
 
-; durationDays below zero reads the MCM duration (default 3, range 0-30).
-; The armor must already be registered; successful locks publish
-; MMEExtensions_TimedArmorLocked.
+; Register the armor first. Negative durationDays uses the menu setting (0–30 days, default 3).
+; A successful lock sends MMEExtensions_TimedArmorLocked.
 Bool Function TryLockTimedArmor(Actor target, Armor targetArmor, Float durationDays = -1.0) Global
     Return MMETimedArmorLock.TryLock(target, targetArmor, durationDays, "Public API")
 EndFunction
 
-; Clears MME Extensions' protection, unequips the armor, and publishes
-; MMEExtensions_TimedArmorReleased when successful.
+; Unlock and remove the armor. Success sends MMEExtensions_TimedArmorReleased.
 Bool Function TryLockWornAttachment(Actor target, Float durationDays = -1.0) Global
     If target == None
         Return False
@@ -166,23 +136,19 @@ Float Function GetTimedArmorDaysRemaining(Actor target) Global
     Return MMETimedArmorLock.GetDaysRemaining(target)
 EndFunction
 
-; Version 14: removes the player's currently worn Living, Parasite, or Dwemer
-; body armor. True means the asynchronous removal request was accepted; native
-; completion is verified separately through the shared controller.
+; Request removal of the player's Living, Parasite or Dwemer armor. True means accepted.
+; The controller checks later whether the armor came off.
 Bool Function ReleasePlayerSpecialArmor() Global
     Return MMEArmorRemoval.ReleasePlayerArmor("Public API/Player Armor Removal")
 EndFunction
 
-; Version 14: removes supported armor from every eligible allied NPC near the
-; player. Returns the number of accepted asynchronous removal requests.
+; Request armor removal for nearby allies. Returns the number of requests accepted.
 Int Function ReleaseNearbyNPCSpecialArmor(Float radius = 2000.0) Global
     Return MMEArmorRemoval.ReleaseNearbyNPCArmor(radius, "Public API/NPC Armor Removal")
 EndFunction
 
-; Backend-neutral custom armor classification introduced in API version 6.
-; Return values: 0 unsupported, 1 Milking Armor, 2 Living Armor,
-; 3 Living Parasite, 4 independent Dwemer Armor. MME's original forms/name arrays remain authoritative;
-; the unlimited JSON registry is consulted only when they do not classify it.
+; Check MME's own armor first, then the custom list.
+; 0 means unsupported, 1 Milking, 2 Living, 3 Parasite and 4 Dwemer.
 Int Function GetArmorClass(Armor targetArmor) Global
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     Return MMEArmorScript.ClassifyArmor(milkController, targetArmor, "Public API")
@@ -204,10 +170,8 @@ Bool Function IsCustomDwemerArmor(Armor targetArmor) Global
     Return MMECustomArmorRegistry.ClassifyCustomArmor(targetArmor) == 4
 EndFunction
 
-; Persistent exact-form registration. localFormID is the plugin-local ID used
-; by Game.GetFormFromFile, not the load-order-prefixed runtime FormID.
-; armorClass: 1 Milking, 2 Living, 3 Parasite, 4 Dwemer. Returns false for invalid,
-; unresolved, or already registered forms, and for a failed JSON save.
+; Save one armor item by its plugin-local ID, without the load-order prefix. Use the classes above.
+; False means invalid, missing, already registered or unable to save.
 Bool Function RegisterCustomArmor(String pluginName, Int localFormID, Int armorClass) Global
     Return MMECustomArmorRegistry.RegisterArmor(pluginName, localFormID, armorClass)
 EndFunction
@@ -217,8 +181,7 @@ Bool Function UnregisterCustomArmor(String pluginName, Int localFormID, Int armo
     Return MMECustomArmorRegistry.UnregisterArmor(pluginName, localFormID, armorClass)
 EndFunction
 
-; Broad display-name fallbacks are supplied for mods whose forms cannot be
-; known ahead of time. Exact-form registration above is safer and preferred.
+; Register by name only when you cannot identify the item by ID. Other items can share its name.
 Bool Function RegisterCustomArmorName(String armorName, Int armorClass) Global
     Return MMECustomArmorRegistry.RegisterArmorName(armorName, armorClass)
 EndFunction
@@ -227,9 +190,8 @@ Bool Function UnregisterCustomArmorName(String armorName, Int armorClass) Global
     Return MMECustomArmorRegistry.UnregisterArmorName(armorName, armorClass)
 EndFunction
 
-; Deprecated armor-only Dwemer APIs: installation fails closed. Has/Remove
-; inspect/retire legacy broad markers only. Use the actor-aware facade for
-; physical-item attachment transactions; intrinsic compatibility stays separate.
+; Legacy Dwemer calls can check or clear old markers. Installation is disabled here.
+; Use the wearer and the specific item for new attachments.
 Bool Function InstallDwemerAttachment(Armor targetArmor) Global
     If targetArmor == None || GetArmorClass(targetArmor) != 0
         Return False
@@ -245,67 +207,49 @@ Bool Function HasDwemerAttachment(Armor targetArmor) Global
     Return MMECustomArmorRegistry.IsArtisanDwemerArmor(targetArmor)
 EndFunction
 
-; OStim-only availability query. True means OStim is detected, supported, and
-; the MCM option required by StartOStimBreastfeeding is enabled.
+; Check that a supported OStim version is installed and breastfeeding is enabled.
 Bool Function IsOStimBreastfeedingAvailable() Global
     Return MMEOStimBreastfeeding.IsBreastfeedingEnabled() && MMEOStimIntegration.IsSupportedVersion()
 EndFunction
 
-; OStim-only request. milkSource supplies the breast; drinker receives milk.
-; True means the request passed synchronous validation and OStim returned a
-; thread ID. It does not mean the scene has started or completed. Observe:
-;   MMEExtensions_BreastfeedingRequestAccepted
-;   MMEExtensions_BreastfeedingStarted
-;   MMEExtensions_BreastfeedingCompleted
-;   MMEExtensions_BreastfeedingAborted
+; The milkSource feeds the drinker. True means OStim assigned a thread. The scene may still fail to start.
+; Follow MMEExtensions_BreastfeedingRequestAccepted, MMEExtensions_BreastfeedingStarted,
+; MMEExtensions_BreastfeedingCompleted and MMEExtensions_BreastfeedingAborted.
 Bool Function StartOStimBreastfeeding(Actor milkSource, Actor drinker) Global
     Return MMEOStimBreastfeeding.StartSharedBreastfeeding(milkSource, drinker, "Public API")
 EndFunction
 
-; Backend-neutral gameplay request. Uses MME's native Lactacid creation path,
-; including MME's original registration, initialization, and reaction animation.
-; Completion is asynchronous from the caller's perspective. Listen for the
-; existing actor-only MMEExtensions_MilkmaidCreated event to confirm success.
+; Ask MME to create a Milk Maid through Lactacid. Listen for MMEExtensions_MilkmaidCreated to confirm who became a maid.
 Function RequestMilkMaidCreation(Actor target) Global
     MMENewMilkMaid.MakeTargetNewMilkMaid(target)
 EndFunction
 
-; Backend-neutral forced gameplay transaction. This bypasses MME's NPC Yes/No
-; confirmation but retains MME's localized assignment message, slot/capacity
-; authority, initial Lactacid state, and original ten-second ZaZ reaction.
-; True means registration, initialization, animation, and cleanup completed.
-; The function is latent and may take roughly ten seconds before returning.
+; Skip the NPC confirmation. MME still checks capacity, assigns a slot and applies Lactacid.
+; True means the assignment, message, ZaZ reaction and cleanup finished. Allow about ten seconds.
 Bool Function TryCreateMilkMaidForcedAnimated(Actor target) Global
     Return MMENewMilkMaid.TryCreateMilkMaidForcedAnimated(target)
 EndFunction
 
-; Backend-neutral forced drink transaction introduced in API version 3. The
-; supplied item must be a supported MME milk, Lactacid, or HearthFires milk.
-; The real item is equipped and consumed so the ordinary MME Extensions drink
-; pipeline remains the sole owner of effects and event publication.
+; Have the character consume a real bottle of MME milk, Lactacid or HearthFires milk.
+; The usual drink handler applies effects and sends events once.
 Bool Function ForceMilkDrink(Actor drinker, Form milkItem) Global
     Return MMEForcedMilkDrink.ForceMilkDrink(drinker, milkItem)
 EndFunction
 
-; Convenience form of ForceMilkDrink for integrations that want an ordinary,
-; dependency-stable drink without resolving an item themselves. Uses the
-; HearthFires Jug of Milk and otherwise has the same validation and events.
+; Use a HearthFires Jug of Milk with the same checks and events as ForceMilkDrink.
 Bool Function DrinkNormalMilk(Actor drinker) Global
     Form normalMilk = Game.GetFormFromFile(0x003534, "HearthFires.esm")
     Return MMEForcedMilkDrink.ForceMilkDrink(drinker, normalMilk)
 EndFunction
 
-; Inventory-backed actor-to-actor transaction. Uses the established Give Milk
-; priority (owned Lactacid for Milk Maids, then normal/racial/supernatural), and honors the
-; existing Free Jug for Give Milk fallback when the giver owns no eligible milk.
+; Give milk from inventory. MME checks eligible Lactacid first, then ordinary, racial and supernatural milk.
+; If none qualify, Free Jug for Give Milk decides whether the drink can proceed.
 Bool Function GiveAvailableMilk(Actor giver, Actor drinker) Global
     Return MMEAvailableMilkTransaction.GiveAvailableMilk(giver, drinker)
 EndFunction
 
-; Runs the complete configured periodic Milk Armor Thought pipeline for one
-; actor: live fullness/armor classification, JSON wording, HUD notification,
-; reaction sound, and optional Skyrim.Net narration. It bypasses only nearby
-; scanning, random actor selection, and timer scheduling.
+; Give the chosen character a thought based on fullness and armor. Skip the timer and nearby search.
+; The usual text, sound and SkyrimNet settings apply.
 Bool Function TryMilkArmorThought(Actor target) Global
     If target == None || !MMEThoughts.IsNormalThoughtsEnabled()
         Return False
@@ -315,10 +259,8 @@ Bool Function TryMilkArmorThought(Actor target) Global
     Return MMEThoughts.GenerateAndShowThought(targets, True)
 EndFunction
 
-; Runs the complete configured Devious heavy-restraint Thought pipeline for
-; one actor: JSON wording, HUD notification, hot reaction sound, and optional
-; Skyrim.Net narration. The explicit API request bypasses the periodic chance,
-; timer toggle, Milk Maid validation, and worn-keyword check.
+; Play a restraint thought with the usual message, sound and optional SkyrimNet reaction.
+; Check eligibility first. This skips the schedule, chance, Milk Maid check and restraint check.
 Bool Function TryHeavyRestraintReaction(Actor target) Global
     If target == None || !MMEThoughts.IsExtensionsEnabled()
         Return False
@@ -328,11 +270,7 @@ Bool Function TryHeavyRestraintReaction(Actor target) Global
     Return MMEThoughts.GenerateAndShowBoundThought(targets, False)
 EndFunction
 
-; Runs the complete configured Living/Parasite Armor effect for one actor:
-; armor validation, milk/arousal effects, HUD notification, reaction sound,
-; and optional Skyrim.Net narration. It bypasses the periodic chance, while
-; the Tentacle Effects feature toggle and all output-channel settings remain
-; authoritative.
+; Try a Living or Parasite armor effect now. Skip the random roll but respect Tentacle Effects, armor and output settings.
 Bool Function TryLivingArmorEffect(Actor target) Global
     If target == None
         Return False
@@ -342,10 +280,8 @@ Bool Function TryLivingArmorEffect(Actor target) Global
     Return MMETentacleEffects.RunInjectionCheck(targets, False, False)
 EndFunction
 
-; Runs the configured fullness-based armor-stripping evaluator immediately for
-; one actor. On verified removal it reuses the notification, hot reaction
-; sound, and optional Skyrim.Net narration. Framework no-strip protections and
-; the Armor Stripping MCM master remain authoritative.
+; Check whether fullness should remove this character's armor now. Respect Armor Stripping and protected items.
+; Play the usual reactions only after the armor comes off.
 Bool Function TryArmorStrippingCheck(Actor target) Global
     If target == None || !MMEAlertsController.IsExtensionsEnabled() || !MMEArmorScript.IsConfigurableArmorStrippingEnabled()
         Return False
@@ -353,12 +289,7 @@ Bool Function TryArmorStrippingCheck(Actor target) Global
     Return MMEArmorScript.EvaluateArmorStrippingForActor(target, MME_Storage.getMilkCurrent(target), "public API")
 EndFunction
 
-; =============================================================================
-; Internal event publishers
-; =============================================================================
-; These helpers keep payload order in one place. They are Global because a
-; Hidden Papyrus script has no instance, but they are not public request APIs.
-; External mods should register for the events, never call these publishers.
+; Internal helpers send events with arguments in a fixed order. Other mods should listen for these events.
 
 Bool Function PublishBreastfeedingStage(String eventName, Actor milkSource, Actor drinker, String backend, Int requestID) Global
     Int handle = ModEvent.Create(eventName)
@@ -422,7 +353,8 @@ String Function GetSelfMilkBlockReason(Actor target) Global
     Return MMESelfMilking.GetManualBlockReason(target)
 EndFunction
 
-; True confirms dispatch only. MME start/end events remain authoritative.
+; True means the request was sent. Watch MME's start and end events to see what
+; happened.
 Bool Function TrySelfMilk(Actor target) Global
     Return MMESelfMilking.TryManual(target)
 EndFunction
@@ -446,9 +378,10 @@ Bool Function HasWornDwemerAttachment(Actor wearer) Global
     Return MMEDwemerAttachment.Has(wearer, wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor)
 EndFunction
 
-; Version 21. Explicit source/drinker, asynchronous accepted request ID (0=rejected).
-; State: accepted, started, completed, aborted, unknown. Only the latest accepted
-; request is retained. IDs expire on load. Existing OStim-only API is unchanged.
+; Version 21. Choose who gives milk and who drinks it. Zero means the request was rejected.
+; A positive ID means it was accepted. Check again to see how it ended.
+; Only the latest accepted request is kept. Loading a save clears it.
+; Possible results are accepted, started, completed, aborted and unknown.
 Int Function RequestBreastfeeding(Actor milkSource, Actor drinker) Global
     MMEDebug service = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug
     If service == None
@@ -486,7 +419,7 @@ Bool Function CancelBreastfeedingRequest(Int requestID) Global
     Return service != None && service.CancelBreastfeedingRequest(requestID)
 EndFunction
 
-; Version 22. Derived cached status; never changes milk, capacity or Maid membership.
+; Version 22. Read the last known fullness without changing milk, capacity or Maid status.
 ; -1 Unknown; 0 Empty; 1 BelowHalf; 2 Half; 3 AboveHalf; 4 Full (including overflow).
 Int Function GetMilkFullnessState(Actor target) Global
     Return MMEExtensionsNative.GetMilkFullnessState(target)
@@ -504,7 +437,7 @@ Float Function GetMilkFullnessAgeSeconds(Actor target) Global
     Return MMEExtensionsNative.GetMilkFullnessAgeSeconds(target)
 EndFunction
 
-; Atomic snapshot JSON: schemaVersion, valid, state, current, maximum, percent, ageSeconds.
+; These JSON fields all come from the same reading. schemaVersion, valid, state, current, maximum, percent, ageSeconds.
 String Function GetMilkFullnessSnapshot(Actor target) Global
     Return MMEExtensionsNative.GetMilkFullnessSnapshot(target)
 EndFunction

@@ -458,7 +458,7 @@ String Function BreastfeedingPromptRole(Actor participant) Global
     Return PromptCallbackReturn("BreastfeedingPromptRole", participant, service.GetOStimBreastfeedingRole(participant), "OStim service role result")
 EndFunction
 
-; Uses MME's authoritative runtime list rather than an inferred StorageUtil value.
+; Check MME's current Maid list. A saved value can be out of date.
 Bool Function IsRealMMEMilkmaid(Actor candidate) Global
     If candidate == None
         Return False

@@ -8,10 +8,8 @@ Scriptname MMEArmorScript Hidden
 ; MilkCycle also changes production, progression, effects, and arousal. The
 ; second half is an independent per-equip reaction/classification pipeline.
 
-; Records the post-drink value before MME's storage API can clamp it. Rapid
-; drinks share one debounce window, so retain the highest attempt until the
-; delayed pass consumes it. The overflow bit is diagnostic only: it records
-; whether the attempt exceeded MME capacity without mutating MME state.
+; Remember the highest amount attempted during a burst of drinks, even if MME caps it.
+; The overflow flag only helps explain the result in the log.
 Function MarkPlayerDrinkAttempt(Actor target, Float attemptedMilk, Bool attemptedOverflow) Global
     If target == Game.GetPlayer()
         Float pendingAttempt = StorageUtil.GetFloatValue(target, "MMEExtensions.ArmorCheck.AttemptedMilk", attemptedMilk)
@@ -49,9 +47,7 @@ Function CancelPlayerArmorCheck(Actor target) Global
     EndIf
 EndFunction
 
-; Queues the debounced player post-drink pass after a real milk gain or an
-; attempted overflow. This function is non-latent: it only bumps a token and
-; asks the controller quest to schedule its own single update.
+; After milk increases or overflows, ask the controller to check once when drinking stops.
 Function SchedulePlayerArmorCheck(Actor target) Global
     ; Phase 1: only player drinks own this delayed strip path. NPC drinks use
     ; MME's normal actor processing and must not share the player's debounce key.
@@ -486,12 +482,8 @@ String Function ResolveArmorProtectionReason(MilkQUEST milkController, Armor slo
     If armorName == "" || armorName == "Empty"
         Return ""
     EndIf
-    ; MME arrays store only display names. Generic names such as "clothes" can
-    ; therefore leak from a stale/mistaken registration onto unrelated forms.
-    ; Direct MME forms above and framework protections below remain unaffected.
-    ; OG MME accesses each MilkQUEST array property directly. Passing one of
-    ; these cross-script arrays as a String[] argument can produce None in some
-    ; MME builds, so every lookup below deliberately preserves OG's access form.
+    ; A generic name like "clothes" can match unrelated items. Keep exact item checks and framework protections.
+    ; Read lists directly from MilkQUEST because some MME versions lose arrays passed between scripts.
     Int milkingIndex = -1 ; Legacy global names are migration-only
     Int basicIndex = -1 ; Legacy global names are migration-only
     Int parasiteIndex = -1 ; Legacy global names are migration-only
@@ -613,9 +605,7 @@ Function DumpArmorLookupArray(String arrayName, String armorName, Int foundIndex
     MMELog.Diagnostic("[MME Extensions Armor Lookup] " + arrayName + ".Find(\"" + armorName + "\")=" + foundIndex)
 EndFunction
 
-; These three helpers intentionally take MilkQUEST, not String[]. Runtime logs
-; proved that passing an MME array property across another function boundary can
-; cast it to None, while OG MME's direct MilkQ.Array.Find() syntax is reliable.
+; Pass MilkQUEST so each lookup reads its own list. Passing the array directly can return None.
 Int Function FindMilkingEquipmentNameDirect(MilkQUEST milkController, String armorName) Global
     If milkController == None || armorName == "" || armorName == "Empty" || armorName == "empty"
         Return -1
@@ -669,11 +659,7 @@ Bool Function IsStripSafeByFramework(MilkQUEST milkController, Armor slotArmor) 
     Return milkController.SexLab.IsStrippable(slotArmor)
 EndFunction
 
-; MME's Actor[] registries are reliable inside MilkQUEST, but some installed
-; MME builds do not expose those arrays safely to other Papyrus scripts. Use
-; the public state written by AssignSlotMaid/MaidRemove instead: the faction is
-; authoritative when available and the initialized StorageUtil level is the
-; compatibility fallback used throughout MME itself.
+; Check the Milk Maid faction first, then the saved level. Some MME versions hide their actor lists from other scripts.
 Bool Function IsMMEMilkMaid(Actor target, MilkQUEST milkController = None) Global
     If target == None
         Return False
@@ -687,9 +673,8 @@ Bool Function IsMMEMilkMaid(Actor target, MilkQUEST milkController = None) Globa
     Return StorageUtil.HasFloatValue(target, "MME.MilkMaid.Level")
 EndFunction
 
-; OG AM Milk Armor purges only when MilkingEquipment has fewer than five slots.
-; Extensions never purges; it fails closed at that same boundary. Basic and
-; Parasite remain direct protection lookups but are not management-size gates.
+; MME may clear a milking equipment list with fewer than five slots. Stop here to protect it.
+; Other armor lists still protect their items regardless of size.
 Bool Function AreArmorRegistriesSafeForManagement(MilkQUEST milkController) Global
     If milkController == None
         Return False
@@ -727,9 +712,7 @@ Int Function CountMilkingEquipmentMatchesDirect(MilkQUEST milkController, String
     Return matches
 EndFunction
 
-; OG AM Basic Living Armor purges when this registry has fewer than five
-; entries. Vendor dialogue must not schedule that purge, so fail closed at the
-; same boundary and leave every MME array untouched.
+; Stop the vendor from editing a short Living Armor list. Below five entries, MME may clear it.
 Bool Function IsBasicLivingArmorRegistrySafeForManagement(MilkQUEST milkController) Global
     If milkController == None
         Return False
@@ -764,10 +747,7 @@ Int Function CountBasicLivingArmorMatchesDirect(MilkQUEST milkController, String
     Return matches
 EndFunction
 
-; Living Armor management deliberately excludes BasicLivingArmor itself from
-; protection so an exactly-once entry can be removed. Every incompatible MME
-; category remains fail-closed, including MilkingEquipment, basic living armor,
-; native MME forms, and MME's established special-name rules.
+; Allow a single Living Armor entry to be removed. Keep protections for other categories and MME's own items.
 String Function GetMMEProtectedForBasicLivingArmorReason(MilkQUEST milkController, Armor slotArmor) Global
     If milkController == None || slotArmor == None
         Return "invalid MME/armor state"
@@ -803,9 +783,7 @@ String Function GetMMEProtectedForBasicLivingArmorReason(MilkQUEST milkControlle
     Return ""
 EndFunction
 
-; OG AM Parasite Living Armor purges when this registry has fewer than five
-; entries. Vendor dialogue must not schedule that purge, so fail closed at the
-; same boundary and leave every MME array untouched.
+; Stop the vendor from editing a short Parasite Armor list. Below five entries, MME may clear it.
 Bool Function IsParasiteLivingArmorRegistrySafeForManagement(MilkQUEST milkController) Global
     If milkController == None
         Return False
@@ -840,10 +818,7 @@ Int Function CountParasiteLivingArmorMatchesDirect(MilkQUEST milkController, Str
     Return matches
 EndFunction
 
-; Living Armor management deliberately excludes ParasiteLivingArmor itself from
-; protection so an exactly-once entry can be removed. Every incompatible MME
-; category remains fail-closed, including MilkingEquipment, parasite armor,
-; native MME forms, and MME's established special-name rules.
+; Allow a single Parasite Armor entry to be removed. Keep protections for other categories and MME's own items.
 String Function GetMMEProtectedForParasiteLivingArmorReason(MilkQUEST milkController, Armor slotArmor) Global
     If milkController == None || slotArmor == None
         Return "invalid MME/armor state"
@@ -949,11 +924,7 @@ Int Function ClassifyOriginalArmor(MilkQUEST milkController, Armor equippedArmor
 EndFunction
 
 Int Function ClassifyOriginalArmorInternal(MilkQUEST milkController, Armor equippedArmor, String source, Actor wearer, Bool quiet) Global
-    ; Direct form properties identify MME's canonical cuirasses even if renamed.
-    ; Array matching intentionally uses the live display name because that is how
-    ; MME exposes configurable third-party Milking/Living/Parasite equipment.
-    ; OG MME intentionally keys configurable armor by display name, including
-    ; generic names such as "clothes".
+    ; MME recognizes its own cuirasses even after renaming. Custom gear uses its current display name.
     If milkController == None || equippedArmor == None
         Return 0
     EndIf

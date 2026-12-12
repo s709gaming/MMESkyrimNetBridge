@@ -1,8 +1,8 @@
 Scriptname MMEArmorIntroduction Hidden
 
-; One-time, per-actor presentation for Milking, Living, Parasite, and Dwemer armor.
-; This facade never creates a Milk Maid and never polls. Automatic equip use is
-; player-only because Debug.MessageBox pauses the player's game globally.
+; Show each Milking, Living, Parasite or Dwemer armor introduction once per character.
+; Only the player's own equipment triggers it automatically because the popup pauses the
+; game. This never turns anyone into a Milk Maid.
 
 String Function GetConfigFile() Global
     Return "/MMEAlerts/ArmorIntroductionStories"
@@ -156,8 +156,7 @@ Bool Function TryIntroduction(Actor target, Armor equippedArmor, String sourceLa
     Return TryPresentation(target, equippedArmor, sourceLabel, False, 0)
 EndFunction
 
-; Repeatable presentation reserved for a confirmed treasure-chest trap equip.
-; The caller owns origin validation; this facade only presents the event.
+; Chest trap stories can repeat. The caller must confirm the chest equipped the armor.
 Bool Function TryTrapIntroduction(Actor target, Armor equippedArmor, String sourceLabel = "Treasure Chest Trap") Global
     Return TryPresentation(target, equippedArmor, sourceLabel, True, 1)
 EndFunction

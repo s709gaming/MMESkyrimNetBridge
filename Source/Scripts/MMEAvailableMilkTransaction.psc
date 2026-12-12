@@ -1,8 +1,8 @@
 Scriptname MMEAvailableMilkTransaction Hidden
 
-; Public inventory-backed give-and-drink transaction. Selection deliberately
-; prefers owned Lactacid for confirmed Milk Maids, then ordinary milk. The existing Easy Mode setting supplies one temporary
-; HearthFires Jug only when the giver owns no eligible milk.
+; Use the giver's Lactacid first if the drinker is a Milk Maid. Otherwise try ordinary
+; milk. Easy Mode supplies a temporary HearthFires jug only if the giver has no suitable
+; drink.
 Bool Function GiveAvailableMilk(Actor giver, Actor drinker) Global
     Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableGiveMilkActionDiagnostic", 0) == 1
     If !MMEAlertsController.IsExtensionsEnabled()

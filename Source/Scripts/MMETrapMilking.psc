@@ -1,8 +1,7 @@
 Scriptname MMETrapMilking Hidden
 
-; Bounded adapter for externally animated encounters. Never starts MilkSelf or
-; MilkingCycle: those own their own duration/controls. MME remains authoritative
-; for registration, resource bounds, scaling and post-milking buffs.
+; The trap already controls the animation and timing. Starting MilkSelf or MilkingCycle
+; would compete with it. MME still handles registration, limits, scaling and bonuses.
 Int Function Prepare(Actor target, Int kind = 2) Global
     If target == None || target.IsChild() || !MMEAlertsController.IsExtensionsEnabled()
         Return 0

@@ -100,9 +100,8 @@ Float Function CalculateNextBoundInterval(Float baseInterval, Float randomness) 
     Return nextInterval
 EndFunction
 
-; The one shared normal/debug content pipeline. It performs no gameplay writes:
-; one valid actor, one authoritative fullness read, one armor classification,
-; one JSON roll, one placeholder render, and one notification.
+; Normal play and testing use the same steps. Check fullness and armor, pick one
+; thought, fill in the blanks and show it. Nothing changes in the save.
 Bool Function GenerateAndShowThought(Actor[] scannedActors, Bool allowNarration) Global
     ; Use Length rather than an invalid None-to-array cast (also safe if unset).
     If scannedActors.Length == 0

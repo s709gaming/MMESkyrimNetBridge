@@ -1,7 +1,7 @@
 Scriptname MMEMilkBoost extends Quest
 
-; Calculates Extensions drink bonuses but commits them only through MME_Storage.
-; MME remains authoritative for limits, current size, and Milk Maid state.
+; Apply drink bonuses through MME_Storage so MME still controls limits, breast size and
+; Maid status.
 
 ; Applies the configured bonus through MME's capacity-enforcing storage API.
 Function ApplyMilkDrinkBonus(Actor drinker, Int drinkKind) Global

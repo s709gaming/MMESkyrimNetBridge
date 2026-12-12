@@ -274,9 +274,7 @@ Function InitializeController(Bool reportStatus = False)
     EndIf
 EndFunction
 
-; The native bridge has already restricted this event to curated vanilla/DLC
-; boss-chest bases. The sender is the actor who activated the placed chest;
-; chestIdentity uniquely keys the one-shot roll without a record override.
+; Each supported boss chest gets one roll. The sender opened it and chestIdentity identifies that specific chest.
 Event OnDungeonBossChestActivated(String eventName, String chestIdentity, Float dwemerRuinFlag, Form sender)
     Bool masterTraceEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
     MMEExtensionsNative.ReportBossChestLoggingSetting(chestIdentity, masterTraceEnabled)
@@ -348,9 +346,7 @@ Function CancelInnPalaceDrink(String reason = "canceled")
     PendingInnPalaceVenueKind = 0
 EndFunction
 
-; Refresh MME's cached dialogue condition through the selected SexLab backend.
-; Standard SexLab uses the original registrars; the optional P+ facade checks
-; the two converted SLSB scenes without leaking P+-only types into this script.
+; Refresh the dialogue choice using the installed SexLab version. P+ checks its two converted scenes.
 Bool Function RefreshMMESexLabAnimationGate(String reason = "event")
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If milkController != None && milkController.MilkQC != None
@@ -416,9 +412,7 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target)
     MMESkyrimNetVoiceControls.StartBreastfeedingMilkShare(milkSource, target, "speaker/source=" + MMEOStimBreastfeeding.GetActorName(milkSource) + " | target/drinker=" + MMEOStimBreastfeeding.GetActorName(target))
 EndFunction
 
-; Reverse Skyrim.Net contract: the conversational speaker is the drinker and
-; the selected target is the source. Normalize it before entering the one shared
-; OStim/SexLab backend so animation and gameplay logic are never duplicated.
+; The speaker drinks from the selected character. Pass the pair to the shared scene in feeding order.
 Function StartBreastfeedingDrinkFromTarget(Actor drinker, Actor milkSource)
     MMELog.Diagnostic("[MMEAlert SkyrimNet BF] dedicated action selected | semantic intent=speaker drinks from target | speaker/drinker=" + drinker + " | target/source=" + milkSource)
     MMESkyrimNetVoiceControls.StartBreastfeedingMilkShare(milkSource, drinker, "speaker/drinker=" + MMEOStimBreastfeeding.GetActorName(drinker) + " | target/source=" + MMEOStimBreastfeeding.GetActorName(milkSource))
@@ -640,10 +634,7 @@ Function TryShowServiceArmorReminder()
     EndIf
 EndFunction
 
-; Own the one game-time registration on this established quest script. Thoughts
-; and armor injections keep independent deadlines, but whichever is due first
-; owns the next single update. Existing saves already have this VM instance,
-; unlike a newly attached timer quest script.
+; Thoughts and armor effects have separate deadlines. Schedule whichever comes first on the quest already present in older saves.
 Function RefreshGameTimeScheduling()
     Float now = Utility.GetCurrentGameTime()
     ScheduleNextThought(now)
@@ -1231,9 +1222,7 @@ Function RefreshOStimDialogueAvailability()
 EndFunction
 
 GlobalVariable Function GetOStimDialogueAvailabilityGlobal() Global
-    ; This gate controls only the extension choices that require OStim.
-    ; Resolve it through SKSE's stable file/local-ID API so dialogue remains
-    ; available even if the optional native bridge fails to load for a session.
+    ; Check for OStim through SKSE so these dialogue choices still work if the optional bridge fails to load.
     Return Game.GetFormFromFile(0x00085A, "MMEAlert.esp") as GlobalVariable
 EndFunction
 
@@ -1370,9 +1359,7 @@ Bool Function HasMilkmaidCreationEffect(Actor candidate) Global
     Return (makeMaidEffect != None && candidate.HasMagicEffect(makeMaidEffect)) || (lactacidEffect != None && candidate.HasMagicEffect(lactacidEffect))
 EndFunction
 
-; MME's DDi quest can exist even when DD is absent, including the full bridge
-; selected by an older installer. Never use bridge existence as proof that
-; its zadLibs dependency is loaded. No compile-time DD script dependency.
+; Older installs can leave the DDi quest behind. Check that Devious Devices is loaded before using zadLibs.
 Bool Function IsDeviousDevicesAvailable() Global
     Return Game.GetModByName("Devious Devices - Assets.esm") != 255 && Quest.GetQuest("zadQuest") != None
 EndFunction
@@ -1620,10 +1607,7 @@ Function CheckMilkmaidCreation(Actor candidate, String source, Bool ownsPendingM
         Return
     EndIf
     StorageUtil.SetIntValue(candidate, KnownMilkmaidKey, 1)
-    ; All native Lactacid, dialogue, ordinary-milk, Skyrim.Net action, and
-    ; third-party MME_AddMilkMaid routes converge here after the transition is
-    ; authoritative. The forced API calls the same deduplicated helper at its
-    ; animation start so it does not wait until that ten-second scene ends.
+    ; Report each new Milk Maid once, regardless of how she became one. Forced conversions can announce her as the animation starts.
     MMEReactionSounds.PlayNewMilkMaidMoan(candidate)
     If diagnostic
         Debug.Notification(MMELocalization.Text("MME Extensions - ") + GetActorName(candidate) + MMELocalization.Text(" is a new Milkmaid!"))
@@ -1721,10 +1705,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         CancelInnPalaceDrink("save loaded")
         UnregisterForMenu("Dialogue Menu")
         RegisterForMenu("Dialogue Menu")
-        ; The native lifecycle signal survives saves whose permanent player
-        ; ActiveMagicEffect predates its OnPlayerLoadGame handler. Rebuild the
-        ; authoritative real-time deadlines here as well so arousal monitoring
-        ; cannot remain silently stopped after loading one of those saves.
+        ; Older saves may miss the player load event. Restart arousal checks here so they keep working after a reload.
         UpdatePolling()
         MMELog.MasterDiagnostic("[MME Extensions Lifecycle] real-time polling rebuilt after load | nextArousalScan=" + NextArousalEffectUpdate)
         If MMEArousalEffects.IsEnabled() && NextArousalEffectUpdate <= 0.0
@@ -1761,10 +1742,7 @@ EndFunction
 ; sends dhlp-Suspend or dhlp-Resume, so it takes on no ownership or cleanup
 ; responsibilities beyond clearing its own transient flag.
 Function RegisterDhlpEvents()
-    ; Registration is idempotent for the same reason as the other controller
-    ; ModEvents: unregister first so reloads and MCM upgrades cannot accumulate
-    ; duplicate callbacks. A fresh registration also clears any stale suspend
-    ; state left behind by a mod that never resumed before the save was loaded.
+    ; Clear old registrations and stale pauses so loading a save cannot double or permanently suspend these checks.
     UnregisterForModEvent("dhlp-Suspend")
     RegisterForModEvent("dhlp-Suspend", "OnDhlpSuspend")
     UnregisterForModEvent("dhlp-Resume")
@@ -1877,9 +1855,7 @@ Event OnMMEMilkingDone(Form actorForm, Int bottles, Int boobgasmCount, Int cumCo
     EndIf
 EndEvent
 
-; MME sends this after completing its normal production batch. The event has no
-; actor payload, so the dedicated Dwemer service performs one native nearby scan.
-; SendModEvent appends the fourth sender argument to the three explicit values.
+; After milk production, check nearby Dwemer devices once. MME sends no wearer. The fourth argument identifies the sender.
 Event OnMMEMilkCycleComplete(String eventName, String strArg, Float numArg, Form sender)
     MMEFullnessState.RefreshNearby()
     MMEMilkingDiagnostics.Trace("completion event received | sender=" + sender)
@@ -2586,10 +2562,8 @@ EndFunction
 
 ; Scans the current cell and selects one highest-priority capacity sound.
 Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReactions = True, Bool runRapidThought = False, Bool processArousalEffects = False)
-    ; publishSkyrimNet is a retired compatibility argument; never publishes AI state.
-    ; Phase 1: scan the player and current cell once for gameplay consumers. Only
-    ; loaded actors inside NearbyRange are considered; MME membership is checked
-    ; again by ProcessActor/Skyrim.Net helpers before publication.
+    ; Check loaded characters within NearbyRange in the current cell. Recheck membership before using milk values.
+    ; Keep publishSkyrimNet for older callers. Prompts read their own data.
     Actor[] reactionActors = new Actor[128]
     Int[] reactionKinds = new Int[128]
     Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(NearbyRange)
@@ -2619,10 +2593,7 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         Return
     EndIf
 
-    ; Retired after native/Papyrus parity testing passed:
-    ; Cell.GetNumRefs(43) + Cell.GetNthRef() enumeration previously ran here.
-    ; MME validation and all capacity behavior remain in ProcessActor below.
-    ; Phase 2: gameplay capacity crossings only. AI state is prompt-rendered.
+    ; ProcessActor checks each Milk Maid's capacity. SkyrimNet reads status when it builds a prompt.
     Actor halfFullNarrationActor = None
     Actor fullNarrationActor = None
     Int i = 0
@@ -2826,9 +2797,7 @@ Function ResetMovementSlapAfterLoad()
     MMELog.MasterDiagnostic("[MME Extensions Movement Slap] reset session handles after load | actor=PLAYER")
 EndFunction
 
-; Called only after a new eligible loop starts, never on each movement tick.
-; The player-scoped StorageUtil timestamp survives loads. Cooldown and toggle
-; affect HUD flavor only and never stop, delay or gate the sound loop.
+; Show a message only when a new sound starts. The cooldown survives reloads and never delays the sound.
 Function TryMovementSlapNotification()
     Float milkMaximum = StorageUtil.GetFloatValue(MovementSlapPlayer, "MME.MilkMaid.MilkMaximum", 0.0)
     If milkMaximum <= 0.0 || StorageUtil.GetFloatValue(MovementSlapPlayer, "MME.MilkMaid.MilkCount", 0.0) <= milkMaximum * 0.5

@@ -1,9 +1,7 @@
 Scriptname MMEActorDrinkTransaction Hidden
 
-; One-shot actor-to-actor milk transaction used by the Skyrim.Net action.
-; A temporary HearthFires Jug is the stable inventory/animation baseline.
-; Confirmed MME Milk Maids may fund that jug from MilkCurrent; every failure
-; after deduction restores the exact amount that was removed.
+; SkyrimNet uses a temporary HearthFires jug for the drinking animation. A Milk Maid can
+; fill it with her own milk. If the action fails, she gets all of it back.
 
 String Function BusyKey() Global
     Return "MMEExtensions.ActorDrink.Busy"

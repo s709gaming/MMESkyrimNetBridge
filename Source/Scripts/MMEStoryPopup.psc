@@ -1,7 +1,7 @@
 Scriptname MMEStoryPopup Hidden
 
-; Shared, backend-neutral presentation facade for MME-style, game-pausing
-; story boxes. Callers own feature eligibility, timing, and MCM policy.
+; Showing a story pauses the game. Check the menu setting and decide when to show it
+; before calling this script.
 
 Bool Function ShowStoryPopup(Actor subject, String storyText, String sourceLabel = "Internal") Global
     If subject == None

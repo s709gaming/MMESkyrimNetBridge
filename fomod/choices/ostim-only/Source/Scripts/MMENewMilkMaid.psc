@@ -368,10 +368,9 @@ Function MakeTargetNewMilkMaid(Actor candidate) Global
     EndIf
 EndFunction
 
-; Generic no-confirmation conversion used by environmental traps and public
-; integrations. MME remains authoritative for registration and capacity via
-; AssignSlotMaid. We then reproduce MilkLactacidScr's successful initialization
-; and visible ten-second reaction without displaying its NPC Yes/No message.
+; Traps and other mods can turn someone into a Milk Maid without asking. AssignSlotMaid
+; checks space and registers her. On success, use the same setup and ten-second reaction
+; as MilkLactacidScr.
 Bool Function TryCreateMilkMaidForcedAnimated(Actor candidate) Global
     Return TryCreateMilkMaidWithContext(candidate, False, "")
 EndFunction

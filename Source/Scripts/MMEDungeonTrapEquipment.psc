@@ -1,6 +1,7 @@
 Scriptname MMEDungeonTrapEquipment Hidden
 
-; One bounded transaction per encounter. No framework scene, polling, item transfer or global keyword edits.
+; Handle equipment once per encounter. Leave items in the owner's inventory and keep
+; shared item rules unchanged.
 String Function Root() Global
     Return "MME.DungeonEquipment."
 EndFunction
