@@ -1,5 +1,29 @@
 # MME compatibility override
 
+## Special Edition conversion
+
+Install the original Milk Mod Economy scripts and assets first. Enable the
+plugins you use, then install MME Extensions after them. On the compatibility
+page, leave **Milk Mod Economy — Special Edition conversion** checked for the
+original May 2022 English release with the June 2019 SE assets.
+
+- The installer supplies a matching copy of `MilkModNEW.esp` for your animation
+  choice. The Hearthfire recipes and Fancy Pumps updates apply only if their
+  plugins are active. Other pump versions stay as installed.
+- This updates the male milk cuirass, suction cups and Fancy Pumps sign.
+  Custom armor or sign replacers should win their mesh conflicts.
+- Uncheck this option if another mod translates, edits or converts these
+  plugins. The installer checks filenames and cannot identify custom edits.
+  OStim-only still requires its own main plugin and a new game.
+- To change options, reinstall with **Replace** in MO2. In Vortex remove the
+  previous Extensions installation before installing the new one. Keep the
+  original MME installed. Reinstall after changing your pump or recipe plugins.
+
+The core script fixes stay installed, including the fix for counting NPC
+milk maids. This option adds no scripts, menu settings or new plugin slots.
+It keeps the original navigation data, including two existing deletions in
+Fancy Pumps. It does not repair NPC pathfinding.
+
 ## Original MME quick settings and Difficulty display
 
 Extensions mirrors 13 original MME controls at the top of General and Body.

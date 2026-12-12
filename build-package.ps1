@@ -602,6 +602,8 @@ If (Test-Path -LiteralPath $fomodSource) {
         Where-Object { $_.Extension -in @('.pas', '.log', '.tmp', '.bak', '.pyc', '.pdb', '.obj') } |
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 }
+& python -B (Join-Path $projectRoot 'tools/build_sse_compat.py') (Join-Path $env:MME_MO2_ROOT 'mods/Milk-Mod-Economy-Scripts-20220522.7z') $stageDir
+if ($LASTEXITCODE) { throw 'SE conversion failed' }
 $packageDocs = Join-Path $stageDir "docs"
 New-Item -ItemType Directory -Force -Path $packageDocs | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Breastfeeding-Scene-Checks.md") -Destination $packageDocs
@@ -1043,6 +1045,8 @@ try {
     if ($LASTEXITCODE) { throw 'Archive startup-script semantic validation failed' }
     & python -B (Join-Path $projectRoot 'tools\verify_fomod_sources.py') $zipPath
     if ($LASTEXITCODE) { throw 'FOMOD archive contains missing installer sources' }
+    & python -B (Join-Path $projectRoot 'tools/test_sse_compat.py') $zipPath
+    if ($LASTEXITCODE) { throw 'SE conversion archive validation failed' }
     & python -B (Join-Path $projectRoot 'tools/test_ostim_archive_pairs.py')
     if ($LASTEXITCODE) { throw 'OStim archive verifier regression failed' }
     & python -B (Join-Path $projectRoot 'tools/verify_dungeon_package.py') $zipPath --native-dll $nativeDll --report $candidateReport --published-path $releaseZip
