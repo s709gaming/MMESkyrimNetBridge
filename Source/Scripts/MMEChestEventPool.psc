@@ -338,12 +338,22 @@ Bool Function IsTestChest(ObjectReference chest) Global
     Return tests != None && tests.HasForm(chest)
 EndFunction
 
+Bool Function WormStillNearby(ObjectReference chest, Actor target) Global
+    ; A delayed chest event must not follow the player out of the dungeon.
+    Actor player = Game.GetPlayer()
+    If !chest || !target || !target.Is3DLoaded() || !chest.Is3DLoaded() || chest.GetParentCell() != target.GetParentCell() || player.GetParentCell() != chest.GetParentCell() || player.GetDistance(chest) > 1024.0 || target.GetDistance(chest) > 1024.0
+        Trace("worm skipped | player or target left the chest")
+        Return False
+    EndIf
+    Return True
+EndFunction
+
 Bool Function StartCreature(ObjectReference chest, Actor target, Int kind) Global
     If target == Game.GetPlayer() && !MMEChestTrapTargets.PlayerEnabled()
         Trace("creature skipped | player targeting off")
         Return False
     EndIf
-    If kind == 1 && !WormChestAllowed(chest)
+    If kind == 1 && (!WormChestAllowed(chest) || !WormStillNearby(chest, target))
         Return False
     EndIf
     Int localID = 0x800
@@ -369,6 +379,11 @@ Bool Function StartCreature(ObjectReference chest, Actor target, Int kind) Globa
     If kind == 2
         prop.MoveTo(chest)
     Else
+        If !WormStillNearby(chest, target)
+            prop.DisableNoWait()
+            prop.Delete()
+            Return False
+        EndIf
         prop.MoveTo(target)
     EndIf
     Return prop.Begin(target, kind)

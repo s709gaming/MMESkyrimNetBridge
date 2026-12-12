@@ -3,8 +3,20 @@
 ## Encounters
 - Optional mimic and worm paired animations: entry, ten-second feeding hold, release, then eligible aftermath. Entry/release animation time is additional.
 - One encounter owns one actor at a time. Bounded updates, phase deadlines and session checks handle interruption, unload and save/load recovery.
-- QTE defaults OFF. When enabled, five taps of the configurable Escape Button shorten the hold. Default W; keyboard/mouse/gamepad binding supported. VR input is unverified. Followers release automatically.
+- The player can escape early with the optional TNTR controls below. Followers always release automatically.
 - Disabling encounters prevents new starts; accepted encounters can finish. Milk/conversion settings are rechecked before their respective writes.
+
+## Optional trap compatibility
+
+Choose Dungeon Surprises, then select any of these options in the installer. Enable the matching plugins first. All three options are off by default and use TNTR 0.74.
+
+- **Use TNTR escape controls** works on MME mimics and worms. Tap the displayed Forward key (D-pad Up on a controller) or enter the sequence shown. A wrong direction restarts the sequence. The prompt uses TNTR's mode, keys, difficulty and time limit. A missed attempt still ends with normal release after ten seconds. Story popups pause the encounter. This uses a simple notification, without TNTR's widget. Controller and VR input are unverified.
+- **O.M.N.O.M.S. 1.3.0** chooses the chests. Let MME win conflicts for the scanner and removal spell scripts.
+- **O Skyrim Has Insane Traps 1.4.3** is experimental. It can swap 29 known mimic placements. It leaves OSHIT worms and other traps alone.
+
+Either mimic option replaces MME's normal chest rolls and disables new mimic creation by shout. Set **MME Share of External Mimics** under **Traps & Curses → Trap Settings → Mimics**. At 50%, each eligible external mimic has a one-in-two chance to become an MME encounter. At 0%, new mimics stay with their original mod. The escape option alone leaves placement unchanged.
+
+Before removing a mimic option, run **Restore Mimic Chests**, let the encounter finish, and save. Reinstall without the option, then turn mimics back on if desired.
 
 ## Milk and aftermath
 - Trap Milk Effects defaults ON. Feeding drains current milk through original MME storage setters; milk produced between ticks is included. Early escape stops further extraction. No bottles are awarded.
@@ -22,9 +34,9 @@
 - Existing Prepare/Drain/Complete functions remain available for compiled callers.
 
 ## Chest safety
-- Mimics roll once when a cell loads, using the separate chance setting (10% default, 5% steps; developer mode100%). Placement requires a reviewed matching Ruins_LargeChest reference and current safety checks. Keyed chests are excluded; lockpick-only chests retain their lock.
-- Runtime quest aliases, attached custom scripts, ownership and quest inventory prevent placement. The temporary empty mimic hides the original chest; original inventory stays untouched. Release/recovery restores it and propagates unlocking. The Empty label is intentional.
-- Traps > Troubleshooting > Restore Mimic Chests disables new placements and restores tracked originals after any active encounter finishes. First-time bonus reserves one eligible mimic and is consumed at accepted player entry. Rolls persist across dungeon resets.
+- By default, MME rolls for eligible chests on entry. Mimic Surprise Chance starts at 50%. Keyed chests are excluded. Pickable locks still work.
+- Ordinary replacement chests temporarily hold the loot. When the original returns, it gets the remaining items and stays unlocked if you picked the lock.
+- Restore Mimic Chests turns off new placements and returns the originals once any active encounter ends. Previously rolled external mimics do not roll again.
 - Worm eligibility uses 1,096 reviewed ordinary references without known static quest/script/ownership/link/enable-parent flags, then runtime and location checks. Wooden chests can qualify; unreviewed placements are skipped. tools/worm-approved-references.json is the canonical reviewed input; normal native builds regenerate its header.
 - Worms allow wilderness exteriors and identified dungeon interiors. Settlement, city, town, home, dwelling, habitation and inn ancestry deny entry; unknown interiors and cyclic/truncated ancestry are skipped. Keyed chests are excluded.
 - Ordinary chests retain the shared one-roll category pool, cooldown and per-reference protection: Armor, Curse, Milk Drink and Worm are equal eligible families. Claimed mimic chests do not trigger a second legacy chest outcome.

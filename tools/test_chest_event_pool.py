@@ -108,7 +108,9 @@ class PoolBehavior(unittest.TestCase):
   s=(ROOT/'Source/Scripts/MMEDungeonSurprise.psc').read_text()
   self.assertNotRegex(s,r'(?i)DamageActor|Kill\(|RemoveItem|Unequip|ClearPackageOverride')
   self.assertIn('Deadline = HoldStarted + 10.0',s)
-  self.assertIn('UnregisterForKey(EscapeKey)',s)
+  self.assertIn('UnregisterForAllKeys()',s.split('Function StopEscape()')[1].split('EndFunction')[0])
+  for handler in ('ReleaseTrap', 'Finish'):
+   self.assertIn('StopEscape()',s.split('Function '+handler+'(')[1].split('EndFunction')[0])
   self.assertIn('MMEAnimationSafety.Release(Subject, Owner)',s)
 
 class WeightedMix(unittest.TestCase):

@@ -82,9 +82,12 @@ class SequenceTests(unittest.TestCase):
   self.ns['Phase']=1;self.now=11;self.ns['OnUpdate']();self.assertEqual(self.calls,[('fail','animation phase timeout | phase=1')])
  def test_lost_ownership_aborts_without_drain(self):
   self.live=False;self.ns['OnUpdate']();self.assertEqual(self.calls,[('cleanup',False)])
- def test_automatic_release_has_no_escape_registration(self):
-  self.assertNotIn('RegisterForKey(EscapeKey)',SEQ)
-  self.assertNotIn('Event OnKeyDown(',SEQ)
+ def test_only_the_optional_escape_plan_arms_keys(self):
+  arm=SEQ.split('Function ArmEscape()')[1].split('EndFunction')[0]
+  self.assertIn('Subject != Game.GetPlayer()',arm)
+  self.assertIn('StoryPending',arm)
+  self.assertLess(arm.index('If !plan'),arm.index('RegisterForKey(EscapeKey)'))
+  self.assertIn('StopEscape()',SEQ.split('Function ReleaseTrap(')[1].split('EndFunction')[0])
  def test_aftermath_handoff_not_cleaned_before_token_published(self):
   self.ns['Phase']=4;self.ns['ExhaustionRequest']=0;self.ns['OnUpdate']()
   self.assertEqual(self.calls,[('update',1)])
@@ -103,7 +106,7 @@ class CleanupTests(unittest.TestCase):
    'Debug':NS(SendAnimationEvent=lambda *a:self.calls.append('reset')),'MMETrapMilking':NS(Finish=lambda *a:self.calls.append('effects'),Stop=lambda *a:None),
    'MMEDungeonTrapText':NS(PublishWithEffects=lambda *a:self.calls.extend(['notify','narrate'])),'PublishReleaseText':lambda:self.calls.extend(['notify','narrate']),
    'UnregisterForModEvent':lambda *a:None,'StorageUtil':NS(GetFormValue=lambda *a:None,GetIntValue=lambda *a:0),'DisableNoWait':lambda:None,'Delete':lambda:self.calls.append('delete')}
-  self.ns.update(ClosingEpoch=-1,MMEExtensionsNative=NS(GetMovementSlapSession=lambda:2))
+  self.ns.update(StopEscape=lambda:self.calls.append("key"),ClosingEpoch=-1,MMEExtensionsNative=NS(GetMovementSlapSession=lambda:2))
   code=translate('Finish','completed=False',SEQ).splitlines()
   code.insert(1,'    global ExhaustionRequest,Closing,ClosingEpoch,Phase,EscapeKey,Subject,Owner,MilkController,OwnMovement,MilkState,Removed,Anchor,ExitAnchor,Self,Kind')
   exec('\n'.join(code),self.ns)

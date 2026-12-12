@@ -154,7 +154,7 @@ $seqPath = Join-Path $projectRoot "SEQ\MMEAlert.seq"
 $scriptNames = @("MMEActions", "MMEGameInfo", "MMEActionTests", "MMEState", "MMEStateTests", "MMEMenuCatalog", "MMEMCMSettings", "MMESkyLinkMCM", "MMESkyLinkMCMTests", "MMEFeedingChoice", "MMENippleSoreness", "MMENippleSorenessTests", "MMERegressionTests", "MMELog", "MMEDebug", "MMEAlertsController", "MMEAlertsMCM", "MMEDiagnostics", "MMEThoughts", "MMEMilkCravings", "MMESelfMilking", "MMEMaidWeightScaling", "MMEMilkingEquipmentRefit", "MMETentacleEffects", "MMEDwemerEffects", "MMEBreastBounceEffects", "MMEServiceArmorReminder", "MMEDrinkTracker", "MMEAlertsPlayerEffect", "MMEAlertsQuickTest", "MMEAlertsFlatRateDefaults", "MMEAlertsSkyrimNet", "MMESkyrimNetVoiceControls", "MMEActorDrinkTransaction", "MMEAvailableMilkTransaction", "MMEForcedMilkDrink", "MMEChestTrapTargets", "MMEChestArmorTrap", "MMEChestMilkTrap", "MMEInnPalaceMilkEvent", "MMEMilkBoost", "MMEArousalBridge", "MMEArousalEffects", "MMEArousalAnimations", "MMEMilkDrinkEffects", "MMEMinorAnimations", "MMEDrinkAnimation", "MMEAnimationSafety", "MMEReactionAnimation", "MMEReactionSounds", "MMEStoryPopup", "MMEArmorIntroduction", "MMEArmorFamiliarity", "MMECustomArmorRegistry", "MMEDwemerArmor", "MMEDwemerAttachment", "MMETimedArmorLock", "MMEArmorRemoval", "MMETrapArmorDialogue", "MMEFollowerArmorRescue", "TIF_MMEExtFollowerArmorRescue", "MMEDwemerBlacksmithDialogue", "MMEArmorScript", "MMEBlacksmithDialogue", "MMEAlchemistDialogue", "MMEMageDialogue", "MMEReverseLevel", "MMEReverseLevelEffect", "MMENPCDialog", "MMENPCDrinkDialogue", "MMEOStimIntegration", "MMEOStimBreastfeeding", "MMENewMilkMaid", "MMEDungeonChestConversion", "MMEOManiaCompatibility", "MMESexLabBreastfeedingBackend", "MMEElsieBreastfeeding", "MMEExtensionsAPI", "MMEExtensionsNative")
 $quickStartSourceDir = Join-Path $projectRoot "fomod\choices\recommended-quickstart\Source\Scripts"
 $scriptNames += "MMEChestEventPool", "MMETrapChance", "MMEAutoRelief"
-$scriptNames += "MMEMimicAlerts", "MMEMimicAlertTests", "MMETrapTargetTests", "MMEMimicPlacement", "MMEDungeonSurprise", "MMEOSHITMimics"
+$scriptNames += "MMEMimicAlerts", "MMEMimicAlertTests", "MMETrapTargetTests", "MMEMimicPlacement", "MMEDungeonSurprise", "MMEOSHITMimics", "MMETrapEscape"
 $scriptNames += "MMETrapMilking", "MMEExhaustion"
 $scriptNames += "MMEPatronEncounterAPI", "MMEPatronEncounterController", "MMEPatronDialogue", "MMEPatronEncounterCoordinator", "MMEPatronFeedingSession", "MMEPatronEncounterLine", "MMEPatronEncounterPlayerAlias", "TIF_MMEExtPatronInvite"
 $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrapEquipment"
@@ -345,6 +345,19 @@ foreach ($scriptName in $scriptNames) {
     & $compiler "$scriptName.psc" "-f=$flags" "-i=$imports" "-o=$compiledDir"
     if ($LASTEXITCODE -ne 0) {
         throw "Compilation failed for $scriptName.psc"
+    }
+}
+
+# Build the optional external mimic scripts against compile-only declarations.
+foreach ($option in @('omnoms-mimics', 'oshit-mimics', 'tntr-escape')) {
+    $choice = Join-Path $projectRoot "fomod/choices/$option"
+    $patchSources = Join-Path $choice 'Source/Scripts'
+    $patchOutput = Join-Path $choice 'Scripts'
+    New-Item -ItemType Directory -Force -Path $patchOutput | Out-Null
+    $patchImports = "$patchSources;$(Join-Path $projectRoot 'tools/mimic-compat-sdk');$imports"
+    foreach ($file in (Get-ChildItem -LiteralPath $patchSources -Filter '*.psc')) {
+        & $compiler $file.FullName "-f=$flags" "-i=$patchImports" "-o=$patchOutput"
+        if ($LASTEXITCODE) { throw "Mimic patch compilation failed: $($file.Name)" }
     }
 }
 
@@ -1045,6 +1058,8 @@ try {
     if ($LASTEXITCODE) { throw 'Archive startup-script semantic validation failed' }
     & python -B (Join-Path $projectRoot 'tools\verify_fomod_sources.py') $zipPath
     if ($LASTEXITCODE) { throw 'FOMOD archive contains missing installer sources' }
+    & python -B (Join-Path $projectRoot 'tools/test_external_traps.py') $zipPath
+    if ($LASTEXITCODE) { throw 'External mimic or TNTR installer check failed' }
     & python -B (Join-Path $projectRoot 'tools/test_sse_compat.py') $zipPath
     if ($LASTEXITCODE) { throw 'SE conversion archive validation failed' }
     & python -B (Join-Path $projectRoot 'tools/test_ostim_archive_pairs.py')

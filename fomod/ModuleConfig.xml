@@ -381,6 +381,56 @@ https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/</de
         </group>
       </optionalFileGroups>
     </installStep>
+    <installStep name="Optional trap compatibility">
+      <visible><flagDependency flag="mmeDungeonResources" value="true" /></visible>
+      <optionalFileGroups order="Explicit">
+        <group name="Dungeon Surprises — TNTR 0.74" type="SelectAny">
+          <plugins order="Explicit">
+            <plugin name="Use TNTR escape controls">
+              <description>Try to escape MME mimics and worms early. Follow the prompt using Forward or the directional sequence from your TNTR settings. Followers and missed attempts still get a safe release. Uses a simple prompt instead of the TNTR widget.</description>
+              <files><folder source="fomod/choices/tntr-escape" destination="" priority="90" /></files>
+              <typeDescriptor><dependencyType>
+                <defaultType name="NotUsable" />
+                <patterns><pattern>
+                    <dependencies operator="And">
+                      <fileDependency file="TNTR.esp" state="Active" />
+                    </dependencies>
+                    <type name="Optional" />
+                </pattern></patterns>
+              </dependencyType></typeDescriptor>
+            </plugin>
+            <plugin name="O.M.N.O.M.S. 1.3.0 — shared mimic chance">
+              <description>OMNOMS chooses the chests. Set MME Share of External Mimics in Traps &amp; Curses. This turns off regular MME mimic rolls and shout transformations. Replaces the OMNOMS scanner and removal spell scripts. Use only with 1.3.0. Restore mimic chests before uninstalling.</description>
+              <files><folder source="fomod/choices/omnoms-mimics" destination="" priority="90" /></files>
+              <typeDescriptor><dependencyType>
+                <defaultType name="NotUsable" />
+                <patterns><pattern>
+                    <dependencies operator="And">
+                      <fileDependency file="TNTR.esp" state="Active" />
+                      <fileDependency file="GR_MimicPlacer.esp" state="Active" />
+                    </dependencies>
+                    <type name="Optional" />
+                </pattern></patterns>
+              </dependencyType></typeDescriptor>
+            </plugin>
+            <plugin name="O Skyrim Has Insane Traps 1.4.3 — placed mimics (experimental)">
+              <description>Temporarily replace a share of known OSHIT mimics. Set the share in Traps &amp; Curses. This turns off regular MME mimic rolls and shout transformations. OSHIT worms and other traps stay unchanged. Restore mimic chests before uninstalling. Use only with 1.4.3.</description>
+              <files><folder source="fomod/choices/oshit-mimics" destination="" priority="90" /></files>
+              <typeDescriptor><dependencyType>
+                <defaultType name="NotUsable" />
+                <patterns><pattern>
+                    <dependencies operator="And">
+                      <fileDependency file="TNTR.esp" state="Active" />
+                      <fileDependency file="O Skyrim Has Insane Traps.esp" state="Active" />
+                    </dependencies>
+                    <type name="Optional" />
+                </pattern></patterns>
+              </dependencyType></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
   </installSteps>
   <conditionalFileInstalls>
     <patterns>

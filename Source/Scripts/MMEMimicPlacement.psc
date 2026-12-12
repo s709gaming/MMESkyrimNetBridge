@@ -1,6 +1,6 @@
 Scriptname MMEMimicPlacement Hidden
 
-; Save-persistent original/proxy pairs. Original inventory is never moved.
+; Container loot moves to a temporary chest. OSHIT traps have no inventory.
 Bool Function WinsRoll(Int roll, Int chance) Global
     Return roll >= 1 && roll <= chance
 EndFunction
@@ -80,7 +80,7 @@ Bool Function Place(ObjectReference original) Global
 EndFunction
 
 Bool Function ExternalEnabled(String config, String plugin) Global
-    Return Game.IsPluginInstalled(plugin) && JsonUtil.GetIntValue("/MMEAlerts/" + config, "installed", 0) == 1
+    Return Game.IsPluginInstalled(plugin) && Game.IsPluginInstalled("TNTR.esp") && JsonUtil.GetIntValue("/MMEAlerts/" + config, "installed", 0) == 1
 EndFunction
 
 Bool Function CanReplace() Global
@@ -102,7 +102,7 @@ Bool Function ChooseExternal(ObjectReference original, String source) Global
 EndFunction
 
 Bool Function TryOmnoms(ObjectReference original) Global
-    If original == None || original.IsDisabled() || original.GetKey() || !CanReplace()
+    If !ExternalEnabled("omnoms-mimics", "GR_MimicPlacer.esp") || original == None || original.IsDisabled() || original.GetKey() || !CanReplace()
         Return False
     EndIf
     If !MMEExtensionsNative.IsSafeMimicChest(original, False, JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1)
@@ -183,8 +183,10 @@ ObjectReference Function FinishPlacement(ObjectReference original, String source
     proxy.MoveTo(original)
     proxy.SetAngle(0.0, 0.0, original.GetAngleZ())
     proxy.SetScale(original.GetScale())
-    proxy.SetLockLevel(original.GetLockLevel())
-    proxy.Lock(original.IsLocked())
+    If !linkedBox
+        proxy.SetLockLevel(original.GetLockLevel())
+        proxy.Lock(original.IsLocked())
+    EndIf
     original.Disable()
     If !original.IsDisabled() || (linkedBox && !linkedBox.IsDisabled())
         MMELog.Alarm("[MME Mimic Placement] unable to disable original trap | source=" + source + " | original=" + original)
@@ -194,6 +196,12 @@ ObjectReference Function FinishPlacement(ObjectReference original, String source
     If source != "OSHIT"
         StorageUtil.SetIntValue(original, "MME.Mimic.Claimed", 1)
         StorageUtil.SetIntValue(original, "MMEExtensions.ChestPool.Resolved", 1)
+    Else
+        ; The placed trap is an activator. Never transfer items or change its lock.
+        proxy.Enable()
+        MMEMimicAlerts.Placed(proxy)
+        MMELog.MasterDiagnostic("[MME Mimic Placement] OSHIT ready | original=" + original + " | proxy=" + proxy)
+        Return proxy
     EndIf
     ; One inventory owner at a time. Existing saves can still have source-owned loot.
     StorageUtil.SetIntValue(proxy, "MME.Mimic.HoldsLoot", 1)
@@ -283,7 +291,7 @@ ObjectReference Function Restore(ObjectReference proxy) Global
         StorageUtil.UnsetIntValue(proxy, "MME.Mimic.HoldsLoot")
         MMELog.MasterDiagnostic("[MME Mimic Placement] remaining loot returned | original=" + original + " | stacks=" + original.GetNumItems())
     EndIf
-    If !proxy.IsLocked()
+    If !proxy.IsLocked() && StorageUtil.GetStringValue(proxy, "MME.Mimic.Source") != "OSHIT"
         original.Lock(False)
     EndIf
     proxy.Disable()

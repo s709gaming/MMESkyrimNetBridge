@@ -45,10 +45,10 @@ Function CheckPair(Cell area, Int trapID, Int triggerID) Global
     If trap.GetBaseObject() != Game.GetFormFromFile(0x8E0, "TNTR.esp") && trap.GetBaseObject() != Game.GetFormFromFile(0x9F7, modName)
         Return
     EndIf
-    If !box || box.GetBaseObject() != Game.GetFormFromFile(0x83E, "TNTR.esp") || box.IsDisabled() || box.GetState() != "IdleState" || trap.GetNthLinkedRef(1) != box
+    If !box || box.GetBaseObject() != Game.GetFormFromFile(0x83E, "TNTR.esp") || box.IsDisabled() || box.GetState() != "IdleState" || trap.GetLinkedRef() != box || box.GetParentCell() != area
         Return
     EndIf
-    If MMEMimicPlacement.ChooseExternal(trap, "OSHIT")
+    If area == Game.GetPlayer().GetParentCell() && MMEMimicPlacement.ChooseExternal(trap, "OSHIT")
         MMEMimicPlacement.PlaceExternal(trap, "OSHIT", box)
     EndIf
 EndFunction
