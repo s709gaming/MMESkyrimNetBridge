@@ -1,6 +1,6 @@
 name: MakeTargetNewMilkMaid
 label: Transform selected woman into a Milk Maid
-description: "A Milk Maid is an adult woman transformed into an MME milk-producing woman. Use whenever the story causes the player or a specifically selected nearby adult female NPC to become a new Milk Maid. The transformation may be voluntary, accidental, magical, or caused by Lactacid, drinking unusual milk, a potion, spell, curse, blessing, experiment, or another narrative event. This action applies the actual MME conversion after the story establishes that it happens. The selected target is the woman being transformed, regardless of who or what caused it. Do not use on men, children, existing Milk Maids, or Milk Slaves, and do not invoke a breastfeeding or give-milk action at the same time."
+description: "Apply the MME conversion only after the story establishes that an adult woman becomes a Milk Maid. Choose the player or a nearby NPC undergoing the change, regardless of its cause. Exclude men, children, existing Milk Maids and Milk Slaves. Never combine with breastfeeding or giving milk."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MakeTargetNewMilkMaid
@@ -8,7 +8,7 @@ defaultPriority: 8
 parameterMapping:
   - type: dynamic
     name: target
-    description: the player or specifically selected nearby adult female NPC who becomes the new Milk Maid; choose her exact actor name regardless of who or what caused the transformation
+    description: "The exact name of the adult woman who becomes a Milk Maid"
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

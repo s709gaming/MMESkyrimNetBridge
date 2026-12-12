@@ -1,6 +1,6 @@
 name: SpeakerGivesMilkToActorToDrink
 label: Speaker gives milk for another NPC to drink
-description: "Use only when the speaking NPC gives milk to another nearby NPC, who immediately drinks it. This is a complete give-and-drink action, not an inventory gift: the selected receiver consumes the milk during the action. The player is never the receiver for this action; use SpeakerGivesMilkToPlayerToDrink instead. The speaker is never the receiver; use PlayerGivesMilkToSpeakerToDrink when the player is giving milk to the speaker. Do not reverse the participants, narrate a second transfer, or invoke another milk-drinking action."
+description: "The speaking NPC gives milk to a different nearby NPC who drinks it immediately. For a player receiver use SpeakerGivesMilkToPlayerToDrink. For a player giver use PlayerGivesMilkToSpeakerToDrink. Skip inventory gifts. Run once without repeating the transfer in narration or another action."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: SpeakerGivesMilkToActorToDrink
@@ -8,10 +8,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: giver
-    description: the speaking NPC who gives the milk and never drinks it in this action
+    description: "The speaking NPC who supplies the milk"
   - type: dynamic
     name: drinker
-    description: the selected nearby NPC who receives and immediately drinks the milk; never the player and never the speaking giver
+    description: "A nearby NPC who drinks immediately. Exclude the player and the speaker."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
