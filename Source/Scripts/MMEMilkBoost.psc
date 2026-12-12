@@ -6,10 +6,10 @@ Scriptname MMEMilkBoost extends Quest
 ; Applies the configured bonus through MME's capacity-enforcing storage API.
 Function ApplyMilkDrinkBonus(Actor drinker, Int drinkKind) Global
     String settingsFile = "/MMEAlerts/Settings"
-    Bool showDebug = JsonUtil.GetIntValue(settingsFile, "enableAddMilkDebug", 0) == 1
+    Bool showDebug = MMELog.IsDiagnosticEnabled()
     If drinker == None || drinker != Game.GetPlayer()
         If showDebug
-            Debug.Notification(MMELocalization.Text("Milk Debug: boost failed (drinker is not player)"))
+            MMELog.Diagnostic("Milk Debug: boost failed (drinker is not player)")
         EndIf
         Return
     EndIf
@@ -26,7 +26,7 @@ Float Function ApplyMilkDrinkBonusForActor(Actor drinker, Int drinkKind, Bool sh
     EndIf
     If !StorageUtil.HasFloatValue(drinker, "MME.MilkMaid.Level")
         If showDebug
-            Debug.Notification(MMELocalization.Text("Milk Debug: boost failed (player is not an MME Milkmaid)"))
+            MMELog.Diagnostic("Milk Debug: boost failed (player is not an MME Milkmaid)")
         EndIf
         Return 0.0
     EndIf
@@ -54,7 +54,7 @@ Float Function ApplyMilkDrinkBonusForActor(Actor drinker, Int drinkKind, Bool sh
     EndIf
 
     If showDebug
-        Debug.Notification(MMELocalization.Text("Milk Debug: ") + calculationMode + MMELocalization.Text(" | level ") + maidLevel + MMELocalization.Text(" | flat +") + flatBonus + MMELocalization.Text(" | level +") + levelBonus + MMELocalization.Text(" | total +") + milkAdded)
+        MMELog.Diagnostic("Milk Debug: " + calculationMode + " | level " + maidLevel + " | flat +" + flatBonus + " | level +" + levelBonus + " | total +" + milkAdded)
     EndIf
 
     ; Phase 2: snapshot capacity before the enforcing MME write. When the desired
@@ -86,16 +86,13 @@ Float Function ApplyMilkDrinkBonusForActor(Actor drinker, Int drinkKind, Bool sh
                 milkController.CurrentSize(drinker)
             EndIf
         EndIf
-        If showDebug
-            Debug.Notification(MMELocalization.Text("Milk Debug: MME add called | ") + milkBefore + " -> " + milkAfter + MMELocalization.Text(" (wanted +") + milkAdded + ")")
-        EndIf
         MMELog.Diagnostic("[MMEAlert MilkBoost] milkBefore=" + milkBefore + " | bonus=" + milkAdded + " | attempted=" + attemptedMilk + " | milkAfter=" + milkAfter + " | enforceMilkLimit=" + enforceMilkLimit)
         If drinker == Game.GetPlayer()
             MMEBodyEffects.Reconcile("milk drink bonus applied")
         EndIf
         Return milkAfter - milkBefore
     ElseIf showDebug
-        Debug.Notification(MMELocalization.Text("Milk Debug: MME add not called (total is zero)"))
+        MMELog.Diagnostic("Milk Debug: MME add not called (total is zero)")
     EndIf
     Return 0.0
 EndFunction

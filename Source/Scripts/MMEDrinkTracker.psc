@@ -122,7 +122,7 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
         Return
     EndIf
     Actor drinker = GetActorReference()
-    Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableAddMilkDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If drinker == None || akBaseObject == None
         If diagnostic
             MMELog.Diagnostic("[MMEAlert Player Drink] alias event rejected | missing player or equipped form")
@@ -141,7 +141,6 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
     EndIf
     If !IsEligibleDrinker(drinker)
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Milk Debug: drink detected but player is not an eligible MME Milk Maid"))
             MMELog.Diagnostic("[MMEAlert Player Drink] alias milk rejected | ineligible player | " + akBaseObject.GetName())
         EndIf
         Return
@@ -210,7 +209,7 @@ EndFunction
 Function HandlePlayerDrink(Actor drinker, Form drinkItem, Int drinkKind, String eventSource, Float eventFormID)
     ; Phase 1: player alias consumption is authoritative. eventSource is retained
     ; in diagnostics so a stray native callback is immediately distinguishable.
-    Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableAddMilkDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     StorageUtil.SetFloatValue(None, "MMEExtensions.PlayerDrink.LastAcceptedTime", Utility.GetCurrentRealTime())
     StorageUtil.SetIntValue(None, "MMEExtensions.PlayerDrink.LastAcceptedForm", drinkItem.GetFormID())
     If diagnostic
@@ -242,7 +241,7 @@ Function HandlePlayerDrink(Actor drinker, Form drinkItem, Int drinkKind, String 
     TryBoundMilkDrinkReaction(drinker, wasKnownMilkmaid, False)
     ; Phase 2: request the optional shared standing reaction after effects. The
     ; tracker owns completion through its existing single OnUpdate callback.
-    Bool animDiagnostic = JsonUtil.GetIntValue(SettingsFile, "enableMilkDrinkAnimationDiagnostic", 0) == 1
+    Bool animDiagnostic = MMELog.IsDiagnosticEnabled()
     String drinkLabel = drinkItem.GetName()
     If drinkLabel == ""
         drinkLabel = "<unnamed>"
@@ -261,7 +260,7 @@ EndFunction
 
 ; Resets a pending player drink animation.
 Event OnUpdate()
-    MMEDrinkAnimation.ResetAnimation(Game.GetPlayer(), "PLAYER", JsonUtil.GetIntValue(SettingsFile, "enableMilkDrinkAnimationDiagnostic", 0) == 1)
+    MMEDrinkAnimation.ResetAnimation(Game.GetPlayer(), "PLAYER", MMELog.IsDiagnosticEnabled())
 EndEvent
 
 ; Ignores only the synthetic Lactacid equip used by our conversion handoff.
@@ -290,7 +289,7 @@ EndFunction
 Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, String pluginName, Float localFormID, Bool diagnosticTest = False)
     ; Phase 1: validate a live adult NPC and suppress dialogue/native duplication
     ; before changing milk, arousal, sound, or notification state.
-    Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableNPCMilkConsumptionDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If diagnosticTest
         diagnostic = True
     EndIf
@@ -323,7 +322,7 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
         StorageUtil.UnsetIntValue(drinker, "MMEExtensions.NPCDrink.SuppressForm")
         StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "dialogue duplicate suppressed")
         If diagnostic
-            Debug.Notification(MMELocalization.Text("NPC Milk: duplicate dialogue event suppressed"))
+            MMELog.Diagnostic("NPC Milk: duplicate dialogue event suppressed")
         EndIf
         Return
     EndIf
@@ -331,7 +330,7 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
     If !diagnosticTest && IsDuplicateDrink(drinker, drinkItem, "MMEExtensions.NPCDrink", 1.0)
         StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "native duplicate suppressed")
         If diagnostic
-            Debug.Notification(MMELocalization.Text("NPC Milk: duplicate native event suppressed"))
+            MMELog.Diagnostic("NPC Milk: duplicate native event suppressed")
         EndIf
         Return
     EndIf
@@ -385,7 +384,7 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
     ; Disabling effects must not erase the verified drink or its local reaction.
     If JsonUtil.GetIntValue(SettingsFile, "enableNPCMilkEffects", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("NPC Milk: effects disabled for ") + actorName)
+            MMELog.Diagnostic("NPC Milk: effects disabled for " + actorName)
         EndIf
         String genericReaction = MMENPCDrinkDialogue.BuildDrinkReaction(drinker, drinkItem, establishedMilkmaid, 0.0, False)
         If MMEInnPalaceMilkEvent.ShowNotificationIfOwned(drinker, drinkItem, genericReaction)
@@ -441,7 +440,7 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
         If arousalSent
             arousalResult = arousalBefore + " -> " + arousalAfter
         EndIf
-        Debug.Notification(MMELocalization.Text("NPC Milk: applied to ") + actorName + MMELocalization.Text(" | milk ") + milkBefore + " -> " + milkAfter + " (+" + milkAdded + MMELocalization.Text(") | arousal ") + arousalResult)
+        MMELog.Diagnostic("NPC Milk: applied to " + actorName + " | milk " + milkBefore + " -> " + milkAfter + " (+" + milkAdded + ") | arousal " + arousalResult)
     EndIf
     StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "complete Milkmaid")
     ReportNPCDrink(diagnostic, diagnosticTest, "03 COMPLETE | Milkmaid | milk " + milkBefore + " -> " + milkAfter)
@@ -520,7 +519,6 @@ Function ReportNPCDrink(Bool diagnostic, Bool diagnosticTest, String reportText)
         MMELog.Status("[MME Extensions Global NPC Drink Test] " + reportText)
     Else
         MMELog.Diagnostic("[MMEAlert NPC Drink] " + reportText)
-        Debug.Notification(MMELocalization.Text("NPC Milk: ") + reportText)
     EndIf
 EndFunction
 
@@ -546,7 +544,7 @@ EndFunction
 ; Shows one concise result after a confirmed NPC drink and its extension effects.
 Function ShowNPCDrinkNotification(Actor drinker, Form drinkItem, Float milkAdded, Bool arousalSent, String renderedReaction = "") Global
     String configFile = "/MMEAlerts/Settings"
-    Bool diagnostic = JsonUtil.GetIntValue(configFile, "enableNPCDrinkNotificationsDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If drinker != None && drinkItem != None
         If MMEInnPalaceMilkEvent.ShowNotificationIfOwned(drinker, drinkItem, renderedReaction)
             Return
@@ -556,13 +554,13 @@ Function ShowNPCDrinkNotification(Actor drinker, Form drinkItem, Float milkAdded
     EndIf
     If JsonUtil.GetIntValue(configFile, "enableNPCDrinkNotifications", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("NPC Drink Notification: skipped - feature disabled"))
+            MMELog.Diagnostic("NPC Drink Notification: skipped - feature disabled")
         EndIf
         Return
     EndIf
     If drinker == None || drinkItem == None
         If diagnostic
-            Debug.Notification(MMELocalization.Text("NPC Drink Notification: skipped - drinker or item missing"))
+            MMELog.Diagnostic("NPC Drink Notification: skipped - drinker or item missing")
         EndIf
         Return
     EndIf
@@ -576,7 +574,7 @@ Function ShowNPCDrinkNotification(Actor drinker, Form drinkItem, Float milkAdded
     EndIf
     Debug.Notification(renderedReaction)
     If diagnostic
-        Debug.Notification(MMELocalization.Text("NPC Drink Notification: shown | milk +") + milkAdded + MMELocalization.Text(" | arousal ") + arousalSent)
+        MMELog.Diagnostic("NPC Drink Notification: shown | milk +" + milkAdded + " | arousal " + arousalSent)
     EndIf
 EndFunction
 
@@ -609,13 +607,13 @@ EndFunction
 ; Returns the actual milk delta applied, so callers can gate follow-up effects.
 Float Function HandleDrinkDetected(Actor drinker, Form drinkItem, Int drinkKind)
     ; One diagnostic switch follows the drink from detection through milk, arousal, sound and messages.
-    Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableAddMilkDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If diagnostic
         String itemName = drinkItem.GetName()
         If itemName == ""
             itemName = "<unnamed>"
         EndIf
-        Debug.Notification(MMELocalization.Text("Milk Debug: detected ") + itemName + MMELocalization.Text(" [form ") + drinkItem.GetFormID() + MMELocalization.Text(", kind ") + drinkKind + "]")
+        MMELog.Diagnostic("Milk Debug: detected " + itemName + " [form " + drinkItem.GetFormID() + ", kind " + drinkKind + "]")
     EndIf
     ; Phase 1: keep the proven reaction path first so an optional gameplay integration
     ; cannot prevent the consumption sound from running.
@@ -638,13 +636,13 @@ Function ShowPlayerDrinkNotification(Actor drinker, Form drinkItem, Float milkAd
     EndIf
     If JsonUtil.GetIntValue(configFile, "enablePlayerDrinkNotifications", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Player Drink Notification: skipped - feature disabled"))
+            MMELog.Diagnostic("Player Drink Notification: skipped - feature disabled")
         EndIf
         Return
     EndIf
     If drinker == None || drinkItem == None
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Player Drink Notification: skipped - drinker or item missing"))
+            MMELog.Diagnostic("Player Drink Notification: skipped - drinker or item missing")
         EndIf
         Return
     EndIf
@@ -666,7 +664,7 @@ Function ShowPlayerDrinkNotification(Actor drinker, Form drinkItem, Float milkAd
     EndIf
     Debug.Notification(notificationText)
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Player Drink Notification: shown | milk +") + milkAdded + MMELocalization.Text(" | arousal ") + arousalSent)
+        MMELog.Diagnostic("Player Drink Notification: shown | milk +" + milkAdded + " | arousal " + arousalSent)
     EndIf
 EndFunction
 

@@ -103,7 +103,7 @@ class PoolBehavior(unittest.TestCase):
   self.assertEqual(h.selected,[1]);self.assertEqual(h.rolls,1)
   controller=(ROOT/'Source/Scripts/MMEAlertsController.psc').read_text().split('Event OnDungeonBossChestActivated(',1)[1].split('EndEvent',1)[0]
   self.assertIn('HandleActivation(targetActor, chestIdentity, inDwemerRuin, True)',controller)
-  self.assertIn('ReportBossCandidates',controller)
+  self.assertNotIn('ReportBossCandidates',controller)  # Logging must not scan nearby actors twice.
  def test_paired_trap_keeps_inventory_and_original_container_untouched(self):
   s=(ROOT/'Source/Scripts/MMEDungeonSurprise.psc').read_text()
   self.assertNotRegex(s,r'(?i)DamageActor|Kill\(|RemoveItem|Unequip|ClearPackageOverride')

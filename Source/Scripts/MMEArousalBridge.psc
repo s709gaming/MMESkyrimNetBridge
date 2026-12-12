@@ -78,7 +78,7 @@ EndFunction
 ; Player drink wrapper around the checked compatibility API.
 Function ApplyMilkDrinkArousal(Actor drinker, Form drinkItem) Global
     String settingsFile = GetSettingsFile()
-    Bool diagnostic = JsonUtil.GetIntValue(settingsFile, "enableArousalDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If drinker == None || drinker != Game.GetPlayer()
         Report(diagnostic, "skipped: drinker is not the player")
         Return
@@ -255,7 +255,4 @@ EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MMEAlert Arousal] " + reportText)
-    If showNotification
-        Debug.Notification(MMELocalization.Text("Arousal Debug: ") + reportText)
-    EndIf
 EndFunction

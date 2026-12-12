@@ -4,24 +4,6 @@ Scriptname MMEThoughts extends Quest
 ; controller quest owns scheduling so upgrades work in existing saves where a
 ; newly attached quest script would not receive a live VM instance.
 
-; Fast visible testing only. The caller must pass the array returned by an
-; existing scan; this function never scans and never schedules an update.
-Function RunFastDebug(Actor[] alreadyScannedActors) Global
-    If !IsExtensionsEnabled()
-        ReportFailure("MME Extensions is disabled")
-        Return
-    EndIf
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkMaidThoughtsDebug", 0) != 1
-        ReportFailure("15 Second Thoughts is disabled")
-        Return
-    EndIf
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "traceMilkMaidThoughtsLogic", 0) == 1
-        Int scannedCount = alreadyScannedActors.Length
-        Debug.Notification(MMELocalization.Text("Thoughts trace: 15-second check fired; scanned ") + scannedCount + MMELocalization.Text(" actor(s)"))
-    EndIf
-    GenerateAndShowThought(alreadyScannedActors, False)
-EndFunction
-
 Bool Function IsExtensionsEnabled() Global
     Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) == 1
 EndFunction
@@ -35,9 +17,6 @@ Bool Function IsBoundThoughtsEnabled() Global
         && MMEArmorScript.ResolveDeviousHeavyBondageKeyword() != None
 EndFunction
 
-Bool Function IsDebugEnabled() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkMaidThoughtsDebug", 0) == 1
-EndFunction
 
 ; effectiveRandomness = Min(randomness, baseInterval - 2). Defensive clamps
 ; preserve the MCM's 2..48 and 0..12 contracts if JSON is edited by hand.
@@ -178,7 +157,7 @@ Bool Function GenerateAndShowThought(Actor[] scannedActors, Bool allowNarration)
         Return False
     EndIf
 
-    If IsDebugEnabled()
+    If MMELog.IsDiagnosticEnabled()
         String fullnessState = "belowHalf"
         If halfPlus
             fullnessState = "halfPlus"
@@ -190,7 +169,6 @@ Bool Function GenerateAndShowThought(Actor[] scannedActors, Bool allowNarration)
     PlayThoughtReaction(selectedActor, armorClass)
     If allowNarration && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkMaidThoughtNarration", 1) == 1
         ; Reuse the exact rendered HUD Thought as Skyrim.Net's factual anchor.
-        ; Rapid debug passes False here and therefore remains local-only.
         MMEAlertsSkyrimNet.NarrateMilkMaidThought(selectedActor, halfPlus, armorClass, selectedComment)
     EndIf
     Return True
@@ -458,7 +436,7 @@ String Function RenderActorToken(String template, String actorName) Global
 EndFunction
 
 Function TraceDebug(String traceText) Global
-    If IsDebugEnabled()
+    If MMELog.IsDiagnosticEnabled()
         MMELog.Diagnostic("[MMEThoughts] " + traceText)
     EndIf
 EndFunction
@@ -469,7 +447,4 @@ EndFunction
 
 Function ReportFailure(String reason) Global
     TraceDebug("thought skipped | " + reason)
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "traceMilkMaidThoughtsLogic", 0) == 1
-        Debug.Notification(MMELocalization.Text("Thoughts trace: ") + reason)
-    EndIf
 EndFunction

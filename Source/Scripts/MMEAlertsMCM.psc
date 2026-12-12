@@ -11,12 +11,8 @@ Int rosterEnabledOption = -1
 Int rosterKeyOption = -1
 Int dungeonTrapKeyOption = -1
 Int narrationReloadOption
-Int narrationImportOption
 Int reverseDurationOption
 Int reversePlayerLevelOption
-Int reverseApplyOption
-Int reverseRemoveOption
-Int reverseTraceOption
 Int timedArmorDurationOption
 Int timedArmorReleaseOption
 Int timedNPCArmorReleaseOption
@@ -69,7 +65,6 @@ Int autoSelfMilkingDelayOption
 Int forcedMilkMaidNotificationOption
 Int forcedMilkMaidLactacidStoryOption
 Int forcedMilkMaidNarrationOption
-Int forcedMilkMaidDiagnosticOption
 Int movementSlapOption
 Int milkFullnessIdlesOption = -1
 Int movementPollingOption = -1
@@ -98,8 +93,6 @@ Int breastBounceSoundOption
 Int breastBounceIntervalOption
 Int breastBounceVariationOption
 Int breastBounceDelayOption
-Int debugMilkReportOption
-Int debugMilkingEventsOption
 Int milkmaidLevelBonusOption
 Int flatMilkBonusOption
 Int maidBodyScalingOption
@@ -124,7 +117,6 @@ Int milkSpeedHighPenaltyOption
 Int maidLevelSpeedScalingOption
 Int customMilkWeightOption
 Int milkWeightMultiplierOption
-Int addMilkDebugOption
 Int feedingAnimationOption = -1
 Int breastfeedingMilkEffectsOption
 Int flushSpecialArmorOption
@@ -137,21 +129,7 @@ Int shoutLeadInOption
 Int shoutNarrationOption
 Int elsieDetectedOption
 Int elsieBreastfeedingMilkEffectsOption
-Int estrusTestTypeOption
-Int estrusTestRunOption
-Int estrusTestResultOption
-Int estrusTestType = 0
-String estrusTestResult = "Not run"
-Int elsieBreastfeedingTestOption
-Int breastfeedingMilkEffectsDebugOption
 Int lactacidMultiplierOption
-Int skyrimNetDrinkDiagnosticOption
-Int skyrimNetMilkingDiagnosticOption
-Int skyrimNetCreationDiagnosticOption
-Int skyrimNetStatusDiagnosticOption
-Int skyrimNetPromptDiagnosticOption
-Int skyrimNetOStimTraceOption
-Int skyrimNetSexLabTraceOption
 Int drinkMoansOption
 Int fullnessMoansOption
 Int milkingMoansOption
@@ -173,28 +151,18 @@ Int arousalEffectCooldownVariationOption
 Int arousalLowThresholdOption
 Int arousalMediumThresholdOption
 Int arousalHighThresholdOption
-Int sexLabBreastfeedingDebugOption
-Int newMilkmaidDialogueTraceOption
-Int newMilkmaidSexLabTraceOption
-Int blacksmithDialogueTraceOption
-Int alchemistDialogueTraceOption
-Int mageDialogueTraceOption
 Int npcDrinkAnimationOption
 Int npcDrinkAnimationDurationOption
 Int playerDrinkAnimationOption
 Int playerDrinkAnimationDurationOption
-Int milkDrinkAnimationDiagnosticOption
 Int playerHalfFullSelfMilkAnimationOption
 Int playerFullSelfMilkAnimationOption
 Int playerFullnessSelfMilkAnimationDurationOption
 Int npcHalfFullSelfMilkAnimationOption
 Int npcFullSelfMilkAnimationOption
 Int npcFullnessSelfMilkAnimationDurationOption
-Int fullnessSelfMilkAnimationDiagnosticOption
 Int npcMilkEffectsOption
-Int npcMilkConsumptionDiagnosticOption
 Int npcDrinkNotificationsOption
-Int npcDrinkNotificationsDiagnosticOption
 Int playerDrinkNotificationsOption
 Int playerMilkMaidConversionOption
 Int playerMilkMaidConversionChanceOption
@@ -204,10 +172,6 @@ Int nonMilkmaidFemaleArousalOption
 Int nonMilkmaidMaleDrinkingOption
 Int nonMilkmaidMaleArousalOption
 Int nonMilkmaidDrinkNotificationsOption
-Int armorStrippingCheckDiagnosticOption
-Int lifecycleDiagnosticOption
-Int milkmaidCreationDiagnosticOption
-Int nativeScanDiagnosticOption
 Int skyrimNetMilkStatusesOption
 Int skyrimNetMilkDrinksOption
 Int skyrimNetMilkingEventsOption
@@ -220,20 +184,15 @@ Int fullHistoryOption
 Int milkFullNarrationChanceOption
 Int milkFullNarrationOption
 Int milkFullNarrationCooldownOption
-Int milkFullNarrationDiagnosticOption
 Int milkHalfFullNarrationOption
 Int milkHalfFullNarrationCooldownOption
-Int milkHalfFullNarrationDiagnosticOption
 Int npcDrinkNarrationOption
 Int npcDrinkNarrationCooldownOption
-Int npcDrinkNarrationDiagnosticOption
 Int playerDrinkNarrationOption
 Int playerDrinkNarrationCooldownOption
-Int playerDrinkNarrationDiagnosticOption
 Int playerDrinkNarrationChanceOption
 Int milkmaidCreatedNarrationOption
 Int milkmaidCreatedNarrationCooldownOption
-Int milkmaidCreatedNarrationDiagnosticOption
 Int selfMilkingActionOption
 Int pairedMilkingActionOption
 Int breastfeedingActionCooldownOption
@@ -241,14 +200,10 @@ Int giveMilkActionOption
 Int createMilkMaidActionOption
 Int giveMilkActionCooldownOption
 Int actorDrinkMilkRemovalOption
-Int selfMilkingActionDiagnosticOption
-Int pairedMilkingActionDiagnosticOption
-Int giveMilkActionDiagnosticOption
 Int masterEnableOption
 Int ostimBreastfeedingOption
 Int ostimBreastfeedingDurationOption
 Int ostimStatusOption
-Int ostimDebugOption
 Int playerMilkingArmorEquipMoanOption
 Int playerMilkingArmorEquipAnimationOption
 Int npcMilkingArmorEquipMoanOption
@@ -266,8 +221,6 @@ Int playerMilkArmorEquipNarrationOption
 Int npcMilkArmorEquipNarrationOption
 Int playerMilkingArmorNarrationCooldownOption
 Int npcMilkingArmorNarrationCooldownOption
-Int armorDebugOption
-Int armorLookupForensicsOption
 Int extensionsArmorStrippingOption
 Int milkingEquipmentRefitOption
 Int repeatOrdinaryArmorStoriesOption
@@ -282,9 +235,6 @@ Int armorStripMoanOption
 Int armorStripNarrationOption
 Int armorStripNarrationChanceOption
 Int armorStripNarrationCooldownOption
-Int armorStripNotificationDiagnosticOption
-Int armorStripMoanDiagnosticOption
-Int armorStripNarrationDiagnosticOption
 Int stripAllArmorOverrideOption
 Int armorCheckReminderOption
 Int armorCheckReminderCooldownOption
@@ -302,8 +252,6 @@ Int boundMilkMaidThoughtNarrationChanceOption
 Int boundMilkMaidThoughtSoundsOption
 Int boundMilkDrinkReactionOption
 Int boundMilkDrinkReactionChanceOption
-Int milkMaidThoughtsDebugOption
-Int traceMilkMaidThoughtsLogicOption
 Int[] tentacleChanceOptions
 Int[] tentacleDurationOptions
 
@@ -313,7 +261,6 @@ Int armorInjectionVariationOption
 Int armorInjectionChanceOption
 Int armorInjectionNotificationOption
 Int armorInjectionSoundOption
-Int armorInjectionDiagnosticOption
 Int armorInjectionNarrationOption
 Int armorInjectionPlayerNarrationOption
 Int armorInjectionNarrationChanceOption
@@ -323,57 +270,25 @@ Int dwemerEffectVariationOption
 Int dwemerEffectChanceOption
 Int dwemerEffectNotificationOption
 Int dwemerEffectSoundOption
-Int dwemerEffectDiagnosticOption
 Int dwemerEffectNarrationOption
 Int dwemerEffectPlayerNarrationOption
 Int dwemerEffectNarrationChanceOption
-Int runDwemerEffectCheckOption
-Int runArmorInjectionCheckOption
-Int diagnosticNotificationsOption
 Int papyrusTraceOption
-Int verbosePapyrusTraceOption
 Int regressionOption = -1
 Bool regressionRunning
 Int createBugReportOption
-Int diagnosticRefreshGateOption
-Int diagnosticInstallAuditOption
-Int diagnosticMilkDrinkAuditOption
-Int diagnosticSpawnOManiaPotionOption
-Int diagnosticGlobalNPCDrinkTestOption
-Int diagnosticDialogueAuditOption
-Int diagnosticNewMilkmaidSexLabBusOption
-Int diagnosticRefreshSexLabBusOption
-Int diagnosticShowSexLabBusOption
-Int diagnosticBlacksmithBusOption
-Int diagnosticShowBlacksmithBusOption
-Int diagnosticAlchemistBusOption
-Int diagnosticShowAlchemistBusOption
-Int diagnosticMageBusOption
-Int diagnosticShowMageBusOption
 Int diagnosticInstallStatusOption
 Int diagnosticOStimStatusOption
 Int diagnosticSexLabStatusOption
 Int diagnosticGateStatusOption
-Int diagnosticSexLabBusStateOption
-Int diagnosticSexLabBusStopOption
-Int diagnosticSexLabBusFailureOption
-Int diagnosticBlacksmithBusStateOption
-Int diagnosticBlacksmithBusStopOption
-Int diagnosticBlacksmithBusFailureOption
-Int diagnosticAlchemistBusStateOption
-Int diagnosticAlchemistBusStopOption
-Int diagnosticAlchemistBusFailureOption
-Int diagnosticMageBusStateOption
-Int diagnosticMageBusStopOption
-Int diagnosticMageBusFailureOption
 
 ; SkyUI uses this version to run settings migrations on existing saves.
 Int Function GetVersion()
-    Return 185
+    Return 186
 EndFunction
 
 Function SetPageNames()
-    Pages = new String[11]
+    Pages = new String[10]
     Pages[0] = MMELocalization.Text("General")
     Pages[1] = MMELocalization.Text("Milk Drinking")
     ; Runtime spelling preserves SkyUI capitalization despite Papyrus interning.
@@ -384,8 +299,7 @@ Function SetPageNames()
     Pages[6] = MMELocalization.Text("Armor Reactions")
     Pages[7] = MMELocalization.Text("Traps & Curses")
     Pages[8] = MMELocalization.Text("SkyrimNet")
-    Pages[9] = MMELocalization.Text("Debug")
-    Pages[10] = MMELocalization.Text("Troubleshoot")
+    Pages[9] = MMELocalization.Text("Troubleshoot")
 EndFunction
 
 ; Creates the MCM pages and initializes controllers on first registration.
@@ -565,11 +479,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidNotification", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidStory", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidNarration", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugMilkReport", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkDetectionDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkTrackerDiagnostics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkingEventDebug", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidLevelBonus", 1)
         JsonUtil.SetFloatValue(SettingsFile, "flatMilkBonus", 1.0)
         JsonUtil.SetIntValue(SettingsFile, "enableMaidLevelWeightScaling", 1)
@@ -586,20 +495,10 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableMilkingEquipmentRefits", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableRepeatOrdinaryArmorStories", 1)
         JsonUtil.SetIntValue(SettingsFile, "repeatOrdinaryArmorStoriesMigration151", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableAddMilkDebug", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableBreastfeedingMilkEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableElsieBreastfeedingMilkEffects", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableBreastfeedingMilkEffectsDebug", 0)
         JsonUtil.SetIntValue(SettingsFile, "breastfeedingMilkEffectsMigration86", 1)
         JsonUtil.SetFloatValue(SettingsFile, "lactacidFlatMultiplier", 2.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetOStimTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetSexLabTrace", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", 1)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerMilkArmorEquipNarration", 1)
@@ -613,32 +512,23 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableCreateMilkMaidAction", 1)
         JsonUtil.SetFloatValue(SettingsFile, "giveMilkActionCooldown", 0.0)
         JsonUtil.SetIntValue(SettingsFile, "enableActorDrinkMilkRemoval", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableSelfMilkingActionDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePairedMilkingActionDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableGiveMilkActionDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableOStimBreastfeeding", MMEOStimBreastfeeding.IsOStimDetected() as Int)
         JsonUtil.SetFloatValue(SettingsFile, "ostimBreastfeedingDuration", 20.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableOStimDebug", 0)
         JsonUtil.SetIntValue(SettingsFile, "ostimBreastfeedingMigration70", 1)
         SetArmorReactionDefaults()
         JsonUtil.SetIntValue(SettingsFile, "milkingArmorMigration71", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableVoiceGiveMilk", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableVoiceGiveMilkDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkFullNarrationCooldown", 120.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkHalfFullNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "npcDrinkNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkDrinks", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingEvents", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkmaidCreated", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkArousal", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 10.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffectNotifications", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffectSounds", 1)
@@ -656,18 +546,13 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "arousalMonitorDefaultsMigration148", 1)
         JsonUtil.SetIntValue(SettingsFile, "arousalAnimationsMigration152", 1)
         JsonUtil.SetIntValue(SettingsFile, "arousalEligibilityMigration154", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableSexLabBreastfeedingDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNewMilkmaidDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNewMilkmaidSexLabTrace", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkAnimation", 0)
         JsonUtil.SetFloatValue(SettingsFile, "npcDrinkAnimationDuration", 3.0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkAnimation", 0)
         JsonUtil.SetFloatValue(SettingsFile, "playerDrinkAnimationDuration", 3.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkAnimationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableHalfFullSelfMilkAnimation", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableFullSelfMilkAnimation", 1)
         JsonUtil.SetFloatValue(SettingsFile, "fullnessSelfMilkAnimationDuration", 3.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableFullnessSelfMilkAnimationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerHalfFullSelfMilkAnimation", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerFullSelfMilkAnimation", 0)
         JsonUtil.SetFloatValue(SettingsFile, "playerFullnessSelfMilkAnimationDuration", 3.0)
@@ -675,14 +560,10 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableNPCFullSelfMilkAnimation", 1)
         JsonUtil.SetFloatValue(SettingsFile, "npcFullnessSelfMilkAnimationDuration", 3.0)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCMilkEffects", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCMilkConsumptionDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNotificationsDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNotificationsDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerMilkMaidConversion", 1)
         JsonUtil.SetIntValue(SettingsFile, "playerMilkMaidConversionChance", 100)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorOverflowDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableExtensionsArmorStripping", 1)
         JsonUtil.SetFloatValue(SettingsFile, "armorStripHeavyPercent", 70.0)
         JsonUtil.SetFloatValue(SettingsFile, "armorStripLightPercent", 85.0)
@@ -692,9 +573,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "armorStripNarrationChance", 100)
         JsonUtil.SetFloatValue(SettingsFile, "armorStripNarrationCooldown", 300.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNotificationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripMoanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableStripAllArmor", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorCheckReminder", 1)
         JsonUtil.SetIntValue(SettingsFile, "armorCheckReminderMigration101", 1)
@@ -704,13 +582,8 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarration", 0)
         JsonUtil.SetFloatValue(SettingsFile, "playerDrinkNarrationCooldown", 60.0)
         JsonUtil.SetIntValue(SettingsFile, "playerDrinkNarrationChance", 25)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkmaidCreatedNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughts", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkMaidThoughtsInterval", 12.0)
         JsonUtil.SetFloatValue(SettingsFile, "milkMaidThoughtsRandomness", 4.0)
@@ -731,8 +604,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableBoundMilkDrinkReaction", 1)
         JsonUtil.SetIntValue(SettingsFile, "boundMilkDrinkReactionChance", 50)
         JsonUtil.SetIntValue(SettingsFile, "boundMilkDrinkReactionMigration131", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughtsDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "traceMilkMaidThoughtsLogic", 0)
         JsonUtil.SetIntValue(SettingsFile, "milkMaidThoughtsMigration87", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjections", 1)
         JsonUtil.SetFloatValue(SettingsFile, "armorInjectionInterval", 12.0)
@@ -740,7 +611,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionChance", 100)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionNotifications", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionSounds", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionDiagnostics", 0)
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionMigration104", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionNarrationChance", 100)
@@ -750,30 +620,7 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "dwemerEffectMigration135", 1)
         JsonUtil.SetFloatValue(SettingsFile, "timedArmorLockDays", 3.0)
         JsonUtil.SetIntValue(SettingsFile, "timedArmorMigration136", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableDiagnosticNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableDiagnosticPapyrusTrace", 0)
         JsonUtil.SetIntValue(SettingsFile, "diagnosticsPageMigration91", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "lifecycleDiagnosticMigration35", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "lifecycleDiagnosticMigration35", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "milkmaidCreationDiagnosticMigration39", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 1)
-        JsonUtil.SetIntValue(SettingsFile, "milkmaidCreationDiagnosticMigration39", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "nativeScanDiagnosticMigration40", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNativeScanDiagnostic", 1)
-        JsonUtil.SetIntValue(SettingsFile, "nativeScanDiagnosticMigration40", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "nativeScanProductionMigration41", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "nativeScanProductionMigration41", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Test-build defaults for the first combined nearby-status verification.
@@ -781,17 +628,7 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableCapacityPolling", 1)
         JsonUtil.SetFloatValue(SettingsFile, "pollingInterval", 15.0)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDiagnostic", 1)
         JsonUtil.SetIntValue(SettingsFile, "skyrimNetMilkStatusesMigration42", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "splitSkyrimNetDiagnosticsMigration43", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "splitSkyrimNetDiagnosticsMigration43", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "skyrimNetTrackingTogglesMigration44", 0) == 0
@@ -802,11 +639,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "skyrimNetTrackingTogglesMigration44", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "skyrimNetPromptDiagnosticMigration45", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 1)
-        JsonUtil.SetIntValue(SettingsFile, "skyrimNetPromptDiagnosticMigration45", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     If JsonUtil.GetIntValue(SettingsFile, "skyrimNetStatusTimerMigration46", 0) == 0
         JsonUtil.SetFloatValue(SettingsFile, "skyrimNetStatusInterval", 15.0)
         JsonUtil.SetIntValue(SettingsFile, "skyrimNetStatusTimerMigration46", 1)
@@ -814,40 +646,24 @@ Function EnsureDefaults()
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "voiceMilkingTestMigration47", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableVoiceMilking", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableVoiceMilkingDiagnostic", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugMilkReport", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkingEventDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableAddMilkDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "voiceMilkingTestMigration47", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Voice action selection depends heavily on LLM context, so ship it opt-in only.
     If JsonUtil.GetIntValue(SettingsFile, "voiceMilkingExperimentalMigration48", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableVoiceMilking", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableVoiceMilkingDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "voiceMilkingExperimentalMigration48", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "milkFullNarrationMigration49", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarration", 0)
         JsonUtil.SetFloatValue(SettingsFile, "milkFullNarrationCooldown", 300.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", 1)
         JsonUtil.SetIntValue(SettingsFile, "milkFullNarrationMigration49", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Enable the reusable give-milk conversational action for its first test build.
     If JsonUtil.GetIntValue(SettingsFile, "voiceGiveMilkMigration50", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableVoiceGiveMilk", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableVoiceGiveMilkDiagnostic", 1)
         JsonUtil.SetIntValue(SettingsFile, "voiceGiveMilkMigration50", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -878,31 +694,12 @@ Function EnsureDefaults()
         JsonUtil.SetFloatValue(SettingsFile, "milkFullNarrationCooldown", 120.0)
         JsonUtil.SetIntValue(SettingsFile, "enableVoiceMilking", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableVoiceGiveMilk", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugMilkReport", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkDetectionDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkTrackerDiagnostics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkingEventDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableAddMilkDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableVoiceMilkingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableVoiceGiveMilkDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "releaseDefaultsMigration51", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Applies quieter release defaults once without overriding later player choices.
     If JsonUtil.GetIntValue(SettingsFile, "quietDiagnosticsMigration32", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkAnimation", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "quietDiagnosticsMigration32", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -914,7 +711,6 @@ Function EnsureDefaults()
     If JsonUtil.GetIntValue(SettingsFile, "arousalIntegrationMigration27", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkArousal", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 20.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalDiagnostic", 1)
         JsonUtil.SetIntValue(SettingsFile, "arousalIntegrationMigration27", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -922,11 +718,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidLevelBonus", 1)
         JsonUtil.SetFloatValue(SettingsFile, "flatMilkBonus", 1.0)
         JsonUtil.SetIntValue(SettingsFile, "milkBoostMigration16", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "addMilkDebugMigration17", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableAddMilkDebug", 1)
-        JsonUtil.SetIntValue(SettingsFile, "addMilkDebugMigration17", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Repairs saves where the intended default-on level bonus was left disabled.
@@ -938,16 +729,6 @@ Function EnsureDefaults()
     If JsonUtil.GetIntValue(SettingsFile, "lactacidMultiplierMigration22", 0) == 0
         JsonUtil.SetFloatValue(SettingsFile, "lactacidFlatMultiplier", 2.0)
         JsonUtil.SetIntValue(SettingsFile, "lactacidMultiplierMigration22", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "skyrimNetDiagnosticMigration23", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDiagnostic", 1)
-        JsonUtil.SetIntValue(SettingsFile, "skyrimNetDiagnosticMigration23", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "milkDiagnosticsDefaultOff24", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableAddMilkDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "milkDiagnosticsDefaultOff24", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "modularMoansMigration25", 0) == 0
@@ -963,43 +744,14 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "modularMoansMigration25", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Disable the retired repeating diagnostic on existing saves as well.
-    If JsonUtil.GetIntValue(SettingsFile, "disableDrinkDiagnosticsMigration15", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkTrackerDiagnostics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "disableDrinkDiagnosticsMigration15", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "milkingEventDebugMigration14", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkingEventDebug", 1)
-        JsonUtil.SetIntValue(SettingsFile, "milkingEventDebugMigration14", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "drinkTrackerMigration9", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkDetectionDebug", 1)
-        JsonUtil.SetIntValue(SettingsFile, "drinkTrackerMigration9", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "drinkTrackerRepair11", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugMilkReport", 0)
-        JsonUtil.SetIntValue(SettingsFile, "drinkTrackerRepair11", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "drinkDiagnosticsMigration12", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkTrackerDiagnostics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "drinkDiagnosticsMigration12", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     ; One-time migration for existing saves. Later player choices persist.
     If JsonUtil.GetIntValue(SettingsFile, "capacityPollingMigration7", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableCapacityPolling", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableCapacityNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugSoundLoop", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugSoundTest", 0)
         JsonUtil.SetIntValue(SettingsFile, "capacityPollingMigration7", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "debugPageMigration8", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugMilkReport", 1)
         If JsonUtil.GetFloatValue(SettingsFile, "pollingInterval", 0.0) < 3.0
             JsonUtil.SetFloatValue(SettingsFile, "pollingInterval", 5.0)
         EndIf
@@ -1008,36 +760,18 @@ Function EnsureDefaults()
     EndIf
     ; Must run after every historical test migration so none can restore noisy defaults.
     If JsonUtil.GetIntValue(SettingsFile, "releaseDiagnosticsFinalMigration52", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugMilkReport", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkDetectionDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkTrackerDiagnostics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkingEventDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableAddMilkDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkAnimation", 0)
         JsonUtil.SetIntValue(SettingsFile, "releaseDiagnosticsFinalMigration52", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "npcMilkConsumptionMigration53", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableNPCMilkEffects", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCMilkConsumptionDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "npcMilkConsumptionMigration53", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "npcDrinkNarrationMigration54", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "npcDrinkNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "npcDrinkNarrationMigration54", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1050,7 +784,6 @@ Function EnsureDefaults()
     If JsonUtil.GetIntValue(SettingsFile, "milkHalfFullNarrationMigration58", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkHalfFullNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "milkHalfFullNarrationMigration58", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1059,17 +792,10 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "npcDrinkNotificationsMigration59", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "npcDrinkNotificationsDiagnosticMigration60", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNotificationsDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "npcDrinkNotificationsDiagnosticMigration60", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     If JsonUtil.GetIntValue(SettingsFile, "playerDrinkFeaturesMigration61", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNotificationsDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarration", 0)
         JsonUtil.SetFloatValue(SettingsFile, "playerDrinkNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "playerDrinkFeaturesMigration61", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1077,8 +803,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableSelfMilkingAction", 1)
         JsonUtil.SetIntValue(SettingsFile, "enablePairedMilkingAction", 1)
         JsonUtil.SetFloatValue(SettingsFile, "breastfeedingActionCooldown", 45.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSelfMilkingActionDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePairedMilkingActionDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "milkingActionsMigration63", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1086,14 +810,12 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "playerDrinkNarrationChance", 25)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkmaidCreatedNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "milkmaidNarrationMigration64", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "fullnessSelfMilkAnimationMigration65", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableHalfFullSelfMilkAnimation", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableFullSelfMilkAnimation", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableFullnessSelfMilkAnimationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "fullnessSelfMilkAnimationMigration65", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1108,7 +830,6 @@ Function EnsureDefaults()
     If JsonUtil.GetIntValue(SettingsFile, "playerDrinkAnimationMigration67", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkAnimation", 0)
         JsonUtil.SetFloatValue(SettingsFile, "playerDrinkAnimationDuration", 3.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkAnimationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "playerDrinkAnimationMigration67", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1124,16 +845,9 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "fullnessAnimationSplit68", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Adds the optional post-drink armor stripping diagnostic without touching other settings.
-    If JsonUtil.GetIntValue(SettingsFile, "armorOverflowDiagnosticMigration69", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorOverflowDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "armorOverflowDiagnosticMigration69", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     ; OStim remains optional and starts enabled only when its plugin is active.
     If JsonUtil.GetIntValue(SettingsFile, "ostimBreastfeedingMigration70", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableOStimBreastfeeding", MMEOStimBreastfeeding.IsOStimDetected() as Int)
-        JsonUtil.SetIntValue(SettingsFile, "enableOStimDebug", 0)
         JsonUtil.SetIntValue(SettingsFile, "ostimBreastfeedingMigration70", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1162,12 +876,6 @@ Function EnsureDefaults()
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Milk Drinking Diagnostics covers the whole drink. Silence both older switches on upgraded saves.
-    If JsonUtil.GetIntValue(SettingsFile, "milkDrinkDiagnosticsConsolidationMigration79", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNotificationsDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "milkDrinkDiagnosticsConsolidationMigration79", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     ; Configurable armor stripping adds MCM fullness-percentage sliders and
     ; capacity-poll stripping for the player. Defaults reflect armor weight.
     If JsonUtil.GetIntValue(SettingsFile, "armorStrippingFeatureMigration80", 0) == 0
@@ -1176,13 +884,6 @@ Function EnsureDefaults()
         JsonUtil.SetFloatValue(SettingsFile, "armorStripLightPercent", 85.0)
         JsonUtil.SetFloatValue(SettingsFile, "armorStripClothingPercent", 100.0)
         JsonUtil.SetIntValue(SettingsFile, "armorStrippingFeatureMigration80", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Consolidate armor stripping diagnostics into one toggle and neutralize the
-    ; temporary second diagnostic key for saves that already upgraded.
-    If JsonUtil.GetIntValue(SettingsFile, "armorStrippingDiagnosticConsolidation81", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStrippingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "armorStrippingDiagnosticConsolidation81", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; The stripping thresholds are now fullness percentages. Establish 70/85/100
@@ -1203,51 +904,27 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "armorStripNarrationChance", 100)
         JsonUtil.SetFloatValue(SettingsFile, "armorStripNarrationCooldown", 300.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNotificationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripMoanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNarrationDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "armorStripReactionMigration83", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Strip All Armor override: brand-new diagnostic toggle. Seeding once keeps
-    ; the schema explicit for existing saves while never overwriting later
-    ; user choices.
+    ; Keep Strip All Armor off until the player chooses it.
     If JsonUtil.GetIntValue(SettingsFile, "armorArrayCheckMigration84", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableStripAllArmor", 0)
         JsonUtil.SetIntValue(SettingsFile, "armorArrayCheckMigration84", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Point-in-time armor lookup forensics: log-only diagnostic toggle proving
-    ; exactly which array entry a protection/classification decision matched.
-    ; Default OFF; Papyrus log output only, never a HUD notification.
-    If JsonUtil.GetIntValue(SettingsFile, "armorLookupForensicsMigration85", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorLookupForensics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "armorLookupForensicsMigration85", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Adds the optional scene-completion milk/arousal effect. It starts enabled
-    ; for both new and existing installations; its dedicated diagnostic is quiet.
     If JsonUtil.GetIntValue(SettingsFile, "breastfeedingMilkEffectsMigration86", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableBreastfeedingMilkEffects", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableBreastfeedingMilkEffectsDebug", 0)
         JsonUtil.SetIntValue(SettingsFile, "breastfeedingMilkEffectsMigration86", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Adds ambient Thoughts and the rapid shared-scan debug hook. Each value is
-    ; seeded once so existing user choices remain
-    ; untouched on all later MCM updates.
+    ; Keep existing thought settings.
     If JsonUtil.GetIntValue(SettingsFile, "milkMaidThoughtsMigration87", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughts", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkMaidThoughtsInterval", 12.0)
         JsonUtil.SetFloatValue(SettingsFile, "milkMaidThoughtsRandomness", 4.0)
         JsonUtil.SetIntValue(SettingsFile, "mirrorMilkMaidThoughtsToSkyrimNet", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughtsDebug", 0)
         JsonUtil.SetIntValue(SettingsFile, "milkMaidThoughtsMigration87", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "milkMaidThoughtsTraceMigration88", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "traceMilkMaidThoughtsLogic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "milkMaidThoughtsTraceMigration88", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Category toggles are additive. Existing saves retain their threshold
@@ -1281,47 +958,11 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "milkMaidThoughtNarrationMigration90", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Adds a focused, player-triggered audit page. HUD summaries start on while
-    ; the more verbose Papyrus trace remains explicitly opt-in.
-    If JsonUtil.GetIntValue(SettingsFile, "diagnosticsPageMigration91", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableDiagnosticNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableDiagnosticPapyrusTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "diagnosticsPageMigration91", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Dedicated breadcrumb trail for the breastfeeding-to-Milk-Maid route.
-    ; It is intentionally independent of the broad OStim diagnostic.
-    If JsonUtil.GetIntValue(SettingsFile, "newMilkmaidDialogueTraceMigration92", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableNewMilkmaidDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "newMilkmaidDialogueTraceMigration92", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "newMilkmaidSexLabTraceMigration93", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableNewMilkmaidSexLabTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "newMilkmaidSexLabTraceMigration93", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     ; Adds an independent default-on sound gate for Armor Thoughts while the
     ; existing reaction-sound setting remains the global master switch.
     If JsonUtil.GetIntValue(SettingsFile, "armorThoughtSoundsMigration94", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableArmorThoughtSounds", 1)
         JsonUtil.SetIntValue(SettingsFile, "armorThoughtSoundsMigration94", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Adds an opt-in live breadcrumb trail plus the read-only Troubleshoot bus.
-    If JsonUtil.GetIntValue(SettingsFile, "blacksmithDialogueTraceMigration98", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableBlacksmithDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "blacksmithDialogueTraceMigration98", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "alchemistDialogueTraceMigration99", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableAlchemistDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "alchemistDialogueTraceMigration99", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "mageDialogueTraceMigration100", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableMageDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "mageDialogueTraceMigration100", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Adds the default-on, notification-only service armor reminder. Expected
@@ -1353,7 +994,6 @@ Function EnsureDefaults()
         JsonUtil.SetFloatValue(SettingsFile, "armorInjectionVariation", 4.0)
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionChance", 100)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionDiagnostics", 0)
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionMigration104", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1381,28 +1021,9 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionNarrationMigration106", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Master/subsystem Papyrus tracing for the post-dialogue vendor animation bus.
-    If JsonUtil.GetIntValue(SettingsFile, "vendorAnimationTraceMigration111", 0) == 0
+    ; Older saves keep their logging choice. Retired switches no longer control output.
+    If !JsonUtil.HasIntValue(SettingsFile, "enablePapyrusTrace")
         JsonUtil.SetIntValue(SettingsFile, "enablePapyrusTrace", 0)
-        MMEExtensionsNative.ReportMasterLoggingState(False, "settings migration")
-        JsonUtil.SetIntValue(SettingsFile, "enableVerbosePapyrusLogging", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableVendorAnimationTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "vendorAnimationTraceMigration111", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Adds a shared parent gate for routine, problem-specific Papyrus output.
-    ; Existing feature trace choices are preserved but remain inert until both
-    ; logging parents are enabled.
-    If JsonUtil.GetIntValue(SettingsFile, "specificDiagnosticTraceMigration112", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableSpecificDiagnosticTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "specificDiagnosticTraceMigration112", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Opt-in timestamp chain for the Give Milk dialogue. This does not alter
-    ; dialogue, inventory, effects, or animation behavior.
-    If JsonUtil.GetIntValue(SettingsFile, "milkDialogueTimingTraceMigration113", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkDialogueTimingTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "milkDialogueTimingTraceMigration113", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Give Milk no longer uses Lactacid. Existing saves receive the requested
@@ -1428,7 +1049,6 @@ Function EnsureDefaults()
     If JsonUtil.GetIntValue(SettingsFile, "giveMilkActionMigration116", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableGiveMilkAction", 1)
         JsonUtil.SetFloatValue(SettingsFile, "giveMilkActionCooldown", 0.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableGiveMilkActionDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "giveMilkActionMigration116", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1519,7 +1139,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidNotification", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidLactacidStory", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidNarration", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidDiagnostic", 0)
         JsonUtil.SetIntValue(SettingsFile, "forcedMilkMaidFeedbackMigration127", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1676,20 +1295,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "elsieBreastfeedingMigration145", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Consolidates the four former developer-facing trace categories behind one
-    ; high-volume switch. Preserve an explicitly enabled legacy category once.
-    If JsonUtil.GetIntValue(SettingsFile, "verbosePapyrusLoggingMigration146", 0) == 0
-        Int verboseLogging = 0
-        If JsonUtil.GetIntValue(SettingsFile, "enableSpecificDiagnosticTrace", 0) == 1 \
-        || JsonUtil.GetIntValue(SettingsFile, "enableDiagnosticPapyrusTrace", 0) == 1 \
-        || JsonUtil.GetIntValue(SettingsFile, "enableVendorAnimationTrace", 0) == 1 \
-        || JsonUtil.GetIntValue(SettingsFile, "enableMilkDialogueTimingTrace", 0) == 1
-            verboseLogging = 1
-        EndIf
-        JsonUtil.SetIntValue(SettingsFile, "enableVerbosePapyrusLogging", verboseLogging)
-        JsonUtil.SetIntValue(SettingsFile, "verbosePapyrusLoggingMigration146", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     ; Adds nearby adult arousal-threshold notifications and sex-aware sounds.
     ; Presentation is crossing-based and intentionally contains no animation or
     ; Skyrim.Net behavior in this release.
@@ -1821,7 +1426,6 @@ Function SetDwemerEffectDefaults()
     JsonUtil.SetIntValue(SettingsFile, "enableDwemerEffectNarration", 1)
     JsonUtil.SetIntValue(SettingsFile, "enableDwemerEffectPlayerNarration", 1)
     JsonUtil.SetIntValue(SettingsFile, "dwemerEffectNarrationChance", 100)
-    JsonUtil.SetIntValue(SettingsFile, "enableDwemerEffectDiagnostics", 0)
 EndFunction
 
 Function SetArmorReactionDefaults()
@@ -1841,7 +1445,6 @@ Function SetArmorReactionDefaults()
     JsonUtil.SetIntValue(SettingsFile, "enableNPCLivingParasiteEquipAnimation", 1)
     JsonUtil.SetFloatValue(SettingsFile, "playerMilkingArmorNarrationCooldown", 120.0)
     JsonUtil.SetFloatValue(SettingsFile, "npcMilkingArmorNarrationCooldown", 300.0)
-    JsonUtil.SetIntValue(SettingsFile, "enableArmorDebug", 0)
 EndFunction
 
 ; Old first-equip settings do not map cleanly to per-equip reactions. Preserve
@@ -1874,9 +1477,6 @@ Event OnPageReset(String page)
     dungeonTrapKeyOption = -1
     reverseDurationOption = -1
     reversePlayerLevelOption = -1
-    reverseApplyOption = -1
-    reverseRemoveOption = -1
-    reverseTraceOption = -1
     timedArmorDurationOption = -1
     timedArmorReleaseOption = -1
     timedNPCArmorReleaseOption = -1
@@ -1929,7 +1529,6 @@ Event OnPageReset(String page)
     forcedMilkMaidNotificationOption = -1
     forcedMilkMaidLactacidStoryOption = -1
     forcedMilkMaidNarrationOption = -1
-    forcedMilkMaidDiagnosticOption = -1
     ; Rebuild option IDs on every page render; SkyUI IDs are ephemeral and must
     ; never be persisted. Runtime values are always reread from JsonUtil.
     EnsureDefaults()
@@ -1963,8 +1562,6 @@ Event OnPageReset(String page)
     pollingOption = -1
     pollingIntervalOption = -1
     notificationOption = -1
-    debugMilkReportOption = -1
-    debugMilkingEventsOption = -1
     milkmaidLevelBonusOption = -1
     flatMilkBonusOption = -1
     maidBodyScalingOption = -1
@@ -1989,7 +1586,6 @@ Event OnPageReset(String page)
     maidLevelSpeedScalingOption = -1
     customMilkWeightOption = -1
     milkWeightMultiplierOption = -1
-    addMilkDebugOption = -1
     feedingAnimationOption = -1
     breastfeedingMilkEffectsOption = -1
     flushSpecialArmorOption = -1
@@ -2002,19 +1598,7 @@ Event OnPageReset(String page)
     shoutLeadInOption = -1
     elsieDetectedOption = -1
     elsieBreastfeedingMilkEffectsOption = -1
-    estrusTestTypeOption = -1
-    estrusTestRunOption = -1
-    estrusTestResultOption = -1
-    elsieBreastfeedingTestOption = -1
-    breastfeedingMilkEffectsDebugOption = -1
     lactacidMultiplierOption = -1
-    skyrimNetDrinkDiagnosticOption = -1
-    skyrimNetMilkingDiagnosticOption = -1
-    skyrimNetCreationDiagnosticOption = -1
-    skyrimNetStatusDiagnosticOption = -1
-    skyrimNetPromptDiagnosticOption = -1
-    skyrimNetOStimTraceOption = -1
-    skyrimNetSexLabTraceOption = -1
     drinkMoansOption = -1
     fullnessMoansOption = -1
     milkingMoansOption = -1
@@ -2036,28 +1620,18 @@ Event OnPageReset(String page)
     arousalLowThresholdOption = -1
     arousalMediumThresholdOption = -1
     arousalHighThresholdOption = -1
-    sexLabBreastfeedingDebugOption = -1
-    newMilkmaidDialogueTraceOption = -1
-    newMilkmaidSexLabTraceOption = -1
-    blacksmithDialogueTraceOption = -1
-    alchemistDialogueTraceOption = -1
-    mageDialogueTraceOption = -1
     npcDrinkAnimationOption = -1
     npcDrinkAnimationDurationOption = -1
     playerDrinkAnimationOption = -1
     playerDrinkAnimationDurationOption = -1
-    milkDrinkAnimationDiagnosticOption = -1
     playerHalfFullSelfMilkAnimationOption = -1
     playerFullSelfMilkAnimationOption = -1
     playerFullnessSelfMilkAnimationDurationOption = -1
     npcHalfFullSelfMilkAnimationOption = -1
     npcFullSelfMilkAnimationOption = -1
     npcFullnessSelfMilkAnimationDurationOption = -1
-    fullnessSelfMilkAnimationDiagnosticOption = -1
     npcMilkEffectsOption = -1
-    npcMilkConsumptionDiagnosticOption = -1
     npcDrinkNotificationsOption = -1
-    npcDrinkNotificationsDiagnosticOption = -1
     playerDrinkNotificationsOption = -1
     playerMilkMaidConversionOption = -1
     playerMilkMaidConversionChanceOption = -1
@@ -2067,10 +1641,6 @@ Event OnPageReset(String page)
     nonMilkmaidMaleDrinkingOption = -1
     nonMilkmaidMaleArousalOption = -1
     nonMilkmaidDrinkNotificationsOption = -1
-    armorStrippingCheckDiagnosticOption = -1
-    lifecycleDiagnosticOption = -1
-    milkmaidCreationDiagnosticOption = -1
-    nativeScanDiagnosticOption = -1
     skyrimNetMilkStatusesOption = -1
     skyrimNetMilkDrinksOption = -1
     skyrimNetMilkingEventsOption = -1
@@ -2083,20 +1653,15 @@ Event OnPageReset(String page)
     milkFullNarrationChanceOption = -1
     milkFullNarrationOption = -1
     milkFullNarrationCooldownOption = -1
-    milkFullNarrationDiagnosticOption = -1
     milkHalfFullNarrationOption = -1
     milkHalfFullNarrationCooldownOption = -1
-    milkHalfFullNarrationDiagnosticOption = -1
     npcDrinkNarrationOption = -1
     npcDrinkNarrationCooldownOption = -1
-    npcDrinkNarrationDiagnosticOption = -1
     playerDrinkNarrationOption = -1
     playerDrinkNarrationCooldownOption = -1
-    playerDrinkNarrationDiagnosticOption = -1
     playerDrinkNarrationChanceOption = -1
     milkmaidCreatedNarrationOption = -1
     milkmaidCreatedNarrationCooldownOption = -1
-    milkmaidCreatedNarrationDiagnosticOption = -1
     selfMilkingActionOption = -1
     pairedMilkingActionOption = -1
     breastfeedingActionCooldownOption = -1
@@ -2104,14 +1669,10 @@ Event OnPageReset(String page)
     createMilkMaidActionOption = -1
     giveMilkActionCooldownOption = -1
     actorDrinkMilkRemovalOption = -1
-    selfMilkingActionDiagnosticOption = -1
-    pairedMilkingActionDiagnosticOption = -1
-    giveMilkActionDiagnosticOption = -1
     masterEnableOption = -1
     ostimBreastfeedingOption = -1
     ostimBreastfeedingDurationOption = -1
     ostimStatusOption = -1
-    ostimDebugOption = -1
     playerMilkingArmorEquipMoanOption = -1
     playerMilkingArmorEquipAnimationOption = -1
     npcMilkingArmorEquipMoanOption = -1
@@ -2129,8 +1690,6 @@ Event OnPageReset(String page)
     npcMilkArmorEquipNarrationOption = -1
     playerMilkingArmorNarrationCooldownOption = -1
     npcMilkingArmorNarrationCooldownOption = -1
-    armorDebugOption = -1
-    armorLookupForensicsOption = -1
     extensionsArmorStrippingOption = -1
     milkingEquipmentRefitOption = -1
     repeatOrdinaryArmorStoriesOption = -1
@@ -2145,9 +1704,6 @@ Event OnPageReset(String page)
     armorStripNarrationOption = -1
     armorStripNarrationChanceOption = -1
     armorStripNarrationCooldownOption = -1
-    armorStripNotificationDiagnosticOption = -1
-    armorStripMoanDiagnosticOption = -1
-    armorStripNarrationDiagnosticOption = -1
     stripAllArmorOverrideOption = -1
     armorCheckReminderOption = -1
     armorCheckReminderCooldownOption = -1
@@ -2165,8 +1721,6 @@ Event OnPageReset(String page)
     boundMilkMaidThoughtSoundsOption = -1
     boundMilkDrinkReactionOption = -1
     boundMilkDrinkReactionChanceOption = -1
-    milkMaidThoughtsDebugOption = -1
-    traceMilkMaidThoughtsLogicOption = -1
     tentacleChanceOptions = new Int[4]
     tentacleDurationOptions = new Int[4]
     Int tentacleIndex = 0
@@ -2181,58 +1735,31 @@ Event OnPageReset(String page)
     armorInjectionChanceOption = -1
     armorInjectionNotificationOption = -1
     armorInjectionSoundOption = -1
-    armorInjectionDiagnosticOption = -1
     armorInjectionNarrationOption = -1
     armorInjectionPlayerNarrationOption = -1
     armorInjectionNarrationChanceOption = -1
-    runArmorInjectionCheckOption = -1
     dwemerEffectOption = -1
     dwemerEffectIntervalOption = -1
     dwemerEffectVariationOption = -1
     dwemerEffectChanceOption = -1
     dwemerEffectNotificationOption = -1
     dwemerEffectSoundOption = -1
-    dwemerEffectDiagnosticOption = -1
     dwemerEffectNarrationOption = -1
     dwemerEffectPlayerNarrationOption = -1
     dwemerEffectNarrationChanceOption = -1
-    runDwemerEffectCheckOption = -1
-    diagnosticNotificationsOption = -1
+    breastBounceDelayOption = -1
+    breastBounceIntervalOption = -1
+    breastBounceNotificationOption = -1
+    breastBounceSoundOption = -1
+    breastBounceVariationOption = -1
+    narrationReloadOption = -1
     papyrusTraceOption = -1
-    verbosePapyrusTraceOption = -1
     regressionOption = -1
     createBugReportOption = -1
-    diagnosticRefreshGateOption = -1
-    diagnosticInstallAuditOption = -1
-    diagnosticMilkDrinkAuditOption = -1
-    diagnosticSpawnOManiaPotionOption = -1
-    diagnosticGlobalNPCDrinkTestOption = -1
-    diagnosticDialogueAuditOption = -1
-    diagnosticNewMilkmaidSexLabBusOption = -1
-    diagnosticRefreshSexLabBusOption = -1
-    diagnosticShowSexLabBusOption = -1
-    diagnosticBlacksmithBusOption = -1
-    diagnosticShowBlacksmithBusOption = -1
-    diagnosticAlchemistBusOption = -1
-    diagnosticShowAlchemistBusOption = -1
-    diagnosticMageBusOption = -1
-    diagnosticShowMageBusOption = -1
     diagnosticInstallStatusOption = -1
     diagnosticOStimStatusOption = -1
     diagnosticSexLabStatusOption = -1
     diagnosticGateStatusOption = -1
-    diagnosticSexLabBusStateOption = -1
-    diagnosticSexLabBusStopOption = -1
-    diagnosticSexLabBusFailureOption = -1
-    diagnosticBlacksmithBusStateOption = -1
-    diagnosticBlacksmithBusStopOption = -1
-    diagnosticBlacksmithBusFailureOption = -1
-    diagnosticAlchemistBusStateOption = -1
-    diagnosticAlchemistBusStopOption = -1
-    diagnosticAlchemistBusFailureOption = -1
-    diagnosticMageBusStateOption = -1
-    diagnosticMageBusStopOption = -1
-    diagnosticMageBusFailureOption = -1
     SetCursorFillMode(TOP_TO_BOTTOM)
     If page == Pages[2] || page == "Body"
         DrawBodyPage()
@@ -2250,10 +1777,8 @@ Event OnPageReset(String page)
         DrawArmorThoughtsPage()
     ElseIf page == Pages[5] || page == "Armor Effects"
         DrawArmorEffectsPage()
-    ElseIf page == Pages[10] || page == "Troubleshoot"
+    ElseIf page == Pages[9] || page == "Troubleshoot"
         DrawTroubleshootPage()
-    ElseIf page == Pages[9] || page == "Debug"
-        DrawDebugPage()
     Else
         DrawGeneralPage()
     EndIf
@@ -2268,16 +1793,8 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Let Milk Maids look for a nearby patron to feed."))
         Return
     EndIf
-    If option == estrusTestResultOption
-        SetInfoText(MMELocalization.Text("Shows the result of the last Estrus test."))
-        Return
-    EndIf
-    If option == giveMilkActionDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log who gives and drinks the milk to help troubleshoot Give Milk."))
-        Return
-    EndIf
     If option == regressionOption
-        SetInfoText(MMELocalization.Text("Run the built-in tests to check that MME Extensions still works as expected."))
+        SetInfoText(MMELocalization.Text("Run the built-in checks and show how many passed or failed."))
         Return
     EndIf
     If option == femaleVoiceOption
@@ -2356,8 +1873,8 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Select Open Milk Maid Dashboard, then close the menu. Install Milk Maid Dashboard with Magelight UI 1.5.0 or newer. Magelight reserves PageUp."))
         Return
     EndIf
-    If option == narrationReloadOption || option == narrationImportOption
-        SetInfoText(MMELocalization.Text("Reload reads your edited narration files. Import fills only unchanged defaults with older text. Back up your presets before updating."))
+    If option == narrationReloadOption
+        SetInfoText(MMELocalization.Text("Read your edited narration files again."))
         Return
     EndIf
     If option == milkFullnessIdlesOption && option >= 0
@@ -2394,7 +1911,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Clears old artisan armor modifications left by earlier versions for troubleshooting. Keeps current individual-item upgrades, equipped armor, armor locks and Milk Maid progress."))
         Return
     ElseIf option == timedArmorReleaseOption
-        SetInfoText(MMELocalization.Text("Debug release for the player's current timed armor bond. It clears MME Extensions' lock and unequips that chest piece."))
+        SetInfoText(MMELocalization.Text("Release your current timed armor lock and remove that chest piece."))
         Return
     ElseIf option == breastBounceNotificationOption
         SetInfoText(MMELocalization.Text("Shows occasional playful breast-bounce flavor for one nearby adult female Milk Maid."))
@@ -2412,7 +1929,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Maximum random real-time delay after a Milk Maid is selected. Default 30 seconds; range 0-60."))
         Return
     ElseIf option == timedNPCArmorReleaseOption
-        SetInfoText(MMELocalization.Text("Debug release for nearby allied or follower NPCs wearing supported Living, Parasite, or Dwemer armor. Armor stays in their inventory."))
+        SetInfoText(MMELocalization.Text("Remove supported Living, Parasite or Dwemer armor from nearby allies and followers. They keep the armor in their inventory."))
         Return
     ElseIf option == innPalaceMilkDrinkingOption
         SetInfoText(MMELocalization.Text("After you enter an inn or other enabled venue, one eligible NPC drinks HearthFires milk after a random delay."))
@@ -2562,25 +2079,12 @@ Event OnOptionHighlight(Int option)
     ElseIf option == chestCurseNarrationOption
         SetInfoText(MMELocalization.Text("Let SkyrimNet react once to a chest curse or milk surge. Requires Narrate Milk Maid Creation & Curses under Trap Targets & Effects."))
         Return
-    ElseIf option == forcedMilkMaidDiagnosticOption
-        SetInfoText(MMELocalization.Text("Show details about forced Milk Maid changes and curses. Papyrus Logging controls the regular log separately."))
-        Return
-    EndIf
-    If option == reverseTraceOption
-        SetInfoText(MMELocalization.Text("Log when reverse leveling starts, milking ends or levels change, including changes MME skips. Default off."))
-        Return
     EndIf
     If option == reverseDurationOption
         SetInfoText(MMELocalization.Text("Duration in game hours. Applying again refreshes the duration. Default 24, range 1-72."))
         Return
     ElseIf option == reversePlayerLevelOption
         SetInfoText(MMELocalization.Text("Minimum player Milk Maid level required to see the Court Wizard dialogue. Default 5, range 1-10. This setting never changes your actual level."))
-        Return
-    ElseIf option == reverseApplyOption
-        SetInfoText(MMELocalization.Text("Apply or refresh the same reverse-leveling ability offered by Court Wizards."))
-        Return
-    ElseIf option == reverseRemoveOption
-        SetInfoText(MMELocalization.Text("Remove reverse leveling immediately. Progress already lost stays lost."))
         Return
     EndIf
     If option == masterEnableOption
@@ -2681,12 +2185,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Set how long the dedicated fixed OStim breastfeeding scene runs. This is independent of MME milking completion."))
     ElseIf option == ostimStatusOption
         SetInfoText(MMELocalization.Text("Shows whether OStim.esp is active. Individual scenes may still be unavailable."))
-    ElseIf option == ostimDebugOption
-        SetInfoText(MMELocalization.Text("Show in-game reasons when OStim breastfeeding is unavailable, blocked, or fails to start."))
-    ElseIf option == newMilkmaidDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Show the steps on screen and in the Papyrus log when breastfeeding creates a Milk Maid."))
-    ElseIf option == newMilkmaidSexLabTraceOption
-        SetInfoText(MMELocalization.Text("Show steps 01–16 as someone becomes a Milk Maid through SexLab breastfeeding."))
     ElseIf option == npcMilkEffectsOption
         SetInfoText(MMELocalization.Text("Apply milk, arousal, and moan effects when an MME Milk Maid consumes recognized milk."))
     ElseIf option == npcDrinkNotificationsOption
@@ -2723,22 +2221,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Milk Maids spend one stored milk per jug and get it back if the handoff fails. Other givers and empty maids get a free jug."))
     ElseIf option == giveMilkActionCooldownOption
         SetInfoText(MMELocalization.Text("Prevent SkyrimNet from starting another Give Milk action for this many real-time seconds. Normal Give Milk dialogue remains available."))
-    ElseIf option == npcMilkConsumptionDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report native NPC milk detection, Milk Maid validation, duplicates, and applied effects."))
-    ElseIf option == npcDrinkNotificationsDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report NPC drink notification skips and the effective milk and arousal results shown."))
-    ElseIf option == debugMilkingEventsOption
-        SetInfoText(MMELocalization.Text("Report each detected milking start and end."))
-    ElseIf option == lifecycleDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report native wait, sleep, location, and load events with nearby Milk Maid status."))
-    ElseIf option == milkmaidCreationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report MME creation effects and confirmed new Milk Maids."))
-    ElseIf option == nativeScanDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report native nearby actor counts and scanner failures."))
-    ElseIf option == debugMilkReportOption
-        SetInfoText(MMELocalization.Text("Report nearby Milk Maid capacity every five seconds."))
-    ElseIf option == addMilkDebugOption
-        SetInfoText(MMELocalization.Text("Log what happens when you drink milk, including sound, bonuses, arousal, messages and how much milk MME adds."))
     ElseIf option == breastfeedingMilkEffectsOption
         SetInfoText(MMELocalization.Text("After a validated OStim or SexLab breastfeeding scene completes, apply only the milk and milk-drink arousal bonuses to the drinker."))
     ElseIf option == shoutMasterOption
@@ -2757,28 +2239,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Read-only detection status for Elsie LaVache 3.4. Install the recommended Elsie FOMOD compatibility patch to enable its breastfeeding integration."))
     ElseIf option == elsieBreastfeedingMilkEffectsOption
         SetInfoText(MMELocalization.Text("After a completed Elsie ELV_Taste breastfeeding scene, give the drinker the normal MME Extensions breastfeeding milk effects. Also requires Breastfeeding Gives Milk above. Default on."))
-    ElseIf option == estrusTestTypeOption
-        SetInfoText(MMELocalization.Text("Click to cycle Chaurus, Spider and Dwemer. The test affects only the player."))
-    ElseIf option == estrusTestRunOption
-        SetInfoText(MMELocalization.Text("Request the selected Estrus pregnancy without animation. Close MCM to run; respects Estrus settings and existing pregnancies. Requires the installed Estrus compatibility option."))
-    ElseIf option == elsieBreastfeedingTestOption
-        SetInfoText(MMELocalization.Text("Test Elsie's usual SexLab scene with a nearby Milk Maid and customer."))
-    ElseIf option == breastfeedingMilkEffectsDebugOption
-        SetInfoText(MMELocalization.Text("Show one short result when breastfeeding milk and arousal effects apply or are skipped."))
-    ElseIf option == skyrimNetDrinkDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log what MME sends to SkyrimNet about milk drinks and the reply it receives."))
-    ElseIf option == skyrimNetMilkingDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log what MME sends to SkyrimNet about the start and end of milking and the reply it receives."))
-    ElseIf option == skyrimNetCreationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log what MME sends to SkyrimNet about new Milk Maids and the reply it receives."))
-    ElseIf option == skyrimNetStatusDiagnosticOption
-        SetInfoText(MMELocalization.Text("Detailed actor prompt snapshots require master and verbose Papyrus logging. Changed snapshots use master logging."))
-    ElseIf option == skyrimNetPromptDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report when SkyrimNet renders the optional Milk Maid bio prompt for an actor."))
-    ElseIf option == skyrimNetOStimTraceOption
-        SetInfoText(MMELocalization.Text("Log who feeds whom and whether OStim starts. If SN BF intent is missing, SkyrimNet chose another action."))
-    ElseIf option == skyrimNetSexLabTraceOption
-        SetInfoText(MMELocalization.Text("Follow a SkyrimNet feeding request from the character checks through SexLab startup and MME Mode 4 confirmation."))
     ElseIf option == skyrimNetStatusOption
         SetInfoText(MMELocalization.Text("Shows whether SkyrimNet.esp is active."))
     ElseIf option == skyrimNetMilkStatusesOption
@@ -2787,36 +2247,20 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate Milk Maid reaction at full capacity. Uses AI tokens."))
     ElseIf option == milkFullNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to fullness."))
-    ElseIf option == milkFullNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to fullness, including wait times and results."))
     ElseIf option == milkHalfFullNarrationOption
         SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate Milk Maid reaction at half capacity. Uses AI tokens."))
     ElseIf option == milkHalfFullNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to half fullness."))
-    ElseIf option == milkHalfFullNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to half fullness, including wait times and results."))
     ElseIf option == playerDrinkNarrationOption
         SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate reaction after you drink recognized milk. Uses AI tokens."))
     ElseIf option == playerDrinkNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to your milk drinks."))
     ElseIf option == playerDrinkNarrationChanceOption
         SetInfoText(MMELocalization.Text("Set the chance that an eligible player drink requests narration after normal drink tracking."))
-    ElseIf option == playerDrinkNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to your milk drinks, including wait times and results."))
     ElseIf option == milkmaidCreatedNarrationOption
         SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate reaction when an actor becomes a new Milk Maid. Uses AI tokens."))
     ElseIf option == milkmaidCreatedNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to new Milk Maids."))
-    ElseIf option == milkmaidCreatedNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to new Milk Maids, including wait times and results."))
-    ElseIf option == armorStrippingCheckDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log why armor came off or stayed on after drinking, including milk levels, armor type and protections."))
-    ElseIf option == armorStripNotificationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report armor-strip notification triggers, feature state, and shown/skipped results."))
-    ElseIf option == armorStripMoanDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report armor-strip moan triggers, feature state, sound lookup, and playback results."))
-    ElseIf option == armorStripNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log the chance, wait time and SkyrimNet response when armor comes off."))
     ElseIf option == extensionsArmorStrippingOption
         SetInfoText(MMELocalization.Text("Take over armor stripping from Milk Mod Economy. While enabled, MME's original stripping is disabled and these fullness thresholds are used instead."))
     ElseIf option == milkingEquipmentRefitOption
@@ -2851,10 +2295,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Set the chance that an eligible armor-strip event requests SkyrimNet narration."))
     ElseIf option == armorStripNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the minimum real-time delay between successful armor-strip narrations."))
-    ElseIf option == armorDebugOption
-        SetInfoText(MMELocalization.Text("Log which armor MME recognizes, who wears it and whether SkyrimNet reacts."))
-    ElseIf option == armorLookupForensicsOption
-        SetInfoText(MMELocalization.Text("Log the live MME armor-name arrays and exact Find() results at the instant each armor protection/classification decision is made. Papyrus log only."))
     ElseIf option == playerMilkingArmorEquipMoanOption || option == npcMilkingArmorEquipMoanOption
         SetInfoText(MMELocalization.Text("Play the mild equip moan whenever the matching Milk Maid equips supported Milking Armor."))
     ElseIf option == playerMilkingArmorEquipAnimationOption || option == npcMilkingArmorEquipAnimationOption
@@ -2877,20 +2317,10 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to your milking armor."))
     ElseIf option == npcMilkingArmorNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to NPC milking armor."))
-    ElseIf option == selfMilkingActionDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report self-milking action registration, Milk Maid checks, and spell requests."))
-    ElseIf option == pairedMilkingActionDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report paired milking action registration, actor selection, dependency checks, and scene results."))
-    ElseIf option == fullnessSelfMilkAnimationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report PLAYER/NPC fullness animation triggers, selected animation, start, skip, and reset reasons."))
-    ElseIf option == milkDrinkAnimationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report whether PLAYER or NPC triggered the drink animation, what was detected, and why it started or skipped."))
     ElseIf option == npcDrinkNarrationOption
         SetInfoText(MMELocalization.Text("Ask SkyrimNet for a playful comment after Give Milk dialogue or an adult NPC's milk drink. Each request uses AI tokens."))
     ElseIf option == npcDrinkNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to NPC milk drinks."))
-    ElseIf option == npcDrinkNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Log when NPCs drink, including dialogue drinks, and why SkyrimNet reacts or waits."))
     ElseIf option == skyrimNetMilkDrinksOption
         SetInfoText(MMELocalization.Text("Send recognized player milk drinks to SkyrimNet."))
     ElseIf option == skyrimNetMilkingEventsOption
@@ -2929,8 +2359,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Minimum arousal for noticeable reactions. Must remain between Low and High with 5-point gaps. Default 50."))
     ElseIf option == arousalHighThresholdOption
         SetInfoText(MMELocalization.Text("Minimum arousal for the strongest reactions. Must remain at least 5 points above Medium. Default 80."))
-    ElseIf option == sexLabBreastfeedingDebugOption
-        SetInfoText(MMELocalization.Text("Check original MME breastfeeding through SexLab when you choose [MME] Hey there! This leaves dialogue requirements unchanged."))
     ElseIf option == milkMaidThoughtsOption
         SetInfoText(MMELocalization.Text("Occasionally show a message about a nearby Milk Maid. This uses no AI tokens."))
     ElseIf option == milkMaidThoughtsIntervalOption
@@ -2938,7 +2366,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == milkMaidThoughtsRandomnessOption
         SetInfoText(MMELocalization.Text("Randomly subtract or add up to this many game-time hours. The final interval never falls below two hours."))
     ElseIf option == milkMaidThoughtNarrationOption
-        SetInfoText(MMELocalization.Text("Ask SkyrimNet for a direct, AI-generated reaction to each normal game-hour Thought. The 15-second test remains local-only."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet to react when a Milk Maid has a thought."))
     ElseIf option == armorThoughtSoundsOption
         SetInfoText(MMELocalization.Text("Play a mild or hot reaction sound on the selected Milk Maid when an Armor Thought appears. The global reaction-sound setting must also be enabled."))
     ElseIf option == boundMilkMaidThoughtsOption
@@ -2959,10 +2387,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("After a confirmed milk drink, let an existing Milk Maid in Devious heavy bondage trigger the complete bound notification, moan, and optional SkyrimNet reaction."))
     ElseIf option == boundMilkDrinkReactionChanceOption
         SetInfoText(MMELocalization.Text("Chance that a restrained Milk Maid reacts after drinking. Her hourly thoughts keep their own schedule and chance."))
-    ElseIf option == milkMaidThoughtsDebugOption
-        SetInfoText(MMELocalization.Text("Try to show a Thought every 15 real seconds. These test messages never go to SkyrimNet."))
-    ElseIf option == traceMilkMaidThoughtsLogicOption
-        SetInfoText(MMELocalization.Text("Show an in-game notification explaining why a 15-second Thought attempt was skipped."))
     ElseIf option == armorInjectionOption
         SetInfoText(MMELocalization.Text("Periodically let nearby Milk Maids wearing Living or Parasite Armor receive the configured milk and arousal bonuses."))
     ElseIf option == armorInjectionIntervalOption
@@ -2975,16 +2399,12 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Show one flavor notification per successful cycle, with '...and others.' when several Milk Maids are affected."))
     ElseIf option == armorInjectionSoundOption
         SetInfoText(MMELocalization.Text("Play a random low sound when the wearer gets an effect message. Uses the main sound settings and works independently of SkyrimNet."))
-    ElseIf option == armorInjectionDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report nearby Milk Maids, armor classes, effects, focus, and narration chance/results or skip reasons."))
     ElseIf option == armorInjectionNarrationOption
         SetInfoText(MMELocalization.Text("Let the wearer comment through SkyrimNet when the armor takes effect. Messages and armor effects work either way."))
     ElseIf option == armorInjectionPlayerNarrationOption
         SetInfoText(MMELocalization.Text("Let your character comment on herself. If off, her turn stays silent and nobody replaces her. Requires SkyrimNet Narration."))
     ElseIf option == armorInjectionNarrationChanceOption
         SetInfoText(MMELocalization.Text("Chance of one SkyrimNet request per successful effect check. Only confirmed milk/arousal increases are described. Default 100%."))
-    ElseIf option == runArmorInjectionCheckOption
-        SetInfoText(MMELocalization.Text("Run the real Tentacle Effects production path immediately without waiting for its timer."))
     ElseIf option == dwemerEffectOption
         SetInfoText(MMELocalization.Text("Periodically apply the configured milk and arousal bonuses to nearby Milk Maids wearing independent class-4 Dwemer Armor."))
     ElseIf option == dwemerEffectIntervalOption
@@ -2997,54 +2417,16 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Show one JSON-driven Dwemer flavor notification per successful cycle."))
     ElseIf option == dwemerEffectSoundOption
         SetInfoText(MMELocalization.Text("Play the existing low reaction sound on the notification wearer. Uses the global sound toggle and volume."))
-    ElseIf option == dwemerEffectDiagnosticOption
-        SetInfoText(MMELocalization.Text("Show who qualifies for Dwemer effects and what happens. Papyrus Logging controls the regular log separately."))
     ElseIf option == dwemerEffectNarrationOption
         SetInfoText(MMELocalization.Text("Let the focused Dwemer Armor wearer react through SkyrimNet after a successful effect."))
     ElseIf option == dwemerEffectPlayerNarrationOption
         SetInfoText(MMELocalization.Text("Let your character speak when her Dwemer armor activates. If off, nobody speaks in her place."))
     ElseIf option == dwemerEffectNarrationChanceOption
         SetInfoText(MMELocalization.Text("Chance of one SkyrimNet request per successful Dwemer effect check."))
-    ElseIf option == runDwemerEffectCheckOption
-        SetInfoText(MMELocalization.Text("Run the real Dwemer Effects production path immediately without waiting for its timer."))
-    ElseIf option == diagnosticNotificationsOption
-        SetInfoText(MMELocalization.Text("Show short audit results as in-game notifications. Enabled by default."))
     ElseIf option == papyrusTraceOption
-        SetInfoText(MMELocalization.Text("Record useful feature milestones, state changes, and rejection reasons in Papyrus.0.log. Logging is off by default and does not control gameplay."))
+        SetInfoText(MMELocalization.Text("Record MME activity and troubleshooting details. Turn this off after reproducing the problem."))
     ElseIf option == createBugReportOption
-        SetInfoText(MMELocalization.Text("Enable Papyrus Logging and Verbose Papyrus Logging. Close the menu, reproduce the bug, then select Create Bug Report. Attach the saved file."))
-    ElseIf option == verbosePapyrusTraceOption
-        SetInfoText(MMELocalization.Text("Record extra detail while reproducing a problem. Turn on Papyrus Logging first. Switch this off when done."))
-    ElseIf option == diagnosticRefreshGateOption
-        SetInfoText(MMELocalization.Text("Check again whether OStim dialogue should appear. Works without the optional DLL."))
-    ElseIf option == diagnosticInstallAuditOption
-        SetInfoText(MMELocalization.Text("Check whether MME, OStim and your settings allow the dialogue to appear."))
-    ElseIf option == diagnosticMilkDrinkAuditOption
-        SetInfoText(MMELocalization.Text("Check whether MME detects your drink, recognizes the milk and applies your settings."))
-    ElseIf option == diagnosticSpawnOManiaPotionOption
-        SetInfoText(MMELocalization.Text("Add one OMania Dragon Egg Concoction to your inventory. You can repeat this test. It does not change pregnancy status."))
-    ElseIf option == diagnosticGlobalNPCDrinkTestOption
-        SetInfoText(MMELocalization.Text("Test HearthFires milk on the adult NPC under your crosshair. Effects are real. Inventory stays intact. SkyrimNet skips its cooldown and logs the test."))
-    ElseIf option == diagnosticDialogueAuditOption
-        SetInfoText(MMELocalization.Text("Check whether you and the NPC under your crosshair meet the requirements for New Milk Maid."))
-    ElseIf option == diagnosticNewMilkmaidSexLabBusOption
-        SetInfoText(MMELocalization.Text("Test New Milk Maid on the NPC under your crosshair. Steps 01–05 run immediately. Choose the dialogue to continue through 06–16."))
-    ElseIf option == diagnosticRefreshSexLabBusOption
-        SetInfoText(MMELocalization.Text("Help MME detect when SexLab scenes end or take too long on an existing save."))
-    ElseIf option == diagnosticShowSexLabBusOption
-        SetInfoText(MMELocalization.Text("Show the last step or error on screen and record it in the Papyrus log."))
-    ElseIf option == diagnosticBlacksmithBusOption
-        SetInfoText(MMELocalization.Text("Check your Milk Maid status, the selected NPC, body armor and protections. A successful check waits for the greeting. Nothing changes."))
-    ElseIf option == diagnosticShowBlacksmithBusOption
-        SetInfoText(MMELocalization.Text("Show the persistent Blacksmith dialogue bus state, last stop, or failure as one readable notification."))
-    ElseIf option == diagnosticAlchemistBusOption
-        SetInfoText(MMELocalization.Text("Audit the crosshair Alchemist, player Milk Maid state, slot-32 armor, protected precedence, and BasicLivingArmor registry without changing anything."))
-    ElseIf option == diagnosticShowAlchemistBusOption
-        SetInfoText(MMELocalization.Text("Show the persistent Alchemist dialogue bus state, last stop, or failure as one readable notification."))
-    ElseIf option == diagnosticMageBusOption
-        SetInfoText(MMELocalization.Text("Audit the crosshair court wizard, player Milk Maid state, slot-32 armor, protected precedence, and ParasiteLivingArmor registry without changing anything."))
-    ElseIf option == diagnosticShowMageBusOption
-        SetInfoText(MMELocalization.Text("Show the persistent Mage dialogue bus state, last stop, or failure as one readable notification."))
+        SetInfoText(MMELocalization.Text("Turn on Papyrus Logging, close the menu and reproduce the issue. Return here to select Create Bug Report. Attach the saved file."))
     ElseIf option == diagnosticInstallStatusOption
         SetInfoText(MMELocalization.Text("Shows whether MMEAlert.esp has the quest and dialogue for creating a Milk Maid."))
     ElseIf option == diagnosticOStimStatusOption
@@ -3053,41 +2435,14 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Read-only SexLab status. NOT ACTIVATED means SexLab is installed but still needs activation in its own MCM."))
     ElseIf option == diagnosticGateStatusOption
         SetInfoText(MMELocalization.Text("Read-only value used by the original OStim and New Milk Maid dialogue choices."))
-    ElseIf option == diagnosticSexLabBusStateOption
-        SetInfoText(MMELocalization.Text("Shows the last SexLab New Milk Maid test status."))
-    ElseIf option == diagnosticSexLabBusStopOption
-        SetInfoText(MMELocalization.Text("Shows the last step and message, even after the scene ends."))
-    ElseIf option == diagnosticSexLabBusFailureOption
-        SetInfoText(MMELocalization.Text("Shows the step that failed, or None if no error occurred."))
-    ElseIf option == diagnosticBlacksmithBusStateOption
-        SetInfoText(MMELocalization.Text("Shows the last Blacksmith dialogue check. BLOCKED means a requirement was missing."))
-    ElseIf option == diagnosticBlacksmithBusStopOption
-        SetInfoText(MMELocalization.Text("Last Blacksmith step. For steps 12–13, enable live tracing and choose [MME] Hey there!"))
-    ElseIf option == diagnosticBlacksmithBusFailureOption
-        SetInfoText(MMELocalization.Text("Last Blacksmith error. Unmet requirements appear as BLOCKED and do not count as errors."))
-    ElseIf option == diagnosticAlchemistBusStateOption
-        SetInfoText(MMELocalization.Text("Shows the last Alchemist dialogue check. BLOCKED means a requirement was missing."))
-    ElseIf option == diagnosticAlchemistBusStopOption
-        SetInfoText(MMELocalization.Text("Last Alchemist step. For steps 12–13, enable live tracing and choose [MME] Hey there!"))
-    ElseIf option == diagnosticAlchemistBusFailureOption
-        SetInfoText(MMELocalization.Text("Last Alchemist error. Unmet requirements appear as BLOCKED and do not count as errors."))
-    ElseIf option == diagnosticMageBusStateOption
-        SetInfoText(MMELocalization.Text("Shows the last Mage dialogue check. BLOCKED means a requirement was missing."))
-    ElseIf option == diagnosticMageBusStopOption
-        SetInfoText(MMELocalization.Text("Last Mage step. For steps 12–13, enable live tracing and choose [MME] Hey there!"))
-    ElseIf option == diagnosticMageBusFailureOption
-        SetInfoText(MMELocalization.Text("Last Mage error. Unmet requirements appear as BLOCKED and do not count as errors."))
-    ElseIf option == blacksmithDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Choose [MME] Hey there! at a blacksmith to check whether the armor fitting and removal choices appear."))
-    ElseIf option == alchemistDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Choose [MME] Hey there! at an alchemist to check the Living Armor dialogue."))
-    ElseIf option == mageDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Choose [MME] Hey there! with a mage to check the Parasite Armor dialogue."))
     EndIf
 EndEvent
 
 ; Persists toggle changes and refreshes only controllers affected by that option.
 Event OnOptionSelect(Int option)
+    If option < 0
+        Return
+    EndIf
     If option == fullHistoryOption
         Int postValue = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetFullEvents", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetFullEvents", postValue)
@@ -3127,9 +2482,6 @@ Event OnOptionSelect(Int option)
     If option == narrationReloadOption
         Int narrationLoaded = MMENarrationText.ReloadAll()
         SetTextOptionValue(option, (narrationLoaded as String) + MMELocalization.Text(" complete files"))
-        Return
-    ElseIf option == narrationImportOption
-        Debug.MessageBox(MMENarrationText.ImportLegacy())
         Return
     EndIf
     If option == movementSlapNotificationsOption
@@ -3192,7 +2544,7 @@ Event OnOptionSelect(Int option)
         ForcePageReset()
         Return
     ElseIf option == timedArmorReleaseOption
-        MMETimedArmorLock.Release(Game.GetPlayer(), "MCM Debug")
+        MMETimedArmorLock.Release(Game.GetPlayer(), "MCM Troubleshoot")
         ForcePageReset()
         Return
     ElseIf option == timedNPCArmorReleaseOption
@@ -3391,30 +2743,6 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, chestNarrationValue == 1)
         MMELog.MasterDiagnostic("[MME Chest Curse Narration] setting changed | enabled=" + chestNarrationValue)
         Return
-    ElseIf option == forcedMilkMaidDiagnosticOption
-        Int diagnosticValue = 1 - JsonUtil.GetIntValue(SettingsFile, "enableForcedMilkMaidDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableForcedMilkMaidDiagnostic", diagnosticValue)
-        JsonUtil.Save(SettingsFile, False)
-        SetToggleOptionValue(option, diagnosticValue == 1)
-        Return
-    EndIf
-    If option == reverseTraceOption
-        Int traceValue = 1 - JsonUtil.GetIntValue(SettingsFile, "enableReverseLevelTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableReverseLevelTrace", traceValue)
-        JsonUtil.Save(SettingsFile, False)
-        SetToggleOptionValue(option, traceValue == 1)
-        Return
-    EndIf
-    If option == reverseApplyOption || option == reverseRemoveOption
-        MMEReverseLevel reverseService = MMEReverseLevel.GetService()
-        If reverseService == None
-            Debug.Notification(MMELocalization.Text("Reverse leveling requires the SSEEdit installer step."))
-        ElseIf option == reverseApplyOption
-            reverseService.ApplyReverseLeveling()
-        Else
-            reverseService.RemoveReverseLeveling()
-        EndIf
-        Return
     EndIf
     ; Each branch commits one setting and performs only the minimal live refresh
     ; required by that feature (controller polling, action registration, etc.).
@@ -3515,18 +2843,6 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkDrinkReaction", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableBoundMilkDrinkReaction", value)
         SetToggleOptionValue(option, value == 1)
-    ElseIf option == milkMaidThoughtsDebugOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughtsDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughtsDebug", value)
-        SetToggleOptionValue(option, value == 1)
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
-    ElseIf option == traceMilkMaidThoughtsLogicOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "traceMilkMaidThoughtsLogic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "traceMilkMaidThoughtsLogic", value)
-        SetToggleOptionValue(option, value == 1)
-        If value == 1 && JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughtsDebug", 0) != 1
-            Debug.Notification(MMELocalization.Text("Thoughts trace enabled; turn on 15 Second Thoughts to run checks"))
-        EndIf
     ElseIf option == armorInjectionOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjections", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjections", value)
@@ -3540,10 +2856,6 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNotifications", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionNotifications", value)
         SetToggleOptionValue(option, value == 1)
-    ElseIf option == armorInjectionDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionDiagnostics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionDiagnostics", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == armorInjectionNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionNarration", value)
@@ -3552,13 +2864,6 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionPlayerNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionPlayerNarration", value)
         SetToggleOptionValue(option, value == 1)
-    ElseIf option == runArmorInjectionCheckOption
-        MMEAlertsController controller = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
-        If controller != None
-            controller.RunArmorInjectionCheckNow()
-        Else
-            Debug.Notification(MMELocalization.Text("Tentacle Effects: controller unavailable"))
-        EndIf
     ElseIf option == dwemerEffectOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableDwemerEffects", value)
@@ -3568,31 +2873,16 @@ Event OnOptionSelect(Int option)
         ToggleArmorSetting(option, "enableDwemerEffectSounds", 1)
     ElseIf option == dwemerEffectNotificationOption
         ToggleArmorSetting(option, "enableDwemerEffectNotifications", 1)
-    ElseIf option == dwemerEffectDiagnosticOption
-        ToggleArmorSetting(option, "enableDwemerEffectDiagnostics", 0)
     ElseIf option == dwemerEffectNarrationOption
         ToggleArmorSetting(option, "enableDwemerEffectNarration", 1)
     ElseIf option == dwemerEffectPlayerNarrationOption
         ToggleArmorSetting(option, "enableDwemerEffectPlayerNarration", 1)
-    ElseIf option == runDwemerEffectCheckOption
-        MMEAlertsController dwemerController = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
-        If dwemerController != None
-            dwemerController.RunDwemerEffectCheckNow()
-        Else
-            Debug.Notification(MMELocalization.Text("Dwemer Effects: controller unavailable"))
-        EndIf
-    ElseIf option == diagnosticNotificationsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableDiagnosticNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableDiagnosticNotifications", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == papyrusTraceOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePapyrusTrace", value)
         MMEExtensionsNative.ReportMasterLoggingState(value == 1, "MCM switch changed")
-        ; Emit an ON-only marker independently of verbose logging.
         MMELog.MasterDiagnostic("[MME Extensions DEBUG] Master Papyrus Logging ON")
         SetToggleOptionValue(option, value == 1)
-        ForcePageReset()
     ElseIf option == regressionOption
         If !regressionRunning && MMEDevQuickStart.Enabled()
             regressionRunning = True
@@ -3611,77 +2901,16 @@ Event OnOptionSelect(Int option)
             MMELog.MasterDiagnostic("[MME Bug Report] Export saved")
             Debug.MessageBox(MMELocalization.Text("Bug report saved. Attach this file when reporting the issue.") + "\n\n" + reportPath)
         EndIf
-    ElseIf option == verbosePapyrusTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableVerbosePapyrusLogging", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableVerbosePapyrusLogging", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == diagnosticRefreshGateOption
-        MMEDiagnostics.RefreshDialogueGate()
-        ForcePageReset()
-    ElseIf option == diagnosticInstallAuditOption
-        MMEDiagnostics.RunInstallAudit()
-    ElseIf option == diagnosticMilkDrinkAuditOption
-        MMEDiagnostics.RunMilkDrinkAudit()
-    ElseIf option == diagnosticSpawnOManiaPotionOption
-        MMEOManiaCompatibility.SpawnDragonEggPotion(Game.GetPlayer())
-    ElseIf option == diagnosticGlobalNPCDrinkTestOption
-        MMEDiagnostics.RunGlobalNPCDrinkTest()
-    ElseIf option == diagnosticDialogueAuditOption
-        MMEDiagnostics.RunCrosshairDialogueAudit()
-    ElseIf option == diagnosticNewMilkmaidSexLabBusOption
-        MMEDiagnostics.RunNewMilkMaidSexLabBusTest()
-        ForcePageReset()
-    ElseIf option == diagnosticRefreshSexLabBusOption
-        MMEDiagnostics.RefreshNewMilkMaidSexLabBus()
-        ForcePageReset()
-    ElseIf option == diagnosticShowSexLabBusOption
-        MMEDiagnostics.ShowNewMilkMaidSexLabBusReport()
-        ForcePageReset()
-    ElseIf option == diagnosticBlacksmithBusOption
-        MMEDiagnostics.RunBlacksmithDialogueBusTest()
-        ForcePageReset()
-    ElseIf option == diagnosticShowBlacksmithBusOption
-        MMEDiagnostics.ShowBlacksmithDialogueBusReport(True)
-        ForcePageReset()
-    ElseIf option == diagnosticAlchemistBusOption
-        MMEDiagnostics.RunAlchemistDialogueBusTest()
-        ForcePageReset()
-    ElseIf option == diagnosticShowAlchemistBusOption
-        MMEDiagnostics.ShowAlchemistDialogueBusReport(True)
-        ForcePageReset()
-    ElseIf option == diagnosticMageBusOption
-        MMEDiagnostics.RunMageDialogueBusTest()
-        ForcePageReset()
-    ElseIf option == diagnosticShowMageBusOption
-        MMEDiagnostics.ShowMageDialogueBusReport(True)
-        ForcePageReset()
-    ElseIf option == debugMilkReportOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableDebugMilkReport", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableDebugMilkReport", value)
-        SetToggleOptionValue(option, value == 1)
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug).UpdateDebugLoop()
-    ElseIf option == debugMilkingEventsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkingEventDebug", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkingEventDebug", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == milkFullNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkFullNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
-    ElseIf option == milkFullNarrationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == milkHalfFullNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
-    ElseIf option == milkHalfFullNarrationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarrationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == playerDrinkNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerDrinkNarration", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarration", value)
@@ -3692,42 +2921,14 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
-    ElseIf option == playerDrinkNarrationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerDrinkNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarrationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == milkmaidCreatedNarrationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkmaidCreatedNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarrationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == npcDrinkNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
-    ElseIf option == npcDrinkNarrationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarrationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == lifecycleDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableLifecycleDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == milkmaidCreationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == nativeScanDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNativeScanDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == milkmaidLevelBonusOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkmaidLevelBonus", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidLevelBonus", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == addMilkDebugOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableAddMilkDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableAddMilkDebug", value)
         SetToggleOptionValue(option, value == 1)
     ElseIf option == breastfeedingMilkEffectsOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBreastfeedingMilkEffects", 1)
@@ -3753,17 +2954,6 @@ Event OnOptionSelect(Int option)
     ElseIf option == elsieBreastfeedingMilkEffectsOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableElsieBreastfeedingMilkEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableElsieBreastfeedingMilkEffects", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == estrusTestTypeOption
-        estrusTestType = (estrusTestType + 1) % 3
-        SetTextOptionValue(option, MMEEstrusPregnancyTest.TypeName(estrusTestType))
-    ElseIf option == estrusTestRunOption
-        estrusTestResult = MMEEstrusPregnancyTest.RunTest(estrusTestType)
-    ElseIf option == elsieBreastfeedingTestOption
-        MMEElsieBreastfeeding.RunNearbyTest()
-    ElseIf option == breastfeedingMilkEffectsDebugOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBreastfeedingMilkEffectsDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableBreastfeedingMilkEffectsDebug", value)
         SetToggleOptionValue(option, value == 1)
     ElseIf option == npcMilkEffectsOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCMilkEffects", 1)
@@ -3863,18 +3053,6 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableActorDrinkMilkRemoval", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-    ElseIf option == npcMilkConsumptionDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCMilkConsumptionDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCMilkConsumptionDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == npcDrinkNotificationsDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNotificationsDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNotificationsDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == armorStrippingCheckDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorOverflowDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorOverflowDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == extensionsArmorStrippingOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableExtensionsArmorStripping", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableExtensionsArmorStripping", value)
@@ -3926,38 +3104,6 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
-    ElseIf option == armorStripNotificationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNotificationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNotificationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == armorStripMoanDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorStripMoanDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripMoanDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == armorStripNarrationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNarrationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNarrationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == armorDebugOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorDebug", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == armorLookupForensicsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorLookupForensics", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorLookupForensics", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == blacksmithDialogueTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBlacksmithDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableBlacksmithDialogueTrace", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == alchemistDialogueTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableAlchemistDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableAlchemistDialogueTrace", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == mageDialogueTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMageDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMageDialogueTrace", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == repeatOrdinaryArmorStoriesOption
         ToggleArmorSetting(option, "enableRepeatOrdinaryArmorStories", 1)
     ElseIf option == playerMilkingArmorEquipMoanOption
@@ -3999,43 +3145,6 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCMilkArmorEquipNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
-    ElseIf option == selfMilkingActionDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSelfMilkingActionDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSelfMilkingActionDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == pairedMilkingActionDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingActionDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePairedMilkingActionDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == giveMilkActionDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableGiveMilkActionDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableGiveMilkActionDiagnostic", value)
-        JsonUtil.Save(SettingsFile, False)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == skyrimNetDrinkDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == skyrimNetMilkingDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == skyrimNetCreationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == skyrimNetStatusDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == skyrimNetPromptDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == skyrimNetOStimTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetOStimTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetOStimTrace", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == skyrimNetMilkStatusesOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", value)
@@ -4099,22 +3208,6 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkArousal", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
-    ElseIf option == skyrimNetSexLabTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetSexLabTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetSexLabTrace", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == sexLabBreastfeedingDebugOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSexLabBreastfeedingDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableSexLabBreastfeedingDebug", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == newMilkmaidDialogueTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNewMilkmaidDialogueTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNewMilkmaidDialogueTrace", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == newMilkmaidSexLabTraceOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNewMilkmaidSexLabTrace", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNewMilkmaidSexLabTrace", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == ostimBreastfeedingOption && MMEOStimBreastfeeding.IsOStimDetected()
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableOStimBreastfeeding", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableOStimBreastfeeding", value)
@@ -4124,10 +3217,6 @@ Event OnOptionSelect(Int option)
             controller.RefreshOStimDialogueAvailability()
             controller.BeginSexLabFallbackGrace("OStim breastfeeding toggle changed")
         EndIf
-    ElseIf option == ostimDebugOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableOStimDebug", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableOStimDebug", value)
-        SetToggleOptionValue(option, value == 1)
     ElseIf option == npcDrinkAnimationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkAnimation", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkAnimation", value)
@@ -4135,10 +3224,6 @@ Event OnOptionSelect(Int option)
     ElseIf option == playerDrinkAnimationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerDrinkAnimation", 0)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == milkDrinkAnimationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkDrinkAnimationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkAnimationDiagnostic", value)
         SetToggleOptionValue(option, value == 1)
     ElseIf option == playerHalfFullSelfMilkAnimationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerHalfFullSelfMilkAnimation", 0)
@@ -4155,10 +3240,6 @@ Event OnOptionSelect(Int option)
     ElseIf option == npcFullSelfMilkAnimationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCFullSelfMilkAnimation", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCFullSelfMilkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
-    ElseIf option == fullnessSelfMilkAnimationDiagnosticOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableFullnessSelfMilkAnimationDiagnostic", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableFullnessSelfMilkAnimationDiagnostic", value)
         SetToggleOptionValue(option, value == 1)
     EndIf
     JsonUtil.Save(SettingsFile, False)
@@ -6557,40 +5638,11 @@ Function DrawTroubleshootPage()
     diagnosticOStimStatusOption = AddTextOption(MMELocalization.Text("OStim Integration"), MMEDiagnostics.GetOStimStatus(), OPTION_FLAG_DISABLED)
     diagnosticSexLabStatusOption = AddTextOption(MMELocalization.Text("SexLab Framework"), MMEDiagnostics.GetSexLabStatus(), OPTION_FLAG_DISABLED)
     diagnosticGateStatusOption = AddTextOption(MMELocalization.Text("OStim Dialogue Availability"), MMEDiagnostics.GetGateStatus(), OPTION_FLAG_DISABLED)
-    diagnosticSexLabBusStateOption = AddTextOption(MMELocalization.Text("New Milk Maid SexLab Status"), MMEDiagnostics.GetNewMilkMaidSexLabBusState(), OPTION_FLAG_DISABLED)
-    diagnosticSexLabBusStopOption = AddTextOption(MMELocalization.Text("Last SexLab Step"), MMEDiagnostics.GetNewMilkMaidSexLabBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticSexLabBusFailureOption = AddTextOption(MMELocalization.Text("Last SexLab Error"), MMEDiagnostics.GetNewMilkMaidSexLabBusFailure(), OPTION_FLAG_DISABLED)
-    diagnosticBlacksmithBusStateOption = AddTextOption(MMELocalization.Text("Blacksmith Dialogue Status"), MMEDiagnostics.GetBlacksmithDialogueBusState(), OPTION_FLAG_DISABLED)
-    diagnosticBlacksmithBusStopOption = AddTextOption(MMELocalization.Text("Last Blacksmith Step"), MMEDiagnostics.GetBlacksmithDialogueBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticBlacksmithBusFailureOption = AddTextOption(MMELocalization.Text("Last Blacksmith Error"), MMEDiagnostics.GetBlacksmithDialogueBusFailure(), OPTION_FLAG_DISABLED)
-    diagnosticAlchemistBusStateOption = AddTextOption(MMELocalization.Text("Alchemist Dialogue Status"), MMEDiagnostics.GetAlchemistDialogueBusState(), OPTION_FLAG_DISABLED)
-    diagnosticAlchemistBusStopOption = AddTextOption(MMELocalization.Text("Last Alchemist Step"), MMEDiagnostics.GetAlchemistDialogueBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticAlchemistBusFailureOption = AddTextOption(MMELocalization.Text("Last Alchemist Error"), MMEDiagnostics.GetAlchemistDialogueBusFailure(), OPTION_FLAG_DISABLED)
-    diagnosticMageBusStateOption = AddTextOption(MMELocalization.Text("Mage Dialogue Status"), MMEDiagnostics.GetMageDialogueBusState(), OPTION_FLAG_DISABLED)
-    diagnosticMageBusStopOption = AddTextOption(MMELocalization.Text("Last Mage Step"), MMEDiagnostics.GetMageDialogueBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticMageBusFailureOption = AddTextOption(MMELocalization.Text("Last Mage Error"), MMEDiagnostics.GetMageDialogueBusFailure(), OPTION_FLAG_DISABLED)
-    AddHeaderOption(MMELocalization.Text("Audits & Reports"))
-    diagnosticInstallAuditOption = AddTextOption(MMELocalization.Text("Run Install Audit"), MMELocalization.Text("RUN"))
-    diagnosticMilkDrinkAuditOption = AddTextOption(MMELocalization.Text("Run Milk Drink Audit"), MMELocalization.Text("RUN"))
-    diagnosticDialogueAuditOption = AddTextOption(MMELocalization.Text("Run Crosshair Dialogue Audit"), MMELocalization.Text("RUN"))
-    diagnosticShowSexLabBusOption = AddTextOption(MMELocalization.Text("Show Last SexLab Report"), MMELocalization.Text("RUN"))
-    diagnosticShowBlacksmithBusOption = AddTextOption(MMELocalization.Text("Show Last Blacksmith Report"), MMELocalization.Text("RUN"))
-    diagnosticShowAlchemistBusOption = AddTextOption(MMELocalization.Text("Show Last Alchemist Report"), MMELocalization.Text("RUN"))
-    diagnosticShowMageBusOption = AddTextOption(MMELocalization.Text("Show Last Mage Report"), MMELocalization.Text("RUN"))
-    SetCursorPosition(1)
-    AddHeaderOption(MMELocalization.Text("Papyrus Logging"))
-    papyrusTraceOption = AddToggleOption(MMELocalization.Text("Papyrus Logging"), JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0) == 1)
-    Int verboseTraceFlags = OPTION_FLAG_NONE
-    If JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0) != 1
-        verboseTraceFlags = OPTION_FLAG_DISABLED
-    EndIf
-    verbosePapyrusTraceOption = AddToggleOption(MMELocalization.Text("Verbose Papyrus Logging"), JsonUtil.GetIntValue(SettingsFile, "enableVerbosePapyrusLogging", 0) == 1, verboseTraceFlags)
+    AddHeaderOption(MMELocalization.Text("Bug Reports"))
+    papyrusTraceOption = AddToggleOption(MMELocalization.Text("Papyrus Logging"), MMELog.IsDiagnosticEnabled())
     createBugReportOption = AddTextOption(MMELocalization.Text("Create Bug Report"), MMELocalization.Text("EXPORT"))
-    AddHeaderOption(MMELocalization.Text("Narration JSON"))
+    AddHeaderOption(MMELocalization.Text("Narration"))
     narrationReloadOption = AddTextOption(MMELocalization.Text("Reload Narration JSON"), MMELocalization.Text("RELOAD"))
-    narrationImportOption = AddTextOption(MMELocalization.Text("Import Legacy Narration"), MMELocalization.Text("IMPORT"))
-    AddHeaderOption(MMELocalization.Text("Output"))
-    diagnosticNotificationsOption = AddToggleOption(MMELocalization.Text("In-Game Audit Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableDiagnosticNotifications", 1) == 1)
     AddHeaderOption(MMELocalization.Text("Recovery"))
     flushSpecialArmorOption = AddTextOption(MMELocalization.Text("Flush Special Armor"), MMELocalization.Text("RUN"))
     Int timedArmorReleaseFlags = OPTION_FLAG_DISABLED
@@ -6599,88 +5651,10 @@ Function DrawTroubleshootPage()
     EndIf
     timedArmorReleaseOption = AddTextOption(MMELocalization.Text("Release Player Armor"), MMELocalization.Text("RELEASE"), timedArmorReleaseFlags)
     timedNPCArmorReleaseOption = AddTextOption(MMELocalization.Text("Release Nearby NPC Armor"), MMELocalization.Text("RELEASE"))
-    diagnosticRefreshGateOption = AddTextOption(MMELocalization.Text("Recheck OStim Dialogue"), MMELocalization.Text("RUN"))
-    diagnosticRefreshSexLabBusOption = AddTextOption(MMELocalization.Text("Repair SexLab Scene Tracking"), MMELocalization.Text("RUN"))
-    AddHeaderOption(MMELocalization.Text("Gameplay Tests"))
-    estrusTestTypeOption = AddTextOption(MMELocalization.Text("Estrus Pregnancy Type"), MMEEstrusPregnancyTest.TypeName(estrusTestType))
-    estrusTestRunOption = AddTextOption(MMELocalization.Text("Test Player Estrus Pregnancy"), MMELocalization.Text("RUN"))
-    estrusTestResultOption = AddTextOption(MMELocalization.Text("Last Estrus Test"), estrusTestResult, OPTION_FLAG_DISABLED)
-    diagnosticSpawnOManiaPotionOption = AddTextOption(MMELocalization.Text("Spawn OMania Dragon Egg Potion"), MMELocalization.Text("SPAWN"))
-    diagnosticGlobalNPCDrinkTestOption = AddTextOption(MMELocalization.Text("Test Global NPC Milk Drink"), MMELocalization.Text("RUN"))
-    diagnosticNewMilkmaidSexLabBusOption = AddTextOption(MMELocalization.Text("Test New Milk Maid"), MMELocalization.Text("RUN"))
-    diagnosticBlacksmithBusOption = AddTextOption(MMELocalization.Text("Test Blacksmith Dialogue"), MMELocalization.Text("RUN"))
-    diagnosticAlchemistBusOption = AddTextOption(MMELocalization.Text("Test Alchemist Dialogue"), MMELocalization.Text("RUN"))
-    diagnosticMageBusOption = AddTextOption(MMELocalization.Text("Test Mage Dialogue"), MMELocalization.Text("RUN"))
-    Int elsieMilkFlags = OPTION_FLAG_NONE
-    If !MMEElsieBreastfeeding.IsAvailable()
-        elsieMilkFlags = OPTION_FLAG_DISABLED
-    EndIf
-    elsieBreastfeedingTestOption = AddTextOption(MMELocalization.Text("Test Elsie Auto Breastfeeding"), MMELocalization.Text("RUN"), elsieMilkFlags)
-    AddHeaderOption(MMELocalization.Text("Living / Parasite Diagnostics"))
-    armorInjectionDiagnosticOption = AddToggleOption(MMELocalization.Text("Enable Effect Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionDiagnostics", 0) == 1)
-    runArmorInjectionCheckOption = AddTextOption(MMELocalization.Text("Run Effect Check Now"), MMELocalization.Text("RUN"))
-    AddHeaderOption(MMELocalization.Text("Dwemer Diagnostics"))
-    dwemerEffectDiagnosticOption = AddToggleOption(MMELocalization.Text("Enable Effect Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectDiagnostics", 0) == 1)
-    runDwemerEffectCheckOption = AddTextOption(MMELocalization.Text("Run Effect Check Now"), MMELocalization.Text("RUN"))
-    AddHeaderOption(MMELocalization.Text("Reverse Leveling Tests"))
-    reverseApplyOption = AddTextOption(MMELocalization.Text("Apply Reverse Leveling"), MMELocalization.Text("APPLY"))
-    reverseRemoveOption = AddTextOption(MMELocalization.Text("Remove Reverse Leveling"), MMELocalization.Text("REMOVE"))
-    reverseTraceOption = AddToggleOption(MMELocalization.Text("Reverse Leveling Trace"), JsonUtil.GetIntValue(SettingsFile, "enableReverseLevelTrace", 0) == 1)
-EndFunction
-
-Function DrawDebugPage()
     If MMEDevQuickStart.Enabled()
+        AddHeaderOption(MMELocalization.Text("Development"))
         regressionOption = AddTextOption(MMELocalization.Text("Run Regression Tests"), MMELocalization.Text("Run"))
     EndIf
-    AddHeaderOption(MMELocalization.Text("Core / Development"))
-    lifecycleDiagnosticOption = AddToggleOption(MMELocalization.Text("Location Wait Load"), JsonUtil.GetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0) == 1)
-    milkmaidCreationDiagnosticOption = AddToggleOption(MMELocalization.Text("Milkmaid Creation Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 1) == 1)
-    nativeScanDiagnosticOption = AddToggleOption(MMELocalization.Text("Native Actor Scan Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0) == 1)
-    debugMilkingEventsOption = AddToggleOption(MMELocalization.Text("Report Milking Start/End"), JsonUtil.GetIntValue(SettingsFile, "enableMilkingEventDebug", 1) == 1)
-    debugMilkReportOption = AddToggleOption(MMELocalization.Text("Milk Status Every 5 Seconds"), JsonUtil.GetIntValue(SettingsFile, "enableDebugMilkReport", 0) == 1)
-    AddHeaderOption(MMELocalization.Text("Milk Drinking"))
-    addMilkDebugOption = AddToggleOption(MMELocalization.Text("Milk Drinking Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableAddMilkDebug", 0) == 1)
-    breastfeedingMilkEffectsDebugOption = AddToggleOption(MMELocalization.Text("Breastfeeding Milk Effects"), JsonUtil.GetIntValue(SettingsFile, "enableBreastfeedingMilkEffectsDebug", 0) == 1)
-    npcMilkConsumptionDiagnosticOption = AddToggleOption(MMELocalization.Text("NPC Milk Consumption"), JsonUtil.GetIntValue(SettingsFile, "enableNPCMilkConsumptionDiagnostic", 0) == 1)
-    npcDrinkNotificationsDiagnosticOption = AddToggleOption(MMELocalization.Text("NPC Drink Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNotificationsDiagnostic", 0) == 1)
-    AddHeaderOption(MMELocalization.Text("Armor Debug"))
-    armorStrippingCheckDiagnosticOption = AddToggleOption(MMELocalization.Text("Armor Stripping Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableArmorOverflowDiagnostic", 0) == 1)
-    armorStripNotificationDiagnosticOption = AddToggleOption(MMELocalization.Text("Strip Notification Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNotificationDiagnostic", 0) == 1)
-    armorStripMoanDiagnosticOption = AddToggleOption(MMELocalization.Text("Strip Moan Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableArmorStripMoanDiagnostic", 0) == 1)
-    armorStripNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("Strip Narration Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNarrationDiagnostic", 0) == 1)
-    armorDebugOption = AddToggleOption(MMELocalization.Text("Equip Reaction Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableArmorDebug", 0) == 1)
-    armorLookupForensicsOption = AddToggleOption(MMELocalization.Text("Armor Lookup Forensics"), JsonUtil.GetIntValue(SettingsFile, "enableArmorLookupForensics", 0) == 1)
-    AddHeaderOption(MMELocalization.Text("A") + MMELocalization.Text("nimations "))
-    milkDrinkAnimationDiagnosticOption = AddToggleOption(MMELocalization.Text("Milk Drink Animation"), JsonUtil.GetIntValue(SettingsFile, "enableMilkDrinkAnimationDiagnostic", 0) == 1)
-    fullnessSelfMilkAnimationDiagnosticOption = AddToggleOption(MMELocalization.Text("Fullness Animation"), JsonUtil.GetIntValue(SettingsFile, "enableFullnessSelfMilkAnimationDiagnostic", 0) == 1)
-    selfMilkingActionDiagnosticOption = AddToggleOption(MMELocalization.Text("Self-Milking Action Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enableSelfMilkingActionDiagnostic", 0) == 1)
-    pairedMilkingActionDiagnosticOption = AddToggleOption(MMELocalization.Text("Paired Milking Action Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingActionDiagnostic", 0) == 1)
-    giveMilkActionDiagnosticOption = AddToggleOption(MMELocalization.Text("Give Milk Action Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enableGiveMilkActionDiagnostic", 0) == 1)
-    SetCursorPosition(1)
-    AddHeaderOption(MMELocalization.Text("SkyrimNet"))
-    skyrimNetDrinkDiagnosticOption = AddToggleOption(MMELocalization.Text("Milk Drink Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0) == 1)
-    skyrimNetMilkingDiagnosticOption = AddToggleOption(MMELocalization.Text("Milking Start/End Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0) == 1)
-    skyrimNetCreationDiagnosticOption = AddToggleOption(MMELocalization.Text("New Milkmaid Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0) == 1)
-    skyrimNetStatusDiagnosticOption = AddToggleOption(MMELocalization.Text("Nearby Milk Status Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0) == 1)
-    skyrimNetPromptDiagnosticOption = AddToggleOption(MMELocalization.Text("Milkmaid Bio Prompt"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 0) == 1)
-    skyrimNetOStimTraceOption = AddToggleOption(MMELocalization.Text("SkyrimNet OStim Trace"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetOStimTrace", 0) == 1)
-    skyrimNetSexLabTraceOption = AddToggleOption(MMELocalization.Text("SkyrimNet SexLab Trace"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetSexLabTrace", 0) == 1)
-    milkFullNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("Milk Full Narration Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", 0) == 1)
-    milkHalfFullNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("Half-Full Narration Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarrationDiagnostic", 0) == 1)
-    playerDrinkNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("Player Drink Narration Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enablePlayerDrinkNarrationDiagnostic", 0) == 1)
-    npcDrinkNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("NPC Drink Narration Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarrationDiagnostic", 0) == 1)
-    milkmaidCreatedNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("New Milk Maid Narration Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enableMilkmaidCreatedNarrationDiagnostic", 0) == 1)
-    AddHeaderOption(MMELocalization.Text("Dialogue"))
-    sexLabBreastfeedingDebugOption = AddToggleOption(MMELocalization.Text("SexLab Breastfeeding Debug"), JsonUtil.GetIntValue(SettingsFile, "enableSexLabBreastfeedingDebug", 0) == 1)
-    ostimDebugOption = AddToggleOption(MMELocalization.Text("OStim Breastfeeding Debug"), JsonUtil.GetIntValue(SettingsFile, "enableOStimDebug", 0) == 1)
-    newMilkmaidDialogueTraceOption = AddToggleOption(MMELocalization.Text("New Milkmaid Dialogue Trace"), JsonUtil.GetIntValue(SettingsFile, "enableNewMilkmaidDialogueTrace", 0) == 1)
-    newMilkmaidSexLabTraceOption = AddToggleOption(MMELocalization.Text("New Milk Maid SexLab Trace"), JsonUtil.GetIntValue(SettingsFile, "enableNewMilkmaidSexLabTrace", 0) == 1)
-    blacksmithDialogueTraceOption = AddToggleOption(MMELocalization.Text("Blacksmith Dialogue Live Trace"), JsonUtil.GetIntValue(SettingsFile, "enableBlacksmithDialogueTrace", 0) == 1)
-    alchemistDialogueTraceOption = AddToggleOption(MMELocalization.Text("Alchemist Dialogue Live Trace"), JsonUtil.GetIntValue(SettingsFile, "enableAlchemistDialogueTrace", 0) == 1)
-    mageDialogueTraceOption = AddToggleOption(MMELocalization.Text("Mage Dialogue Live Trace"), JsonUtil.GetIntValue(SettingsFile, "enableMageDialogueTrace", 0) == 1)
-    AddHeaderOption(MMELocalization.Text("Milk Armor Thoughts"))
-    milkMaidThoughtsDebugOption = AddToggleOption(MMELocalization.Text("15 Second Thoughts"), JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughtsDebug", 0) == 1)
-    traceMilkMaidThoughtsLogicOption = AddToggleOption(MMELocalization.Text("Trace Thoughts Logic"), JsonUtil.GetIntValue(SettingsFile, "traceMilkMaidThoughtsLogic", 0) == 1)
 EndFunction
 
 Function DrawGeneralPage()

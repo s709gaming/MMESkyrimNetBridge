@@ -4,7 +4,7 @@ Scriptname MMEAvailableMilkTransaction Hidden
 ; milk. Easy Mode supplies a temporary HearthFires jug only if the giver has no suitable
 ; drink.
 Bool Function GiveAvailableMilk(Actor giver, Actor drinker) Global
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableGiveMilkActionDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If !MMEAlertsController.IsExtensionsEnabled()
         Report(diagnostic, "rejected: MME Extensions is disabled")
         Return False

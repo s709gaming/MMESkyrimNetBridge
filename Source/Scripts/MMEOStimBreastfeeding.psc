@@ -12,7 +12,7 @@ EndFunction
 Bool Function StartSharedBreastfeeding(Actor milkSource, Actor drinker, String caller = "Dialogue") Global
     MMEDebug service = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug
     If service == None
-        Report(JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableOStimDebug", 0) == 1, "persistent OStim breastfeeding service could not resolve")
+        Report(MMELog.IsDiagnosticEnabled(), "persistent OStim breastfeeding service could not resolve")
         Return False
     EndIf
     Return service.StartBreastfeeding(milkSource, drinker, False, caller)
@@ -75,7 +75,4 @@ EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MME Extensions OStim] " + reportText)
-    If showNotification
-        Debug.Notification(MMELocalization.Text("OStim Debug: ") + reportText)
-    EndIf
 EndFunction

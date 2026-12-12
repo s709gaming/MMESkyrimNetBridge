@@ -23,14 +23,9 @@ Reload validates every expected route without rolling random selection. Normal
 reads and reload never call JSON setters/save. No new polling, waits, actor scans,
 gameplay writes, plugin masters, or optional framework types were introduced.
 
-MCM > Troubleshoot > Narration JSON provides Reload and Import Legacy Narration.
-The internal SkyUI schema increases to 159 so existing saves refresh correctly;
-this is not a release version. Controller initialization also reloads the files.
-Import recognizes 20 old text fields, leaves old files untouched, skips edited
-new destinations, saves explicitly, and verifies readback. Skyrim's case-insensitive
-string interning means case-only edits cannot reliably be distinguished from
-unchanged defaults: back up presets and import before customizing them. This
-limitation does not affect the normal read-only path.
+Use Troubleshoot > Reload Narration JSON to read edited files again. The controller
+also reloads them at startup. Neither action writes to your files. Use the optional
+Dashboard to preview and import old narration.
 
 Actor selection, feature/master switches, chances, callbacks, transport arguments,
 result-code conventions and cooldown writes remain in their existing routes.

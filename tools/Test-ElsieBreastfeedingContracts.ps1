@@ -21,7 +21,7 @@ foreach ($required in @(
 if ($debug -notmatch 'MMEElsieBreastfeeding\.IsTasteAnimation' -or $debug -notmatch 'CompleteBreastfeedingDrink\(completedSource, completedDrinker, "SexLab"') {
     throw "SexLab completion listener no longer routes Elsie through the shared breastfeeding transaction"
 }
-if ($mcm -notmatch 'Elsie LaVache Detected' -or $mcm -notmatch 'Elsie Breastfeeding Gives Milk' -or $mcm -notmatch 'Test Elsie Auto Breastfeeding' -or $mcm -notmatch 'MMEElsieBreastfeeding\.RunNearbyTest' -or $mcm -notmatch 'elsieBreastfeedingMigration145') {
+if ($mcm -notmatch 'Elsie LaVache Detected' -or $mcm -notmatch 'Elsie Breastfeeding Gives Milk' -or $mcm -match 'Test Elsie Auto Breastfeeding' -or $mcm -match 'MMEElsieBreastfeeding\.RunNearbyTest' -or $mcm -notmatch 'elsieBreastfeedingMigration145') {
     throw "Elsie MCM controls or existing-save migration are incomplete"
 }
 foreach ($overrideName in @('ELV_MMNPC_Scene_milk', 'ELV_MMNPC_Scene_milkingTime')) {

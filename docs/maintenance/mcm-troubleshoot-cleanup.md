@@ -1,6 +1,13 @@
 # MCM cleanup plan
 
-Planned against 7d90fa99. This is a design and source review. No menu or save changes have been made.
+Implemented for MCM version 186. The plan and switch inventory below describe the starting point at 7d90fa99.
+
+## Implementation checks
+
+- Removed 82 controls. Ten pages remain, with 248 named controls and nine movement bindings. Troubleshoot has ten controls and one extra button with Dev Quick Start.
+- Checked both logging paths with missing, disabled and enabled settings. Repeated migrations preserve the master choice. The removed timers stay at zero. Logging no longer starts dialogue audits or an extra chest scan.
+- Compiled 28 shared scripts and seven OStim variants. Verified all 38 OStim source and compiled pairs. No P+ override shadows a changed script. No plugin records changed.
+- Passed the menu, logging, export, recovery, localization and Dashboard checks. The service suite has the same 17 failures as the baseline. The native package build still needs MSVC x64. Live testing on fresh and upgraded saves remains outstanding.
 
 ## What stays on Troubleshoot
 

@@ -135,8 +135,6 @@ Function TraceSnapshot(Actor target, String result, Bool milkEnabled) Global
     If StorageUtil.GetStringValue(target, "MME.Prompt.LastDiagnostic", "") != signature
         StorageUtil.SetStringValue(target, "MME.Prompt.LastDiagnostic", signature)
         MMELog.MasterDiagnostic("[MME Actor Prompt] actor snapshot | actor=" + target + " | " + signature)
-    Else
-        MMELog.Diagnostic("[MME Actor Prompt] render complete | actor=" + target + " | unchanged snapshot")
     EndIf
 EndFunction
 

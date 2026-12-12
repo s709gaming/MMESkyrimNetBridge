@@ -44,9 +44,7 @@ Int Function GetRequiredLevel() Global
 EndFunction
 
 Function TraceState(String traceMessage)
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableReverseLevelTrace", 0) == 1
-        MMELog.Diagnostic("[MME Reverse Level] " + traceMessage)
-    EndIf
+    MMELog.Diagnostic("[MME Reverse Level] " + traceMessage)
 EndFunction
 
 Bool Function IsPlayerMaid() Global

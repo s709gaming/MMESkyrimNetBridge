@@ -651,7 +651,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('native duplicate suppressed', native_handler)
         self.assertIn('MMEExtensions.NPCDrink.LastStage', native_handler)
         self.assertIn('RunGlobalNPCDrinkTest', diagnostics)
-        self.assertIn('Test Global NPC Milk Drink', mcm)
+        self.assertNotIn('Test Global NPC Milk Drink', mcm)
         self.assertIn('simulated post-consumption event', tracker)
 
     def test_global_npc_drink_phase_three_reuses_json_and_targets_skyrim_net_once(self):

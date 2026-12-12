@@ -20,10 +20,10 @@ def function(source, name):
 
 
 builders = dict(re.findall(r'(?ms)^Function (Draw\w+Page)\(\)\n(.*?)^EndFunction', MCM))
-assert len(builders) == 11
+assert len(builders) == 10
 pages = function(MCM, 'SetPageNames')
-assert 'new String[11]' in pages and 'nimations' not in pages
-assert '"Debug"' in pages and '"Armor Reactions"' in pages
+assert 'new String[10]' in pages and 'nimations' not in pages
+assert '"Debug"' not in pages and '"Armor Reactions"' in pages
 
 homes = {
 
@@ -41,14 +41,6 @@ homes = {
     'breastBounceIntervalOption': 'DrawBodyPage',
     'timedArmorDurationOption': 'DrawArmorPage',
     'timedArmorReleaseOption': 'DrawTroubleshootPage',
-    'elsieBreastfeedingTestOption': 'DrawTroubleshootPage',
-    'estrusTestTypeOption': 'DrawTroubleshootPage',
-    'estrusTestRunOption': 'DrawTroubleshootPage',
-    'estrusTestResultOption': 'DrawTroubleshootPage',
-    'runArmorInjectionCheckOption': 'DrawTroubleshootPage',
-    'reverseApplyOption': 'DrawTroubleshootPage',
-    'milkMaidThoughtsDebugOption': 'DrawDebugPage',
-    'debugMilkReportOption': 'DrawDebugPage',
     'playerLivingArmorEquipAnimationOption': 'DrawArmorThoughtsPage',
 }
 for control in ('enableNippleSoreness', 'sorenessNotifications', 'sorenessMoans', 'sorenessHourlyCap', 'sorenessRecoveryHours', 'sorenessDelay', 'sorenessOpacity2', 'sorenessOpacity3', 'sorenessOpacity4'):
@@ -62,10 +54,26 @@ for page, text in builders.items():
 for option, page in homes.items():
     assert assignments.get(option) == page, (option, assignments.get(option), page)
 assert 'regularChestMilkMaidChanceOption' not in assignments
-assert assignments['regressionOption'] == 'DrawDebugPage'
+assert assignments['regressionOption'] == 'DrawTroubleshootPage'
 assert assignments['femaleVoiceOption'] == assignments['soundsOption']
 assert assignments['feedingAnimationOption'] == 'DrawMilkDrinkingPage'
-assert len(assignments) == 330
+assert len(assignments) == 248
+assert 'DrawDebugPage' not in MCM and 'Verbose Papyrus Logging' not in MCM
+trouble = builders['DrawTroubleshootPage']
+regular, gated = trouble.split('If MMEDevQuickStart.Enabled()', 1)
+def options(text):
+    return set(re.findall(r'(?m)^\s*(\w+) = Add\w+Option\(', text))
+assert options(regular) == {
+    'diagnosticInstallStatusOption', 'diagnosticOStimStatusOption', 'diagnosticSexLabStatusOption',
+    'diagnosticGateStatusOption', 'papyrusTraceOption', 'createBugReportOption', 'narrationReloadOption',
+    'flushSpecialArmorOption', 'timedArmorReleaseOption', 'timedNPCArmorReleaseOption',
+}
+assert options(gated) == options(gated.split('EndIf', 1)[0]) == {'regressionOption'}
+assert 'If !regressionRunning && MMEDevQuickStart.Enabled()' in MCM
+assert MCM.count('MMERegressionTests.RunAll()') == 1
+reset = MCM.split('Event OnPageReset(', 1)[1].split('EndEvent', 1)[0]
+assert options(MCM) <= set(re.findall(r'(?m)^\s*(\w+) = -1$', reset))
+
 assert 'dungeonTrapKeyOption' not in assignments
 assert assignments['patronEncounterOption'] == 'DrawGeneralPage'
 for option in ('moraArmorChestTrapOption', 'moraArmorOutsideRegionOption'):
@@ -161,11 +169,11 @@ for page, text in builders.items():
     else:
         draw(text, 0, occupied)
     print(f'PASS: {page}: {len(occupied)} drawing slots; no overlap or buffer overflow')
-print(f'PASS: 11 pages, {len(assignments)} named controls plus nine movement-route bindings; ownership and retained Debug modes')
+print(f'PASS: 10 pages, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
 
 # Players should be able to find the setting named in each hint.
 for setting in ('Allow Milk Maids to Find Patrons', 'Sound Volume', 'Papyrus Logging',
-                'Verbose Papyrus Logging', 'Create Bug Report'):
+                'Create Bug Report'):
     assert re.search(r'Add\w+Option\("' + re.escape(setting) + '"', MCM), setting
     assert re.search(r'SetInfoText\("[^"]*' + re.escape(setting), MCM), setting
 for text in re.findall(r'(?:SetInfoText|Add\w+Option)\("([^"]*)"', MCM):

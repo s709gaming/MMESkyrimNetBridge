@@ -14,7 +14,7 @@ Bool Function IsEnabled() Global
 EndFunction
 
 Bool Function IsDiagnosticEnabled() Global
-    Return JsonUtil.GetIntValue(GetSettingsFile(), "enableDwemerEffectDiagnostics", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 Float Function CalculateNextInterval(Float baseInterval, Float variation) Global
@@ -22,7 +22,8 @@ Float Function CalculateNextInterval(Float baseInterval, Float variation) Global
 EndFunction
 
 Bool Function RunEffectCheck(Actor[] scannedActors, Bool manualDiagnostic = False, Bool applyScheduledChance = True) Global
-    Bool diagnostic = manualDiagnostic || IsDiagnosticEnabled()
+    ; Only a manual test may take extra readings or wait for a result.
+    Bool diagnostic = manualDiagnostic
     If !IsEnabled()
         Report(diagnostic, "check skipped: Dwemer Effects are disabled")
         Return False

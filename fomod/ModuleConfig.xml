@@ -208,7 +208,7 @@
               </typeDescriptor>
             </plugin>
             <plugin name="Install OMania compatibility">
-              <description>Lets implanted OMania pregnancies turn characters into milk maids. Requires OMania. A Dragon Egg potion test is available under Troubleshoot.</description>
+              <description>Lets implanted OMania pregnancies turn characters into milk maids. Requires OMania.</description>
               <files>
                 <file source="fomod\choices\omania-compatibility\OManiaCompatibility.json" destination="SKSE\Plugins\StorageUtilData\MMEAlerts\OManiaCompatibility.json" priority="10" />
               </files>

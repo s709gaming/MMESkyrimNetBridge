@@ -292,9 +292,6 @@ Event OnDungeonBossChestActivated(String eventName, String chestIdentity, Float 
     Actor targetActor = sender as Actor
     Bool inDwemerRuin = dwemerRuinFlag >= 0.5
     MMELog.MasterDiagnostic("[MME Extensions Dungeon Chest] native boss activation | chest=" + chestIdentity + " | Dwemer ruin=" + inDwemerRuin)
-    If masterTraceEnabled && MMELog.IsDiagnosticEnabled()
-        MMEChestTrapTargets.ReportBossCandidates(targetActor, chestIdentity)
-    EndIf
     MMEChestEventPool.HandleActivation(targetActor, chestIdentity, inDwemerRuin, True)
 EndEvent
 
@@ -1611,16 +1608,16 @@ Function CheckMilkmaidCreation(Actor candidate, String source, Bool ownsPendingM
     ; This routine reconciles several creation signals that may arrive in either
     ; order. MilkQUEST membership is authoritative; effect/pending markers only
     ; explain whether conversion is still underway and who may clear the state.
-    Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableMilkmaidCreationDiagnostic", 1) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If candidate == None
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Milkmaid Creation: failed - actor missing"))
+            MMELog.Diagnostic("Milkmaid Creation: failed - actor missing")
         EndIf
         Return
     EndIf
     If StorageUtil.GetIntValue(candidate, KnownMilkmaidKey, 0) == 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Milkmaid Creation: ") + GetActorName(candidate) + MMELocalization.Text(" was already a Milkmaid"))
+            MMELog.Diagnostic("Milkmaid Creation: " + GetActorName(candidate) + " was already a Milkmaid")
         EndIf
         Return
     EndIf
@@ -1631,7 +1628,7 @@ Function CheckMilkmaidCreation(Actor candidate, String source, Bool ownsPendingM
         StorageUtil.SetIntValue(candidate, PendingMilkmaidKey, 1)
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Milkmaid Creation: detected ") + source + MMELocalization.Text(" on ") + GetActorName(candidate))
+        MMELog.Diagnostic("Milkmaid Creation: detected " + source + " on " + GetActorName(candidate))
     EndIf
     Utility.Wait(1.5)
     If ownsPendingMarker
@@ -1639,7 +1636,7 @@ Function CheckMilkmaidCreation(Actor candidate, String source, Bool ownsPendingM
     EndIf
     If !IsMMEMilkMaid(candidate)
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Milkmaid Creation: conversion failed for ") + GetActorName(candidate))
+            MMELog.Diagnostic("Milkmaid Creation: conversion failed for " + GetActorName(candidate))
         EndIf
         Return
     EndIf
@@ -1647,7 +1644,7 @@ Function CheckMilkmaidCreation(Actor candidate, String source, Bool ownsPendingM
     ; Report each new Milk Maid once, regardless of how she became one. Forced conversions can announce her as the animation starts.
     MMEReactionSounds.PlayNewMilkMaidMoan(candidate)
     If diagnostic
-        Debug.Notification(MMELocalization.Text("MME Extensions - ") + GetActorName(candidate) + MMELocalization.Text(" is a new Milkmaid!"))
+        MMELog.Diagnostic("MME Extensions - " + GetActorName(candidate) + " is a new Milkmaid!")
     EndIf
     MMEAlertsSkyrimNet.SendMilkmaidCreated(candidate)
     If MMEChestMilkTrap.HasOwnedContext(candidate)
@@ -1752,11 +1749,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
     RefreshMMESexLabAnimationGate("lifecycle " + reason)
     MMEMaidBodyScaling.ReconcileAll("lifecycle " + reason)
     RefreshCapacity(reason)
-    If JsonUtil.GetIntValue(SettingsFile, "enableLifecycleDiagnostic", 0) == 1
-        Debug.Notification(MMELocalization.Text("MME Extensions: detected ") + reason)
-        MMELog.Diagnostic("[MME Extensions Lifecycle] detected " + reason)
-        ShowDebugCapacitySnapshot()
-    EndIf
+    MMELog.Diagnostic("[MME Extensions Lifecycle] detected " + reason)
 EndEvent
 
 ; Subscribes to MME's global events; requires PapyrusUtil ModEvent support.
@@ -1848,8 +1841,7 @@ Event OnMMEMilkingStart(Form actorForm, Int animationSpeed, Int milkingType)
         Return
     EndIf
     StorageUtil.SetIntValue(milkMaid, MilkingStateKey, 1)
-    If JsonUtil.GetIntValue(SettingsFile, "enableMilkingEventDebug", 1) == 1
-        Debug.Notification(MMELocalization.Text("MME Alerts - MILKING START: ") + GetActorName(milkMaid))
+    If MMELog.IsDiagnosticEnabled()
         MMELog.Diagnostic("[MMEAlert] MILKING START: " + GetActorName(milkMaid))
     EndIf
     PlayMilkingReaction(milkMaid, True)
@@ -1919,8 +1911,7 @@ Function FinishMilking(Actor milkMaid)
         RefreshNewMilkMaidDialogueAvailability(IsMMESexLabBreastfeedingAvailable())
     EndIf
     If IsNearbyMilkMaid(milkMaid)
-        If JsonUtil.GetIntValue(SettingsFile, "enableMilkingEventDebug", 1) == 1
-            Debug.Notification(MMELocalization.Text("MME Alerts - MILKING END: ") + GetActorName(milkMaid))
+        If MMELog.IsDiagnosticEnabled()
             MMELog.Diagnostic("[MMEAlert] MILKING END: " + GetActorName(milkMaid))
         EndIf
         PlayMilkingReaction(milkMaid, False)
@@ -1975,7 +1966,7 @@ Function UpdatePolling()
     MMEMovementSoundPlayback.Reset("scheduler settings changed")
     NextMovementSlapUpdate = 0.0
     ; Rebuild absolute deadlines from MCM settings. This function owns the only
-    ; recurring capacity/Skyrim.Net/debug schedules; armor checks remain
+    ; recurring capacity checks; armor checks remain
     ; event-driven one-shots inserted into the same deadline set.
     UnregisterForUpdate()
     If !IsExtensionsEnabled()
@@ -2020,16 +2011,9 @@ Function UpdatePolling()
     EndIf
     ; Legacy deadline retained for saved fields; actor state is prompt-rendered.
     NextSkyrimNetUpdate = 0.0
-    If JsonUtil.GetIntValue(SettingsFile, "enableDebugMilkReport", 0) == 1
-        NextDebugUpdate = now + 5.0
-    Else
-        NextDebugUpdate = 0.0
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughtsDebug", 0) == 1
-        NextThoughtDebugUpdate = now + 15.0
-    Else
-        NextThoughtDebugUpdate = 0.0
-    EndIf
+    ; Clear the retired test timers on existing saves. Normal checks keep their own deadlines.
+    NextDebugUpdate = 0.0
+    NextThoughtDebugUpdate = 0.0
     If MMEOManiaCompatibility.IsEnabled()
         NextOManiaCompatibilityCheck = now + 2.0
     Else
@@ -2126,24 +2110,6 @@ Function ScheduleNextUpdate()
     EndIf
     If NextBodyEffectsUpdate > 0.0
         candidate = NextBodyEffectsUpdate - now
-        If candidate <= 0.0
-            candidate = 0.01
-        EndIf
-        If delay <= 0.0 || candidate < delay
-            delay = candidate
-        EndIf
-    EndIf
-    If NextDebugUpdate > 0.0
-        candidate = NextDebugUpdate - now
-        If candidate <= 0.0
-            candidate = 0.01
-        EndIf
-        If delay <= 0.0 || candidate < delay
-            delay = candidate
-        EndIf
-    EndIf
-    If NextThoughtDebugUpdate > 0.0
-        candidate = NextThoughtDebugUpdate - now
         If candidate <= 0.0
             candidate = 0.01
         EndIf
@@ -2330,8 +2296,6 @@ Event OnUpdate()
             NextMovementSlapUpdate = 0.0
         EndIf
     EndIf
-    Bool debugDue = NextDebugUpdate > 0.0 && now >= NextDebugUpdate
-    Bool thoughtDebugDue = NextThoughtDebugUpdate > 0.0 && now >= NextThoughtDebugUpdate
     Bool armorReminderDue = NextArmorReminder > 0.0 && now >= NextArmorReminder
     Bool ostimBreastfeedingDue = NextOStimBreastfeedingWatchdog > 0.0 && now >= NextOStimBreastfeedingWatchdog
     Bool sexLabFallbackDue = NextSexLabFallbackCheck > 0.0 && now >= NextSexLabFallbackCheck
@@ -2341,8 +2305,8 @@ Event OnUpdate()
     If armorRemovalDue
         MMEArmorRemoval.ResolveDueVerifications(now)
     EndIf
-    If milkLeakDue || capacityDue || thoughtDebugDue || arousalEffectDue || tentacleDiscoveryDue
-        ScanNearbyMilkMaids(False, capacityDue, thoughtDebugDue, arousalEffectDue)
+    If milkLeakDue || capacityDue || arousalEffectDue || tentacleDiscoveryDue
+        ScanNearbyMilkMaids(False, capacityDue, False, arousalEffectDue)
     EndIf
     If milkLeakDue
         NextMilkLeakUpdate = now + 15.0
@@ -2375,13 +2339,6 @@ Event OnUpdate()
         EndIf
     EndIf
     NextSkyrimNetUpdate = 0.0
-    If debugDue
-        ShowDebugCapacitySnapshot()
-        NextDebugUpdate = now + 5.0
-    EndIf
-    If thoughtDebugDue
-        NextThoughtDebugUpdate = now + 15.0
-    EndIf
     If armorReminderDue
         TryShowServiceArmorReminder()
     EndIf
@@ -2486,53 +2443,6 @@ String Function GetActorName(Actor candidate)
     Return actorName
 EndFunction
 
-; Formats current milk capacity for the optional debug snapshot.
-String Function EvaluateMilkMaid(Actor candidate)
-    If !IsMMEMilkMaid(candidate)
-        Return ""
-    EndIf
-    Float maximum = MME_Storage.getMilkMaximum(candidate)
-    If maximum <= 0.0
-        Return GetActorName(candidate) + ": invalid maximum"
-    EndIf
-    Float current = MME_Storage.getMilkCurrent(candidate)
-    If current >= maximum
-        Return GetActorName(candidate) + ": full (100% or above)"
-    ElseIf current >= maximum * 0.5
-        Return GetActorName(candidate) + ": 50% or above"
-    EndIf
-    Return GetActorName(candidate) + ": below 50%"
-EndFunction
-
-; Reports the player and nearby loaded Milk Maids; intended only for debugging.
-Function ShowDebugCapacitySnapshot()
-    Actor playerActor = Game.GetPlayer()
-    String report = EvaluateMilkMaid(playerActor)
-    Cell currentCell = playerActor.GetParentCell()
-    If currentCell != None
-        Int count = currentCell.GetNumRefs(43)
-        Int i = 0
-        While i < count
-            Actor candidate = currentCell.GetNthRef(i, 43) as Actor
-            If candidate != None && candidate != playerActor && candidate.Is3DLoaded() && playerActor.GetDistance(candidate) <= 2000.0
-                String result = EvaluateMilkMaid(candidate)
-                If result != ""
-                    If report != ""
-                        report = report + " | "
-                    EndIf
-                    report = report + result
-                EndIf
-            EndIf
-            i += 1
-        EndWhile
-    EndIf
-    If report == ""
-        Debug.Notification(MMELocalization.Text("MME Alerts DEBUG - no evaluable Milk Maids nearby."))
-    Else
-        Debug.Notification(MMELocalization.Text("MME Alerts DEBUG - ") + report)
-    EndIf
-EndFunction
-
 ; Returns 0 for no crossing, 1 for crossing 50%, and 2 for crossing 100%.
 ; First observation establishes a baseline and never produces a reaction.
 Int Function UpdateCapacityState(Actor candidate)
@@ -2614,18 +2524,10 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     If processArousalEffects
         MMEArousalEffects.ProcessNearbyActors(nearbyActors)
     EndIf
-    If runRapidThought
-        MMEThoughts.RunFastDebug(nearbyActors)
-    EndIf
     If nearbyActors.Length == 0
         MMELog.Diagnostic("[MME Extensions Native Scan] scanner returned no actors; capacity scan skipped")
-        If JsonUtil.GetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0) == 1
-            Debug.Notification(MMELocalization.Text("Native Scan failed: no actors returned"))
-        EndIf
         Return
     EndIf
-    ; Thought-only deadlines exit after the shared pipeline consumes the native
-    ; result; capacity/status enumeration remains reserved for its own deadlines.
     If !processReactions
         Return
     EndIf
@@ -2656,9 +2558,6 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     EndIf
     If halfFullNarrationActor != None
         MMEAlertsSkyrimNet.NarrateMilkHalfFull(halfFullNarrationActor)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "enableNativeScanDiagnostic", 0) == 1
-        Debug.Notification(MMELocalization.Text("Native Scan active: ") + nearbyActors.Length + MMELocalization.Text(" nearby actors"))
     EndIf
 
     ; Phase 3: play reactions after enumeration. Delaying animation work until

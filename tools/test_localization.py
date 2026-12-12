@@ -21,7 +21,7 @@ class Localization(unittest.TestCase):
   hints=re.findall(r'SetInfoText\(MMELocalization.Text\("([^"]+)"',source)
   for prefix,labels in [('Full NPC Milk Maids can seek', ['Allow Milk Maids to Find Patrons']),
                         ('Set slap volume while moving', ['Sound Volume']),
-                        ('Enable Papyrus Logging and Verbose', ['Papyrus Logging','Verbose Papyrus Logging','Create Bug Report'])]:
+                        ('Turn on Papyrus Logging', ['Papyrus Logging','Create Bug Report'])]:
    active=[k for k in hints if k.startswith(prefix)]
    self.assertEqual(len(active),1,prefix)
    help_text=self.tr[active[0]]

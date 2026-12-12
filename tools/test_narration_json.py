@@ -83,7 +83,8 @@ class NarrationContracts(unittest.TestCase):
                     self.assertFalse(re.search(r'[{}]',re.sub(r'\{[^{}]+\}','',text)))
                     self.assertTrue(text.strip())
     def test_read_only_normal_path_and_single_pass(self):
-        normal=self.helper.split('String Function ImportLegacy()',1)[0]
+        normal=self.helper
+        self.assertNotIn('ImportLegacy(',normal)
         self.assertNotRegex(normal,r'JsonUtil\.(Save|Set\w+)\(')
         self.assertIn('JsonUtil.Unload(FilePath(fileKey), False, False)',normal)
         self.assertNotRegex(normal,r'Utility\.Wait|RegisterForUpdate|SkyrimNetApi\.|Debug\.Notification')
@@ -115,9 +116,6 @@ class NarrationContracts(unittest.TestCase):
             defaults.validate_document({'schemaVersion':1,'routes':{'route':{'template':value}}},schema,'Fixture')
         with self.assertRaises(ValueError):defaults.validate_document({'schemaVersion':2,'routes':{}},schema,'Fixture')
         with self.assertRaises(json.JSONDecodeError):json.loads('{"routes":')
-        self.assertIn('!SameText(values[index]',self.helper)
-        self.assertIn('Bool saved = JsonUtil.Save',self.helper)
-        self.assertIn('If verified',self.helper)
     def test_duplicate_keys_rejected(self):
         with self.assertRaises(ValueError):json.loads('{"x":1,"x":2}',object_pairs_hook=defaults.unique)
 

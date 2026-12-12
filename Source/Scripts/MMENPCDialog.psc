@@ -541,7 +541,7 @@ EndFunction
 
 ; Starts MME's visible Lactacid reaction as soon as consumption is confirmed.
 Bool Function StartDrinkAnimation(Actor target, Form drinkItem, Bool diagnostic) Global
-    Bool animDiagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkDrinkAnimationDiagnostic", 0) == 1
+    Bool animDiagnostic = MMELog.IsDiagnosticEnabled()
     String drinkLabel = ""
     If drinkItem != None
         drinkLabel = drinkItem.GetName()
@@ -554,7 +554,7 @@ EndFunction
 
 ; Holds MME's original Lactacid/New Milkmaid reaction for its configured duration.
 Function FinishDrinkAnimation(Actor target, Bool animationStarted, Bool diagnostic) Global
-    Bool animDiagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkDrinkAnimationDiagnostic", 0) == 1
+    Bool animDiagnostic = MMELog.IsDiagnosticEnabled()
     MMEDrinkAnimation.FinishDrinkAnimation(target, animationStarted, "npcDrinkAnimationDuration", "NPC", animDiagnostic)
 EndFunction
 
@@ -615,7 +615,4 @@ EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MME Extensions Dialogue] " + reportText)
-    If showNotification
-        Debug.Notification(MMELocalization.Text("Dialogue Debug: ") + reportText)
-    EndIf
 EndFunction

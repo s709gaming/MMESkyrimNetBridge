@@ -218,10 +218,7 @@ Bool Function StartSexLabBreastfeeding(Actor milkSource, Actor drinker, String c
     EndIf
     SexLabAttemptSequence += 1
     Int requestID = SexLabAttemptSequence
-    Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableSexLabBreastfeedingDebug", 0) == 1
-    If caller == "Skyrim.Net"
-        diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetSexLabTrace", 0) == 1
-    EndIf
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     SexLabTrace(requestID, diagnostic, "REQUEST RECEIVED | ENTRY ROUTE=" + caller + " | source=" + GetActorName(milkSource) + " " + milkSource + " | drinker=" + GetActorName(drinker) + " " + drinker)
 
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
@@ -899,7 +896,7 @@ EndFunction
 ; The original MME dialogue fragment remains the known-good owner of its
 ; StartSex call. Observe its result without replacing or invoking it again.
 Function ObserveDialogueSexLabBreastfeeding(Actor milkSource, Actor drinker)
-    Bool diagnostic = JsonUtil.GetIntValue(SettingsFile, "enableSexLabBreastfeedingDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     SexLabAttemptSequence += 1
     Int requestID = SexLabAttemptSequence
     SexLabTrace(requestID, diagnostic, "REQUEST RECEIVED | ENTRY ROUTE=DIALOGUE | source=" + GetActorName(milkSource) + " " + milkSource + " | drinker=" + GetActorName(drinker) + " " + drinker)
@@ -1334,7 +1331,7 @@ EndFunction
 ; Apply the drink effects once at scene end. The milk equipped at the start was already handled separately.
 Bool Function CompleteBreastfeedingDrink(Actor milkSource, Actor drinker, String backend, Int threadID, String semanticIntent = "")
     String configFile = "/MMEAlerts/Settings"
-    Bool diagnostic = JsonUtil.GetIntValue(configFile, "enableBreastfeedingMilkEffectsDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If milkSource == None || drinker == None || milkSource == drinker
         MMELog.Alarm("[MME Extensions BF Drink] FAILURE: verified " + backend + " completion had invalid source/drinker actors | thread=" + threadID)
         Return False
@@ -1467,7 +1464,6 @@ EndFunction
 Function BreastfeedingDrinkReport(Bool enabled, String result) Global
     If enabled
         MMELog.Diagnostic("[MME Extensions BF Drink] " + result)
-        Debug.Notification(MMELocalization.Text("BF Drink: ") + result)
     EndIf
 EndFunction
 
@@ -1552,7 +1548,7 @@ Bool Function StartBreastfeeding(Actor milkSource, Actor drinker, Bool callerDia
         MMELog.MasterDiagnostic("[MME Group Shout] request skipped | actor reserved by another session")
         Return False
     EndIf
-    Bool diagnostic = callerDiagnostic || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableOStimDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     AttemptSequence += 1
     Int attemptID = AttemptSequence
     String requestTrace = "caller=" + caller
@@ -2137,9 +2133,6 @@ EndFunction
 Function TraceAttempt(Int attemptID, Bool showNotification, String traceText)
     String line = MMELocalization.Text("BF #") + attemptID + " " + traceText
     MMELog.Diagnostic("[MME Extensions OStim] " + line)
-    If showNotification
-        Debug.Notification(line)
-    EndIf
 EndFunction
 
 Function TraceActive(String traceText)
@@ -2283,9 +2276,6 @@ EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MME Extensions OStim] " + reportText)
-    If showNotification
-        Debug.Notification(MMELocalization.Text("OStim Debug: ") + reportText)
-    EndIf
 EndFunction
 
 ; Generic asynchronous request API. Rejected calls return 0 without disturbing

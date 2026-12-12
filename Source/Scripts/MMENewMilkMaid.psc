@@ -39,7 +39,7 @@ Function Fragment_CreateMilkMaidSexLab(ObjectReference akSpeakerRef)
 EndFunction
 
 Bool Function StartRequest(Actor milkSource, Actor candidate) Global
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableOStimDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
 
     TraceStep("request target=" + GetActorIdentity(candidate))
@@ -105,10 +105,7 @@ Function HandleBreastfeedingCompleted(Actor milkSource, Actor candidate, String 
         Return
     EndIf
 
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableOStimDebug", 0) == 1
-    If milkDrinkRoute
-        diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableAddMilkDebug", 0) == 1
-    EndIf
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !mmeProcessed
         TraceStep("Mode 4 incomplete; creation continues")
@@ -759,11 +756,11 @@ String Function GetEligibilityFailure(Actor candidate, MilkQUEST milkController,
 EndFunction
 
 Bool Function IsTraceEnabled() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNewMilkmaidDialogueTrace", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 Bool Function IsSexLabTraceEnabled() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNewMilkmaidSexLabTrace", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 Function TraceSexLabStop(Int stopNumber, String traceText, Bool failed = False, Bool blocked = False) Global
@@ -785,18 +782,11 @@ Function TraceSexLabStop(Int stopNumber, String traceText, Bool failed = False, 
         line = MMELocalization.Text("NMM SexLab ") + stopLabel + MMELocalization.Text(" BLOCKED: ") + traceText
     EndIf
     MMELog.Diagnostic("[MME Extensions New Milkmaid SexLab] " + line)
-    ; Rapid one-line notifications overwrite one another. Report grouped route
-    ; boundaries in game while preserving every stop in the persistent report
-    ; and Papyrus trace.
-    If failed || blocked || stopNumber == 7 || stopNumber == 9 || stopNumber == 12 || stopNumber == 16
-        Debug.Notification(line)
-    EndIf
 EndFunction
 
 Function TraceSexLabMessage(String traceText) Global
     If IsSexLabTraceEnabled()
         MMELog.Diagnostic("[MME Extensions New Milkmaid SexLab] " + traceText)
-        Debug.Notification(MMELocalization.Text("NMM SexLab: ") + traceText)
     EndIf
 EndFunction
 
@@ -809,7 +799,6 @@ Function TraceStep(String traceText, Bool failed = False) Global
         line = MMELocalization.Text("New Milkmaid FAIL: ") + traceText
     EndIf
     MMELog.Diagnostic("[MME Extensions New Milkmaid] " + line)
-    Debug.Notification(line)
 EndFunction
 
 String Function GetActorName(Actor target) Global
@@ -845,7 +834,4 @@ EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MME Extensions New Milk Maid] " + reportText)
-    If showNotification
-        Debug.Notification(MMELocalization.Text("New Milk Maid: ") + reportText)
-    EndIf
 EndFunction

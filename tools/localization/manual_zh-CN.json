@@ -1593,5 +1593,14 @@
   "SkyrimNet breastfeeding uses OStim.": "SkyrimNet 使用 OStim 进行哺乳。",
   "SkyrimNet Breastfeeding: OStim breastfeeding started": "SkyrimNet 哺乳：OStim 母乳喂养开始",
   "OStim declined the SkyrimNet feeding request. Check the log.": "OStim 拒绝了 SkyrimNet 的喂奶请求。请查看日志。",
-  "SkyrimNet breastfeeding uses SexLab.": "SkyrimNet 使用 SexLab 进行哺乳。"
+  "SkyrimNet breastfeeding uses SexLab.": "SkyrimNet 使用 SexLab 进行哺乳。",
+  "Ask SkyrimNet to react when a Milk Maid has a thought.": "让 SkyrimNet 对奶娘的想法作出反应。",
+  "Bug Reports": "错误报告",
+  "Development": "开发",
+  "Read your edited narration files again.": "重新读取编辑过的旁白文件。",
+  "Record MME activity and troubleshooting details. Turn this off after reproducing the problem.": "记录 MME 活动和排错信息。复现问题后请关闭。",
+  "Release your current timed armor lock and remove that chest piece.": "解除当前的限时锁定并脱下胸甲。",
+  "Remove supported Living, Parasite or Dwemer armor from nearby allies and followers. They keep the armor in their inventory.": "脱下附近盟友和随从身上的受支持的活体、寄生或锻莫护甲。护甲会保留在他们的物品栏中。",
+  "Run the built-in checks and show how many passed or failed.": "运行内置检查并显示通过和失败的数量。",
+  "Turn on Papyrus Logging, close the menu and reproduce the issue. Return here to select Create Bug Report. Attach the saved file.": "开启“Papyrus 日志”，关闭菜单并复现问题。返回此处，选择“创建错误报告”，并附上保存的文件。"
 }

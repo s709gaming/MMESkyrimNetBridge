@@ -5,11 +5,7 @@ String Function GetSettingsFile() Global
 EndFunction
 
 Bool Function IsDiagnosticEnabled() Global
-    String settingsFile = GetSettingsFile()
-    If JsonUtil.GetIntValue(settingsFile, "enablePapyrusTrace", 0) != 1
-        Return False
-    EndIf
-    Return JsonUtil.GetIntValue(settingsFile, "enableVerbosePapyrusLogging", 0) == 1
+    Return JsonUtil.GetIntValue(GetSettingsFile(), "enablePapyrusTrace", 0) == 1
 EndFunction
 
 Function Diagnostic(String reportText, Int severity = 0) Global
@@ -18,12 +14,9 @@ Function Diagnostic(String reportText, Int severity = 0) Global
     EndIf
 EndFunction
 
-; Sparse feature-level breadcrumbs that need only the master logging switch.
-; Use this for low-frequency scheduling paths, not polling or animation spam.
+; Existing scripts use both names. The same switch controls both.
 Function MasterDiagnostic(String reportText, Int severity = 0) Global
-    If JsonUtil.GetIntValue(GetSettingsFile(), "enablePapyrusTrace", 0) == 1
-        Debug.Trace(reportText, severity)
-    EndIf
+    Diagnostic(reportText, severity)
 EndFunction
 
 Function Status(String reportText, Int severity = 0) Global

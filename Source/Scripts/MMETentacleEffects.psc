@@ -15,7 +15,7 @@ Bool Function IsEnabled() Global
 EndFunction
 
 Bool Function IsDiagnosticEnabled() Global
-    Return JsonUtil.GetIntValue(GetSettingsFile(), "enableArmorInjectionDiagnostics", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 ; The MCM exposes 1..864 base hours and 0..12 variation. Defensive clamps keep
@@ -77,7 +77,8 @@ Bool Function RunInjectionCheck(Actor[] scannedActors, Bool manualDiagnostic = F
 EndFunction
 
 Bool Function ProcessInjectionCheck(Actor[] scannedActors, Bool manualDiagnostic, Bool applyScheduledChance, Bool dueOnly) Global
-    Bool diagnostic = manualDiagnostic || IsDiagnosticEnabled()
+    ; Only a manual test may take extra readings or wait for a result.
+    Bool diagnostic = manualDiagnostic
     If !IsEnabled()
         Report(diagnostic, "check skipped: Tentacle Effects are disabled")
         Return False

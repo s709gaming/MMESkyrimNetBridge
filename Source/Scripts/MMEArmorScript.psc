@@ -296,11 +296,11 @@ Int Function PlayArmorStripMoan(Actor wearer) Global
 EndFunction
 
 Bool Function GetArmorStripNotificationDiagnostic() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableArmorStripNotificationDiagnostic", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 Bool Function GetArmorStripMoanDiagnostic() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableArmorStripMoanDiagnostic", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 ; Reaction diagnostics emit a matching log line plus a HUD notification only
@@ -310,7 +310,6 @@ Function ReportArmorStripReaction(Bool diagnostic, String logChannel, String rep
         Return
     EndIf
     MMELog.Diagnostic(logChannel + " | " + reportText)
-    Debug.Notification(reportText)
 EndFunction
 
 ; Gated strip reporter. Both the log line and the HUD notification respect the
@@ -321,7 +320,6 @@ Function ReportArmorStrip(Bool showNotification, String reportText) Global
         Return
     EndIf
     MMELog.Diagnostic("[MMEAlert Armor Stripping] " + reportText)
-    Debug.Notification(MMELocalization.Text("Armor Stripping: ") + reportText)
 EndFunction
 
 ; Applies the override master toggle without destroying MME's own setting.
@@ -521,10 +519,9 @@ String Function ResolveArmorProtectionReason(MilkQUEST milkController, Armor slo
     Return reason
 EndFunction
 
-; Diagnostic gate for the point-in-time armor lookup forensics. Log-only, off
-; by default, and independent of the HUD-spamming stripping diagnostics.
+; Only report the decision. Listing every registered item on each equip can flood the log.
 Bool Function GetArmorLookupDiagnostic() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableArmorLookupForensics", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 ; Save-compatibility shim for suspended stacks created by earlier builds. New
@@ -540,70 +537,12 @@ Int Function FindArmorNameSafe(String armorName, String[] entries) Global
     Return index
 EndFunction
 
-; Forensic log emitted at the exact instant an armor protection/classification
-; decision is made. The find results passed in are the SAME locals the caller
-; used for its decision. Papyrus log only; never a HUD notification.
 Function ReportArmorLookupForensics(MilkQUEST milkController, Armor slotArmor, String source, Actor wearer, String armorName, Int milkingIndex, Int basicIndex, Int parasiteIndex, String decision) Global
-    String actorLabel = "<none>"
-    If wearer != None
-        If wearer == Game.GetPlayer()
-            actorLabel = "Player"
-        Else
-            actorLabel = wearer.GetDisplayName()
-        EndIf
-    EndIf
-    String controllerIdentity = "<none>"
-    If milkController != None
-        controllerIdentity = milkController.GetName() + " | formID=" + milkController.GetFormID()
-    EndIf
-    MMELog.Diagnostic("[MME Extensions Armor Lookup]")
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] source=" + source)
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] actor=" + actorLabel)
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] armor=" + armorName)
-    If slotArmor != None
-        MMELog.Diagnostic("[MME Extensions Armor Lookup] armorFormID=" + slotArmor.GetFormID())
-    EndIf
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] milkController=" + controllerIdentity)
-    DumpArmorLookupArray("MilkingEquipment", armorName, milkingIndex, milkController)
-    DumpArmorLookupArray("BasicLivingArmor", armorName, basicIndex, milkController)
-    DumpArmorLookupArray("ParasiteLivingArmor", armorName, parasiteIndex, milkController)
-    String decisionLabel = decision
-    If decisionLabel == ""
-        decisionLabel = "<none>"
-    EndIf
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] decision=" + decisionLabel)
+    MMELog.Diagnostic("[MME Extensions Armor Lookup] " + source + " | actor=" + wearer + " | armor=" + slotArmor + " | result=" + decision)
 EndFunction
 
 ; Logs one MME string array plus the exact Find() result used for the decision.
 ; Dumps every entry so stale/duplicate array data is visible in one block.
-Function DumpArmorLookupArray(String arrayName, String armorName, Int foundIndex, MilkQUEST milkController) Global
-    If milkController == None
-        MMELog.Diagnostic("[MME Extensions Armor Lookup] " + arrayName + " = <controller missing>")
-        Return
-    EndIf
-    Int entryCount = milkController.MilkingEquipment.Length
-    If arrayName == "BasicLivingArmor"
-        entryCount = milkController.BasicLivingArmor.Length
-    ElseIf arrayName == "ParasiteLivingArmor"
-        entryCount = milkController.ParasiteLivingArmor.Length
-    EndIf
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] " + arrayName + ".length=" + entryCount)
-    Int i = 0
-    While i < entryCount
-        String stored = milkController.MilkingEquipment[i]
-        If arrayName == "BasicLivingArmor"
-            stored = milkController.BasicLivingArmor[i]
-        ElseIf arrayName == "ParasiteLivingArmor"
-            stored = milkController.ParasiteLivingArmor[i]
-        EndIf
-        If stored == ""
-            stored = "<empty>"
-        EndIf
-        MMELog.Diagnostic("[MME Extensions Armor Lookup] " + arrayName + "[" + i + "]=" + stored)
-        i += 1
-    EndWhile
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] " + arrayName + ".Find(\"" + armorName + "\")=" + foundIndex)
-EndFunction
 
 ; Pass MilkQUEST so each lookup reads its own list. Passing the array directly can return None.
 Int Function FindMilkingEquipmentNameDirect(MilkQUEST milkController, String armorName) Global
@@ -890,7 +829,7 @@ Bool Function HasDeviousHeavyBondage(Actor target) Global
 EndFunction
 
 Bool Function GetDiagnostic() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableArmorOverflowDiagnostic", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
@@ -1241,7 +1180,7 @@ String Function GetArmorName(Armor equippedArmor) Global
 EndFunction
 
 Bool Function GetArmorDiagnostic() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableArmorDebug", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 Function ReportArmor(Bool diagnostic, String reportText) Global
@@ -1256,7 +1195,6 @@ Function NotifyArmorDebug(Bool diagnostic, String reportText) Global
         Return
     EndIf
     MMELog.Diagnostic("[MME Extensions Armor] " + reportText)
-    Debug.Notification(MMELocalization.Text("Armor Debug: ") + reportText)
 EndFunction
 
 Float Function GetFlatMilkThresholdForCategory(Int armorCategory) Global

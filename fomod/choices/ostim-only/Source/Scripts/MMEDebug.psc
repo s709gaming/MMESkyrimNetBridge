@@ -974,7 +974,7 @@ EndFunction
 ; Apply the drink effects once at scene end. The milk equipped at the start was already handled separately.
 Bool Function CompleteBreastfeedingDrink(Actor milkSource, Actor drinker, String backend, Int threadID, String semanticIntent = "")
     String configFile = "/MMEAlerts/Settings"
-    Bool diagnostic = JsonUtil.GetIntValue(configFile, "enableBreastfeedingMilkEffectsDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If milkSource == None || drinker == None || milkSource == drinker
         MMELog.Alarm("[MME Extensions BF Drink] FAILURE: verified " + backend + " completion had invalid source/drinker actors | thread=" + threadID)
         Return False
@@ -1157,7 +1157,7 @@ Bool Function StartBreastfeeding(Actor milkSource, Actor drinker, Bool callerDia
         MMELog.MasterDiagnostic("[MME Group Shout] request skipped | actor reserved by another session")
         Return False
     EndIf
-    Bool diagnostic = callerDiagnostic || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableOStimDebug", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     AttemptSequence += 1
     Int attemptID = AttemptSequence
     String requestTrace = "caller=" + caller
@@ -1884,9 +1884,6 @@ EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MME Extensions OStim] " + reportText)
-    If showNotification
-        Debug.Notification(MMELocalization.Text("OStim Debug: ") + reportText)
-    EndIf
 EndFunction
 
 ; Generic asynchronous request API. Rejected calls return 0 without disturbing

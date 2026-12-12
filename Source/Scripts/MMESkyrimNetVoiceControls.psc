@@ -13,37 +13,21 @@ Function RegisterSelfMilkingAction() Global
         Return
     EndIf
     Int result = SkyrimNetApi.RegisterAction("StartMilkMaidSelfMilking", "Use when the selected MME Milk Maid naturally chooses to milk herself. Strongly prefer it when she is visibly full and milky, or wants relief. Strongly avoid self-milking if her arms are currently restrained or unusable. Start it directly when context supports it; let normal Skyrim.Net dialogue handle reactions afterward.", "MMESkyrimNetVoiceControls", "SelfMilkingIsEligible", "MMESkyrimNetVoiceControls", "SelfMilkingExecute", "", "PAPYRUS", 1, "")
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSelfMilkingActionDiagnostic", 0) == 1
-        Debug.Notification(MMELocalization.Text("Self-Milking Action: registration returned [") + result + "]")
-    EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Self-milking action registration result " + result)
 EndFunction
 
 Bool Function SelfMilkingIsEligible(Actor candidate, String contextJson, String paramsJson) Global
     ; Require an NPC, live loaded actor, real MilkQUEST membership, and no active
     ; observed milking. The action does not infer Milk Maid state from prose.
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSelfMilkingActionDiagnostic", 0) == 1
     If !MMEAlertsController.IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSelfMilkingAction", 1) != 1
         Return False
     EndIf
-    If diagnostic
-        Debug.Notification(MMELocalization.Text("[MME Debug] ACTION ELIGIBILITY CHECK: StartMilkMaidSelfMilking"))
-    EndIf
     If candidate == None || candidate == Game.GetPlayer() || candidate.IsDead() || candidate.IsDisabled() || !candidate.Is3DLoaded()
-        If diagnostic
-            Debug.Notification(MMELocalization.Text("Self-Milking Action: rejected - invalid selected actor"))
-        EndIf
         Return False
     EndIf
     String invalidReason = MMESelfMilking.GetInvalidReason(candidate, False, False, False)
     If invalidReason != ""
-        If diagnostic
-            Debug.Notification(MMELocalization.Text("Self-Milking Action: rejected - ") + invalidReason)
-        EndIf
         Return False
-    EndIf
-    If diagnostic
-        Debug.Notification(MMELocalization.Text("Self-Milking Action: eligible | milk ") + MME_Storage.getMilkCurrent(candidate))
     EndIf
     Return True
 EndFunction
@@ -51,30 +35,30 @@ EndFunction
 Function SelfMilkingExecute(Actor candidate, String contextJson, String paramsJson) Global
     ; Revalidate every eligibility invariant, then invoke MME's own MilkSelf
     ; spell. This adapter does not reproduce MME's milking implementation.
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSelfMilkingActionDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If diagnostic
-        Debug.Notification(MMELocalization.Text("[MME Debug] LLM ACTION RECEIVED: StartMilkMaidSelfMilking"))
+        MMELog.Diagnostic("[MME Debug] LLM ACTION RECEIVED: StartMilkMaidSelfMilking")
     EndIf
     If !MMEAlertsController.IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSelfMilkingAction", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("[MME Debug] FAILED: self-milking action disabled"))
+            MMELog.Diagnostic("[MME Debug] FAILED: self-milking action disabled")
         EndIf
         Return
     EndIf
     String invalidReason = MMESelfMilking.GetInvalidReason(candidate, False, False, False)
     If invalidReason != ""
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Self-Milking Action: execution rejected - ") + invalidReason)
+            MMELog.Diagnostic("Self-Milking Action: execution rejected - " + invalidReason)
         EndIf
         Return
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("[MME Debug] Actor resolved: ") + candidate.GetDisplayName())
-        Debug.Notification(MMELocalization.Text("[MME Debug] Calling MME MilkSelf"))
+        MMELog.Diagnostic("[MME Debug] Actor resolved: " + candidate.GetDisplayName())
+        MMELog.Diagnostic("[MME Debug] Calling MME MilkSelf")
     EndIf
     Bool started = MMESelfMilking.StartExisting(candidate, False, False, False)
     If diagnostic
-        Debug.Notification(MMELocalization.Text("[MME Debug] MME MilkSelf cast requested: ") + started)
+        MMELog.Diagnostic("[MME Debug] MME MilkSelf cast requested: " + started)
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Self-milking action cast result=" + started + " | actor=" + candidate)
 EndFunction
@@ -83,7 +67,7 @@ EndFunction
 ; validation, standing-animation selection, playback, and safe completion.
 Function PlayFullnessSelfMilkAnimation(Actor candidate, Int crossing) Global
     ; Phase 1: map crossing + Player/NPC role to independent settings and duration.
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableFullnessSelfMilkAnimationDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     Bool isPlayer = candidate != None && candidate == Game.GetPlayer()
     String role = "NPC"
     If isPlayer
@@ -113,7 +97,7 @@ Function PlayFullnessSelfMilkAnimation(Actor candidate, Int crossing) Global
         EndIf
     ElseIf crossing != 1
         If diagnostic
-            Debug.Notification("[" + role + "] " + actorName + MMELocalization.Text(" fullness animation skipped: invalid threshold"))
+            MMELog.Diagnostic("[" + role + "] " + actorName + " fullness animation skipped: invalid threshold")
         EndIf
         Return
     EndIf
@@ -122,7 +106,7 @@ Function PlayFullnessSelfMilkAnimation(Actor candidate, Int crossing) Global
     ; reset to MMEReactionAnimation; this adapter only chooses policy.
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", setting, 0) != 1
         If diagnostic
-            Debug.Notification("[" + role + "] " + actorName + " " + threshold + MMELocalization.Text(" animation skipped: disabled"))
+            MMELog.Diagnostic("[" + role + "] " + actorName + " " + threshold + " animation skipped: disabled")
         EndIf
         Return
     EndIf
@@ -164,16 +148,16 @@ EndFunction
 
 Function GivePlayerMilkToSpeaker(Actor target) Global
     String settingsFile = "/MMEAlerts/Settings"
-    Bool diagnostic = JsonUtil.GetIntValue(settingsFile, "enableGiveMilkActionDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If !MMEAlertsController.IsExtensionsEnabled() || JsonUtil.GetIntValue(settingsFile, "enableGiveMilkAction", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Give Milk through SkyrimNet is off."))
+            MMELog.Diagnostic("Give Milk through SkyrimNet is off.")
         EndIf
         Return
     EndIf
     If target == None || target == Game.GetPlayer() || target.IsDead() || target.IsDisabled() || !target.Is3DLoaded() || target.IsChild()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("SkyrimNet Give Milk: rejected - speaker is not an available adult NPC"))
+            MMELog.Diagnostic("SkyrimNet Give Milk: rejected - speaker is not an available adult NPC")
         EndIf
         Return
     EndIf
@@ -186,7 +170,7 @@ Function GivePlayerMilkToSpeaker(Actor target) Global
     Bool establishedMilkmaid = MMEArmorScript.IsMMEMilkMaid(target, milkController)
     If !establishedMilkmaid && !MMENPCDrinkDialogue.IsEligible(target, milkController, diagnostic)
         If diagnostic
-            Debug.Notification(MMELocalization.Text("SkyrimNet Give Milk: rejected - speaker is not an eligible adult receiver"))
+            MMELog.Diagnostic("SkyrimNet Give Milk: rejected - speaker is not an eligible adult receiver")
         EndIf
         Return
     EndIf
@@ -195,7 +179,7 @@ Function GivePlayerMilkToSpeaker(Actor target) Global
     If cooldownRemaining > 0.0
         MMELog.Diagnostic("[MMEAlert SkyrimNet Give Milk] rejected | action cooldown active | remaining=" + (cooldownRemaining as Int) + "s")
         If diagnostic
-            Debug.Notification(MMELocalization.Text("SkyrimNet Give Milk: cooldown ") + (cooldownRemaining as Int) + MMELocalization.Text("s"))
+            MMELog.Diagnostic("SkyrimNet Give Milk: cooldown " + (cooldownRemaining as Int) + "s")
         EndIf
         Return
     EndIf
@@ -207,9 +191,9 @@ Function GivePlayerMilkToSpeaker(Actor target) Global
     Bool success = MMENPCDialog.GiveMilkToTarget(target, diagnostic, False, True)
     If diagnostic
         If success
-            Debug.Notification(MMELocalization.Text("SkyrimNet Give Milk: milk consumed"))
+            MMELog.Diagnostic("SkyrimNet Give Milk: milk consumed")
         Else
-            Debug.Notification(MMELocalization.Text("SkyrimNet could not give milk. See the previous message."))
+            MMELog.Diagnostic("SkyrimNet could not give milk. See the previous message.")
         EndIf
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet Give Milk] transaction complete | success=" + success + " | speaker/drinker=" + target)
@@ -251,10 +235,10 @@ EndFunction
 
 Function ExecuteGiveMilkDrink(Actor giver, Actor drinker, String route) Global
     String settingsFile = "/MMEAlerts/Settings"
-    Bool diagnostic = JsonUtil.GetIntValue(settingsFile, "enableGiveMilkActionDiagnostic", 0) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If !MMEAlertsController.IsExtensionsEnabled() || JsonUtil.GetIntValue(settingsFile, "enableGiveMilkAction", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Actor Give Drink: rejected - action disabled"))
+            MMELog.Diagnostic("Actor Give Drink: rejected - action disabled")
         EndIf
         Return
     EndIf
@@ -264,7 +248,7 @@ Function ExecuteGiveMilkDrink(Actor giver, Actor drinker, String route) Global
     If giver == None || drinker == None || giver == drinker || !MMEActorDrinkTransaction.IsAvailableAdult(giver) || !MMEActorDrinkTransaction.IsAvailableAdult(drinker)
         MMELog.Diagnostic("[MMEAlert SkyrimNet Give Milk] invalid actor mapping | giver=" + giver + " | drinker=" + drinker)
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Actor Give Drink: rejected - invalid participants"))
+            MMELog.Diagnostic("Actor Give Drink: rejected - invalid participants")
         EndIf
         Return
     EndIf
@@ -273,7 +257,7 @@ Function ExecuteGiveMilkDrink(Actor giver, Actor drinker, String route) Global
     If cooldownRemaining > 0.0
         MMELog.Diagnostic("[MMEAlert SkyrimNet Give Milk] actor action cooldown active | remaining=" + (cooldownRemaining as Int) + "s")
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Actor Give Drink: cooldown ") + (cooldownRemaining as Int) + MMELocalization.Text("s"))
+            MMELog.Diagnostic("Actor Give Drink: cooldown " + (cooldownRemaining as Int) + "s")
         EndIf
         Return
     EndIf
@@ -283,9 +267,9 @@ Function ExecuteGiveMilkDrink(Actor giver, Actor drinker, String route) Global
     Bool success = MMEActorDrinkTransaction.GiveDrink(giver, drinker, diagnostic)
     If diagnostic
         If success
-            Debug.Notification(MMELocalization.Text("Actor Give Drink: milk consumed"))
+            MMELog.Diagnostic("Actor Give Drink: milk consumed")
         Else
-            Debug.Notification(MMELocalization.Text("Actor Give Drink: transaction failed; see preceding reason"))
+            MMELog.Diagnostic("Actor Give Drink: transaction failed; see preceding reason")
         EndIf
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet Give Milk] actor transaction complete | route=" + route + " | success=" + success + " | giver=" + giver + " | drinker=" + drinker)
@@ -298,33 +282,30 @@ Function RegisterGiveMilkAction() Global
         Return
     EndIf
     Int result = SkyrimNetApi.RegisterAction("GiveMilkToMilkmaid", "Use when the player naturally offers milk or Lactacid to the current MME Milkmaid. Give and consume one supported milk item from the player's inventory. Never use on a non-Milkmaid.", "MMESkyrimNetVoiceControls", "VoiceGiveMilkIsEligible", "MMESkyrimNetVoiceControls", "VoiceGiveMilkExecute", "", "PAPYRUS", 1, "")
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableVoiceGiveMilkDiagnostic", 1) == 1
-        Debug.Notification(MMELocalization.Text("Give Milk Voice: registration returned [") + result + "]")
-    EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Give Milk action registration result " + result)
 EndFunction
 
 ; SkyrimNet checks each conversational actor before exposing the action.
 Bool Function VoiceGiveMilkIsEligible(Actor candidate) Global
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableVoiceGiveMilkDiagnostic", 1) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableVoiceGiveMilk", 0) != 1
         Return False
     EndIf
     If candidate == None || candidate == Game.GetPlayer() || candidate.IsDead() || candidate.IsDisabled() || !candidate.Is3DLoaded()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Give Milk Voice: rejected - invalid target"))
+            MMELog.Diagnostic("Give Milk Voice: rejected - invalid target")
         EndIf
         Return False
     EndIf
     String actorName = candidate.GetDisplayName()
     If !MMEAlertsSkyrimNet.IsRealMMEMilkmaid(candidate)
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Give Milk Voice: ") + actorName + MMELocalization.Text(" rejected - not a Milkmaid"))
+            MMELog.Diagnostic("Give Milk Voice: " + actorName + " rejected - not a Milkmaid")
         EndIf
         Return False
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Give Milk Voice: ") + actorName + MMELocalization.Text(" eligible"))
+        MMELog.Diagnostic("Give Milk Voice: " + actorName + " eligible")
     EndIf
     Return True
 EndFunction
@@ -334,19 +315,19 @@ Function VoiceGiveMilkExecute(Actor candidate) Global
     ; MMENPCDialog is the reusable backend for inventory selection, transfer,
     ; native consumption, effects, and animation. Do not duplicate that flow in
     ; a Skyrim.Net action callback.
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableVoiceGiveMilkDiagnostic", 1) == 1
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableVoiceGiveMilk", 0) != 1
         Return
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Give Milk Voice: action attempted"))
+        MMELog.Diagnostic("Give Milk Voice: action attempted")
     EndIf
     Bool success = MMENPCDialog.GiveMilkToTarget(candidate, diagnostic)
     If diagnostic
         If success
-            Debug.Notification(MMELocalization.Text("Give Milk Voice: item successfully processed"))
+            MMELog.Diagnostic("Give Milk Voice: item successfully processed")
         Else
-            Debug.Notification(MMELocalization.Text("Give Milk Voice: failed; see preceding reason"))
+            MMELog.Diagnostic("Give Milk Voice: failed; see preceding reason")
         EndIf
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Give Milk action completed | success=" + success)
@@ -382,24 +363,21 @@ EndFunction
 Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String semanticIntent = "speaker/source offers to target/drinker") Global
     ; Phase 1: validate action policy and both actor references before selecting
     ; a framework. The parameter contract is explicit source then drinker.
-    Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePairedMilkingActionDiagnostic", 0) == 1
-    Bool ostimDiagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableOStimDebug", 0) == 1
-    Bool skyrimNetOStimTrace = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSkyrimNetOStimTrace", 0) == 1
-    Bool routeDiagnostic = diagnostic || ostimDiagnostic || skyrimNetOStimTrace
+    Bool routeDiagnostic = MMELog.IsDiagnosticEnabled()
     Actor drinker = target
     String milkSourceName = MMEOStimBreastfeeding.GetActorName(milkSource)
     String drinkerName = MMEOStimBreastfeeding.GetActorName(drinker)
     MMELog.Diagnostic("[MMEAlert SkyrimNet BF] action received | semantic intent=" + semanticIntent + " | normalized milk source=" + milkSourceName + " " + milkSource + " | normalized drinker=" + drinkerName + " " + drinker)
     If routeDiagnostic
-        Debug.Notification(MMELocalization.Text("SkyrimNet received a breastfeeding request."))
+        MMELog.Diagnostic("SkyrimNet received a breastfeeding request.")
     EndIf
-    If skyrimNetOStimTrace
-        Debug.Notification(MMELocalization.Text("SN BF intent: ") + semanticIntent)
+    If routeDiagnostic
+        MMELog.Diagnostic("SN BF intent: " + semanticIntent)
     EndIf
     If !MMEAlertsController.IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePairedMilkingAction", 1) != 1
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] rejected | MME Extensions or paired milking action disabled")
         If routeDiagnostic
-            Debug.Notification(MMELocalization.Text("Breastfeeding through SkyrimNet is off."))
+            MMELog.Diagnostic("Breastfeeding through SkyrimNet is off.")
         EndIf
         Return
     EndIf
@@ -407,21 +385,21 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
     If cooldownRemaining > 0.0
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] rejected | post-scene action cooldown active | remaining=" + (cooldownRemaining as Int) + "s")
         If routeDiagnostic
-            Debug.Notification(MMELocalization.Text("SkyrimNet Breastfeeding: cooldown ") + (cooldownRemaining as Int) + MMELocalization.Text("s"))
+            MMELog.Diagnostic("SkyrimNet Breastfeeding: cooldown " + (cooldownRemaining as Int) + "s")
         EndIf
         Return
     EndIf
     If milkSource == None || drinker == None
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] rejected | milk source or drinker did not resolve")
         If routeDiagnostic
-            Debug.Notification(MMELocalization.Text("SkyrimNet could not find a breastfeeding partner."))
+            MMELog.Diagnostic("SkyrimNet could not find a breastfeeding partner.")
         EndIf
         Return
     EndIf
     If milkSource == drinker || milkSource.IsDead() || milkSource.IsDisabled() || !milkSource.Is3DLoaded() || drinker.IsDead() || drinker.IsDisabled() || !drinker.Is3DLoaded()
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] rejected | actors must be different, alive, enabled, and loaded")
         If routeDiagnostic
-            Debug.Notification(MMELocalization.Text("The characters are unavailable for SkyrimNet breastfeeding."))
+            MMELog.Diagnostic("The characters are unavailable for SkyrimNet breastfeeding.")
         EndIf
         Return
     EndIf
@@ -431,13 +409,13 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
         Return
     EndIf
     If routeDiagnostic
-        Debug.Notification(MMELocalization.Text("SkyrimNet Breastfeeding: source=") + milkSourceName + MMELocalization.Text(" | drinker=") + drinkerName)
+        MMELog.Diagnostic("SkyrimNet Breastfeeding: source=" + milkSourceName + " | drinker=" + drinkerName)
     EndIf
 
-    If skyrimNetOStimTrace
+    If routeDiagnostic
         Bool ostimDetected = MMEOStimBreastfeeding.IsOStimDetected()
         Bool ostimToggle = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableOStimBreastfeeding", 0) == 1
-        Debug.Notification(MMELocalization.Text("SN OStim Trace: actors valid | detected=") + ostimDetected + MMELocalization.Text(" | toggle=") + ostimToggle)
+        MMELog.Diagnostic("SN OStim Trace: actors valid | detected=" + ostimDetected + " | toggle=" + ostimToggle)
     EndIf
 
     MMEArmorFamiliarity.Seed(milkSource)
@@ -452,28 +430,28 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
     If MMEOStimBreastfeeding.IsBreastfeedingEnabled()
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] backend=OStim | calling persistent shared breastfeeding service | milk source=" + milkSourceName + " | drinker=" + drinkerName)
         If routeDiagnostic
-            Debug.Notification(MMELocalization.Text("SkyrimNet breastfeeding uses OStim."))
+            MMELog.Diagnostic("SkyrimNet breastfeeding uses OStim.")
         EndIf
         ; TopicInfo scripts are instantiated for dialogue fragments and cannot
         ; be used safely as an external API. Resolve the persistent quest script
         ; that now owns the same pipeline used by those dialogue fragments.
         Form ostimServiceForm = Game.GetFormFromFile(0x000800, "MMEAlert.esp")
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] OStim service raw form=" + ostimServiceForm)
-        If skyrimNetOStimTrace
-            Debug.Notification(MMELocalization.Text("SN OStim Trace: service form=") + ostimServiceForm)
+        If routeDiagnostic
+            MMELog.Diagnostic("SN OStim Trace: service form=" + ostimServiceForm)
         EndIf
         MMEDebug ostimService = ostimServiceForm as MMEDebug
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] OStim service script=" + ostimService)
-        If skyrimNetOStimTrace
-            Debug.Notification(MMELocalization.Text("SN OStim Trace: service script=") + ostimService)
+        If routeDiagnostic
+            MMELog.Diagnostic("SN OStim Trace: service script=" + ostimService)
         EndIf
         If ostimService == None
             MMEOStimBreastfeeding.Report(routeDiagnostic, "Skyrim.Net breastfeeding rejected: persistent OStim breastfeeding service could not resolve")
             Return
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] calling StartBreastfeeding")
-        If skyrimNetOStimTrace
-            Debug.Notification(MMELocalization.Text("SN OStim Trace: calling shared StartBreastfeeding"))
+        If routeDiagnostic
+            MMELog.Diagnostic("SN OStim Trace: calling shared StartBreastfeeding")
         EndIf
         Bool ostimStarted = ostimService.StartBreastfeeding(milkSource, drinker, routeDiagnostic, "Skyrim.Net", semanticIntent)
         If ostimStarted
@@ -481,13 +459,13 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
         EndIf
         If routeDiagnostic
             If ostimStarted
-                Debug.Notification(MMELocalization.Text("SkyrimNet Breastfeeding: OStim breastfeeding started"))
+                MMELog.Diagnostic("SkyrimNet Breastfeeding: OStim breastfeeding started")
             Else
-                Debug.Notification(MMELocalization.Text("OStim declined the SkyrimNet feeding request. Check the log."))
+                MMELog.Diagnostic("OStim declined the SkyrimNet feeding request. Check the log.")
             EndIf
         EndIf
-        If skyrimNetOStimTrace
-            Debug.Notification(MMELocalization.Text("SN OStim Trace: start result=") + ostimStarted + MMELocalization.Text(" | SexLab fallback blocked"))
+        If routeDiagnostic
+            MMELog.Diagnostic("SN OStim Trace: start result=" + ostimStarted + " | SexLab fallback blocked")
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] OStim StartBreastfeeding result=" + ostimStarted + " | milk source=" + milkSourceName + " | drinker=" + drinkerName + " | SexLab fallback=blocked")
         Return
@@ -496,7 +474,7 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
     ; Phase 3: delegate to the persistent defensive SexLab transaction owner.
     MMELog.Diagnostic("[MMEAlert SkyrimNet BF] backend=SexLab | OStim breastfeeding integration not selected")
     If routeDiagnostic
-        Debug.Notification(MMELocalization.Text("SkyrimNet breastfeeding uses SexLab."))
+        MMELog.Diagnostic("SkyrimNet breastfeeding uses SexLab.")
     EndIf
     MMEDebug service = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug
     If service == None

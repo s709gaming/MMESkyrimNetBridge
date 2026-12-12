@@ -150,7 +150,4 @@ EndFunction
 
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MME Extensions Minor Animation] " + reportText)
-    If showNotification
-        Debug.Notification(MMELocalization.Text("Minor Animation: ") + reportText)
-    EndIf
 EndFunction

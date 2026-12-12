@@ -208,15 +208,18 @@ class TierTests(unittest.TestCase):
     def test_actual_logger_master_verbose_matrix(self):
         from types import SimpleNamespace as NS
         logger=(ROOT/'Source/Scripts/MMELog.psc').read_text()
-        for master,verbose in itertools.product((0,1),repeat=2):
+        for master,verbose in itertools.product((None,0,1),repeat=2):
+            settings = {k:v for k,v in [('enablePapyrusTrace', master), ('enableVerbosePapyrusLogging', verbose)] if v is not None}
             traces=[]
-            ns={'JsonUtil':NS(GetIntValue=lambda file,key,default:master if key=='enablePapyrusTrace' else verbose),
+            ns={'JsonUtil':NS(GetIntValue=lambda file,key,default:settings.get(key, default)),
                 'GetSettingsFile':lambda:'settings', 'Debug':NS(Trace=lambda text,severity:traces.append(text))}
             exec(translate('IsDiagnosticEnabled','',logger),ns)
+            exec(translate('Diagnostic','reportText, severity=0',logger),ns)
             exec(translate('MasterDiagnostic','reportText, severity=0',logger),ns)
             ns['MasterDiagnostic']('tier boundary')
-            self.assertEqual(traces,['tier boundary'] if master else [])
-            self.assertEqual(ns['IsDiagnosticEnabled'](),bool(master and verbose))
+            ns['Diagnostic']('detail')
+            self.assertEqual(traces,['tier boundary', 'detail'] if master else [])
+            self.assertEqual(ns['IsDiagnosticEnabled'](),bool(master))
 
 if __name__=='__main__':
     unittest.main()
