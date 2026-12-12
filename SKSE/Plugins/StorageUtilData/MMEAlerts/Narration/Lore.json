@@ -4,7 +4,7 @@
     "player_controls": "What AI characters know about milk and how mod narration sounds.",
     "contains": "Three distinct roles: general lore, actor status and global instructions.",
     "perspective": "General knowledge applies without making its reader a Milk Maid.",
-    "boundary": "Does not convert actors or change mechanics; authoring notes are not sent to Skyrim.Net.",
+    "boundary": "Lore changes no gameplay settings or Maid status. SkyrimNet never sees these editing notes.",
     "used_by": [
       "MMEAlertsSkyrimNet.MilkLoreText",
       "MMEDialogueKnowledge.ForRequest"

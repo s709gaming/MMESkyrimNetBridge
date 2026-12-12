@@ -18,14 +18,14 @@
       "template": "{actor} has started a milking session.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
-        "intent": "Inform Skyrim.Net that milking has started for the named character."
+        "intent": "Tell SkyrimNet who started being milked."
       }
     },
     "endMessage": {
       "template": "{actor} has finished a milking session.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
-        "intent": "Inform Skyrim.Net that milking has ended for the named character."
+        "intent": "Tell SkyrimNet who finished being milked."
       }
     },
     "complete_hands": {

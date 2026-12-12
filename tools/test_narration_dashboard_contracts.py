@@ -39,8 +39,10 @@ class DashboardContracts(unittest.TestCase):
             if not meta['visible']:continue
             copy=meta['description']+' '+meta.get('note','')
             self.assertNotRegex(copy,r'\b(?:HUD|caller|runtime|dispatch|branch|code-owned|chestCurseStories|renderedReaction|ReleaseInternal)\b',entry_id)
-            self.assertNotIn('Customize the wording Skyrim.Net receives for:',copy,entry_id)
+            self.assertNotIn('Customize the wording SkyrimNet receives for:',copy,entry_id)
+            self.assertNotIn('Skyrim.Net',copy+' '+meta.get('badge',''),entry_id)
         dashboard=(ROOT/'fomod/choices/maid-roster-ui/Magelight/mmeextensions/views/roster/dashboard.js').read_text(encoding='utf-8')
+        self.assertNotIn('Skyrim.Net',dashboard)
         self.assertNotIn('\u00c2',dashboard)
         self.assertNotIn('\u00e2\u20ac',dashboard)
         self.assertIn('Keep these placeholders:',dashboard)

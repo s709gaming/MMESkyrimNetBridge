@@ -19,7 +19,7 @@ function orderedEntries(){return state.catalog.filter(listed).sort((a,b)=>presen
 function updateSections(){
  const ai=preferences.section==='skyrimnet';
  el('editor-skyrimnet').setAttribute('aria-pressed',String(ai));el('editor-messages').setAttribute('aria-pressed',String(!ai));
- el('editor-intro').textContent=ai?'Customize Skyrim.Net reactions, lore and speaking style. Your instructions guide reactions; characters may use different words.':'Edit on-screen messages and story popups. These work without Skyrim.Net. Shared messages can also guide its reactions when enabled.';
+ el('editor-intro').textContent=ai?'Guide SkyrimNet reactions, lore and speaking style. Characters may use their own words.':'Edit messages and stories. They work without SkyrimNet. Shared messages can also guide character reactions.';
  el('editor-message-link').hidden=!ai;
  el('editor-minor-controls').hidden=ai;el('editor-minor').checked=!!preferences.minor;
  const minors=state.catalog.filter(m=>visible(m)&&presentation(m).minor);
@@ -177,12 +177,12 @@ function showEditor(meta,container){
   if(display.note)container.appendChild(node('p',display.note,'editor-hint'));
   if(display.readOnly){
    if(saved.customized){
-    container.appendChild(node('p','Previous personal lore is preserved below for copying into Skyrim.Net. It is no longer injected by MME Extensions.','editor-hint'));
+    container.appendChild(node('p','Copy any older notes you still want into SkyrimNet. MME no longer uses them automatically.','editor-hint'));
     const previous=node('textarea');previous.value=Array.isArray(saved.value)?saved.value.join('\n\n'):saved.value;previous.readOnly=true;previous.rows=8;previous.setAttribute('aria-label','Previous personal Milk Maid lore');container.appendChild(previous);
    }
    return;
   }
-  if(display.shared&&display.section==='messages')container.appendChild(node('p','Skyrim.Net can also use this message when creating character reactions.','editor-hint'));
+  if(display.shared&&display.section==='messages')container.appendChild(node('p','SkyrimNet can also use this message to guide reactions.','editor-hint'));
   const hint=node('p',(meta.allowEmpty?'Leave blank for facts only. ':'')+'Keep these placeholders: '+(meta.required.length?meta.required.map(t=>'{'+t+'}').join(' '):'none required')+' · Up to 8192 bytes per version · up to 64 versions','editor-hint');container.appendChild(hint);
   for(const token of meta.allowed)container.appendChild(node('p','{'+token+'}: '+(display.tokenHelp[token]||'The game fills this in. Keep the placeholder exactly as shown.'),'editor-hint'));
   const badge=node('span',state.drafts.has(meta.id)?(current===null?'Reset on Save':'Unsaved'):(saved.customized?'Personal':saved.inherited?'Using shared text':'Default'),'badge');container.appendChild(badge);
@@ -261,7 +261,7 @@ el('editor-skyrimnet').addEventListener('click',()=>changeSection('skyrimnet'));
 el('editor-minor').addEventListener('change',()=>{preferences.features[preferences.section]=el('editor-group').value;preferences.minor=el('editor-minor').checked;remember();updateSections();renderList();});
 el('editor-up').addEventListener('click',()=>{el('editor-list').scrollTop-=el('editor-list').clientHeight||400;});
 el('editor-down').addEventListener('click',()=>{el('editor-list').scrollTop+=el('editor-list').clientHeight||400;});
-el('editor-reset-all').addEventListener('click',()=>ask("Restore the mod's supplied text in both Skyrim.Net Reactions & Lore and Game Messages & Stories, including hidden minor messages. Saved presets are kept.\n\nNothing changes until you click Save Changes.",()=>{for(const meta of state.catalog)if(visible(meta)&&(meta.customized||state.drafts.has(meta.id)))state.drafts.set(meta.id,null);updateSections();renderList();},{title:'Reset Edited Text?',cancel:'Cancel',accept:'Prepare Reset'}));
+el('editor-reset-all').addEventListener('click',()=>ask("Restore the mod's supplied text in both SkyrimNet Reactions & Lore and Game Messages & Stories, including hidden minor messages. Saved presets are kept.\n\nNothing changes until you click Save Changes.",()=>{for(const meta of state.catalog)if(visible(meta)&&(meta.customized||state.drafts.has(meta.id)))state.drafts.set(meta.id,null);updateSections();renderList();},{title:'Reset Edited Text?',cancel:'Cancel',accept:'Prepare Reset'}));
 function updateImportHelp(){el('editor-import-help').textContent=el('editor-import-mode').value==='replace'?"Replace your saved text and titles with this preset. Missing items return to supplied defaults.":"Add preset text and titles where you have no personal edits. Existing edits are kept.";}
 el('editor-import-mode').addEventListener('change',updateImportHelp);
 updateImportHelp();

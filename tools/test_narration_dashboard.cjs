@@ -90,8 +90,8 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  elements['editor-minor'].checked=true;elements['editor-minor'].listeners.change();minor=await open('Pools.FlavorNotifications.custom_living_remove');assert.equal(descendants(minor,'textarea')[0].value,'You escape {armorName}.');
  elements['editor-reload'].listeners.click();elements['confirm-accept'].listeners.click();await settle();
  elements['editor-minor'].checked=false;elements['editor-minor'].listeners.change();
- assert(elements['editor-intro'].textContent.includes('without Skyrim.Net'));
- let shared=await open('Pools.MilkCravings.craving');assert(shared.textContent.includes('Notification')&&shared.textContent.includes('Skyrim.Net can also use'));
+ assert(elements['editor-intro'].textContent.includes('without SkyrimNet'));
+ let shared=await open('Pools.MilkCravings.craving');assert(shared.textContent.includes('Notification')&&shared.textContent.includes('SkyrimNet can also use'));
  const sharedField=descendants(shared,'textarea')[0];sharedField.value='{ActorName} would love some milk.';sharedField.listeners.input();
  elements['editor-skyrimnet'].listeners.click();assert(elements['editor-changes'].textContent.includes('1 unsaved'));
  elements['editor-messages'].listeners.click();shared=await open('Pools.MilkCravings.craving');assert.equal(descendants(shared,'textarea')[0].value,'{ActorName} would love some milk.','section changes keep drafts');
@@ -148,7 +148,7 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  elements['editor-reload'].listeners.click();elements['confirm-accept'].listeners.click();await settle();
  assert(!elements['editor-hidden-note'].hidden,'hidden saved customizations are disclosed');
  elements['editor-search'].value='Lore.milkmaid_lore';elements['editor-search'].listeners.input();
- elements['editor-reset-all'].listeners.click();assert(elements['confirm-message'].textContent.includes('both Skyrim.Net Reactions & Lore and Game Messages & Stories'));elements['confirm-accept'].listeners.click();
+ elements['editor-reset-all'].listeners.click();assert(elements['confirm-message'].textContent.includes('both SkyrimNet Reactions & Lore and Game Messages & Stories'));elements['confirm-accept'].listeners.click();
  elements['editor-save'].listeners.click();await settle();
  assert.equal(saved['Fullness.nearby_status_summary'],'INTERNAL {statuses}','reset preserves hidden override');
  assert(!Object.hasOwn(saved,'Pools.MilkCravings.craving'),'reset includes messages despite AI search filter');

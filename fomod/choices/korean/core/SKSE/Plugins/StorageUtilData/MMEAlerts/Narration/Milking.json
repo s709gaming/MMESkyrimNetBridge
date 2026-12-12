@@ -18,14 +18,14 @@
       "template": "{actor}가 착유 세션을 시작했습니다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
-        "intent": "Inform Skyrim.Net that milking has started for the named character."
+        "intent": "Tell SkyrimNet who started being milked."
       }
     },
     "endMessage": {
       "template": "{actor}가 착유 세션을 마쳤습니다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
-        "intent": "Inform Skyrim.Net that milking has ended for the named character."
+        "intent": "Tell SkyrimNet who finished being milked."
       }
     },
     "complete_hands": {

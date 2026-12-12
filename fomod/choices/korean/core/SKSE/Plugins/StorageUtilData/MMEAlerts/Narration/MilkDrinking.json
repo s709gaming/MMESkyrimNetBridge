@@ -89,7 +89,7 @@
       "template": "{actor}가 방금 {item}를 마셨습니다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
-        "intent": "Inform Skyrim.Net that the named character consumed the supplied item."
+        "intent": "Tell SkyrimNet who drank what."
       }
     }
   }

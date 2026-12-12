@@ -33,7 +33,7 @@
       "template": "{actor} 已成为奶娘！她的乳房现在感觉很重、很饱满，而且还有点轻微的颤抖。",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
-        "intent": "Inform Skyrim.Net that the named character has become a Milk Maid."
+        "intent": "Tell SkyrimNet who became a Milk Maid."
       }
     },
     "narrate_milk_maid_curse_1": {

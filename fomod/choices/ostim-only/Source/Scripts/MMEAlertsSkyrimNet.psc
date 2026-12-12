@@ -749,7 +749,7 @@ Function NarrateMilkFull(Actor milkMaid) Global
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Milk Full Narration: failed - Skyrim.Net not detected"))
+            Debug.Notification(MMELocalization.Text("Milk Full Narration: failed - SkyrimNet not detected"))
         EndIf
         Return
     EndIf
@@ -828,7 +828,7 @@ Function NarrateMilkHalfFull(Actor milkMaid) Global
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Half-Full Narration: failed - Skyrim.Net not detected"))
+            Debug.Notification(MMELocalization.Text("Half-Full Narration: failed - SkyrimNet not detected"))
         EndIf
         Return
     EndIf
@@ -1030,7 +1030,7 @@ Function NarrateNPCMilkDrink(Actor drinker, Bool dialogueDrink = False, String r
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("NPC Drink Narration: skipped - Skyrim.Net unavailable"))
+            Debug.Notification(MMELocalization.Text("NPC Drink Narration: skipped - SkyrimNet unavailable"))
         EndIf
         ReportNPCDrinkNarrationTest(diagnosticTest, "05 SKYRIM.NET SKIPPED | Skyrim.Net unavailable")
         Return
@@ -1133,7 +1133,7 @@ Function NarratePlayerMilkDrink(Actor drinker, Form drinkItem, String renderedRe
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Player Drink Narration: skipped - Skyrim.Net unavailable"))
+            Debug.Notification(MMELocalization.Text("Player Drink Narration: skipped - SkyrimNet unavailable"))
         EndIf
         Return
     EndIf
@@ -1204,7 +1204,7 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("New Milk Maid Narration: skipped - Skyrim.Net unavailable"))
+            Debug.Notification(MMELocalization.Text("New Milk Maid Narration: skipped - SkyrimNet unavailable"))
         EndIf
         Return
     EndIf
@@ -1486,7 +1486,7 @@ Function NarrateMilkMaidThought(Actor milkMaid, Bool halfPlus, Int armorClass, S
     EndIf
     If !IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Thoughts narration: skipped - Skyrim.Net unavailable or disabled"))
+            Debug.Notification(MMELocalization.Text("Thoughts narration: skipped - SkyrimNet unavailable or disabled"))
         EndIf
         Return
     EndIf
@@ -1606,25 +1606,25 @@ Function SendMilkmaidCreated(Actor milkMaid) Global
         Return
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid_created handler reached"))
+        Debug.Notification(MMELocalization.Text("MME is checking milkmaid_created for SkyrimNet."))
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid_created failed - SkyrimNet not detected"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: milkmaid_created failed - SkyrimNet not detected"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet.esp is not enabled; Milkmaid creation event skipped")
         Return
     EndIf
     If milkMaid == None
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid_created failed - actor missing"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: milkmaid_created failed - actor missing"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] Milkmaid creation event skipped; actor was None")
         Return
     EndIf
     If JsonUtil.GetIntValue(settingsFile, "enabled", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid_created failed - bridge disabled in JSON"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: milkmaid_created failed - bridge disabled in JSON"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] Milkmaid creation event skipped; JSON bridge disabled")
         Return
@@ -1637,7 +1637,7 @@ Function SendMilkmaidCreated(Actor milkMaid) Global
     String template = MMENarrationText.GetRaw("MilkMaidCreation", "milkmaidCreatedMessage")
     If template == ""
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid_created failed - message empty"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: milkmaid_created failed - message empty"))
         EndIf
         MMELog.Alarm("[MMEAlert SkyrimNet] Milkmaid creation event skipped; message was empty")
         Return
@@ -1649,23 +1649,23 @@ Function SendMilkmaidCreated(Actor milkMaid) Global
         actorUuid = "<empty>"
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid_created | ") + actorName + MMELocalization.Text(" | UUID ") + actorUuid)
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic payload: ") + content)
+        Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: milkmaid_created | ") + actorName + MMELocalization.Text(" | UUID ") + actorUuid)
+        Debug.Notification(MMELocalization.Text("Message for SkyrimNet — ") + content)
     EndIf
     String eventData = MMELocalization.Text("{\"content\":\"") + EscapeJsonString(content) + "\"}"
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic event data: ") + eventData)
+        Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic event data: ") + eventData)
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Calling persistent milkmaid_created | actor " + actorName + " | UUID " + actorUuid + " | " + eventData)
     Int result = SkyrimNetApi.RegisterEvent("milkmaid_created", eventData, milkMaid, None)
     If result != 0
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: persistent event rejected [") + result + "]")
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: persistent event rejected [") + result + "]")
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected milkmaid_created for " + actorName + " (code " + result + ")")
     Else
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: persistent event accepted [0]"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: persistent event accepted [0]"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] Sent persistent milkmaid_created event: " + content)
     EndIf
@@ -1716,9 +1716,9 @@ Function EnsureMilkmaidCreatedSchema(Bool diagnostic) Global
     Int result = SkyrimNetApi.RegisterEventSchema("milkmaid_created", "milkmaid created", "An actor became an MME Milkmaid.", fieldsJson, formatsJson, False, 0)
     If diagnostic
         If result == 0
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid schema registered [0]"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: milkmaid schema registered [0]"))
         Else
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: milkmaid schema rejected [") + result + "]")
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: milkmaid schema rejected [") + result + "]")
         EndIf
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet] milkmaid_created schema result " + result)
@@ -1738,20 +1738,20 @@ Function SendMilkDrink(Actor drinker, Form drinkItem) Global
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: SkyrimNet not detected"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: SkyrimNet not detected"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet.esp is not enabled; drink event skipped")
         Return
     EndIf
     If drinker == None || drinkItem == None
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: missing drinker or item"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: missing drinker or item"))
         EndIf
         Return
     EndIf
     If JsonUtil.GetIntValue(settingsFile, "enabled", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: bridge disabled in JSON"))
+            Debug.Notification(MMELocalization.Text("MME’s SkyrimNet link is off in the JSON settings."))
         EndIf
         Return
     EndIf
@@ -1778,19 +1778,19 @@ Function SendMilkDrink(Actor drinker, Form drinkItem) Global
         If actorUuid == ""
             actorUuid = "<empty>"
         EndIf
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: v") + buildVersion + " " + buildType + MMELocalization.Text(" | player UUID ") + actorUuid)
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic payload: ") + content)
+        Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: v") + buildVersion + " " + buildType + MMELocalization.Text(" | player UUID ") + actorUuid)
+        Debug.Notification(MMELocalization.Text("Message for SkyrimNet — ") + content)
     EndIf
     Int ttlMs = JsonUtil.GetIntValue(settingsFile, "drinkTtlMs", 90000)
     Int result = SkyrimNetApi.RegisterShortLivedEvent("milk_drink_player", "milk_drink", content, "{}", ttlMs, drinker, None)
     If result != 0
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: short-lived event rejected [") + result + "]")
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: short-lived event rejected [") + result + "]")
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected milk drink event for " + actorName + " (code " + result + ")")
     Else
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: short-lived event accepted [0]"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: short-lived event accepted [0]"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] Sent 90-second milk drink event: " + content)
     EndIf
@@ -1813,11 +1813,11 @@ Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
         eventType = "milking_end"
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + MMELocalization.Text(" handler reached"))
+        Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + MMELocalization.Text(" handler reached"))
     EndIf
     If !IsAvailable()
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + MMELocalization.Text(" failed - SkyrimNet not detected"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + MMELocalization.Text(" failed - SkyrimNet not detected"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet.esp is not enabled; milking event skipped")
         Return
@@ -1825,14 +1825,14 @@ Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
     String settingsFile = "/MMEAlerts/SkyrimNet"
     If milkMaid == None
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + MMELocalization.Text(" failed - actor missing"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + MMELocalization.Text(" failed - actor missing"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] " + eventType + " skipped; actor was None")
         Return
     EndIf
     If JsonUtil.GetIntValue(settingsFile, "enabled", 1) != 1
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + MMELocalization.Text(" failed - bridge disabled in JSON"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + MMELocalization.Text(" failed - bridge disabled in JSON"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] " + eventType + " skipped; JSON bridge disabled")
         Return
@@ -1846,7 +1846,7 @@ Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
     String template = MMENarrationText.GetRaw("Milking", messageKey)
     If template == ""
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + MMELocalization.Text(" failed - message empty"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + MMELocalization.Text(" failed - message empty"))
         EndIf
         MMELog.Alarm("[MMEAlert SkyrimNet] Empty message for " + messageKey + "; event skipped")
         Return
@@ -1859,20 +1859,20 @@ Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
         actorUuid = "<empty>"
     EndIf
     If diagnostic
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + " | " + actorName + MMELocalization.Text(" | UUID ") + actorUuid + MMELocalization.Text(" | TTL ") + ttlMs)
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic payload: ") + content)
-        Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: calling short-lived API"))
+        Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + " | " + actorName + MMELocalization.Text(" | UUID ") + actorUuid + MMELocalization.Text(" | TTL ") + ttlMs)
+        Debug.Notification(MMELocalization.Text("Message for SkyrimNet — ") + content)
+        Debug.Notification(MMELocalization.Text("MME is sending a temporary event to SkyrimNet."))
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Calling " + eventType + " | actor " + actorName + " | UUID " + actorUuid + " | TTL " + ttlMs + " | " + content)
     Int result = SkyrimNetApi.RegisterShortLivedEvent(eventId, eventType, content, "{}", ttlMs, milkMaid, None)
     If result != 0
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + MMELocalization.Text(" rejected [") + result + "]")
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + MMELocalization.Text(" rejected [") + result + "]")
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected " + messageKey + " for " + actorName + " (code " + result + ")")
     Else
         If diagnostic
-            Debug.Notification(MMELocalization.Text("Skyrim.Net Diagnostic: ") + eventType + MMELocalization.Text(" accepted [0]"))
+            Debug.Notification(MMELocalization.Text("SkyrimNet Diagnostic: ") + eventType + MMELocalization.Text(" accepted [0]"))
         EndIf
         MMELog.Diagnostic("[MMEAlert SkyrimNet] Sent 60-second " + eventType + " event: " + content)
     EndIf

@@ -2353,7 +2353,7 @@ Event OnOptionHighlight(Int option)
         Return
     EndIf
     If option == rosterOpenOption || option == rosterEnabledOption || option == rosterKeyOption
-        SetInfoText(MMELocalization.Text("Select Open, then close the MCM to see milk and fullness. Requires Maid Roster and Magelight UI 1.5.0 or newer. Magelight reserves PageUp."))
+        SetInfoText(MMELocalization.Text("Select Open Milk Maid Dashboard, then close the menu. Install Milk Maid Dashboard with Magelight UI 1.5.0 or newer. Magelight reserves PageUp."))
         Return
     EndIf
     If option == narrationReloadOption || option == narrationImportOption

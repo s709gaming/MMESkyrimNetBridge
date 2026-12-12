@@ -33,7 +33,7 @@
       "template": "{actor} has become a Milk Maid! Her breasts now feel pleasantly heavy, full, and faintly thrilling.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
-        "intent": "Inform Skyrim.Net that the named character has become a Milk Maid."
+        "intent": "Tell SkyrimNet who became a Milk Maid."
       }
     },
     "narrate_milk_maid_curse_1": {

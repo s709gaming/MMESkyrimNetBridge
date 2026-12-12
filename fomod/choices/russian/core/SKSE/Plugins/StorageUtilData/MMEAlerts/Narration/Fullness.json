@@ -3,7 +3,7 @@
     "purpose": "AI descriptions of a Milk Maid's milk reserves and fullness events.",
     "player_controls": "How fullness feels and how characters react to it.",
     "contains": "Full/half-full reaction prompts, status fragments and retained legacy text.",
-    "perspective": "The named Milk Maid owns the milk state; fullness narration leaves speaker selection to Skyrim.Net.",
+    "perspective": "Describe the named Milk Maid’s fullness. SkyrimNet chooses who speaks.",
     "boundary": "Does not set capacity, fill breasts or enable leaking.",
     "used_by": [
       "MMEAlertsSkyrimNet.NarrateMilkFull",

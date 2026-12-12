@@ -39,7 +39,8 @@ class KnowledgePack(unittest.TestCase):
         meta = json.loads((ROOT / 'tools/narration-presentation.json').read_text(encoding='utf-8'))['entries']['Lore.milk_lore']
         self.assertTrue(meta['readOnly'])
         self.assertIn('World Knowledge', meta['description'])
-        self.assertIn('manual copying', meta['note'])
+        self.assertIn('Copy any older notes', meta['note'])
+        self.assertIn('this playthrough or all saves', meta['note'])
         build = (ROOT / 'build-package.ps1').read_text(encoding='utf-8')
         self.assertIn('Copy-Item -LiteralPath $knowledgeSource -Destination $skyrimNet25StageDir -Recurse', build)
 
