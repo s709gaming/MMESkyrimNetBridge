@@ -34,6 +34,11 @@
 #include <filesystem>
 #include <stdexcept>
 #include "NarrationEditor.h"
+
+namespace MME::Feeding
+{
+    RE::BSFixedString Inspect(RE::StaticFunctionTag*, RE::BSFixedString, bool, bool, RE::Actor*, RE::Actor*, bool);
+}
 #include "../include/MaidMorphValidation.h"
 #include <RE/S/ScriptEventSourceHolder.h>
 #include <RE/T/TESFile.h>
@@ -1076,6 +1081,7 @@ namespace
         vm->RegisterFunction("IsSafeMimicChest", "MMEExtensionsNative", MME::MimicSafety::Eligible);
         vm->RegisterFunction("GetWormChestBlockReason", "MMEExtensionsNative", MME::MimicSafety::WormReason);
         vm->RegisterFunction("IsSafeWormChest", "MMEExtensionsNative", MME::MimicSafety::WormEligible);
+        vm->RegisterFunction("InspectFeeding", "MMEExtensionsNative", MME::Feeding::Inspect);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession);
         vm->RegisterFunction("BeginActorPromptRefresh", "MMEExtensionsNative", BeginActorPromptRefresh);
         vm->RegisterFunction("EndActorPromptRefresh", "MMEExtensionsNative", EndActorPromptRefresh);

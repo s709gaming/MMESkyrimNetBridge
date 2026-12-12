@@ -251,16 +251,21 @@ class SceneToolChecks(unittest.TestCase):
             self.lock += delta
             return self.lock
 
-        def check(source, drinker, epoch, ticket=""):
+        def check(source, drinker, epoch, ticket="", inspect=False):
+            if inspect:
+                return "stage=ready|assets=found"
             self.calls.append((source, drinker, epoch, ticket))
             if ticket:
                 self.owned = ticket
                 return "stage=accepted"
             return "stage=ready"
 
-        def result(ticket, cancel=False):
+        def result(ticket, cancel=False, inspect=False):
             if self.owned != ticket:
                 return "stage=unknown"
+            if inspect:
+                self.assertFalse(cancel)
+                return "stage=started|sourceNode=matched"
             return "stage=aborted" if cancel else "stage=accepted"
 
         host = SimpleNamespace(ToolSceneCheck=check, ToolSceneResult=result)
@@ -278,6 +283,15 @@ class SceneToolChecks(unittest.TestCase):
         body = translate("RunDeveloperRegression", "showReport=False", code)
         exec(body.replace("\n", "\n    global regressionRunning\n", 1), env)
         self.call = env["SceneTool"]
+
+    def test_inspection_never_dispatches(self):
+        self.assertEqual(self.call(self.ticket, "scene_diagnostics"), "stage=ready|assets=found")
+        self.assertIsNone(self.owned)
+        self.owned = self.ticket
+        self.assertEqual(self.call(self.ticket, "scene_diagnostics"), "stage=started|sourceNode=matched")
+        self.assertEqual(self.call(self.ticket.replace("101", "100"), "scene_diagnostics"), "stage=unknown")
+        self.assertFalse(self.calls)
+        self.assertEqual(self.lock, 0)
 
     def test_check_and_replay_dispatch_once(self):
         self.assertEqual(self.call("-2", "scene_check", "20"), "stage=ready")

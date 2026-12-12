@@ -17,6 +17,10 @@ String BFCaller = ""
 String BFToolTicket = ""
 String BFToolMode = ""
 String BFSelectedPose = ""
+Bool BFOriginalVariant = False
+Float BFToolMilk = -1.0
+Float BFToolAcceptedAt = -1.0
+Float BFNextMissingAlarm = 0.0
 Float BFDeadline = 0.0
 Bool BFStarting = False
 Bool BFCancelled = False
@@ -2322,6 +2326,7 @@ Int Function RequestBreastfeeding(Actor milkSource, Actor drinker, String caller
     BFPlayerReplyExpiresAt = 0.0
     BFToolTicket = ""
     BFSelectedPose = ""
+    BFOriginalVariant = False
     BFRequest = BFSequence
     BFEpoch = MMEExtensionsNative.GetMovementSlapSession()
     BFThread = -1
@@ -2382,7 +2387,7 @@ Event OnBFLaunch(String requestText, Float unused, Form origin)
 EndEvent
 
 ; Scene checks never start an animation or reserve an actor.
-String Function ToolSceneCheck(Actor milkSource, Actor drinker, Int epoch, String ticket = "")
+String Function ToolSceneCheck(Actor milkSource, Actor drinker, Int epoch, String ticket = "", Bool inspectOnly = False)
     If epoch <= 0 || !MMEAlertsController.IsExtensionsEnabled() || MMEAlertsController.IsDhlpSuspended()
         Return "stage=blocked|reason=Wait for MME to be running"
     EndIf
@@ -2433,17 +2438,30 @@ String Function ToolSceneCheck(Actor milkSource, Actor drinker, Int epoch, Strin
     If ticket != expected
         Return "stage=blocked|reason=Run the scene check again"
     EndIf
+    If inspectOnly
+        Bool variant = False
+        If route == "SexLab" && mode == "Original"
+            ActorBase base = drinker.GetLeveledActorBase()
+            variant = (base != None && base.GetSex() == 0) || !MMEShoutBreastfeedingBridge.CanStrip(drinker)
+        EndIf
+        String evidence = FeedingEvidence(mode, backend, variant, milkSource, drinker, False)
+        Return "stage=ready|requestId=" + expected + details + evidence
+    EndIf
+    Float before = MMEState.Amount(milkSource)
+    Float requestedAt = Utility.GetCurrentRealTime()
     Int started = RequestBreastfeeding(milkSource, drinker, "API")
     If started <= 0 || BFRequest != started || BFSource != milkSource || BFDrinker != drinker || BFBackend != backend
         Return "stage=blocked|reason=The scene could not be confirmed"
     EndIf
-    BFToolTicket = expected
+    BFToolMilk = before
+    BFToolAcceptedAt = requestedAt
     BFToolMode = mode
+    BFToolTicket = expected
     Return ToolSceneResult(expected)
 EndFunction
 
 ; A replay returns the original receipt. Only our most recent scene can be cancelled.
-String Function ToolSceneResult(String ticket, Bool cancel = False)
+String Function ToolSceneResult(String ticket, Bool cancel = False, Bool inspect = False)
     Int owned = BFRequest
     If ticket == "" || ticket != BFToolTicket || BFSource == None || BFDrinker == None || GetBreastfeedingRequestState(owned) == "unknown"
         Return "stage=unknown"
@@ -2451,11 +2469,49 @@ String Function ToolSceneResult(String ticket, Bool cancel = False)
     If cancel && BFIsBusy() && !BFCancelled
         CancelBreastfeedingRequest(owned)
     EndIf
-    String result = "stage=" + GetBreastfeedingRequestState(owned) + "|requestId=" + ticket + "|sceneId=" + owned + "|sourceId=" + BFSource.GetFormID() + "|drinkerId=" + BFDrinker.GetFormID() + "|backend=" + BFBackend + "|preference=" + BFToolMode + "|animation=" + BFSelectedPose + "|cancelRequested=" + BFCancelled + "|reason=" + MMEState.Label(BFFailure)
-    If ticket != BFToolTicket || BFRequest != owned
+    String stage = GetBreastfeedingRequestState(owned)
+    String pose = BFSelectedPose
+    If stage == "accepted"
+        pose = ""
+    EndIf
+    String result = "stage=" + stage + "|requestId=" + ticket + "|sceneId=" + owned + "|sourceId=" + BFSource.GetFormID() + "|drinkerId=" + BFDrinker.GetFormID() + "|backend=" + BFBackend + "|preference=" + BFToolMode + "|animation=" + pose + "|cancelRequested=" + BFCancelled + "|reason=" + MMEState.Label(BFFailure)
+    result += "|registeredAtCheck=True|milkBefore=" + BFToolMilk + "|milkNow=" + MMEState.Amount(BFSource) + "|playback=unverified"
+    If stage == "accepted" && BFToolAcceptedAt >= 0.0
+        result += "|waitingSeconds=" + (Utility.GetCurrentRealTime() - BFToolAcceptedAt)
+    EndIf
+    If inspect
+        If pose == "" && BFToolMode != "Original"
+            pose = BFToolMode
+        EndIf
+        result += FeedingEvidence(pose, BFBackend, BFOriginalVariant, BFSource, BFDrinker, stage == "started" && BFSelectedPose != "")
+    EndIf
+    If ticket != BFToolTicket || BFRequest != owned || GetBreastfeedingRequestState(owned) == "unknown"
         Return "stage=unknown"
     EndIf
+    If inspect && (stage != BFState || pose != BFSelectedPose && BFSelectedPose != "")
+        ; The scene changed while we were checking files. Discard the old sample.
+        Return ToolSceneResult(ticket)
+    EndIf
     Return result
+EndFunction
+
+; A detected clip can still be misaligned. Sample only when a tester asks.
+String Function FeedingEvidence(String pose, String backend, Bool variant, Actor milkSource, Actor drinker, Bool playing)
+    If pose == "" || pose == "Random"
+        Return "|assets=unknown"
+    EndIf
+    String evidence = MMEExtensionsNative.InspectFeeding(pose, backend == "OStim", variant, milkSource, drinker, playing)
+    If StringUtil.Find(evidence, "|assets=missing") >= 0
+        Float now = Utility.GetCurrentRealTime()
+        If now >= BFNextMissingAlarm || BFNextMissingAlarm > now + 60.0
+            BFNextMissingAlarm = now + 60.0
+            MMELog.Alarm("[MME Feeding] Missing animation files | source=" + milkSource + " | drinker=" + drinker + " | pose=" + pose + evidence)
+        EndIf
+    EndIf
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Feeding] pose check | backend=" + backend + " | pose=" + pose + evidence)
+    EndIf
+    Return "|inspectedPose=" + pose + evidence
 EndFunction
 
 String Function ClassicFeedingOptions(MilkQUEST milk, Actor milkSource, Actor drinker)
@@ -2488,7 +2544,9 @@ String Function ClassicFeedingPose(Int threadID)
         Return "ACE"
     ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
         Return "Shadowman"
-    ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeeding") || thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeedingVar")
+    ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeedingVar")
+        Return "OriginalVariant"
+    ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeeding")
         Return "Original"
     EndIf
     Return ""
@@ -2566,6 +2624,10 @@ Function BFStarted()
     EndIf
     If BFRequest != startedRequest || BFEpoch != startedEpoch || BFState != "started" || BFCancelled
         Return
+    EndIf
+    If selectedPose == "OriginalVariant"
+        BFOriginalVariant = True
+        selectedPose = "Original"
     EndIf
     BFSelectedPose = selectedPose
     OnRequestStarted()

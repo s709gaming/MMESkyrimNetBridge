@@ -359,6 +359,12 @@ String Function SceneTool(String toolKey, String operation, String value)
     EndIf
     If operation == "scene_status"
         Return service.ToolSceneResult(toolKey)
+    ElseIf operation == "scene_diagnostics"
+        String report = service.ToolSceneResult(toolKey, False, True)
+        If report == "stage=unknown"
+            Return service.ToolSceneCheck(MMEActions.Resolve(parts[2]), MMEActions.Resolve(parts[3]), actionEpoch, toolKey, True)
+        EndIf
+        Return report
     EndIf
     If operation != "scene_start" && operation != "scene_cancel"
         Return "stage=unknown"

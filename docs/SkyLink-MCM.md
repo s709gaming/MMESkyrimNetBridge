@@ -24,6 +24,7 @@ separate. Keep it outside the game.
 | `mme_scene_check` | Check a Milk Maid and drinker. See which poses are registered. |
 | `mme_scene_start` | Start the checked scene. This can transfer milk. |
 | `mme_scene_status` | See whether it started, which pose was selected and how it ended. |
+| `mme_scene_diagnostics` | Look for missing files and check which animation clips the actors are using. |
 | `mme_scene_cancel` | Ask MME to stop just that request. |
 | `mme_regression` | Run the in-game checks on a test save with Dev Quick Start enabled. |
 | `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
@@ -107,6 +108,30 @@ ID unknown. Run a fresh check if you change the pair, framework or pose.
 `mme_regression` reports the in-game pass and fail counts. It leaves Dev Quick
 Start unchanged. Use Papyrus Logging for extra detail.
 
+### Did the animation play?
+
+Use the matching player ZIP and developer kit. Call `mme_scene_diagnostics`
+with the same `request_id` as the other scene tools. Both SkyLink and SkyrimNet
+check the files Skyrim can see. No folder paths or extra setup are needed.
+
+- **Before starting**, check a specific pose. Random has no chosen files yet.
+  `missingFiles` lists clips the game could not open.
+- **During the scene**, take a sample once both actors settle.
+  `both_clips_observed` means each actor had a matching animation name at
+  that moment. Watch for movement and alignment. A transition can hide a clip.
+- **Afterward**, use `mme_scene_status` to check the outcome.
+  `sourceMilkChange` compares the feeder's milk before the request with the
+  current amount. Other activity can change it. A completed scene or a drop
+  in milk alone cannot confirm playback.
+
+If the clips are present but actors overlap, compare the pack, master and
+character references. `all` means all expected names were found. `linked`
+means the file points to the pack. `partial` or `not_found` can indicate
+outdated generated files or a different naming scheme. `unknown` means the
+check lacked enough information. Check file priority and behavior generation
+before replacing an animation. Use diagnostics on demand. Regular status
+checks skip the file scan and cannot replay earlier samples.
+
 ## Menu pages
 
 Use `quick`, `general`, `drinking`, `body`, `arousal`, `armor`, `effects`,
@@ -167,7 +192,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-For the fourteen named tools, run `mme_mcm.py` as a local stdio MCP server in
+For the fifteen named tools, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.
@@ -237,6 +262,7 @@ as text. The optional developer tools handle ID conversion and reply checks.
 | same actor | self_milk or create_maid | requestId | Request stage |
 | same actor | action_result | requestId | Latest known result |
 | Milk Maid | scene_check | drinker | Ready, requestId and poses, or a reason |
+| requestId | scene_diagnostics | - | File checks and live clip names reported as matched, not_seen or unknown |
 | requestId | scene_start, scene_status or scene_cancel | - | Latest scene result |
 | - | regression | - | In-game test summary or a reason |
 | owner | inventory | recipient | Bottle counts and selection. Pass owner again for self. |

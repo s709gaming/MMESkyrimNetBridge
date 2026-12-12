@@ -76,6 +76,38 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("patch", result["reason"])
         self.assertEqual(request.await_count, 5)
 
+    async def test_scene_diagnostics_is_one_read(self):
+        ticket = "S101.1000001.-2.20.OStim.ACE"
+        request = AsyncMock(return_value="stage=ready|requestId=" + ticket +
+                            "|assets=missing|missingFiles=A.hkx,B.hkx|masterReferences=not_found")
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with patch.object(menu, "connect", connect):
+            _, result = await menu.build_server(None).call_tool("mme_scene_diagnostics", dict(request_id=ticket))
+        request.assert_awaited_once_with(ticket, "scene_diagnostics")
+        self.assertEqual(result["missingFiles"], ["A.hkx", "B.hkx"])
+        self.assertEqual(len(result["warnings"]), 2)
+
+    def test_completion_never_proves_playback(self):
+        base = "|requestId=s1.1.20.21.SexLab.Original|preference=original|animation=ACE"
+        both = "|sourceNode=Matched|drinkerNode=MATCHED"
+        done = menu.scene_result("stage=completed" + base + both + "|milkBefore=3|milkNow=0")
+        self.assertEqual(done["sourceMilkChange"], -3)
+        self.assertEqual(done["playback"], "unverified")
+        self.assertIn("selected ACE", done["warnings"][0])
+        self.assertEqual(menu.scene_result("stage=started" + base + both)["playback"], "both_clips_observed")
+        partial = menu.scene_result("stage=started" + base + "|sourceNode=matched|drinkerNode=not_seen")
+        self.assertEqual(partial["playback"], "unverified")
+        self.assertEqual(len(partial["warnings"]), 2)
+        waiting = menu.scene_result("stage=accepted|requestId=test|waitingSeconds=12|milkBefore=-1|milkNow=1")
+        self.assertIn("waiting", waiting["warnings"][0])
+        self.assertNotIn("sourceMilkChange", waiting)
+        self.assertIn("warnings", menu.scene_result("stage=aborted|requestId=test|cancelRequested=False"))
+        self.assertNotIn("warnings", menu.scene_result("stage=aborted|requestId=test|cancelRequested=True"))
+
     def test_scene_receipts_must_match(self):
         ticket = "S101.1000001.-2.20.OStim.Random"
         for text in ("stage=started", "stage=completed|requestId=other"):
@@ -206,7 +238,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             "mme_list_settings": True, "mme_get_setting": True, "mme_set_setting": False,
             "mme_check_action": True, "mme_request_action": False,
             "mme_scene_check": True, "mme_scene_start": False, "mme_scene_status": True,
-            "mme_scene_cancel": False, "mme_regression": False,
+            "mme_scene_cancel": False, "mme_scene_diagnostics": True, "mme_regression": False,
         })
         with patch.object(menu, "connect", connect), self.assertRaisesRegex(Exception, "different value"):
             await server.call_tool("mme_set_setting", {"key": "logging.papyrus", "value": "On"})

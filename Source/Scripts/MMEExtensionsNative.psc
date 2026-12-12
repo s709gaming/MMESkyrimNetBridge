@@ -3,6 +3,9 @@ Scriptname MMEExtensionsNative Hidden
 ; Returns the saved path, "missing" when no log exists, or empty on failure.
 String Function ExportPapyrusLog() Global Native
 
+; Look for the chosen pose in the game files and on both actors.
+String Function InspectFeeding(String pose, Bool ostim, Bool variant, Actor milkSource, Actor drinker, Bool playing) Global Native
+
 String Function Localize(String english) Global Native
 Function ReloadLocalization() Global Native
 String Function GetLocalizationLanguage() Global Native

@@ -191,11 +191,52 @@ def scene_result(text, expected=None):
     poses = {p.casefold(): p for p in ("Random", "Original", "ACE", "Shadowman")}
     if "available" in result:
         result["available"] = [poses.get(p.casefold(), p) for p in result["available"].split(",") if p]
-    for key in ("preference", "animation"):
+    for key in ("preference", "animation", "inspectedPose"):
         if key in result:
             value = result[key]
             result[key] = poses.get(value.casefold(), value or None)
+    if token:
+        scene_evidence(result)
     return result
+
+
+def scene_evidence(result):
+    """Keep the framework report separate from evidence of actor movement."""
+    for key in ("assets", "masterReferences", "packReferences", "sourceReferences", "drinkerReferences", "sourceNode", "drinkerNode"):
+        if key in result:
+            result[key] = result[key].casefold()
+    if "missingFiles" in result:
+        result["missingFiles"] = result["missingFiles"].split(",")
+    stage = result["stage"]
+    result["playback"] = "unverified"
+    warnings = []
+    expected, actual = result.get("preference"), result.get("animation")
+    if actual and expected and expected not in ("Random", actual):
+        warnings.append(f"Requested {expected} but the framework selected {actual}.")
+    if stage == "accepted" and result.get("waitingSeconds", 0) >= 5:
+        warnings.append("Still waiting for startup. Check for a paused menu or a blocked path.")
+    if stage == "aborted" and not result.get("cancelRequested"):
+        warnings.append(result.get("reason") or "The scene stopped unexpectedly.")
+    if result.get("assets") == "missing":
+        warnings.append("The game could not open all required animation files. Check the installation.")
+    if any(result.get(key) in ("not_found", "partial") for key in ("masterReferences", "packReferences", "sourceReferences", "drinkerReferences")):
+        warnings.append("Some clip names were absent. Check behavior generation and which files win conflicts.")
+    if result.get("assets") == "unknown":
+        warnings.append("No file check was possible. Choose a specific pose or check during playback.")
+    if stage == "started" and "sourceNode" in result:
+        nodes = (result["sourceNode"], result.get("drinkerNode"))
+        if nodes == ("matched", "matched"):
+            result["playback"] = "both_clips_observed"
+        elif "not_seen" in nodes:
+            warnings.append("At least one clip was missing from this sample. Check again after the transition.")
+    for key in ("milkBefore", "milkNow"):
+        if result.get(key) == -1:
+            result[key] = None
+    before, now = result.get("milkBefore"), result.get("milkNow")
+    if before is not None and now is not None:
+        result["sourceMilkChange"] = round(now - before, 6)
+    if warnings:
+        result["warnings"] = warnings
 
 
 def receipt(value):
@@ -424,8 +465,13 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_scene_status(request_id: str) -> dict[str, Any]:
-        """Read the latest requested scene, participants, confirmed pose and any failure. Unknown means no matching record. Loading a save or starting another scene can replace the record."""
+        """Read the framework stage, selected pose and change in the feeder's milk. Completion alone cannot confirm movement. Use mme_scene_diagnostics during playback. Unknown means no matching record. Loading a save or starting another scene can replace the record."""
         return await scene_request("scene_status", request_id)
+
+    @mcp.tool(annotations=READ)
+    async def mme_scene_diagnostics(request_id: str) -> dict[str, Any]:
+        """Check a scene ID from mme_scene_check. Before starting, inspect the chosen pose's files. During playback, sample both actors' current clips. A match cannot confirm alignment. Use on demand."""
+        return await scene_request("scene_diagnostics", request_id)
 
     @mcp.tool(annotations=ACTION)
     async def mme_scene_cancel(request_id: str) -> dict[str, Any]:
