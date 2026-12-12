@@ -2,11 +2,10 @@ Scriptname MMEFeedingChoice Hidden
 
 ; List the choices in the same order as the menu.
 String[] Function Modes() Global
-    String[] values = new String[4]
+    String[] values = new String[3]
     values[0] = "Random"
     values[1] = "Original"
-    values[2] = "ACE"
-    values[3] = "Shadowman"
+    values[2] = "Shadowman"
     Return values
 EndFunction
 
@@ -51,33 +50,22 @@ String Function SetModeFrom(String mode, String origin) Global
     Return values[idx]
 EndFunction
 
-; The original pose is always first. Each available alternative gets one slot.
-Int Function Draw(Bool ace, Bool shadow) Global
+; Random gives both compatible poses the same chance.
+Int Function Draw(Bool shadow) Global
     String mode = GetMode()
-    If mode == "Original"
-        Return 0
-    ElseIf mode == "ACE" && ace
-        Return 1
-    ElseIf mode == "Shadowman" && shadow
-        Return 2
-    ElseIf mode != "Random"
-        MMELog.MasterDiagnostic("[MME Feeding] requested scene unavailable | mode=" + mode)
-        Return -1
+    If mode == "Random" && shadow
+        Return Utility.RandomInt(0, 1)
     EndIf
-    Int count = (ace as Int) + (shadow as Int)
-    If count == 0
-        Return 0
-    EndIf
-    Return Resolve(ace, shadow, Utility.RandomInt(0, count))
+    Return Resolve(mode, shadow)
 EndFunction
 
-; Match a random slot to a pose that both characters can use.
-Int Function Resolve(Bool ace, Bool shadow, Int slot) Global
-    If slot == 1 && ace
+; A fixed choice never silently switches to another pose.
+Int Function Resolve(String mode, Bool shadow) Global
+    If mode == "Original" || mode == "Random"
+        Return 0
+    ElseIf mode == "Shadowman" && shadow
         Return 1
     EndIf
-    If shadow && slot == 1 + (ace as Int)
-        Return 2
-    EndIf
-    Return 0
+    MMELog.MasterDiagnostic("[MME Feeding] requested scene unavailable | mode=" + mode)
+    Return -1
 EndFunction

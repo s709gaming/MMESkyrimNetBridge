@@ -18,14 +18,11 @@ namespace MME::Feeding
     inline Pose Clips(std::string_view pose, bool ostim, bool variant)
     {
         Pose clips;
-        if (pose == "ACE" || pose == "Shadowman") {
+        if (pose == "Shadowman") {
             clips.folder = "MMEFeeding\\";
             clips.behavior = "FNIS_MMEFeeding_Behavior.hkx";
-            for (int i = 1; i <= (pose == "ACE" ? 4 : 1); ++i) {
-                const auto prefix = "MMEFeed" + std::string(pose == "ACE" ? "Ace" : "Shadowman") + std::to_string(i);
-                clips.source.push_back(prefix + "_1");
-                clips.drinker.push_back(prefix + "_0");
-            }
+            clips.source.push_back("MMEFeedShadowman1_1");
+            clips.drinker.push_back("MMEFeedShadowman1_0");
         } else if (pose == "Original" && ostim) {
             clips.folder = "OStim\\OStim2P\\MF\\sexual\\StandingNippleSucking\\";
             clips.source.push_back("OStim2PStandingNippleSuckingMF_S1_1");
@@ -49,6 +46,22 @@ namespace MME::Feeding
         for (const auto& name : names) {
             if (node.ends_with(name) && (node.size() == name.size() ||
                 node[node.size() - name.size() - 1] == '_')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Nemesis can give an active OStim clip a numbered name. Check its file instead.
+    inline bool MatchesFile(std::string_view path, const std::vector<std::string>& names)
+    {
+        path.remove_prefix(path.find_last_of("/\\") + 1);
+        if (!path.ends_with(".hkx")) {
+            return false;
+        }
+        path.remove_suffix(4);
+        for (const auto& name : names) {
+            if (path == name) {
                 return true;
             }
         }

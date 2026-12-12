@@ -77,7 +77,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(request.await_count, 5)
 
     async def test_scene_diagnostics_is_one_read(self):
-        ticket = "S101.1000001.-2.20.OStim.ACE"
+        ticket = "S101.1000001.-2.20.OStim.Shadowman"
         request = AsyncMock(return_value="stage=ready|requestId=" + ticket +
                             "|assets=missing|missingFiles=A.hkx,B.hkx|masterReferences=not_found")
 
@@ -92,12 +92,12 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result["warnings"]), 2)
 
     def test_completion_never_proves_playback(self):
-        base = "|requestId=s1.1.20.21.SexLab.Original|preference=original|animation=ACE"
+        base = "|requestId=s1.1.20.21.SexLab.Original|preference=original|animation=Shadowman"
         both = "|sourceNode=Matched|drinkerNode=MATCHED"
         done = menu.scene_result("stage=completed" + base + both + "|milkBefore=3|milkNow=0")
         self.assertEqual(done["sourceMilkChange"], -3)
         self.assertEqual(done["playback"], "unverified")
-        self.assertIn("selected ACE", done["warnings"][0])
+        self.assertIn("selected Shadowman", done["warnings"][0])
         self.assertEqual(menu.scene_result("stage=started" + base + both)["playback"], "both_clips_observed")
         partial = menu.scene_result("stage=started" + base + "|sourceNode=matched|drinkerNode=not_seen")
         self.assertEqual(partial["playback"], "unverified")
@@ -119,9 +119,9 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         ticket = "S101.1000001.-2.20.OStim.Random"
         receipt = "|requestId=" + ticket + "|sourceId=-2|drinkerId=20"
         request = AsyncMock(side_effect=[
-            "stage=ready" + receipt + "|available=original,ace",
+            "stage=ready" + receipt + "|available=original,shadowman",
             "stage=accepted" + receipt + "|animation=",
-            "stage=started" + receipt + "|animation=ACE",
+            "stage=started" + receipt + "|animation=Shadowman",
             "stage=aborted" + receipt + "|cancelRequested=True",
             "stage=blocked|reason=Dev Quick Start is required",
             "Regression tests: 138 passed, 0 failed.",
@@ -137,7 +137,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(menu, "connect", connect):
             _, ready = await server.call_tool("mme_scene_check", dict(source="FFFFFFFE", drinker="player"))
             request.assert_awaited_with("-2", "scene_check", "player")
-            self.assertEqual(ready["available"], ["Original", "ACE"])
+            self.assertEqual(ready["available"], ["Original", "Shadowman"])
             self.assertEqual((ready["sourceId"], ready["drinkerId"]), ("FFFFFFFE", "00000014"))
             for operation, stage in (("start", "accepted"), ("status", "started"), ("cancel", "aborted")):
                 _, result = await server.call_tool("mme_scene_" + operation, dict(request_id=ticket))

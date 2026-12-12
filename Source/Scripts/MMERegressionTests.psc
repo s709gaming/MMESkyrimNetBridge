@@ -23,7 +23,7 @@ String Function RunAll() Global
     Int failed = travel[1] + patronFailures + sounds[1] + drink[1] + rescue[1] + soreness[1] + mimic[1] + targets[1]
     Int total = travel[0] + 1 + sounds[0] + drink[0] + rescue[0] + soreness[0] + mimic[0] + targets[0]
     total += 1
-    If MMEFeedingChoice.Resolve(False, False, 0) != 0 || MMEFeedingChoice.Resolve(False, True, 1) != 2 || MMEFeedingChoice.Resolve(True, True, 2) != 2
+    If MMEFeedingChoice.Resolve("Random", False) != 0 || MMEFeedingChoice.Resolve("Original", True) != 0 || MMEFeedingChoice.Resolve("Shadowman", True) != 1 || MMEFeedingChoice.Resolve("Shadowman", False) != -1
         failed += 1
         MMELog.MasterDiagnostic("[MME Regression] breastfeeding scene selection failed")
     EndIf

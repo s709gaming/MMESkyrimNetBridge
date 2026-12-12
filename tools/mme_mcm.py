@@ -188,7 +188,7 @@ def scene_result(text, expected=None):
     if result["stage"] in ("ready", "accepted", "started", "completed", "aborted") and not token:
         raise RuntimeError("Missing scene requestId. Check the installed MME version.")
     # Papyrus can return the casing used by another script.
-    poses = {p.casefold(): p for p in ("Random", "Original", "ACE", "Shadowman")}
+    poses = {p.casefold(): p for p in ("Random", "Original", "Shadowman")}
     if "available" in result:
         result["available"] = [poses.get(p.casefold(), p) for p in result["available"].split(",") if p]
     for key in ("preference", "animation", "inspectedPose"):
@@ -449,7 +449,7 @@ def build_server(server):
             return scene_result(await request(first, "scene_check", second))
 
     async def scene_request(operation, request_id):
-        if not re.fullmatch(r"s\d{1,10}\.\d{1,10}\.-?\d{1,10}\.-?\d{1,10}\.(OStim|SexLab)\.(Random|Original|ACE|Shadowman)",
+        if not re.fullmatch(r"s\d{1,10}\.\d{1,10}\.-?\d{1,10}\.-?\d{1,10}\.(OStim|SexLab)\.(Random|Original|Shadowman)",
                             request_id, re.I | re.ASCII):
             raise ValueError("Use the requestId from mme_scene_check.")
         try:

@@ -179,7 +179,7 @@ changing a setting remotely. Reopen its page to see the new value.
 
 | Setting | Menu | Choices | Default |
 | --- | --- | --- | --- |
-| `feeding.animation` | Milk Drinking → Breastfeeding Animation | Random, Original, ACE, Shadowman | Random |
+| `feeding.animation` | Milk Drinking → Breastfeeding Animation | Random, Original, Shadowman | Random |
 | `logging.papyrus` | Troubleshoot → Papyrus Logging | Off, On | Off |
 | `traps.chestChance` | Traps & Curses → Chest Trap Chance | 0 to 100 in steps of 5 | 10 |
 
@@ -219,7 +219,7 @@ Use one client at a time. This tool opens a connection only during a request.
 Use `call_papyrus_function`. SkyLink 1.5 accepts its arguments as a JSON string.
 
 ```json
-{"className":"MMESkyLinkMCM","functionName":"Request","args":"[\"feeding.animation\",\"set\",\"ACE\"]"}
+{"className":"MMESkyLinkMCM","functionName":"Request","args":"[\"feeding.animation\",\"set\",\"Shadowman\"]"}
 ```
 
 Read the `result` field. The original `GetVersion()`, `KeyAt(index)` and

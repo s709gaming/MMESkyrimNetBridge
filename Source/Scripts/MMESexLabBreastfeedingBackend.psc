@@ -37,20 +37,15 @@ Int Function StartBreastfeeding(MilkQUEST milkController, Actor milkSource, Acto
     EndIf
     ActorBase sourceBaseForScene = milkSource.GetLeveledActorBase()
     Bool mixedPair = sourceBaseForScene != None && sourceBaseForScene.GetSex() == 1 && drinkerBase != None && drinkerBase.GetSex() == 0
-    sslBaseAnimation ace
     sslBaseAnimation shadow
     If mixedPair
-        ace = milkController.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingAce")
         shadow = milkController.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
     EndIf
-    Int picked = MMEFeedingChoice.Draw(ace != None && ace.Enabled, shadow != None && shadow.Enabled)
+    Int picked = MMEFeedingChoice.Draw(shadow != None && shadow.Enabled)
     If picked < 0
         Return -1
     EndIf
     If picked == 1
-        animation = ace
-        registrar = "MMEFeedingAce"
-    ElseIf picked == 2
         animation = shadow
         registrar = "MMEFeedingShadowman"
     EndIf
@@ -98,7 +93,7 @@ Bool Function IsBreastfeedingThread(MilkQUEST milkController, sslThreadControlle
     EndIf
     sslBaseAnimation straightAnimation = milkController.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeedingVar")
     sslBaseAnimation lesbianAnimation = milkController.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeeding")
-    If thread.Animation != None && (thread.Animation == milkController.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingAce") || thread.Animation == milkController.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman"))
+    If thread.Animation != None && thread.Animation == milkController.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
         Return True
     EndIf
     Return (straightAnimation != None && thread.Animation == straightAnimation) || (lesbianAnimation != None && thread.Animation == lesbianAnimation)

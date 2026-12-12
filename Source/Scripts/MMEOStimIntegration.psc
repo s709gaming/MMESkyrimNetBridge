@@ -36,12 +36,11 @@ Bool Function FeedingRegistered(String exact, String actionType) Global
 EndFunction
 
 String[] Function FeedingCandidates(Actor[] actors) Global
-    String[] candidates = new String[3]
+    String[] candidates = new String[2]
     candidates[0] = "MMEExt2PStandingNippleSuckingFF"
     If actors[0].GetLeveledActorBase().GetSex() == 0
         candidates[0] = "OStim2PStandingNippleSuckingMF"
-        candidates[1] = "MMEFeedingAce"
-        candidates[2] = "MMEFeedingShadowman"
+        candidates[1] = "MMEFeedingShadowman"
     EndIf
     Return candidates
 EndFunction

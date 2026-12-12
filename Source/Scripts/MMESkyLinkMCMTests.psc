@@ -23,7 +23,7 @@ Bool Function Check() Global
     If !CheckPages()
         Return False
     EndIf
-    Return MMESkyLinkMCM.Request("feeding.animation", "choices", "") == "Random|Original|ACE|Shadowman" && MMESkyLinkMCM.Request("logging.papyrus", "choices", "") == "Off|On"
+    Return MMESkyLinkMCM.Request("feeding.animation", "choices", "") == "Random|Original|Shadowman" && MMESkyLinkMCM.Request("logging.papyrus", "choices", "") == "Off|On"
 EndFunction
 
 Bool Function CheckSetting(Int index, String settingKey, String kind, String fallback, String current, String rejected) Global

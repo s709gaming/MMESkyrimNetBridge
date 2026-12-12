@@ -57,8 +57,8 @@ class PapyrusRunner(unittest.TestCase):
             MMEFastTravelProductionTests=Service(Run=group("travel")),
             MMEPatronEncounterAPI=Service(Get=lambda: None if "patron" in failures
                                           else Service(MilkRole=lambda *args: True)),
-            MMEFeedingChoice=Service(Resolve=lambda a, b, draw: -1 if "feeding" in failures
-                                     else [0, 2, 2][draw]),
+            MMEFeedingChoice=Service(Resolve=lambda mode, shadow: -1 if "feeding" in failures
+                                     else (1 if shadow else -1) if mode == "Shadowman" else 0),
             MMESkyLinkMCMTests=Service(Check=lambda: "menu" not in failures),
             MMEStateTests=Service(Check=lambda: "state" not in failures),
             MMEActionTests=Service(Check=lambda: "action" not in failures),

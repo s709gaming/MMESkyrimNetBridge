@@ -44,15 +44,12 @@ Int Function StartBreastfeeding(MilkQUEST milkController, Actor milkSource, Acto
     participants[0] = milkSource
     participants[1] = drinker
     String[] scenes = new String[1]
-    Bool ace = SexlabRegistry.SceneExists("mfbace01") && SexlabRegistry.ValidateScene("mfbace01", participants, "", milkSource)
     Bool shadow = SexlabRegistry.SceneExists("mfbshd01") && SexlabRegistry.ValidateScene("mfbshd01", participants, "", milkSource)
-    Int picked = MMEFeedingChoice.Draw(ace, shadow)
+    Int picked = MMEFeedingChoice.Draw(shadow)
     If picked < 0
         Return -1
     EndIf
     If picked == 1
-        sceneID = "mfbace01"
-    ElseIf picked == 2
         sceneID = "mfbshd01"
     EndIf
     scenes[0] = sceneID
@@ -101,7 +98,7 @@ Bool Function IsBreastfeedingThread(MilkQUEST milkController, sslThreadControlle
         Return False
     EndIf
     String sceneID = thread.GetActiveScene()
-    Return sceneID == GetStraightScene() || sceneID == GetLesbianScene() || sceneID == "mfbace01" || sceneID == "mfbshd01"
+    Return sceneID == GetStraightScene() || sceneID == GetLesbianScene() || sceneID == "mfbshd01"
 EndFunction
 
 Function EndOwnedScene(MilkQUEST milkController, Int threadID) Global

@@ -1,17 +1,19 @@
 # Breastfeeding scene checks
 
-MME keeps its existing milk source, drinker, timing, stripping protection and completion hooks. The two additional scenes have female source and male drinker definitions. Existing same-sex scenes remain available.
+MME keeps its existing milk source, drinker, timing, stripping protection and completion hooks. Shadowman requires a female source and a male drinker. Existing same-sex scenes remain available.
 
-- Classic SexLab players register **MME Feeding** in SexLab Animation Loader. Either new scene can be disabled independently. Without registration MME keeps its original choice.
-- SexLab P+ reads the compiled registry at startup. The existing default is retained, and the two extra candidates are checked against the actual participants. Both group and individual requests receive the chosen scene.
-- OStim checks the scene registration and drinker/source roles before selecting from the three choices. It sends animation event suffix 0 to the drinker and 1 to the source. SexLab supplies those actors in the opposite order.
-- All three use the shared MMEFeeding behavior. Run the usual compatible behavior generator after installing. The Shadowman shout, quest, ESP and player-control scripts are not included.
+- Classic SexLab players register **MME Feeding** in SexLab Animation Loader. This adds the seated Shadowman pose. Without registration MME keeps its original choice.
+- SexLab P+ reads the compiled registry at startup. The existing default is retained, and Shadowman is checked against the actual participants. Both group and individual requests receive the chosen scene.
+- OStim checks the scene registration and drinker/source roles before selecting from the two poses. It sends animation event suffix 0 to the drinker and 1 to the source. SexLab supplies those actors in the opposite order.
+- Shadowman uses the MMEFeeding behavior. Run the usual compatible behavior generator after installing. The Shadowman shout, quest, ESP and player-control scripts are not included.
 
 ## Player setting and SkyLink pilot
 
-Open **Milk Drinking → Breastfeeding → Breastfeeding Animation**. Random is the default. It draws from the available Original, ACE and Shadowman animations for the pair. A fixed selection requires that animation to be available and compatible. If it is unavailable, the backend declines the scene. The choice applies to subsequent scene requests. Reopen the page to refresh a value changed externally.
+Open **Milk Drinking → Breastfeeding → Breastfeeding Animation**. Random is the default. It gives Original and Shadowman equal chances when both fit the pair. A fixed choice skips the scene if the pose is unavailable.
 
-SkyLink can call the global Papyrus functions `MMEFeedingChoice.GetMode()` and `MMEFeedingChoice.SetMode(mode)`. Acceptable values are `Random`, `Original`, `ACE` and `Shadowman`. Treat replies case-insensitively. An invalid input returns `invalid` and a settings write failure returns `save_failed`. Both leave the previous selection in effect. The MCM uses the same functions. Players do not need SkyLink. This setting adds no quest, actor script, periodic update or external service.
+When upgrading, replace the old installation so removed files do not carry over. Refresh the animation registry and rebuild behaviors for the active framework. A retired preference falls back to Random.
+
+SkyLink can call the global Papyrus functions `MMEFeedingChoice.GetMode()` and `MMEFeedingChoice.SetMode(mode)`. Acceptable values are `Random`, `Original` and `Shadowman`. Treat replies case-insensitively. An invalid input returns `invalid` and a settings write failure returns `save_failed`. Both leave the previous selection in effect. The MCM uses the same functions. Players do not need SkyLink. This setting adds no quest, actor script, periodic update or external service.
 
 ## Rebuild and verify
 

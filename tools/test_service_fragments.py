@@ -330,7 +330,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('MMESexLabBreastfeedingBackend.IsBreastfeedingThread(milkController, thread, threadID)', ending)
         backend = (ROOT / 'Source/Scripts/MMESexLabBreastfeedingBackend.psc').read_text()
         recognition = backend.split('Function IsBreastfeedingThread(', 1)[1].split('EndFunction', 1)[0]
-        for name in ('zjBreastFeeding', 'zjBreastFeedingVar', 'MMEFeedingAce', 'MMEFeedingShadowman'):
+        for name in ('zjBreastFeeding', 'zjBreastFeedingVar', 'MMEFeedingShadowman'):
             self.assertIn(f'GetbyRegistrar("{name}")', recognition)
         self.assertIn('thread.Animation == straightAnimation', recognition)
         self.assertIn('thread.Animation == lesbianAnimation', recognition)

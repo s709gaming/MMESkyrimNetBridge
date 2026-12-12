@@ -7,20 +7,23 @@
 int main(int argc, char** argv)
 {
     using namespace MME::Feeding;
-    const auto ace = Clips("ACE", false, false);
     const auto shadow = Clips("Shadowman", true, false);
     const auto original = Clips("Original", true, false);
     const auto classic = Clips("Original", false, false);
     const auto variant = Clips("Original", false, true);
-    assert(ace.source.size() == 4 && ace.drinker.size() == 4);
-    assert(ace.drinker == Clips("ACE", true, false).drinker);
+    assert(shadow.drinker == Clips("Shadowman", false, false).drinker);
     assert(shadow.source.size() == 1 && shadow.drinker.size() == 1);
+    assert(MatchesFile(R"(Animations\OStim\OStim2PStandingNippleSuckingMF_S1_1.hkx)", original.source));
+    assert(MatchesFile("folder/OStim2PStandingNippleSuckingMF_S3_0.hkx", original.drinker));
+    assert(!MatchesFile("OStim2PStandingNippleSuckingMF_S1_1.hkx", original.drinker));
+    assert(!MatchesFile("other_OStim2PStandingNippleSuckingMF_S1_1.hkx", original.source));
+    assert(!MatchesFile("OStim2PStandingNippleSuckingMF_S1_1.hkx.bak", original.source));
     assert(original.source.size() == 1 && original.drinker.size() == 4);
     assert(variant.source.size() == 3 && classic.source.size() == 4);
     assert(Clips("Random", true, false).source.empty());
-    assert(Matches("MMEFeeding_MMEFeedAce1_1", ace.source));
-    assert(!Matches("MMEFeeding_MMEFeedAce1_1", ace.drinker));
-    assert(!Matches("MMEFeeding_MMEFeedAce1_1Transition", ace.source));
+    assert(Matches("MMEFeeding_MMEFeedShadowman1_1", shadow.source));
+    assert(!Matches("MMEFeeding_MMEFeedShadowman1_1", shadow.drinker));
+    assert(!Matches("MMEFeeding_MMEFeedShadowman1_1Transition", shadow.source));
     assert(Matches("SexLab_3j_BreastFeedingvar_A1_S1", variant.source));
     assert(!Matches("SexLab_3j_BreastFeedingvar_A1_S1", classic.source));
     assert(References("", shadow) == "unknown");
@@ -38,10 +41,10 @@ int main(int argc, char** argv)
         assert(file);
         std::string bytes(std::istreambuf_iterator<char>{file}, {});
         if (i == 1) {
-            assert(References(bytes, ace) == "all");
+            assert(bytes.find("MMEFeedAce") == std::string::npos);
             assert(References(bytes, shadow) == "all");
         }
-        std::cout << argv[i] << " ACE=" << References(bytes, ace)
+        std::cout << argv[i]
                   << " Shadowman=" << References(bytes, shadow)
                   << " OStim=" << References(bytes, original)
                   << " Classic=" << References(bytes, classic)

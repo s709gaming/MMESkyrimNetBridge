@@ -110,6 +110,13 @@ class Tracking(unittest.TestCase):
         self.assertEqual(self.ns['GetLastSession'](a),0)
 
 class Contracts(unittest.TestCase):
+    def test_compile_only_session_helpers_match_runtime(self):
+        sdk = (ROOT/'tools/mme-diagnostic-sdk/MMEMilkingSource.psc').read_text()
+        for name in ("GetCurrentSession", "GetCurrentMethod", "GetLastSession", "GetLastMethod",
+                     "GetLastNetMilkRemoved", "GetLastFinishedDays", "Alarm"):
+            signature = next(line for line in SOURCE.splitlines() if "Function " + name + "(" in line)
+            self.assertIn(signature, sdk.splitlines())
+
     def test_hook_placement_and_original_behavior_preserved(self):
         self.assertEqual(QUEST.count('MMEMilkingSource.Begin('),1)
         self.assertEqual(QUEST.count('MMEMilkingSource.Complete('),1)

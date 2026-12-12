@@ -22,6 +22,33 @@ Bool Function Enabled() Global
     Return False
 EndFunction
 
+Function Alarm(Actor target, String operation, String reason) Global
+EndFunction
+
+Int Function GetCurrentSession(Actor target) Global
+    Return 0
+EndFunction
+
+Int Function GetCurrentMethod(Actor target) Global
+    Return 0
+EndFunction
+
+Int Function GetLastMethod(Actor target) Global
+    Return 0
+EndFunction
+
+Int Function GetLastSession(Actor target) Global
+    Return 0
+EndFunction
+
+Float Function GetLastNetMilkRemoved(Actor target) Global
+    Return 0
+EndFunction
+
+Float Function GetLastFinishedDays(Actor target) Global
+    Return 0
+EndFunction
+
 Bool Function IsMilking(Actor target) Global
     Return False
 EndFunction

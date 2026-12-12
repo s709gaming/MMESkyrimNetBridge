@@ -5,7 +5,9 @@
 #include <RE/B/BSResourceNiBinaryStream.h>
 #include <RE/B/BShkbAnimationGraph.h>
 #include <RE/H/hkbBehaviorGraph.h>
+#include <RE/H/hkbClipGenerator.h>
 #include <RE/H/hkbNode.h>
+#include <RE/RTTI.h>
 #include <RE/N/NativeFunction.h>
 #include <RE/T/TESNPC.h>
 
@@ -46,8 +48,18 @@ namespace MME::Feeding
         }
         for (const auto& entry : *nodes) {
             const auto* node = entry.nodeTemplate;
-            if (node && node->name.data() && Matches(node->name.data(), names)) {
+            if (!node || !node->name.data()) {
+                continue;
+            }
+            const std::string_view label(node->name.data());
+            if (Matches(label, names)) {
                 return "matched";
+            }
+            if (label.starts_with("OAnims_AnimClip")) {
+                const auto* clip = skyrim_cast<const RE::hkbClipGenerator*>(node);
+                if (clip && clip->animationName.data() && MatchesFile(clip->animationName.data(), names)) {
+                    return "matched";
+                }
             }
         }
         return "not_seen";
@@ -59,8 +71,7 @@ namespace MME::Feeding
         if (pose.empty()) {
             return "|assets=unknown";
         }
-        const auto clips = Clips(_stricmp(pose.c_str(), "ACE") == 0 ? "ACE" :
-            _stricmp(pose.c_str(), "Shadowman") == 0 ? "Shadowman" :
+        const auto clips = Clips(_stricmp(pose.c_str(), "Shadowman") == 0 ? "Shadowman" :
             _stricmp(pose.c_str(), "Original") == 0 ? "Original" : "", ostim, variant);
         if (clips.source.empty()) {
             return "|assets=unknown";

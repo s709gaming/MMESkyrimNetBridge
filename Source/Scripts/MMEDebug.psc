@@ -2519,11 +2519,7 @@ String Function ClassicFeedingOptions(MilkQUEST milk, Actor milkSource, Actor dr
     ActorBase second = drinker.GetLeveledActorBase()
     String available = "Original"
     If first != None && second != None && first.GetSex() == 1 && second.GetSex() == 0
-        sslBaseAnimation acePose = milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingAce")
         sslBaseAnimation shadowPose = milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
-        If acePose != None && acePose.Enabled
-            available += ",ACE"
-        EndIf
         If shadowPose != None && shadowPose.Enabled
             available += ",Shadowman"
         EndIf
@@ -2540,9 +2536,7 @@ String Function ClassicFeedingPose(Int threadID)
     If thread == None || thread.Animation == None
         Return ""
     EndIf
-    If thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingAce")
-        Return "ACE"
-    ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
+    If thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
         Return "Shadowman"
     ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeedingVar")
         Return "OriginalVariant"
@@ -2611,9 +2605,7 @@ Function BFStarted()
     String selectedPose = ""
     If BFCaller == "API"
         If BFBackend == "OStim"
-            If ActiveSceneID == "MMEFeedingAce"
-                selectedPose = "ACE"
-            ElseIf ActiveSceneID == "MMEFeedingShadowman"
+            If ActiveSceneID == "MMEFeedingShadowman"
                 selectedPose = "Shadowman"
             ElseIf ActiveSceneID == "OStim2PStandingNippleSuckingMF" || ActiveSceneID == "MMEExt2PStandingNippleSuckingFF"
                 selectedPose = "Original"
