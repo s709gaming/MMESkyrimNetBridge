@@ -2,112 +2,128 @@
 
 ## Environment & Tools
 
-- **Workspace:** MME Extensions, `E:\SkyrimModDev\MMESkyrimNetBridge`, branch `main`.
-- **MO2:** `E:\Mod Organizer 2\ModOrganizer.exe`
-- **Instance/Profile:** `C:\Users\Donald\AppData\Local\ModOrganizer\VortexToMO2` / `Default`.
-- **Game:** `E:\Steam\steamapps\common\Skyrim Special Edition`
+- **Workspace:** MME Extensions, `E:\Skyrim Modding\SkyrimModDev\MMESkyrimNetBridge`, branch `main`.
+- **MO2:** `E:\Program Files\Mod Organizer 2\ModOrganizer.exe`
+- **Instance:** `%LOCALAPPDATA%\ModOrganizer\VortexToMO2`. Use only the existing `Default` profile for installation and testing. Never create a new profile.
+- **Game:** `E:\Program Files\Steam\steamapps\common\Skyrim Special Edition`
 - **MCP Tools:**
   - **houseCARL:** Records, scripts, assets and conflicts.
-  - **Skyrim.Net:** Prompts and narration.
+  - **[Skyrim.Net](https://Skyrim.Net):** Prompts and narration.
   - **SkyLink AI:** Engine and Papyrus.
   - **MO2 Agent Control:** Mod Organizer management.
-- **In-game Tools:** Computer use and screenshots for the game and MCM. Gameplayer for controls.
-  - Use keyboard navigation for dialogue menus when mouse clicks are unreliable.
+- **In-game Tools:** Use the Computer Use tool and screenshots to inspect the game and MCM. Use Gameplayer for controls.
+  - **Navigation:** Use the keyboard in dialogue menus when mouse clicks are unreliable.
 
 ## General
 
 - **Concurrency:** Multiple agents may work on `main`.
-  - Claim active work in local `TASK.md` before editing.
-  - Review recent commits and local changes affecting the task.
+  - **Claim:** Claim your task in the local `TASK.md` before editing.
+  - **Review:** Check recent commits and local changes affecting the task.
 - **Boundaries:** Edit `AGENTS.md` and `README.md` only when requested.
 
 ## MME Compatibility
 
-- **Context:** Built on original MME. Read its implementation before changing dependent behavior.
-- **Original Source:** Inspect original or installed MME before changing `MilkQuest`. Verify signatures, property types and array syntax.
+- **Context:** MME Extensions builds on the original MME mod. Review its code before changing dependent behavior.
+- **Original Source:** Inspect the original or installed version of MME before changing `MilkQuest`. Verify signatures, property types and array syntax.
 - **Actors:** Verify actor lookup and bounds before accessing parallel arrays.
-  - Treat indices as potentially unstable.
-  - Prevent wrong targets, stale or unsynchronized arrays and accidental conversion.
-- **Preserve:** Keep existing MME behavior unless explicitly changed.
-  - Preserve maid slots, levels, capacity, conversion, milking and inventory behavior.
-  - Reuse MME functions and calculations.
+  - **Indices:** Array indices can change.
+  - **Safety:** Avoid targeting the wrong actor, using outdated or mismatched arrays, or converting actors by mistake.
+- **Preserve:** Keep existing MME behavior unless the task explicitly calls for a change.
+  - **Behavior:** Preserve maid slots, levels, capacity, conversion, milking and inventory behavior.
+  - **Reuse:** Use existing MME functions and calculations.
 
-## General Mod Techniques
+## General Mod Techniques and Considerations
 
-- **Optional Integrations:** Keep integrations optional unless designated required. Unrelated features must work when an integration is absent.
-  - Skyrim.Net, SexLab/P+, OStim, DD, Elsie LaVache, JUGS and supported armor mods.
-- **Overrides:** Use only when necessary. Isolate by target or FOMOD option.
-- **Ownership:** Prefer focused scripts and reusable APIs.
+- **Optional Integrations:** Keep integrations optional unless explicitly required. Unrelated features must work when an integration is absent.
+  - **Examples:** [Skyrim.Net](https://Skyrim.Net), SexLab/P+, OStim, DD, Elsie LaVache, JUGS and supported armor mods.
+- **Overrides:** Use overrides only when necessary. Separate them by target or FOMOD option.
+- **Script Focus:** Keep each script focused on one part of the mod.
+- **Reusability:** Create new APIs when they would be useful.
 
 ## Diagnostics
 
-- **Context:** Help developers follow execution.
-  - When evidence is insufficient, add footprints at key points to locate failures.
+- **Context:** Help developers follow what the code does.
+  - **Detection:** If an error is unclear, add footprints at key points to locate failures.
 - **Footprints:** Gate Papyrus traces and similar diagnostics behind the master Papyrus logging switch.
-  - Track key events and execution routes.
-  - Write code comments in plain language that describe what the player sees or experiences.
-  - Use low-tech terms the player can recognize from the game.
-  - Prefer moments when something activates, takes an action, or changes state.
-- **Alarms:** Log genuine failures, broken prerequisites and impossible states regardless of master logging.
-  - Include the subsystem, operation, relevant actor and reason.
-  - Deduplicate or rate-limit repeated alarms.
+  - **Tracking:** Record key events and the paths the code follows.
+  - **Timing:** Focus on when something starts, acts, or changes state.
+- **Alarms:** Log genuine failures, broken prerequisites and impossible states even when master logging is off.
+  - **Details:** Include the subsystem, operation, relevant actor and reason.
+  - **Frequency:** Suppress duplicate alarms or limit how often they appear.
+- **MMEE MCP:** This mod is compatible with [Skyrim.net](https://Skyrim.net) and SkyLink MCP.
+  - **Expansion:** Consider adding diagnostics or actions to make the mod easier to monitor and test.
 - **Regression Suite:**
-  - Added late in development.
-  - `MMERegressionTests.psc` is the master runner.
-  - New features should have a companion test script.
-  - Reuse an existing companion when it covers the feature.
-- **Comments, in-game MCM tooltips, and JSON metadata**
-  - Use plain, easy-to-understand language with minimal technical jargon. Write with players in mind.
-  - Give every MCM setting a tooltip and every editable JSON entry metadata.
+  - **Context:** The suite was added late in development.
+  - **Runner:** `MMERegressionTests.psc` is the master runner.
+  - **Coverage:** New features should have a companion test script.
+  - **Reuse:** Use an existing test script if it covers the feature.
+- **Writing:**
+  - **Language:** Use plain language in comments, MCM tooltips, and JSON metadata. Describe what players see or experience.
+  - **Requirements:** Add a tooltip to every MCM setting and metadata to every editable JSON entry.
 
 ---
 
 # Workflow
 
-## Plan
+## Research
 
-- **Define:** Specify the feature or bug fix and expected behavior.
-- **Feasibility:** Check compatibility, risks and likely failure points.
+- **Current code:** Trace how the feature works and what else depends on it.
+- **References:** When relevant, check the original MME mod, SkyrimNet documentation and related sources to confirm expected behavior.
+- **Findings:** Identify compatibility issues, likely failure points and existing behavior the design should preserve.
 
-## Preflight
+## Design
 
-- **Research:** Inspect affected code, dependencies and original MME behavior.
-- **Regression Controls:** Identify these before implementation.
-  - **Footprints:** Gated diagnostics needed for the change.
-  - **Alarms:** Genuine failures needing ungated, deduplicated logging.
-  - **Script Ownership:** Existing owner or exact new filename and responsibility.
-  - **Companion Tests:** State whether to add a test script, update an existing one or mark this **NA**.
-  - **Not Applicable:** Mark controls that do not apply as **NA**.
+- **Context:** Use the research findings to plan how to implement the requested change.
+- **Outcome:** Define how the finished feature or fix should behave.
+- **Approach:** Decide what needs to change, where, and how.
+- **Safeguards:** Account for potential problems and preserve existing functionality.
+- **Validation:** Decide how to check that the change works as intended.
+
+## Design Checks
+
+- **Considerations:** Review these items before implementation.
+  - **Footprints:** Identify which details to log only when Papyrus logging is on.
+  - **Alarms:** Identify failures to log even when logging is off. Avoid duplicate alerts.
+  - **Script ownership:** Name the existing script responsible for the change or give the exact filename and purpose of a new script.
+  - **Regression tests:** State whether to add a test script or update an existing one.
+  - **New APIs:** Decide whether a new API would help.
+  - **Magelight UI and language packs:** Check whether either needs an update.
+  - **Not applicable:** Mark any item that does not apply as **NA**.
 
 ## Implementation
 
-- **Changes:** Implement the agreed scope using the compatibility and diagnostics rules above.
+- **Changes:** Make the agreed changes and follow the compatibility and diagnostics rules above.
 
 ## Verification
 
 - **Checks:** Compile affected scripts and rebuild the package.
-- **Plugins** — Check for dirty edits.
-- **Results:** Report passed, failed and untested checks.
-- **Commit:** Use structured shorthand. Summarize the main change and purpose. Omit minor implementation details.
+- **Plugins:** Check for dirty edits.
 
-## Player-Facing Changelog
+## Triple Check
 
-- **Context:** Short, silly summaries of player-visible changes.
-- **Style:** Review [example-changelog.md](docs/example-changelog.md) before writing entries.
-  - **Tone:** Silly.
-  - **Emojis:** Yes.
+- **Review:** Complete all three passes before finalizing. Fix issues as you find them.
+- **First:** Check that the change works as designed.
+- **Second:** Reread the request. Look for missed requirements, overlooked dependencies, and unintended effects.
+- **Third:** Remove leftovers, fix inconsistencies, and improve efficiency where the benefit is clear and within scope.
+- **Recheck:** After any correction, repeat the affected checks and rebuild the package if needed.
+
+## Finalize
+
+- **Results:** Report which checks passed, failed, or remain untested.
+- **Commit:** Use structured shorthand. Summarize the main change and its purpose. Omit minor implementation details.
 
 ## Install in MO2
 
-- **When:** Installation, full testing or gameplay testing is requested.
-- **Install:** Use a separate test mod. Verify the instance, profile, enabled state and file priority.
+- **When:** Install only when asked to install the mod, run a full test, or test gameplay.
+- **Profile:** Confirm that `VortexToMO2` is using `Default`. If `Default` is missing, stop and report it.
+- **Install:** Use a separate test mod. Check that it is enabled and has the correct file priority.
 
 ## In-game Testing
 
-- **When:** Only when full testing or gameplay testing is requested.
-- **Coverage:** Run the smallest test that covers the changed behavior and likely regressions.
+- **When:** Run only when full or gameplay testing is requested.
+- **Coverage:** Use the existing `Default` profile. Run the smallest test that covers the changed behavior and likely regressions.
 - **Data:** Gather necessary runtime data through MCP.
-- **Cleanup:** Close the game if launched for testing.
+- **Cleanup:** Close the game if you opened it for testing.
 - **Logs:** Review relevant logs for errors and unexpected behavior.
-- **Report:** State coverage, results, relevant errors and remaining issues.
+- **Report:** Report what you tested, the results, any relevant errors, and any remaining issues.
   - **Status:** Pass, Fail or Needs attention.
