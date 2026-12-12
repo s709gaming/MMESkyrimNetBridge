@@ -62,3 +62,18 @@ Check each draft against the actual caller. For example, a timer may apply only 
 - Compile changed scripts and compare instructions for comment-only work, allowing debug line changes. Run the public API, feeding, prompt, logging, installer, language and backend checks. Confirm that changes to help alone leave settings, defaults, save keys, diagnostic behavior and actor selection intact.
 - In a separate test profile, inspect representative pages on fresh and upgraded saves. Check the longest tooltip, a slider, a disabled control, a repeated option, a roster edit and an externally changed setting. Verify the same cases in Russian, Chinese and Korean. Check installer choices and archive contents before publication.
 - The previous desktop build lacked MSVC, TNTR and two Defeat poses. Recheck those prerequisites before release verification. VR remains deferred.
+
+## Implementation review, 11 December 2026
+
+The inventory above describes the starting point. The commits below record the wording before and after each edit.
+
+| Area | Result | Check |
+| --- | --- | --- |
+| Script comments, 9070c099 | Explained who is affected, when requests finish and which rules still apply. | Compared compiled functions, variables and properties for 32 common scripts and eight OStim variants. All matched after accounting for debug information and table order. The separate pending controller fix stayed outside the commit. |
+| SkyrimNet, 8e4257f2 | Named the giver, drinker and target where relevant. Kept eligibility and reverse directions explicit. | Only descriptions changed in the six action files. Live action selection still needs a game session. |
+| Author guidance, ef647bf8 | Simplified author notes and clarified 35 editor descriptions. | All 222 entries kept their defaults, placeholders and rules. Only the presentation fields changed in the compiled catalog. |
+| Menu, installer and languages, eb8b541f | Added 14 missing help handlers and routed five more through translation. All 419 help calls now use translation. Refreshed Russian, Chinese and Korean from 2,978 inventoried strings. | Checked 11 pages, 330 named controls and nine movement bindings. Five help strings exceed 25 words. Keep longer explanations when exceptions matter. The refit check caught a missing list of protected items and passed after the list was restored. |
+
+The targeted Python suites, three language runs, dashboard tests, 27 PowerShell contract checks and OStim package checks passed. The separate menu script also compiled. Localized plugin checks allow changes only to text fields.
+
+The desktop package build stopped at the missing MSVC x64 toolchain. Later package inputs remain unverified. Check menu fit and action selection in game before release. Have fluent readers review the updated translations. VR remains deferred.
