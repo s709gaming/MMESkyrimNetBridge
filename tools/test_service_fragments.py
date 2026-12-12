@@ -733,7 +733,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('boundMilkMaidThoughtNarrationMigration124', mcm)
         self.assertIn('boundMilkMaidThoughtSoundsMigration125', mcm)
         self.assertIn('Bound Milk Maid Thoughts', mcm)
-        self.assertIn('Skyrim.Net Bound Narration', mcm)
+        self.assertIn('SkyrimNet Bound Narration', mcm)
         self.assertIn('Bound Narration Chance', mcm)
         self.assertIn('Devious Restraint Moans', mcm)
         self.assertIn('enableBoundMilkMaidThoughtSounds", 1', thoughts)

@@ -16,6 +16,17 @@ class Localization(unittest.TestCase):
   for key,translation in self.tr.items():
    if '[MME] Hey there!' in key:
     self.assertIn(greeting,translation,key)
+ def test_setting_names_in_help(self):
+  source=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text(encoding='utf-8-sig')
+  hints=re.findall(r'SetInfoText\(MMELocalization.Text\("([^"]+)"',source)
+  for prefix,labels in [('Full NPC Milk Maids can seek', ['Allow Milk Maids to Find Patrons']),
+                        ('Set slap volume while moving', ['Sound Volume']),
+                        ('Enable Papyrus Logging and Verbose', ['Papyrus Logging','Verbose Papyrus Logging','Create Bug Report'])]:
+   active=[k for k in hints if k.startswith(prefix)]
+   self.assertEqual(len(active),1,prefix)
+   help_text=self.tr[active[0]]
+   for label in labels:
+    self.assertIn(self.tr[label],help_text,label)
  def test_dashboard_action_wording(self):
   terms={'ru':('Выпить','Дать молоко','посетител'), 'zh-CN':('饮用','递上乳汁','客人'), 'ko':('마시기','모유 건네기','손님')}
   drink,give,patron=terms[LANGUAGE]

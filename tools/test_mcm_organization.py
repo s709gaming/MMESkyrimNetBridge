@@ -163,3 +163,11 @@ for page, text in builders.items():
     print(f'PASS: {page}: {len(occupied)} drawing slots; no overlap or buffer overflow')
 print(f'PASS: 11 pages, {len(assignments)} named controls plus nine movement-route bindings; ownership and retained Debug modes')
 
+# Players should be able to find the setting named in each hint.
+for setting in ('Allow Milk Maids to Find Patrons', 'Sound Volume', 'Papyrus Logging',
+                'Verbose Papyrus Logging', 'Create Bug Report'):
+    assert re.search(r'Add\w+Option\("' + re.escape(setting) + '"', MCM), setting
+    assert re.search(r'SetInfoText\("[^"]*' + re.escape(setting), MCM), setting
+for text in re.findall(r'(?:SetInfoText|Add\w+Option)\("([^"]*)"', MCM):
+    for stale in ('Milk Maid Patron Offers', 'Moaning Sound Volume', 'Skyrim.Net', 'Dialogue Bus', 'Bus Stop', 'bus stop', 'Papyrus footprints'):
+        assert stale not in text, text

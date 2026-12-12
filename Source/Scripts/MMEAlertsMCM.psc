@@ -383,7 +383,7 @@ Function SetPageNames()
     Pages[5] = MMELocalization.Text("Armor Effects")
     Pages[6] = MMELocalization.Text("Armor Reactions")
     Pages[7] = MMELocalization.Text("Traps & Curses")
-    Pages[8] = MMELocalization.Text("Skyrim.Net")
+    Pages[8] = MMELocalization.Text("SkyrimNet")
     Pages[9] = MMELocalization.Text("Debug")
     Pages[10] = MMELocalization.Text("Troubleshoot")
 EndFunction
@@ -2378,7 +2378,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Walking and sneaking use Slow, running uses Fast, and sprinting uses Faster. Your custom sounds take priority over the defaults."))
         Return
     ElseIf option == movementSlapVolumeOption
-        SetInfoText(MMELocalization.Text("Set movement slap volume. 0% mutes it, 100% is normal and 200% doubles the signal. Moaning Sound Volume also applies."))
+        SetInfoText(MMELocalization.Text("Set slap volume while moving. 0% mutes it, 100% is normal and 200% doubles it. Sound Volume also applies."))
         Return
     ElseIf option == flatMilkStrippingOption
         SetInfoText(MMELocalization.Text("With Override MME Armor Stripping on, your armor comes off above the milk limit or at the fullness limit. Protections still apply."))
@@ -2448,7 +2448,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("A nearby Milk Maid craves milk and drinks it after a random delay. You can be chosen too."))
         Return
     ElseIf option == milkCravingNarrationOption
-        SetInfoText(MMELocalization.Text("Ask Skyrim.Net for one short first-person reaction from the affected Milk Maid when her craving begins. Available only when Skyrim.Net is installed. Default on."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one short first-person reaction from the affected Milk Maid when her craving begins. Available only when SkyrimNet is installed. Default on."))
         Return
     ElseIf option == milkCravingIntervalOption
         SetInfoText(MMELocalization.Text("Base delay between craving attempts in Skyrim game-time hours. A new interval is rolled after every completed or skipped attempt. Default 48 hours."))
@@ -2545,29 +2545,29 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Random hours added to or subtracted from the base cooldown. The final cooldown is never below one game hour. Default 0 hours."))
         Return
     ElseIf option == chestMilkTrapNotificationOption
-        SetInfoText(MMELocalization.Text("Show a factual HUD notification naming the selected actor and exotic milk after the forced drink. Works without Skyrim.Net. Default on."))
+        SetInfoText(MMELocalization.Text("Show who was forced to drink and which exotic milk they drank. Works without SkyrimNet. Default on."))
         Return
     ElseIf option == chestMilkTrapNarrationOption
-        SetInfoText(MMELocalization.Text("Send one immediate Skyrim.Net event with the selected drinker prioritized as speaker. The gameplay trap already owns chance and cooldown. Default on."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for an immediate reaction, giving the drinker the first chance to speak. The trap controls how often this happens."))
         Return
     ElseIf option == forcedMilkMaidNotificationOption
-        SetInfoText(MMELocalization.Text("Show brief Milk Maid notifications for Extensions forced-conversion and curse routes, including non-chest sources. Native MME notifications have their own controls."))
+        SetInfoText(MMELocalization.Text("Show messages for forced Milk Maid changes and curses, even outside chest traps. Original MME messages have separate settings."))
         Return
     ElseIf option == forcedMilkMaidLactacidStoryOption
         SetInfoText(MMELocalization.Text("Show one of five stories when a curse adds milk to you or you become a Milk Maid by force. Lactacid has separate stories."))
         Return
     ElseIf option == forcedMilkMaidNarrationOption
-        SetInfoText(MMELocalization.Text("Enable Skyrim.Net reactions for Extensions forced-conversion and curse routes, including non-chest sources. Skyrim.Net remains optional."))
+        SetInfoText(MMELocalization.Text("Let SkyrimNet react when someone becomes a Milk Maid against her will or is cursed, even outside chest traps."))
         Return
     ElseIf option == chestCurseNarrationOption
         SetInfoText(MMELocalization.Text("Let SkyrimNet react once to a chest curse or milk surge. Requires Narrate Milk Maid Creation & Curses under Trap Targets & Effects."))
         Return
     ElseIf option == forcedMilkMaidDiagnosticOption
-        SetInfoText(MMELocalization.Text("Enable detailed diagnostics for Extensions forced-conversion and curse routes. Routine Papyrus footprints still use the master Papyrus logging toggle."))
+        SetInfoText(MMELocalization.Text("Show details about forced Milk Maid changes and curses. Papyrus Logging controls the regular log separately."))
         Return
     EndIf
     If option == reverseTraceOption
-        SetInfoText(MMELocalization.Text("Log reverse-leveling application, milking completion, level changes and skipped writes to the Papyrus log. Default off."))
+        SetInfoText(MMELocalization.Text("Log when reverse leveling starts, milking ends or levels change, including changes MME skips. Default off."))
         Return
     EndIf
     If option == reverseDurationOption
@@ -2592,21 +2592,21 @@ Event OnOptionHighlight(Int option)
     ElseIf option == drinkMoansOption
         SetInfoText(MMELocalization.Text("Play a moan when the player drinks recognized milk."))
     ElseIf option == fullnessMoansOption
-        SetInfoText(MMELocalization.Text("Play moans when a Milkmaid crosses half or full capacity."))
+        SetInfoText(MMELocalization.Text("Play moans when a Milk Maid crosses half or full capacity."))
     ElseIf option == milkingMoansOption
         SetInfoText(MMELocalization.Text("Allow moans during milking and at the start and end."))
     ElseIf option == newMilkMaidMoansOption
         SetInfoText(MMELocalization.Text("Play one high moan near the beginning of every confirmed new Milk Maid conversion. Default on and controlled by the master sound switch and volume."))
     ElseIf option == capacityOption
-        SetInfoText(MMELocalization.Text("React when a Milkmaid reaches half capacity."))
+        SetInfoText(MMELocalization.Text("React when a Milk Maid reaches half capacity."))
     ElseIf option == pollingOption
-        SetInfoText(MMELocalization.Text("Periodically checks nearby Milkmaid fullness and player armor stripping. Disabling this also disables passive armor stripping checks, but drink and equip checks still work."))
+        SetInfoText(MMELocalization.Text("Periodically checks nearby Milk Maid fullness and player armor stripping. Disabling this also disables passive armor stripping checks, but drink and equip checks still work."))
     ElseIf option == pollingIntervalOption
         SetInfoText(MMELocalization.Text("Set seconds between capacity checks."))
     ElseIf option == notificationOption
         SetInfoText(MMELocalization.Text("Show capacity reaction notifications."))
     ElseIf option == milkmaidLevelBonusOption
-        SetInfoText(MMELocalization.Text("Add MME Milkmaid Level divided by 2 to every recognized milk drink."))
+        SetInfoText(MMELocalization.Text("Add MME Milk Maid Level divided by 2 to every recognized milk drink."))
     ElseIf option == flatMilkBonusOption
         SetInfoText(MMELocalization.Text("Add this much milk per MME or regular milk drink."))
     ElseIf option == customMilkSpeedDebuffOption
@@ -2656,11 +2656,11 @@ Event OnOptionHighlight(Int option)
     ElseIf option == lactacidMultiplierOption
         SetInfoText(MMELocalization.Text("Multiply Lactacid's Flat Bonus from 0 to 2. MME Level Bonus is separate."))
     ElseIf option == npcDrinkAnimationOption
-        SetInfoText(MMELocalization.Text("Play MME's original Lactacid/New Milkmaid reaction animation after a Milkmaid drinks through dialogue."))
+        SetInfoText(MMELocalization.Text("Play MME's original Lactacid/New Milk Maid reaction animation after a Milk Maid drinks through dialogue."))
     ElseIf option == npcDrinkAnimationDurationOption
         SetInfoText(MMELocalization.Text("Set how long the NPC Milk-Drink Animation plays before the actor returns to idle."))
     ElseIf option == playerDrinkAnimationOption
-        SetInfoText(MMELocalization.Text("Play MME's original Lactacid/New Milkmaid reaction animation after you drink recognized milk."))
+        SetInfoText(MMELocalization.Text("Play MME's original Lactacid/New Milk Maid reaction animation after you drink recognized milk."))
     ElseIf option == playerDrinkAnimationDurationOption
         SetInfoText(MMELocalization.Text("Set how long your Milk-Drink Animation plays before you return to idle."))
     ElseIf option == playerHalfFullSelfMilkAnimationOption
@@ -2670,9 +2670,9 @@ Event OnOptionHighlight(Int option)
     ElseIf option == playerFullnessSelfMilkAnimationDurationOption
         SetInfoText(MMELocalization.Text("Set how long your fullness self-milk animations play before you return to idle."))
     ElseIf option == npcHalfFullSelfMilkAnimationOption
-        SetInfoText(MMELocalization.Text("Play MME's Self-Milk animation when an NPC Milkmaid crosses 50% fullness."))
+        SetInfoText(MMELocalization.Text("Play MME's Self-Milk animation when an NPC Milk Maid crosses 50% fullness."))
     ElseIf option == npcFullSelfMilkAnimationOption
-        SetInfoText(MMELocalization.Text("Play MME's standing milking animation when an NPC Milkmaid crosses 100% fullness, without triggering milking."))
+        SetInfoText(MMELocalization.Text("Play MME's standing milking animation when an NPC Milk Maid crosses 100% fullness, without triggering milking."))
     ElseIf option == npcFullnessSelfMilkAnimationDurationOption
         SetInfoText(MMELocalization.Text("Set how long NPC fullness self-milk animations play before the actor returns to idle."))
     ElseIf option == ostimBreastfeedingOption
@@ -2684,13 +2684,13 @@ Event OnOptionHighlight(Int option)
     ElseIf option == ostimDebugOption
         SetInfoText(MMELocalization.Text("Show in-game reasons when OStim breastfeeding is unavailable, blocked, or fails to start."))
     ElseIf option == newMilkmaidDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Show concise in-game and Papyrus breadcrumbs for the breastfeeding-to-Milk-Maid creation route."))
+        SetInfoText(MMELocalization.Text("Show the steps on screen and in the Papyrus log when breastfeeding creates a Milk Maid."))
     ElseIf option == newMilkmaidSexLabTraceOption
-        SetInfoText(MMELocalization.Text("Show numbered 01-16 bus stops for the dedicated SexLab breastfeeding-to-Milk-Maid transaction."))
+        SetInfoText(MMELocalization.Text("Show steps 01–16 as someone becomes a Milk Maid through SexLab breastfeeding."))
     ElseIf option == npcMilkEffectsOption
-        SetInfoText(MMELocalization.Text("Apply milk, arousal, and moan effects when an MME Milkmaid consumes recognized milk."))
+        SetInfoText(MMELocalization.Text("Apply milk, arousal, and moan effects when an MME Milk Maid consumes recognized milk."))
     ElseIf option == npcDrinkNotificationsOption
-        SetInfoText(MMELocalization.Text("Show a notification after an NPC Milkmaid drinks recognized milk."))
+        SetInfoText(MMELocalization.Text("Show a notification after an NPC Milk Maid drinks recognized milk."))
     ElseIf option == playerDrinkNotificationsOption
         SetInfoText(MMELocalization.Text("Show a notification after you drink recognized milk."))
     ElseIf option == playerMilkMaidConversionOption
@@ -2700,45 +2700,45 @@ Event OnOptionHighlight(Int option)
     ElseIf option == giveMilkEasyModeOption
         SetInfoText(MMELocalization.Text("When Give Milk finds no eligible milk, supply and immediately consume one temporary HearthFires Jug of Milk. Lactacid is never used. Default on."))
     ElseIf option == nonMilkmaidFemaleDrinkingOption
-        SetInfoText(MMELocalization.Text("Allow eligible adult female non-Milkmaids to receive milk through Give Milk."))
+        SetInfoText(MMELocalization.Text("Allow eligible adult female non-Milk Maids to receive milk through Give Milk."))
     ElseIf option == nonMilkmaidFemaleArousalOption
-        SetInfoText(MMELocalization.Text("Optional SexLab Aroused exposure added after an adult female non-Milkmaid successfully drinks. Zero disables it."))
+        SetInfoText(MMELocalization.Text("Optional SexLab Aroused exposure added after an adult female non-Milk Maid successfully drinks. Zero disables it."))
     ElseIf option == nonMilkmaidMaleDrinkingOption
-        SetInfoText(MMELocalization.Text("Allow eligible adult male non-Milkmaids to receive milk through Give Milk."))
+        SetInfoText(MMELocalization.Text("Allow eligible adult male non-Milk Maids to receive milk through Give Milk."))
     ElseIf option == nonMilkmaidMaleArousalOption
-        SetInfoText(MMELocalization.Text("Optional SexLab Aroused exposure added after an adult male non-Milkmaid successfully drinks. Zero disables it."))
+        SetInfoText(MMELocalization.Text("Optional SexLab Aroused exposure added after an adult male non-Milk Maid successfully drinks. Zero disables it."))
     ElseIf option == nonMilkmaidDrinkNotificationsOption
-        SetInfoText(MMELocalization.Text("Show local flavor text after a non-Milkmaid drinks. This does not call Skyrim.Net."))
+        SetInfoText(MMELocalization.Text("Show local flavor text after a non-Milk Maid drinks. This does not call SkyrimNet."))
     ElseIf option == selfMilkingActionOption
-        SetInfoText(MMELocalization.Text("Allow Skyrim.Net to start self-milking for a selected Milk Maid."))
+        SetInfoText(MMELocalization.Text("Allow SkyrimNet to start self-milking for a selected Milk Maid."))
     ElseIf option == pairedMilkingActionOption
-        SetInfoText(MMELocalization.Text("Allow Skyrim.Net to start a milk-sharing scene with the selected source and the player."))
+        SetInfoText(MMELocalization.Text("Allow SkyrimNet to start a milk-sharing scene with the selected source and the player."))
     ElseIf option == breastfeedingActionCooldownOption
-        SetInfoText(MMELocalization.Text("Prevent Skyrim.Net from starting another breastfeeding action for this many real-time seconds. Dialogue breastfeeding remains available."))
+        SetInfoText(MMELocalization.Text("Prevent SkyrimNet from starting another breastfeeding action for this many real-time seconds. Dialogue breastfeeding remains available."))
     ElseIf option == giveMilkActionOption
-        SetInfoText(MMELocalization.Text("Allow three explicit Skyrim.Net routes: player gives to speaker to drink, speaker gives to player to drink, or speaker gives to another NPC to drink."))
+        SetInfoText(MMELocalization.Text("Let SkyrimNet arrange a milk drink. You can give milk to the speaker, who can give milk to you or another NPC."))
     ElseIf option == createMilkMaidActionOption
         SetInfoText(MMELocalization.Text("Let SkyrimNet turn a selected adult woman into a Milk Maid using Lactacid. MME checks her eligibility and available slots again before starting."))
     ElseIf option == actorDrinkMilkRemovalOption
         SetInfoText(MMELocalization.Text("Milk Maids spend one stored milk per jug and get it back if the handoff fails. Other givers and empty maids get a free jug."))
     ElseIf option == giveMilkActionCooldownOption
-        SetInfoText(MMELocalization.Text("Prevent Skyrim.Net from starting another Give Milk action for this many real-time seconds. Normal Give Milk dialogue remains available."))
+        SetInfoText(MMELocalization.Text("Prevent SkyrimNet from starting another Give Milk action for this many real-time seconds. Normal Give Milk dialogue remains available."))
     ElseIf option == npcMilkConsumptionDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report native NPC milk detection, Milkmaid validation, duplicates, and applied effects."))
+        SetInfoText(MMELocalization.Text("Report native NPC milk detection, Milk Maid validation, duplicates, and applied effects."))
     ElseIf option == npcDrinkNotificationsDiagnosticOption
         SetInfoText(MMELocalization.Text("Report NPC drink notification skips and the effective milk and arousal results shown."))
     ElseIf option == debugMilkingEventsOption
         SetInfoText(MMELocalization.Text("Report each detected milking start and end."))
     ElseIf option == lifecycleDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report native wait, sleep, location, and load events with nearby Milkmaid status."))
+        SetInfoText(MMELocalization.Text("Report native wait, sleep, location, and load events with nearby Milk Maid status."))
     ElseIf option == milkmaidCreationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report MME creation effects and confirmed new Milkmaids."))
+        SetInfoText(MMELocalization.Text("Report MME creation effects and confirmed new Milk Maids."))
     ElseIf option == nativeScanDiagnosticOption
         SetInfoText(MMELocalization.Text("Report native nearby actor counts and scanner failures."))
     ElseIf option == debugMilkReportOption
-        SetInfoText(MMELocalization.Text("Report nearby Milkmaid capacity every five seconds."))
+        SetInfoText(MMELocalization.Text("Report nearby Milk Maid capacity every five seconds."))
     ElseIf option == addMilkDebugOption
-        SetInfoText(MMELocalization.Text("Report the full player milk-drink transaction: detection, sound, milk bonus math, arousal, notification, and MME add results."))
+        SetInfoText(MMELocalization.Text("Log what happens when you drink milk, including sound, bonuses, arousal, messages and how much milk MME adds."))
     ElseIf option == breastfeedingMilkEffectsOption
         SetInfoText(MMELocalization.Text("After a validated OStim or SexLab breastfeeding scene completes, apply only the milk and milk-drink arousal bonuses to the drinker."))
     ElseIf option == shoutMasterOption
@@ -2752,7 +2752,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == shoutLearningOption
         SetInfoText(MMELocalization.Text("Learn the Breastfeeding Shout after drinking MME milk or Hearthfire milk. Works for male and female players, including non-Milk-Maids. Lactacid does not count. Default on."))
     ElseIf option == shoutNarrationOption
-        SetInfoText(MMELocalization.Text("Let the feeder react through Skyrim.Net during breastfeeding. The player can also comment after drinking. Requires Skyrim.Net globally. Edit prompts in Magelight. Default on."))
+        SetInfoText(MMELocalization.Text("With SkyrimNet enabled, the giver can comment during feeding and you can comment after drinking. Edit prompts in Magelight. Default on."))
     ElseIf option == elsieDetectedOption
         SetInfoText(MMELocalization.Text("Read-only detection status for Elsie LaVache 3.4. Install the recommended Elsie FOMOD compatibility patch to enable its breastfeeding integration."))
     ElseIf option == elsieBreastfeedingMilkEffectsOption
@@ -2766,57 +2766,57 @@ Event OnOptionHighlight(Int option)
     ElseIf option == breastfeedingMilkEffectsDebugOption
         SetInfoText(MMELocalization.Text("Show one short result when breastfeeding milk and arousal effects apply or are skipped."))
     ElseIf option == skyrimNetDrinkDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report SkyrimNet milk-drink payloads and API results."))
+        SetInfoText(MMELocalization.Text("Log what MME sends to SkyrimNet about milk drinks and the reply it receives."))
     ElseIf option == skyrimNetMilkingDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report SkyrimNet milking start/end payloads and API results."))
+        SetInfoText(MMELocalization.Text("Log what MME sends to SkyrimNet about the start and end of milking and the reply it receives."))
     ElseIf option == skyrimNetCreationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report SkyrimNet new-Milkmaid schema, payload, and API results."))
+        SetInfoText(MMELocalization.Text("Log what MME sends to SkyrimNet about new Milk Maids and the reply it receives."))
     ElseIf option == skyrimNetStatusDiagnosticOption
         SetInfoText(MMELocalization.Text("Detailed actor prompt snapshots require master and verbose Papyrus logging. Changed snapshots use master logging."))
     ElseIf option == skyrimNetPromptDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report when Skyrim.Net renders the optional Milkmaid bio prompt for an actor."))
+        SetInfoText(MMELocalization.Text("Report when SkyrimNet renders the optional Milk Maid bio prompt for an actor."))
     ElseIf option == skyrimNetOStimTraceOption
-        SetInfoText(MMELocalization.Text("Show Skyrim.Net breastfeeding action selection, semantic roles, OStim routing, and startup. If no SN BF intent appears, another action was selected before this mod ran."))
+        SetInfoText(MMELocalization.Text("Log who feeds whom and whether OStim starts. If SN BF intent is missing, SkyrimNet chose another action."))
     ElseIf option == skyrimNetSexLabTraceOption
-        SetInfoText(MMELocalization.Text("Trace a Skyrim.Net breastfeeding request through actor validation, acquisition, SexLab startup, and MME Mode 4 confirmation."))
+        SetInfoText(MMELocalization.Text("Follow a SkyrimNet feeding request from the character checks through SexLab startup and MME Mode 4 confirmation."))
     ElseIf option == skyrimNetStatusOption
         SetInfoText(MMELocalization.Text("Shows whether SkyrimNet.esp is active."))
     ElseIf option == skyrimNetMilkStatusesOption
-        SetInfoText(MMELocalization.Text("Include current milk amounts, fullness and confirmed leaking in each Milk Maid's Skyrim.Net prompt. Current state takes precedence over older memories."))
+        SetInfoText(MMELocalization.Text("Include current milk amounts, fullness and confirmed leaking in each Milk Maid's SkyrimNet prompt. Current state takes precedence over older memories."))
     ElseIf option == milkFullNarrationOption
-        SetInfoText(MMELocalization.Text("Ask Skyrim.Net for one immediate Milk Maid reaction at full capacity. Uses LLM tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate Milk Maid reaction at full capacity. Uses AI tokens."))
     ElseIf option == milkFullNarrationCooldownOption
-        SetInfoText(MMELocalization.Text("Set the global real-time delay between token-using milk-full narrations."))
+        SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to fullness."))
     ElseIf option == milkFullNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report milk-full narration triggers, cooldowns, payload calls, and API results."))
+        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to fullness, including wait times and results."))
     ElseIf option == milkHalfFullNarrationOption
-        SetInfoText(MMELocalization.Text("Ask Skyrim.Net for one immediate Milk Maid reaction at half capacity. Uses LLM tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate Milk Maid reaction at half capacity. Uses AI tokens."))
     ElseIf option == milkHalfFullNarrationCooldownOption
-        SetInfoText(MMELocalization.Text("Set the global real-time delay between token-using half-full narrations."))
+        SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to half fullness."))
     ElseIf option == milkHalfFullNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report half-full narration triggers, cooldowns, payload calls, and API results."))
+        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to half fullness, including wait times and results."))
     ElseIf option == playerDrinkNarrationOption
-        SetInfoText(MMELocalization.Text("Ask Skyrim.Net for one immediate reaction after you drink recognized milk. Uses LLM tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate reaction after you drink recognized milk. Uses AI tokens."))
     ElseIf option == playerDrinkNarrationCooldownOption
-        SetInfoText(MMELocalization.Text("Set the global real-time delay between token-using player drink narrations."))
+        SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to your milk drinks."))
     ElseIf option == playerDrinkNarrationChanceOption
         SetInfoText(MMELocalization.Text("Set the chance that an eligible player drink requests narration after normal drink tracking."))
     ElseIf option == playerDrinkNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report player drink narration detection, cooldowns, and API results."))
+        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to your milk drinks, including wait times and results."))
     ElseIf option == milkmaidCreatedNarrationOption
-        SetInfoText(MMELocalization.Text("Ask Skyrim.Net for one immediate reaction when an actor becomes a new Milk Maid. Uses LLM tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate reaction when an actor becomes a new Milk Maid. Uses AI tokens."))
     ElseIf option == milkmaidCreatedNarrationCooldownOption
-        SetInfoText(MMELocalization.Text("Set the global real-time delay between token-using new-Milk-Maid narrations."))
+        SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to new Milk Maids."))
     ElseIf option == milkmaidCreatedNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report new-Milk-Maid narration detection, cooldowns, and API results."))
+        SetInfoText(MMELocalization.Text("Log when SkyrimNet reacts to new Milk Maids, including wait times and results."))
     ElseIf option == armorStrippingCheckDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report the full armor stripping transaction: drink attempt, delayed timer, milk values, slot 32, armor type, threshold, override state, protection, and strip result."))
+        SetInfoText(MMELocalization.Text("Log why armor came off or stayed on after drinking, including milk levels, armor type and protections."))
     ElseIf option == armorStripNotificationDiagnosticOption
         SetInfoText(MMELocalization.Text("Report armor-strip notification triggers, feature state, and shown/skipped results."))
     ElseIf option == armorStripMoanDiagnosticOption
         SetInfoText(MMELocalization.Text("Report armor-strip moan triggers, feature state, sound lookup, and playback results."))
     ElseIf option == armorStripNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report armor-strip narration triggers, gates, chance, cooldown, and Skyrim.Net results."))
+        SetInfoText(MMELocalization.Text("Log the chance, wait time and SkyrimNet response when armor comes off."))
     ElseIf option == extensionsArmorStrippingOption
         SetInfoText(MMELocalization.Text("Take over armor stripping from Milk Mod Economy. While enabled, MME's original stripping is disabled and these fullness thresholds are used instead."))
     ElseIf option == milkingEquipmentRefitOption
@@ -2846,13 +2846,13 @@ Event OnOptionHighlight(Int option)
     ElseIf option == armorStripMoanOption
         SetInfoText(MMELocalization.Text("Play a strong reaction moan when milk fullness forces your worn armor or clothing off."))
     ElseIf option == armorStripNarrationOption
-        SetInfoText(MMELocalization.Text("Ask Skyrim.Net for an immediate exaggerated reaction when milk fullness forces armor or clothing off. Uses LLM tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for an immediate exaggerated reaction when milk fullness forces armor or clothing off. Uses AI tokens."))
     ElseIf option == armorStripNarrationChanceOption
-        SetInfoText(MMELocalization.Text("Set the chance that an eligible armor-strip event requests Skyrim.Net narration."))
+        SetInfoText(MMELocalization.Text("Set the chance that an eligible armor-strip event requests SkyrimNet narration."))
     ElseIf option == armorStripNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the minimum real-time delay between successful armor-strip narrations."))
     ElseIf option == armorDebugOption
-        SetInfoText(MMELocalization.Text("Report armor classification, matched MME list, equip reactions, nearby tracking, narration gates, and Skyrim.Net results."))
+        SetInfoText(MMELocalization.Text("Log which armor MME recognizes, who wears it and whether SkyrimNet reacts."))
     ElseIf option == armorLookupForensicsOption
         SetInfoText(MMELocalization.Text("Log the live MME armor-name arrays and exact Find() results at the instant each armor protection/classification decision is made. Papyrus log only."))
     ElseIf option == playerMilkingArmorEquipMoanOption || option == npcMilkingArmorEquipMoanOption
@@ -2870,13 +2870,13 @@ Event OnOptionHighlight(Int option)
     ElseIf option == nearbyMilkArmorStatusOption
         SetInfoText(MMELocalization.Text("Include the currently worn living, parasite, milking or Dwemer body armor in each Milk Maid actor prompt. Dwemer attachments are described separately from full suits."))
     ElseIf option == playerMilkArmorEquipNarrationOption
-        SetInfoText(MMELocalization.Text("Directly narrate supported Player Milk Armor equips through Skyrim.Net."))
+        SetInfoText(MMELocalization.Text("Directly narrate supported Player Milk Armor equips through SkyrimNet."))
     ElseIf option == npcMilkArmorEquipNarrationOption
-        SetInfoText(MMELocalization.Text("Directly narrate supported NPC Milk Maid armor equips through Skyrim.Net."))
+        SetInfoText(MMELocalization.Text("Directly narrate supported NPC Milk Maid armor equips through SkyrimNet."))
     ElseIf option == playerMilkingArmorNarrationCooldownOption
-        SetInfoText(MMELocalization.Text("Set the global real-time delay between token-using Player Milking Armor narrations."))
+        SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to your milking armor."))
     ElseIf option == npcMilkingArmorNarrationCooldownOption
-        SetInfoText(MMELocalization.Text("Set the global real-time delay between token-using NPC Milking Armor narrations."))
+        SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to NPC milking armor."))
     ElseIf option == selfMilkingActionDiagnosticOption
         SetInfoText(MMELocalization.Text("Report self-milking action registration, Milk Maid checks, and spell requests."))
     ElseIf option == pairedMilkingActionDiagnosticOption
@@ -2888,15 +2888,15 @@ Event OnOptionHighlight(Int option)
     ElseIf option == npcDrinkNarrationOption
         SetInfoText(MMELocalization.Text("Ask SkyrimNet for a playful comment after Give Milk dialogue or an adult NPC's milk drink. Each request uses AI tokens."))
     ElseIf option == npcDrinkNarrationCooldownOption
-        SetInfoText(MMELocalization.Text("Set the global real-time delay between token-using NPC drink narrations."))
+        SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to NPC milk drinks."))
     ElseIf option == npcDrinkNarrationDiagnosticOption
-        SetInfoText(MMELocalization.Text("Report NPC drink detection, dialogue drinks, narration gates, cooldowns, and API results."))
+        SetInfoText(MMELocalization.Text("Log when NPCs drink, including dialogue drinks, and why SkyrimNet reacts or waits."))
     ElseIf option == skyrimNetMilkDrinksOption
         SetInfoText(MMELocalization.Text("Send recognized player milk drinks to SkyrimNet."))
     ElseIf option == skyrimNetMilkingEventsOption
-        SetInfoText(MMELocalization.Text("Send nearby Milkmaid milking start and end events to SkyrimNet."))
+        SetInfoText(MMELocalization.Text("Send nearby Milk Maid milking start and end events to SkyrimNet."))
     ElseIf option == skyrimNetMilkmaidCreatedOption
-        SetInfoText(MMELocalization.Text("Record confirmed new Milkmaids in SkyrimNet event history."))
+        SetInfoText(MMELocalization.Text("Record confirmed new Milk Maids in SkyrimNet event history."))
     ElseIf option == arousalStatusOption
         SetInfoText(MMELocalization.Text("Shows whether SexLabAroused.esm is active."))
     ElseIf option == milkDrinkArousalOption
@@ -2912,7 +2912,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == arousalEffectAnimationsOption
         SetInfoText(MMELocalization.Text("Play a three-second pose outside combat and scenes. The character stays still. Run Pandora, Nemesis or FNIS after installation."))
     ElseIf option == arousalMilkMaidRouteOption
-        SetInfoText(MMELocalization.Text("Allow established Milk Maids to react whenever they cross an arousal threshold. Combined with the other eligibility routes using OR logic. Default on."))
+        SetInfoText(MMELocalization.Text("Let Milk Maids react when arousal crosses a threshold. Meeting any one enabled condition is enough. Default on."))
     ElseIf option == arousalMilkDrinkRouteOption
         SetInfoText(MMELocalization.Text("Allow any valid adult to react when a recognized milk drink directly raises them across an arousal threshold. Default on."))
     ElseIf option == arousalEveryoneRouteOption
@@ -2930,15 +2930,15 @@ Event OnOptionHighlight(Int option)
     ElseIf option == arousalHighThresholdOption
         SetInfoText(MMELocalization.Text("Minimum arousal for the strongest reactions. Must remain at least 5 points above Medium. Default 80."))
     ElseIf option == sexLabBreastfeedingDebugOption
-        SetInfoText(MMELocalization.Text("Diagnose MME's original SexLab breastfeeding route when Hey there executes. Never changes eligibility."))
+        SetInfoText(MMELocalization.Text("Check original MME breastfeeding through SexLab when you choose [MME] Hey there! This leaves dialogue requirements unchanged."))
     ElseIf option == milkMaidThoughtsOption
-        SetInfoText(MMELocalization.Text("Show occasional non-LLM flavor notifications about one nearby Milk Maid."))
+        SetInfoText(MMELocalization.Text("Occasionally show a message about a nearby Milk Maid. This uses no AI tokens."))
     ElseIf option == milkMaidThoughtsIntervalOption
-        SetInfoText(MMELocalization.Text("Set the base interval in Skyrim game-time hours. Each completed normal poll schedules a fresh interval."))
+        SetInfoText(MMELocalization.Text("Set how many game hours to wait before checking for another thought."))
     ElseIf option == milkMaidThoughtsRandomnessOption
         SetInfoText(MMELocalization.Text("Randomly subtract or add up to this many game-time hours. The final interval never falls below two hours."))
     ElseIf option == milkMaidThoughtNarrationOption
-        SetInfoText(MMELocalization.Text("Ask Skyrim.Net for a direct, AI-generated reaction to each normal game-hour Thought. The 15-second test remains local-only."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for a direct, AI-generated reaction to each normal game-hour Thought. The 15-second test remains local-only."))
     ElseIf option == armorThoughtSoundsOption
         SetInfoText(MMELocalization.Text("Play a mild or hot reaction sound on the selected Milk Maid when an Armor Thought appears. The global reaction-sound setting must also be enabled."))
     ElseIf option == boundMilkMaidThoughtsOption
@@ -2950,17 +2950,17 @@ Event OnOptionHighlight(Int option)
     ElseIf option == boundMilkMaidThoughtsChanceOption
         SetInfoText(MMELocalization.Text("Set the chance that a due bound Thought proceeds after at least one eligible restrained Milk Maid is found."))
     ElseIf option == boundMilkMaidThoughtNarrationOption
-        SetInfoText(MMELocalization.Text("Let a successful local bound Thought request a targeted Skyrim.Net reaction. Disabling this does not suppress the HUD Thought."))
+        SetInfoText(MMELocalization.Text("Let SkyrimNet react to a restrained Milk Maid’s thoughts. Turning this off keeps the on-screen messages."))
     ElseIf option == boundMilkMaidThoughtNarrationChanceOption
-        SetInfoText(MMELocalization.Text("Set the chance that a successful local bound Thought is also sent to Skyrim.Net."))
+        SetInfoText(MMELocalization.Text("Set the chance that a successful local bound Thought is also sent to SkyrimNet."))
     ElseIf option == boundMilkMaidThoughtSoundsOption
         SetInfoText(MMELocalization.Text("Play a hot reaction moan on the selected restrained Milk Maid when a bound Thought appears. The global Reaction Sounds setting must also be enabled."))
     ElseIf option == boundMilkDrinkReactionOption
-        SetInfoText(MMELocalization.Text("After a confirmed milk drink, let an existing Milk Maid in Devious heavy bondage trigger the complete bound notification, moan, and optional Skyrim.Net reaction."))
+        SetInfoText(MMELocalization.Text("After a confirmed milk drink, let an existing Milk Maid in Devious heavy bondage trigger the complete bound notification, moan, and optional SkyrimNet reaction."))
     ElseIf option == boundMilkDrinkReactionChanceOption
         SetInfoText(MMELocalization.Text("Chance that a restrained Milk Maid reacts after drinking. Her hourly thoughts keep their own schedule and chance."))
     ElseIf option == milkMaidThoughtsDebugOption
-        SetInfoText(MMELocalization.Text("Attempt one local Thought notification every 15 real-time seconds using the controller's shared single-update scheduler. Debug Thoughts are not mirrored to Skyrim.Net."))
+        SetInfoText(MMELocalization.Text("Try to show a Thought every 15 real seconds. These test messages never go to SkyrimNet."))
     ElseIf option == traceMilkMaidThoughtsLogicOption
         SetInfoText(MMELocalization.Text("Show an in-game notification explaining why a 15-second Thought attempt was skipped."))
     ElseIf option == armorInjectionOption
@@ -2978,11 +2978,11 @@ Event OnOptionHighlight(Int option)
     ElseIf option == armorInjectionDiagnosticOption
         SetInfoText(MMELocalization.Text("Report nearby Milk Maids, armor classes, effects, focus, and narration chance/results or skip reasons."))
     ElseIf option == armorInjectionNarrationOption
-        SetInfoText(MMELocalization.Text("Let the focused armor wearer react through Skyrim.Net after a successful check. Gameplay and HUD notifications are independent."))
+        SetInfoText(MMELocalization.Text("Let the wearer comment through SkyrimNet when the armor takes effect. Messages and armor effects work either way."))
     ElseIf option == armorInjectionPlayerNarrationOption
-        SetInfoText(MMELocalization.Text("Let your character comment on herself. If off, her turn stays silent and nobody replaces her. Requires Skyrim.Net Narration."))
+        SetInfoText(MMELocalization.Text("Let your character comment on herself. If off, her turn stays silent and nobody replaces her. Requires SkyrimNet Narration."))
     ElseIf option == armorInjectionNarrationChanceOption
-        SetInfoText(MMELocalization.Text("Chance of one Skyrim.Net request per successful effect check. Only confirmed milk/arousal increases are described. Default 100%."))
+        SetInfoText(MMELocalization.Text("Chance of one SkyrimNet request per successful effect check. Only confirmed milk/arousal increases are described. Default 100%."))
     ElseIf option == runArmorInjectionCheckOption
         SetInfoText(MMELocalization.Text("Run the real Tentacle Effects production path immediately without waiting for its timer."))
     ElseIf option == dwemerEffectOption
@@ -2998,13 +2998,13 @@ Event OnOptionHighlight(Int option)
     ElseIf option == dwemerEffectSoundOption
         SetInfoText(MMELocalization.Text("Play the existing low reaction sound on the notification wearer. Uses the global sound toggle and volume."))
     ElseIf option == dwemerEffectDiagnosticOption
-        SetInfoText(MMELocalization.Text("Show detailed Dwemer candidate and effect results. Master Papyrus Logging records sparse footprints independently."))
+        SetInfoText(MMELocalization.Text("Show who qualifies for Dwemer effects and what happens. Papyrus Logging controls the regular log separately."))
     ElseIf option == dwemerEffectNarrationOption
-        SetInfoText(MMELocalization.Text("Let the focused Dwemer Armor wearer react through Skyrim.Net after a successful effect."))
+        SetInfoText(MMELocalization.Text("Let the focused Dwemer Armor wearer react through SkyrimNet after a successful effect."))
     ElseIf option == dwemerEffectPlayerNarrationOption
-        SetInfoText(MMELocalization.Text("Allow player-only TTS when the affected wearer is the player. No NPC fallback is selected when disabled."))
+        SetInfoText(MMELocalization.Text("Let your character speak when her Dwemer armor activates. If off, nobody speaks in her place."))
     ElseIf option == dwemerEffectNarrationChanceOption
-        SetInfoText(MMELocalization.Text("Chance of one Skyrim.Net request per successful Dwemer effect check."))
+        SetInfoText(MMELocalization.Text("Chance of one SkyrimNet request per successful Dwemer effect check."))
     ElseIf option == runDwemerEffectCheckOption
         SetInfoText(MMELocalization.Text("Run the real Dwemer Effects production path immediately without waiting for its timer."))
     ElseIf option == diagnosticNotificationsOption
@@ -3014,25 +3014,25 @@ Event OnOptionHighlight(Int option)
     ElseIf option == createBugReportOption
         SetInfoText(MMELocalization.Text("Enable Papyrus Logging and Verbose Papyrus Logging. Close the menu, reproduce the bug, then select Create Bug Report. Attach the saved file."))
     ElseIf option == verbosePapyrusTraceOption
-        SetInfoText(MMELocalization.Text("Record high-volume audit, timing, animation, API, lookup, and transaction details. Enable only while reproducing a problem. Requires Papyrus Logging."))
+        SetInfoText(MMELocalization.Text("Record extra detail while reproducing a problem. Turn on Papyrus Logging first. Switch this off when done."))
     ElseIf option == diagnosticRefreshGateOption
-        SetInfoText(MMELocalization.Text("Recalculate the shared OStim dialogue gate without relying on the optional native DLL."))
+        SetInfoText(MMELocalization.Text("Check again whether OStim dialogue should appear. Works without the optional DLL."))
     ElseIf option == diagnosticInstallAuditOption
-        SetInfoText(MMELocalization.Text("Check the controller, MME, OStim, dialogue records, setting, and live dialogue gate."))
+        SetInfoText(MMELocalization.Text("Check whether MME, OStim and your settings allow the dialogue to appear."))
     ElseIf option == diagnosticMilkDrinkAuditOption
-        SetInfoText(MMELocalization.Text("Trace the player milk-drink route through quest, alias, tracker attachment, settings, supported forms, equip event, and accepted drink stages."))
+        SetInfoText(MMELocalization.Text("Check whether MME detects your drink, recognizes the milk and applies your settings."))
     ElseIf option == diagnosticSpawnOManiaPotionOption
-        SetInfoText(MMELocalization.Text("Add exactly one OMania Dragon Egg Concoction to the player. This manual test does not change pregnancy state or use a one-time latch."))
+        SetInfoText(MMELocalization.Text("Add one OMania Dragon Egg Concoction to your inventory. You can repeat this test. It does not change pregnancy status."))
     ElseIf option == diagnosticGlobalNPCDrinkTestOption
         SetInfoText(MMELocalization.Text("Test HearthFires milk on the adult NPC under your crosshair. Effects are real. Inventory stays intact. SkyrimNet skips its cooldown and logs the test."))
     ElseIf option == diagnosticDialogueAuditOption
-        SetInfoText(MMELocalization.Text("Check whether the NPC under your crosshair and the player satisfy the New Milk Maid runtime requirements."))
+        SetInfoText(MMELocalization.Text("Check whether you and the NPC under your crosshair meet the requirements for New Milk Maid."))
     ElseIf option == diagnosticNewMilkmaidSexLabBusOption
         SetInfoText(MMELocalization.Text("Test New Milk Maid on the NPC under your crosshair. Steps 01–05 run immediately. Choose the dialogue to continue through 06–16."))
     ElseIf option == diagnosticRefreshSexLabBusOption
-        SetInfoText(MMELocalization.Text("Repair AnimationEnding, AnimationEnd, and timeout listeners on an existing save."))
+        SetInfoText(MMELocalization.Text("Help MME detect when SexLab scenes end or take too long on an existing save."))
     ElseIf option == diagnosticShowSexLabBusOption
-        SetInfoText(MMELocalization.Text("Show the persistent last bus stop or failure as one in-game notification and Papyrus trace line."))
+        SetInfoText(MMELocalization.Text("Show the last step or error on screen and record it in the Papyrus log."))
     ElseIf option == diagnosticBlacksmithBusOption
         SetInfoText(MMELocalization.Text("Check your Milk Maid status, the selected NPC, body armor and protections. A successful check waits for the greeting. Nothing changes."))
     ElseIf option == diagnosticShowBlacksmithBusOption
@@ -3054,35 +3054,35 @@ Event OnOptionHighlight(Int option)
     ElseIf option == diagnosticGateStatusOption
         SetInfoText(MMELocalization.Text("Read-only value used by the original OStim and New Milk Maid dialogue choices."))
     ElseIf option == diagnosticSexLabBusStateOption
-        SetInfoText(MMELocalization.Text("Persistent SexLab New Milk Maid route state: IDLE, RUNNING, FAILED, or COMPLETE."))
+        SetInfoText(MMELocalization.Text("Shows the last SexLab New Milk Maid test status."))
     ElseIf option == diagnosticSexLabBusStopOption
-        SetInfoText(MMELocalization.Text("The latest persisted bus stop and message, retained after the scene ends."))
+        SetInfoText(MMELocalization.Text("Shows the last step and message, even after the scene ends."))
     ElseIf option == diagnosticSexLabBusFailureOption
-        SetInfoText(MMELocalization.Text("The last persisted failing stop, or none when the current test has not failed."))
+        SetInfoText(MMELocalization.Text("Shows the step that failed, or None if no error occurred."))
     ElseIf option == diagnosticBlacksmithBusStateOption
-        SetInfoText(MMELocalization.Text("Persistent Blacksmith route state: IDLE, RUNNING, WAITING, BLOCKED, FAILED, or COMPLETE."))
+        SetInfoText(MMELocalization.Text("Shows the last Blacksmith dialogue check. BLOCKED means a requirement was missing."))
     ElseIf option == diagnosticBlacksmithBusStopOption
-        SetInfoText(MMELocalization.Text("The latest Blacksmith bus stop. Stops 12-13 require selecting [MME] Hey there! while the live trace is enabled."))
+        SetInfoText(MMELocalization.Text("Last Blacksmith step. For steps 12–13, enable live tracing and choose [MME] Hey there!"))
     ElseIf option == diagnosticBlacksmithBusFailureOption
-        SetInfoText(MMELocalization.Text("The last structural or runtime failure. Legitimate eligibility exclusions are reported as BLOCKED instead."))
+        SetInfoText(MMELocalization.Text("Last Blacksmith error. Unmet requirements appear as BLOCKED and do not count as errors."))
     ElseIf option == diagnosticAlchemistBusStateOption
-        SetInfoText(MMELocalization.Text("Persistent Alchemist route state: IDLE, RUNNING, WAITING, BLOCKED, FAILED, or COMPLETE."))
+        SetInfoText(MMELocalization.Text("Shows the last Alchemist dialogue check. BLOCKED means a requirement was missing."))
     ElseIf option == diagnosticAlchemistBusStopOption
-        SetInfoText(MMELocalization.Text("The latest Alchemist bus stop. Stops 12-13 require selecting [MME] Hey there! while the live trace is enabled."))
+        SetInfoText(MMELocalization.Text("Last Alchemist step. For steps 12–13, enable live tracing and choose [MME] Hey there!"))
     ElseIf option == diagnosticAlchemistBusFailureOption
-        SetInfoText(MMELocalization.Text("The last Alchemist structural or runtime failure. Eligibility exclusions are BLOCKED."))
+        SetInfoText(MMELocalization.Text("Last Alchemist error. Unmet requirements appear as BLOCKED and do not count as errors."))
     ElseIf option == diagnosticMageBusStateOption
-        SetInfoText(MMELocalization.Text("Persistent Mage route state: IDLE, RUNNING, WAITING, BLOCKED, FAILED, or COMPLETE."))
+        SetInfoText(MMELocalization.Text("Shows the last Mage dialogue check. BLOCKED means a requirement was missing."))
     ElseIf option == diagnosticMageBusStopOption
-        SetInfoText(MMELocalization.Text("The latest Mage bus stop. Stops 12-13 require selecting [MME] Hey there! while the live trace is enabled."))
+        SetInfoText(MMELocalization.Text("Last Mage step. For steps 12–13, enable live tracing and choose [MME] Hey there!"))
     ElseIf option == diagnosticMageBusFailureOption
-        SetInfoText(MMELocalization.Text("The last Mage structural or runtime failure. Eligibility exclusions are BLOCKED."))
+        SetInfoText(MMELocalization.Text("Last Mage error. Unmet requirements appear as BLOCKED and do not count as errors."))
     ElseIf option == blacksmithDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Trace the Blacksmith Add/Remove route when [MME] Hey there! opens, then report whether the expected INFO became visible. Default off."))
+        SetInfoText(MMELocalization.Text("Choose [MME] Hey there! at a blacksmith to check whether the armor fitting and removal choices appear."))
     ElseIf option == alchemistDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Trace the Alchemist Living Armor Add/Remove route when [MME] Hey there! opens. Default off."))
+        SetInfoText(MMELocalization.Text("Choose [MME] Hey there! at an alchemist to check the Living Armor dialogue."))
     ElseIf option == mageDialogueTraceOption
-        SetInfoText(MMELocalization.Text("Trace the Mage Parasite Armor Add/Remove route when [MME] Hey there! opens. Default off."))
+        SetInfoText(MMELocalization.Text("Choose [MME] Hey there! with a mage to check the Parasite Armor dialogue."))
     EndIf
 EndEvent
 
@@ -5457,7 +5457,7 @@ State OGMilkFriend
         MMEOriginalSettings.Toggle(Self, "MilkFriend")
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Adds or removes the original MME target-milking spell from the player. Cast it on a friend to use MME's normal milking route."))
+        SetInfoText(MMELocalization.Text("Add or remove the original MME milking spell. Cast it on a friend to milk them."))
     EndEvent
 EndState
 
@@ -5662,8 +5662,8 @@ Function DrawBodyPage()
     breastBounceVariationOption = AddSliderOption(MMELocalization.Text("Interval Variation"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceVariationHours", 4.0), MMELocalization.Text("+/- {0} game hours"))
     breastBounceDelayOption = AddSliderOption(MMELocalization.Text("Maximum Reaction Delay"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceMaximumDelaySeconds", 30.0), MMELocalization.Text("{0} seconds"))
     AddHeaderOption(MMELocalization.Text("Advanced Fullness Monitoring"))
-    pollingOption = AddToggleOption(MMELocalization.Text("Enable Capacity Polling"), JsonUtil.GetIntValue(SettingsFile, "enableCapacityPolling", 1) == 1)
-    pollingIntervalOption = AddSliderOption(MMELocalization.Text("Capacity Polling Interval"), JsonUtil.GetFloatValue(SettingsFile, "pollingInterval", 15.0), MMELocalization.Text("{0} seconds"))
+    pollingOption = AddToggleOption(MMELocalization.Text("Check Fullness Regularly"), JsonUtil.GetIntValue(SettingsFile, "enableCapacityPolling", 1) == 1)
+    pollingIntervalOption = AddSliderOption(MMELocalization.Text("Fullness Check Interval"), JsonUtil.GetFloatValue(SettingsFile, "pollingInterval", 15.0), MMELocalization.Text("{0} seconds"))
     SetCursorPosition(1)
     AddHeaderOption(MMELocalization.Text("Milk Maid Appearance"))
     maidWeightScalingOption = AddToggleOption(MMELocalization.Text("Scale Weight with Maid Level"), MMEMaidWeightScaling.IsEnabled())
@@ -5718,7 +5718,7 @@ Function DrawBodyPage()
         movementPollingFlags = OPTION_FLAG_DISABLED
     EndIf
     SetCursorPosition(74)
-    movementPollingOption = AddToggleOption(MMELocalization.Text("Movement Polling Fallback"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSoundPolling", 1) == 1, movementPollingFlags)
+    movementPollingOption = AddToggleOption(MMELocalization.Text("Check for Missed Footsteps"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSoundPolling", 1) == 1, movementPollingFlags)
     SetCursorPosition(69)
     AddHeaderOption(MMELocalization.Text("Shared Settings"))
     SetCursorPosition(71)
@@ -6118,7 +6118,7 @@ Function DrawTrapsPage()
             chestMilkTrapFlags = OPTION_FLAG_DISABLED
         EndIf
         chestMilkTrapNotificationOption = AddToggleOption(MMELocalization.Text("Chest Drink Notification"), JsonUtil.GetIntValue(SettingsFile, "enableChestMilkTrapNotification", 1) == 1, chestMilkTrapFlags)
-        chestMilkTrapNarrationOption = AddToggleOption(MMELocalization.Text("Skyrim.Net Narration"), JsonUtil.GetIntValue(SettingsFile, "enableChestMilkTrapNarration", 1) == 1, chestMilkTrapFlags)
+        chestMilkTrapNarrationOption = AddToggleOption(MMELocalization.Text("SkyrimNet Narration"), JsonUtil.GetIntValue(SettingsFile, "enableChestMilkTrapNarration", 1) == 1, chestMilkTrapFlags)
     ElseIf trapSection == 5
         AddToggleOptionST("PoolWorm", MMELocalization.Text("Enable Dungeon Worms"), JsonUtil.GetIntValue(SettingsFile, "enableDungeonWorm", 1) == 1)
         DrawTrapEffects(1)
@@ -6138,12 +6138,12 @@ Function DrawTrapEffects(Int kind)
         AddToggleOptionST("DungeonStripping", MMELocalization.Text("Stripping"), MMEDungeonTrapReactions.EffectEnabled(kind, "Stripping", 1))
     EndIf
     If kind == 3
-        AddToggleOptionST("DungeonNarration", MMELocalization.Text("Skyrim.Net Narration"), MMEDungeonTrapReactions.EffectEnabled(kind, "Narration", 1))
+        AddToggleOptionST("DungeonNarration", MMELocalization.Text("SkyrimNet Narration"), MMEDungeonTrapReactions.EffectEnabled(kind, "Narration", 1))
     Else
-        AddToggleOptionST("DungeonNarration", MMELocalization.Text("Skyrim.Net Narration on Capture"), MMEDungeonTrapReactions.EffectEnabled(kind, "Narration", 1))
+        AddToggleOptionST("DungeonNarration", MMELocalization.Text("SkyrimNet Narration on Capture"), MMEDungeonTrapReactions.EffectEnabled(kind, "Narration", 1))
     EndIf
     If kind != 3
-        AddToggleOptionST("DungeonReleaseNarration", MMELocalization.Text("Skyrim.Net Narration on Release"), MMEDungeonTrapReactions.EffectEnabled(kind, "ReleaseNarration", 0))
+        AddToggleOptionST("DungeonReleaseNarration", MMELocalization.Text("SkyrimNet Narration on Release"), MMEDungeonTrapReactions.EffectEnabled(kind, "ReleaseNarration", 0))
     EndIf
 EndFunction
 
@@ -6218,7 +6218,7 @@ Function DrawMilkDrinkingPage()
     If !MMEAlertsSkyrimNet.IsAvailable()
         milkCravingNarrationFlags = OPTION_FLAG_DISABLED
     EndIf
-    milkCravingNarrationOption = AddToggleOption(MMELocalization.Text("Skyrim.Net Craving Narration"), JsonUtil.GetIntValue(SettingsFile, "enableMilkCravingNarration", 1) == 1, milkCravingNarrationFlags)
+    milkCravingNarrationOption = AddToggleOption(MMELocalization.Text("SkyrimNet Craving Narration"), JsonUtil.GetIntValue(SettingsFile, "enableMilkCravingNarration", 1) == 1, milkCravingNarrationFlags)
     milkCravingIntervalOption = AddSliderOption(MMELocalization.Text("Craving Interval"), JsonUtil.GetFloatValue(SettingsFile, "milkCravingIntervalHours", 48.0), MMELocalization.Text("{0} game hours"), milkCravingFlags)
     milkCravingVariationOption = AddSliderOption(MMELocalization.Text("Interval Randomization"), JsonUtil.GetFloatValue(SettingsFile, "milkCravingIntervalVariation", 24.0), MMELocalization.Text("+/-{0} game hours"), milkCravingFlags)
     milkCravingChanceOption = AddSliderOption(MMELocalization.Text("Trigger Chance"), JsonUtil.GetIntValue(SettingsFile, "milkCravingTriggerChance", 100), "{0}%", milkCravingFlags)
@@ -6377,7 +6377,7 @@ Function DrawArmorPage()
     AddHeaderOption(MMELocalization.Text("Armor Strip Reactions"))
     armorStripNotificationOption = AddToggleOption(MMELocalization.Text("Strip Notification"), JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNotification", 1) == 1, stripFlags)
     armorStripMoanOption = AddToggleOption(MMELocalization.Text("Strip Moan"), JsonUtil.GetIntValue(SettingsFile, "enableArmorStripMoan", 1) == 1, stripFlags)
-    armorStripNarrationOption = AddToggleOption(MMELocalization.Text("Skyrim.Net Strip Narration"), JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNarration", 1) == 1, stripFlags)
+    armorStripNarrationOption = AddToggleOption(MMELocalization.Text("SkyrimNet Strip Narration"), JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNarration", 1) == 1, stripFlags)
     armorStripNarrationChanceOption = AddSliderOption(MMELocalization.Text("Narration Chance"), JsonUtil.GetIntValue(SettingsFile, "armorStripNarrationChance", 100), "{0}%", narrationFlags)
     armorStripNarrationCooldownOption = AddSliderOption(MMELocalization.Text("Narration Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "armorStripNarrationCooldown", 300.0) / 60.0, MMELocalization.Text("{0} minutes"), narrationFlags)
     AddHeaderOption(MMELocalization.Text("Timed Armor Bond"))
@@ -6386,7 +6386,7 @@ EndFunction
 
 Function DrawSkyrimNetPage()
     AddHeaderOption(MMELocalization.Text("Integration Status"))
-    skyrimNetStatusOption = AddToggleOption(MMELocalization.Text("Skyrim.Net Detected"), MMEAlertsSkyrimNet.IsAvailable(), OPTION_FLAG_DISABLED)
+    skyrimNetStatusOption = AddToggleOption(MMELocalization.Text("SkyrimNet Detected"), MMEAlertsSkyrimNet.IsAvailable(), OPTION_FLAG_DISABLED)
     AddHeaderOption(MMELocalization.Text("Event Tracking"))
     fullHistoryOption = AddToggleOption(MMELocalization.Text("Track Full Capacity"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetFullEvents", 1) == 1)
     skyrimNetMilkDrinksOption = AddToggleOption(MMELocalization.Text("Track Milk Drinks"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkDrinks", 1) == 1)
@@ -6470,16 +6470,16 @@ EndFunction
 Function DrawArmorThoughtsPage()
     AddHeaderOption(MMELocalization.Text("Milk Armor Thoughts"))
     milkMaidThoughtsOption = AddToggleOption(MMELocalization.Text("Enable Milk Armor Thoughts"), JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughts", 1) == 1)
-    milkMaidThoughtsIntervalOption = AddSliderOption(MMELocalization.Text("Poll Interval"), JsonUtil.GetFloatValue(SettingsFile, "milkMaidThoughtsInterval", 12.0), MMELocalization.Text("{0} game hours"))
+    milkMaidThoughtsIntervalOption = AddSliderOption(MMELocalization.Text("Time Between Checks"), JsonUtil.GetFloatValue(SettingsFile, "milkMaidThoughtsInterval", 12.0), MMELocalization.Text("{0} game hours"))
     milkMaidThoughtsRandomnessOption = AddSliderOption(MMELocalization.Text("Randomness (+/-)"), JsonUtil.GetFloatValue(SettingsFile, "milkMaidThoughtsRandomness", 4.0), MMELocalization.Text("{0} game hours"))
-    milkMaidThoughtNarrationOption = AddToggleOption(MMELocalization.Text("Skyrim.Net Thought Narration"), JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughtNarration", 1) == 1)
+    milkMaidThoughtNarrationOption = AddToggleOption(MMELocalization.Text("SkyrimNet Thought Narration"), JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughtNarration", 1) == 1)
     armorThoughtSoundsOption = AddToggleOption(MMELocalization.Text("Armor Thought Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableArmorThoughtSounds", 1) == 1)
     AddHeaderOption(MMELocalization.Text("Devious Heavy Bondage"))
     boundMilkMaidThoughtsOption = AddToggleOption(MMELocalization.Text("Bound Milk Maid Thoughts"), JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughts", 1) == 1)
     boundMilkMaidThoughtsIntervalOption = AddSliderOption(MMELocalization.Text("Bound Thought Interval"), JsonUtil.GetFloatValue(SettingsFile, "boundMilkMaidThoughtsInterval", 24.0), MMELocalization.Text("{0} game hours"))
     boundMilkMaidThoughtsRandomnessOption = AddSliderOption(MMELocalization.Text("Bound Randomness (+/-)"), JsonUtil.GetFloatValue(SettingsFile, "boundMilkMaidThoughtsRandomness", 12.0), MMELocalization.Text("{0} game hours"))
     boundMilkMaidThoughtsChanceOption = AddSliderOption(MMELocalization.Text("Bound Thought Chance"), JsonUtil.GetIntValue(SettingsFile, "boundMilkMaidThoughtsChance", 100), "{0}%")
-    boundMilkMaidThoughtNarrationOption = AddToggleOption(MMELocalization.Text("Skyrim.Net Bound Narration"), JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughtNarration", 1) == 1)
+    boundMilkMaidThoughtNarrationOption = AddToggleOption(MMELocalization.Text("SkyrimNet Bound Narration"), JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughtNarration", 1) == 1)
     boundMilkMaidThoughtNarrationChanceOption = AddSliderOption(MMELocalization.Text("Bound Narration Chance"), JsonUtil.GetIntValue(SettingsFile, "boundMilkMaidThoughtNarrationChance", 100), "{0}%")
     boundMilkMaidThoughtSoundsOption = AddToggleOption(MMELocalization.Text("Devious Restraint Moans"), JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughtSounds", 1) == 1)
     boundMilkDrinkReactionOption = AddToggleOption(MMELocalization.Text("Milk Drink Restraint Reaction"), JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkDrinkReaction", 1) == 1)
@@ -6513,7 +6513,7 @@ Function DrawArmorEffectsPage()
     AddHeaderOption(MMELocalization.Text("Notifications"))
     armorInjectionNotificationOption = AddToggleOption(MMELocalization.Text("Show Effect Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNotifications", 1) == 1)
     armorInjectionSoundOption = AddToggleOption(MMELocalization.Text("Tentacle Effect Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionSounds", 1) == 1)
-    AddHeaderOption(MMELocalization.Text("Skyrim.Net Narration"))
+    AddHeaderOption(MMELocalization.Text("SkyrimNet Narration"))
     armorInjectionNarrationOption = AddToggleOption(MMELocalization.Text("Enable Narration"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNarration", 1) == 1)
     armorInjectionPlayerNarrationOption = AddToggleOption(MMELocalization.Text("Enable Player Narration"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionPlayerNarration", 1) == 1)
     armorInjectionNarrationChanceOption = AddSliderOption(MMELocalization.Text("Narration Chance"), JsonUtil.GetIntValue(SettingsFile, "armorInjectionNarrationChance", 100), "{0}%")
@@ -6526,7 +6526,7 @@ Function DrawArmorEffectsPage()
     AddHeaderOption(MMELocalization.Text("Notifications"))
     dwemerEffectNotificationOption = AddToggleOption(MMELocalization.Text("Show Effect Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectNotifications", 1) == 1)
     dwemerEffectSoundOption = AddToggleOption(MMELocalization.Text("Dwemer Effect Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectSounds", 1) == 1)
-    AddHeaderOption(MMELocalization.Text("Skyrim.Net Narration"))
+    AddHeaderOption(MMELocalization.Text("SkyrimNet Narration"))
     dwemerEffectNarrationOption = AddToggleOption(MMELocalization.Text("Enable Narration"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectNarration", 1) == 1)
     dwemerEffectPlayerNarrationOption = AddToggleOption(MMELocalization.Text("Enable Player Narration"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectPlayerNarration", 1) == 1)
     dwemerEffectNarrationChanceOption = AddSliderOption(MMELocalization.Text("Narration Chance"), JsonUtil.GetIntValue(SettingsFile, "dwemerEffectNarrationChance", 100), "{0}%")
@@ -6556,27 +6556,27 @@ Function DrawTroubleshootPage()
     diagnosticInstallStatusOption = AddTextOption(MMELocalization.Text("MME Extensions Records"), MMEDiagnostics.GetInstallStatus(), OPTION_FLAG_DISABLED)
     diagnosticOStimStatusOption = AddTextOption(MMELocalization.Text("OStim Integration"), MMEDiagnostics.GetOStimStatus(), OPTION_FLAG_DISABLED)
     diagnosticSexLabStatusOption = AddTextOption(MMELocalization.Text("SexLab Framework"), MMEDiagnostics.GetSexLabStatus(), OPTION_FLAG_DISABLED)
-    diagnosticGateStatusOption = AddTextOption(MMELocalization.Text("OStim Dialogue Gate"), MMEDiagnostics.GetGateStatus(), OPTION_FLAG_DISABLED)
-    diagnosticSexLabBusStateOption = AddTextOption(MMELocalization.Text("New Milk Maid SexLab Bus"), MMEDiagnostics.GetNewMilkMaidSexLabBusState(), OPTION_FLAG_DISABLED)
-    diagnosticSexLabBusStopOption = AddTextOption(MMELocalization.Text("Last SexLab Bus Stop"), MMEDiagnostics.GetNewMilkMaidSexLabBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticSexLabBusFailureOption = AddTextOption(MMELocalization.Text("Last SexLab Bus Failure"), MMEDiagnostics.GetNewMilkMaidSexLabBusFailure(), OPTION_FLAG_DISABLED)
-    diagnosticBlacksmithBusStateOption = AddTextOption(MMELocalization.Text("Blacksmith Dialogue Bus"), MMEDiagnostics.GetBlacksmithDialogueBusState(), OPTION_FLAG_DISABLED)
-    diagnosticBlacksmithBusStopOption = AddTextOption(MMELocalization.Text("Last Blacksmith Bus Stop"), MMEDiagnostics.GetBlacksmithDialogueBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticBlacksmithBusFailureOption = AddTextOption(MMELocalization.Text("Last Blacksmith Bus Failure"), MMEDiagnostics.GetBlacksmithDialogueBusFailure(), OPTION_FLAG_DISABLED)
-    diagnosticAlchemistBusStateOption = AddTextOption(MMELocalization.Text("Alchemist Dialogue Bus"), MMEDiagnostics.GetAlchemistDialogueBusState(), OPTION_FLAG_DISABLED)
-    diagnosticAlchemistBusStopOption = AddTextOption(MMELocalization.Text("Last Alchemist Bus Stop"), MMEDiagnostics.GetAlchemistDialogueBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticAlchemistBusFailureOption = AddTextOption(MMELocalization.Text("Last Alchemist Bus Failure"), MMEDiagnostics.GetAlchemistDialogueBusFailure(), OPTION_FLAG_DISABLED)
-    diagnosticMageBusStateOption = AddTextOption(MMELocalization.Text("Mage Dialogue Bus"), MMEDiagnostics.GetMageDialogueBusState(), OPTION_FLAG_DISABLED)
-    diagnosticMageBusStopOption = AddTextOption(MMELocalization.Text("Last Mage Bus Stop"), MMEDiagnostics.GetMageDialogueBusStop(), OPTION_FLAG_DISABLED)
-    diagnosticMageBusFailureOption = AddTextOption(MMELocalization.Text("Last Mage Bus Failure"), MMEDiagnostics.GetMageDialogueBusFailure(), OPTION_FLAG_DISABLED)
+    diagnosticGateStatusOption = AddTextOption(MMELocalization.Text("OStim Dialogue Availability"), MMEDiagnostics.GetGateStatus(), OPTION_FLAG_DISABLED)
+    diagnosticSexLabBusStateOption = AddTextOption(MMELocalization.Text("New Milk Maid SexLab Status"), MMEDiagnostics.GetNewMilkMaidSexLabBusState(), OPTION_FLAG_DISABLED)
+    diagnosticSexLabBusStopOption = AddTextOption(MMELocalization.Text("Last SexLab Step"), MMEDiagnostics.GetNewMilkMaidSexLabBusStop(), OPTION_FLAG_DISABLED)
+    diagnosticSexLabBusFailureOption = AddTextOption(MMELocalization.Text("Last SexLab Error"), MMEDiagnostics.GetNewMilkMaidSexLabBusFailure(), OPTION_FLAG_DISABLED)
+    diagnosticBlacksmithBusStateOption = AddTextOption(MMELocalization.Text("Blacksmith Dialogue Status"), MMEDiagnostics.GetBlacksmithDialogueBusState(), OPTION_FLAG_DISABLED)
+    diagnosticBlacksmithBusStopOption = AddTextOption(MMELocalization.Text("Last Blacksmith Step"), MMEDiagnostics.GetBlacksmithDialogueBusStop(), OPTION_FLAG_DISABLED)
+    diagnosticBlacksmithBusFailureOption = AddTextOption(MMELocalization.Text("Last Blacksmith Error"), MMEDiagnostics.GetBlacksmithDialogueBusFailure(), OPTION_FLAG_DISABLED)
+    diagnosticAlchemistBusStateOption = AddTextOption(MMELocalization.Text("Alchemist Dialogue Status"), MMEDiagnostics.GetAlchemistDialogueBusState(), OPTION_FLAG_DISABLED)
+    diagnosticAlchemistBusStopOption = AddTextOption(MMELocalization.Text("Last Alchemist Step"), MMEDiagnostics.GetAlchemistDialogueBusStop(), OPTION_FLAG_DISABLED)
+    diagnosticAlchemistBusFailureOption = AddTextOption(MMELocalization.Text("Last Alchemist Error"), MMEDiagnostics.GetAlchemistDialogueBusFailure(), OPTION_FLAG_DISABLED)
+    diagnosticMageBusStateOption = AddTextOption(MMELocalization.Text("Mage Dialogue Status"), MMEDiagnostics.GetMageDialogueBusState(), OPTION_FLAG_DISABLED)
+    diagnosticMageBusStopOption = AddTextOption(MMELocalization.Text("Last Mage Step"), MMEDiagnostics.GetMageDialogueBusStop(), OPTION_FLAG_DISABLED)
+    diagnosticMageBusFailureOption = AddTextOption(MMELocalization.Text("Last Mage Error"), MMEDiagnostics.GetMageDialogueBusFailure(), OPTION_FLAG_DISABLED)
     AddHeaderOption(MMELocalization.Text("Audits & Reports"))
     diagnosticInstallAuditOption = AddTextOption(MMELocalization.Text("Run Install Audit"), MMELocalization.Text("RUN"))
     diagnosticMilkDrinkAuditOption = AddTextOption(MMELocalization.Text("Run Milk Drink Audit"), MMELocalization.Text("RUN"))
     diagnosticDialogueAuditOption = AddTextOption(MMELocalization.Text("Run Crosshair Dialogue Audit"), MMELocalization.Text("RUN"))
-    diagnosticShowSexLabBusOption = AddTextOption(MMELocalization.Text("Show Last SexLab Bus Report"), MMELocalization.Text("RUN"))
-    diagnosticShowBlacksmithBusOption = AddTextOption(MMELocalization.Text("Show Last Blacksmith Bus Report"), MMELocalization.Text("RUN"))
-    diagnosticShowAlchemistBusOption = AddTextOption(MMELocalization.Text("Show Last Alchemist Bus Report"), MMELocalization.Text("RUN"))
-    diagnosticShowMageBusOption = AddTextOption(MMELocalization.Text("Show Last Mage Bus Report"), MMELocalization.Text("RUN"))
+    diagnosticShowSexLabBusOption = AddTextOption(MMELocalization.Text("Show Last SexLab Report"), MMELocalization.Text("RUN"))
+    diagnosticShowBlacksmithBusOption = AddTextOption(MMELocalization.Text("Show Last Blacksmith Report"), MMELocalization.Text("RUN"))
+    diagnosticShowAlchemistBusOption = AddTextOption(MMELocalization.Text("Show Last Alchemist Report"), MMELocalization.Text("RUN"))
+    diagnosticShowMageBusOption = AddTextOption(MMELocalization.Text("Show Last Mage Report"), MMELocalization.Text("RUN"))
     SetCursorPosition(1)
     AddHeaderOption(MMELocalization.Text("Papyrus Logging"))
     papyrusTraceOption = AddToggleOption(MMELocalization.Text("Papyrus Logging"), JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0) == 1)
@@ -6599,18 +6599,18 @@ Function DrawTroubleshootPage()
     EndIf
     timedArmorReleaseOption = AddTextOption(MMELocalization.Text("Release Player Armor"), MMELocalization.Text("RELEASE"), timedArmorReleaseFlags)
     timedNPCArmorReleaseOption = AddTextOption(MMELocalization.Text("Release Nearby NPC Armor"), MMELocalization.Text("RELEASE"))
-    diagnosticRefreshGateOption = AddTextOption(MMELocalization.Text("Refresh OStim Dialogue Gate"), MMELocalization.Text("RUN"))
-    diagnosticRefreshSexLabBusOption = AddTextOption(MMELocalization.Text("Refresh SexLab Bus Listeners"), MMELocalization.Text("RUN"))
+    diagnosticRefreshGateOption = AddTextOption(MMELocalization.Text("Recheck OStim Dialogue"), MMELocalization.Text("RUN"))
+    diagnosticRefreshSexLabBusOption = AddTextOption(MMELocalization.Text("Repair SexLab Scene Tracking"), MMELocalization.Text("RUN"))
     AddHeaderOption(MMELocalization.Text("Gameplay Tests"))
     estrusTestTypeOption = AddTextOption(MMELocalization.Text("Estrus Pregnancy Type"), MMEEstrusPregnancyTest.TypeName(estrusTestType))
     estrusTestRunOption = AddTextOption(MMELocalization.Text("Test Player Estrus Pregnancy"), MMELocalization.Text("RUN"))
     estrusTestResultOption = AddTextOption(MMELocalization.Text("Last Estrus Test"), estrusTestResult, OPTION_FLAG_DISABLED)
     diagnosticSpawnOManiaPotionOption = AddTextOption(MMELocalization.Text("Spawn OMania Dragon Egg Potion"), MMELocalization.Text("SPAWN"))
     diagnosticGlobalNPCDrinkTestOption = AddTextOption(MMELocalization.Text("Test Global NPC Milk Drink"), MMELocalization.Text("RUN"))
-    diagnosticNewMilkmaidSexLabBusOption = AddTextOption(MMELocalization.Text("Run New Milk Maid Bus Test"), MMELocalization.Text("RUN"))
-    diagnosticBlacksmithBusOption = AddTextOption(MMELocalization.Text("Run Blacksmith Dialogue Bus Test"), MMELocalization.Text("RUN"))
-    diagnosticAlchemistBusOption = AddTextOption(MMELocalization.Text("Run Alchemist Dialogue Bus Test"), MMELocalization.Text("RUN"))
-    diagnosticMageBusOption = AddTextOption(MMELocalization.Text("Run Mage Dialogue Bus Test"), MMELocalization.Text("RUN"))
+    diagnosticNewMilkmaidSexLabBusOption = AddTextOption(MMELocalization.Text("Test New Milk Maid"), MMELocalization.Text("RUN"))
+    diagnosticBlacksmithBusOption = AddTextOption(MMELocalization.Text("Test Blacksmith Dialogue"), MMELocalization.Text("RUN"))
+    diagnosticAlchemistBusOption = AddTextOption(MMELocalization.Text("Test Alchemist Dialogue"), MMELocalization.Text("RUN"))
+    diagnosticMageBusOption = AddTextOption(MMELocalization.Text("Test Mage Dialogue"), MMELocalization.Text("RUN"))
     Int elsieMilkFlags = OPTION_FLAG_NONE
     If !MMEElsieBreastfeeding.IsAvailable()
         elsieMilkFlags = OPTION_FLAG_DISABLED
@@ -6657,14 +6657,14 @@ Function DrawDebugPage()
     pairedMilkingActionDiagnosticOption = AddToggleOption(MMELocalization.Text("Paired Milking Action Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingActionDiagnostic", 0) == 1)
     giveMilkActionDiagnosticOption = AddToggleOption(MMELocalization.Text("Give Milk Action Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enableGiveMilkActionDiagnostic", 0) == 1)
     SetCursorPosition(1)
-    AddHeaderOption("Skyrim.Net")
+    AddHeaderOption(MMELocalization.Text("SkyrimNet"))
     skyrimNetDrinkDiagnosticOption = AddToggleOption(MMELocalization.Text("Milk Drink Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetDrinkDiagnostic", 0) == 1)
     skyrimNetMilkingDiagnosticOption = AddToggleOption(MMELocalization.Text("Milking Start/End Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkingDiagnostic", 0) == 1)
     skyrimNetCreationDiagnosticOption = AddToggleOption(MMELocalization.Text("New Milkmaid Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetCreationDiagnostic", 0) == 1)
     skyrimNetStatusDiagnosticOption = AddToggleOption(MMELocalization.Text("Nearby Milk Status Events"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetStatusDiagnostic", 0) == 1)
     skyrimNetPromptDiagnosticOption = AddToggleOption(MMELocalization.Text("Milkmaid Bio Prompt"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetPromptDiagnostic", 0) == 1)
-    skyrimNetOStimTraceOption = AddToggleOption(MMELocalization.Text("Skyrim.Net OStim Trace"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetOStimTrace", 0) == 1)
-    skyrimNetSexLabTraceOption = AddToggleOption(MMELocalization.Text("Skyrim.Net SexLab Trace"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetSexLabTrace", 0) == 1)
+    skyrimNetOStimTraceOption = AddToggleOption(MMELocalization.Text("SkyrimNet OStim Trace"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetOStimTrace", 0) == 1)
+    skyrimNetSexLabTraceOption = AddToggleOption(MMELocalization.Text("SkyrimNet SexLab Trace"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetSexLabTrace", 0) == 1)
     milkFullNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("Milk Full Narration Diagnostics"), JsonUtil.GetIntValue(SettingsFile, "enableMilkFullNarrationDiagnostic", 0) == 1)
     milkHalfFullNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("Half-Full Narration Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarrationDiagnostic", 0) == 1)
     playerDrinkNarrationDiagnosticOption = AddToggleOption(MMELocalization.Text("Player Drink Narration Diagnostic"), JsonUtil.GetIntValue(SettingsFile, "enablePlayerDrinkNarrationDiagnostic", 0) == 1)
@@ -7633,7 +7633,7 @@ State AutoPatronChance
         SetSliderOptionValueST(50.0, "{0}%")
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Chance a full NPC seeks a patron before milking herself. If nobody qualifies, she tries self-milking. Requires Milk Maid Patron Offers. Default 50%."))
+        SetInfoText(MMELocalization.Text("Full NPC Milk Maids can seek a patron first, then milk themselves if needed. Requires Allow Milk Maids to Find Patrons. Default 50%."))
     EndEvent
 EndState
 
