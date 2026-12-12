@@ -392,7 +392,9 @@ Function SetSlider(SKI_ConfigBase menu, String settingName, Float value) Global
         RefreshMaids(milk, False)
     EndIf
     MMELog.MasterDiagnostic("[MME Original Settings] result | setting=" + settingName + " | actual=" + Read(milk, settingName))
-    menu.ForcePageReset()
+    If menu != None
+        menu.ForcePageReset()
+    EndIf
 EndFunction
 
 Function Toggle(SKI_ConfigBase menu, String settingName) Global

@@ -1,4 +1,4 @@
-"""Build the page index from visible MCM rows. A shared menu handler grants write access."""
+"""Build the page index from visible MCM rows. Review write access separately."""
 import argparse
 import re
 from collections import defaultdict
@@ -46,30 +46,170 @@ def inventory(menu):
     return groups
 
 
-def generate(menu):
-    keys = re.findall(r'ToggleMenuSwitch\(option, "([\w.]+)"\)', menu)
-    remaining = set(keys)
+# New controls start read-only. Review their save and refresh handlers before adding a name.
+REVIEWED = set("""
+enableOStimBreastfeeding enablePatronEncounters maidRosterUiEnabled enableReactionSounds
+reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
+enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance
+enableTownUniqueNPCPreference townUniqueNPCPreferenceChance innPalaceDrinkDelaySeconds
+innPalaceDrinkDelayVariation innPalaceDrinkCooldownHours enableMilkCravings
+enableMilkCravingNarration milkCravingIntervalHours milkCravingIntervalVariation
+milkCravingTriggerChance milkCravingGiveInDelayHours enableAutoSelfMilking autoSelfMilkingDelayHours
+autoSelfMilkingPatronChance flatMilkBonus lactacidFlatMultiplier ostimBreastfeedingDuration
+enablePlayerMilkMaidConversion playerMilkMaidConversionChance playerDrinkAnimationDuration
+npcDrinkAnimationDuration nonMilkmaidFemaleArousal nonMilkmaidMaleArousal enableShoutBreastfeeding
+enableShoutBreastfeedingLearning enableShoutBreastfeedingEffects
+enableShoutBreastfeedingNotifications enableShoutBreastfeedingNarration enableMilkFullnessIdles
+playerFullnessSelfMilkAnimationDuration npcFullnessSelfMilkAnimationDuration
+enableBreastBounceNotifications enableBreastBounceSounds breastBounceIntervalHours
+breastBounceVariationHours breastBounceMaximumDelaySeconds enableCapacityPolling pollingInterval
+enableMaidBodyScaling enableCustomMilkWeight milkWeightMultiplier enableCustomMilkSpeedDebuff
+milkSpeedMediumThreshold milkSpeedMediumPenalty milkSpeedHighThreshold milkSpeedHighPenalty
+enableMaidLevelSpeedScaling enableMovementSlap enableMovementSoundPolling enableMovementSoundNPC
+movementSoundNPCVolume movementSoundSneakVolume enableMovementSlapNotifications
+movementSlapNotificationCooldownHours enableNippleSoreness sorenessNotifications sorenessMoans
+sorenessHourlyCap sorenessNippleLength sorenessRecoveryHours sorenessDelay sorenessRadius
+sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 enableMilkLeaks milkLeakThroughClothing
+milkLeakThreshold enableMilkDrinkArousal milkDrinkArousal enableArousalEffects
+enableArousalMilkMaidRoute enableArousalMilkDrinkRoute enableArousalEveryoneRoute arousalEffectDelay
+arousalEffectCooldown arousalEffectCooldownVariation arousalLowThreshold arousalMediumThreshold
+arousalHighThreshold enableArmorCheckReminder armorCheckReminderCooldown
+enableExtensionsArmorStripping enableMilkingEquipmentRefits enableArmorStripHeavy
+armorStripHeavyPercent enableArmorStripLight armorStripLightPercent enableArmorStripClothing
+armorStripClothingPercent enableFlatMilkStripping armorStripHeavyMilk armorStripLightMilk
+armorStripClothingMilk enableArmorStripNarration armorStripNarrationChance
+armorStripNarrationCooldown timedArmorLockDays enableArmorInjections armorInjectionInterval
+armorInjectionVariation armorInjectionChance armorInjectionNarrationChance enableDwemerEffects
+dwemerEffectInterval dwemerEffectVariation dwemerEffectChance dwemerEffectNarrationChance
+enableMilkMaidThoughts milkMaidThoughtsInterval milkMaidThoughtsRandomness
+enableBoundMilkMaidThoughts boundMilkMaidThoughtsInterval boundMilkMaidThoughtsRandomness
+boundMilkMaidThoughtsChance boundMilkMaidThoughtNarrationChance boundMilkDrinkReactionChance
+enableChestPoolFirstBonus trapMilkFullnessBonusPercent enableTrapPlayerTarget
+enableDungeonTrapConversion enableForcedMilkMaidNarration chestArmorTrapCooldownHours
+enableDungeonMimic mimicShoutTransform mimicShoutRepeat mimicShoutChance enableMimicSounds
+mimicRoomWarning externalMimicShare dungeonMimicChance mimicVolunteer enableHiddenArmorTraps
+enableHiddenArmorTrap4 enableHiddenArmorTrap5 enableHiddenArmorTrap6 enableChestArmorTrap
+enableRepeatTrapArmorStories enableLivingArmorChestTrap enableParasiteArmorChestTrap
+enableDwemerArmorChestTrap enableDwemerArmorOutsideRuins enableMoraArmorChestTrap
+enableMoraArmorOutsideRegion preferDwemerInRuins preferMoraInRegion enableMilkMaidCurseTrap
+milkMaidCurseSurgePercent enableForcedMilkMaidNotification enableForcedMilkMaidStory
+enableChestCurseNarration enableChestMilkTrap enableChestMilkTrapNotification
+enableChestMilkTrapNarration enableDungeonWorm enableSkyrimNetFullEvents enableSkyrimNetMilkStatuses
+enableNearbyMilkArmorStatus enablePlayerMilkArmorEquipNarration enableNPCMilkArmorEquipNarration
+playerMilkingArmorNarrationCooldown npcMilkingArmorNarrationCooldown enableSelfMilkingAction
+enablePairedMilkingAction enableGiveMilkAction enableCreateMilkMaidAction
+enableActorDrinkMilkRemoval breastfeedingActionCooldown giveMilkActionCooldown
+enablePostMilkingNarration postMilkingNarrationCooldown postMilkingNarrationChance
+enableMilkFullNarration milkFullNarrationChance milkFullNarrationCooldown
+enableMilkHalfFullNarration milkHalfFullNarrationCooldown enablePlayerDrinkNarration
+playerDrinkNarrationCooldown playerDrinkNarrationChance enableMilkmaidCreatedNarration
+milkmaidCreatedNarrationCooldown enableNPCDrinkNarration npcDrinkNarrationCooldown
+""".split())
+
+# These sliders use the bounds of a neighboring slider at the time of the request.
+LINKED = {"arousalLowThreshold", "arousalMediumThreshold", "arousalHighThreshold",
+          "milkSpeedMediumThreshold", "milkSpeedHighThreshold"}
+
+
+def slider(menu, line, field, number, default):
+    """Read the dialog for the same widget the player sees, including named SkyUI states."""
+    if "OptionST" in line:
+        handler = menu.split("\nState " + line.split('"')[1] + "\n", 1)[1].split("EndState", 1)[0]
+        accept = handler
+    else:
+        option = line.strip().split(" = ")[0]
+
+        def branch(event):
+            body = menu.split("Event OnOptionSlider" + event + "(", 1)[1].split("EndEvent", 1)[0]
+            found, = [b for b in re.split(r"(?m)^    (?:Else)?If ", body)[1:]
+                      if option in b.splitlines()[0]]
+            return found
+
+        handler, accept = branch("Open"), branch("Accept")
+    setter = f'JsonUtil.Set{number}Value(SettingsFile, "{field}", value'
+    if setter not in accept and field not in {
+            "autoSelfMilkingPatronChance", "trapMilkFullnessBonusPercent",
+            "sorenessRadius", "movementSoundSneakVolume", "armorStripHeavyMilk",
+            "armorStripLightMilk", "armorStripClothingMilk"}:
+        raise ValueError("Review how the menu saves " + field)
+    step = re.search(r'SetSliderDialogInterval\(([\d.]+)\)', handler)[1]
+    if field in LINKED:
+        if float(step) != 5 or "JsonUtil.Get" not in handler.split("SetSliderDialogRange(")[1].splitlines()[0]:
+            raise ValueError(field)
+        return None
+    low, high = re.search(r'SetSliderDialogRange\(([\d.]+), ([\d.]+)\)', handler).groups()
+    fmt = re.search(r'"([^"]*\{\d\}[^"]*)"', line)[1]
+    unit = re.sub(r'[+/\- ]*\{\d\}', '', fmt).strip() or "points"
+    # This API has always reported the stored seconds. SkyUI shows whole minutes.
+    scale = 1
+    if field == "armorStripNarrationCooldown":
+        if 'value * 60.0' not in accept or ' / 60.0' not in line:
+            raise ValueError(field)
+        scale, unit = 60, "seconds"
+    values = [float(v) * scale for v in (low, high, step)]
+    if not all(v.is_integer() for v in values):
+        raise ValueError("Review fractional slider " + field)
+    lo, hi, tick = map(int, values)
+    if not lo <= float(default) <= hi or (float(default) - lo) % tick or (hi - lo) % tick:
+        raise ValueError(field)
+    return f"range|{lo}|{hi}|{tick}|{unit}"
+
+
+def controls(menu):
     groups = inventory(menu)
+    limits = defaultdict(list)
+    widgets = {match[4]: line for line in menu.splitlines() if (match := ROW.search(line))}
+    switches = re.findall(r'ToggleMenuSwitch\(option, "([\w.]+)"\)', menu)
+    pending = REVIEWED.copy()
+    for page, entries in groups.items():
+        for i, (field, kind, default, label) in enumerate(entries):
+            key = page + "." + field
+            if key in switches:
+                switches.remove(key)
+                if kind != "toggle":
+                    raise ValueError(key)
+                kind = "switch"
+            elif field in pending:
+                pending.remove(field)
+                if kind == "toggle":
+                    kind = "switch"
+                else:
+                    spec = slider(menu, widgets[field], field, kind.title(), default)
+                    if spec:
+                        limits[spec].append(field)
+                    kind += "_slider"
+            entries[i] = field, kind, default, label
+    if pending or switches:
+        raise ValueError(f"Missing control: {pending}, {switches}")
+    groups["general"].extend([
+        ("femaleReactionVoice", "enum", "English", "Female Reaction Voice"),
+        ("fastTravelMilkMode", "enum", "Self-milk during travel", "Milk during fast travel"),
+        ("Production", "original", "100", "Milk Production Rate"),
+        ("Speed", "original", "10", "Milking Speed"),
+        ("Duration", "original", "5", "Milking Cycle Duration"),
+        ("Prices", "original", "1", "Milk Price Multiplier"),
+    ])
+    return groups, limits
+
+
+def generate(menu):
+    groups, limits = controls(menu)
     lines = ['; Generated from the menu by tools/build_mcm_catalog.py.',
-             'String Function Pages() Global', '    Return "' + '|'.join(groups) + '"', 'EndFunction', '',
-             'String Function Page(String section) Global']
+             'String Function SliderChoices(String field) Global']
+    for i, (choices, fields) in enumerate(limits.items()):
+        condition = ' || '.join(f'field == "{name}"' for name in fields)
+        lines.append('    ' + ('ElseIf' if i else 'If') + ' ' + condition)
+        lines.append(f'        Return "{choices}"')
+    lines.extend(['    EndIf', '    Return "read_only"', 'EndFunction', '',
+                  'String Function Pages() Global', '    Return "' + '|'.join(groups) + '"', 'EndFunction', '',
+                  'String Function Page(String section) Global'])
     for index, (section, rows) in enumerate(groups.items()):
         lines.append('    ' + ('ElseIf' if index else 'If') + ' section == "' + section + '"')
-        codes = []
-        for field, kind, default, label in rows:
-            key = section + '.' + field
-            if key in remaining:
-                if kind != "toggle" or default not in ("1", "0"):
-                    raise ValueError(key)
-                remaining.remove(key)
-                kind = "switch"
-            codes.append('~'.join((field, kind, default, label)))
+        codes = ['~'.join(row) for row in rows]
         for i in range(0, len(codes), 5):
             prefix = 'String entries = "' if not i else 'entries += "|'
             lines.append('        ' + prefix + '|'.join(codes[i:i + 5]) + '"')
         lines.append('        Return entries')
-    if remaining or len(keys) != len(set(keys)):
-        raise ValueError(f"Menu switch without a unique row: {remaining}")
     lines += ['    EndIf', '    Return "unknown_key"', 'EndFunction', '']
     return '\n'.join(lines)
 

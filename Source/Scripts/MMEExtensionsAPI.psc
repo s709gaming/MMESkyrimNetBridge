@@ -4,7 +4,7 @@ Scriptname MMEExtensionsAPI Hidden
 ; For delayed requests, listen for the completion event before assuming the action finished.
 
 Int Function GetAPIVersion() Global
-    Return 25
+    Return 26
 EndFunction
 
 ; Play an exhaustion pose without changing milk or applying effects. Use -1 for random, 0 for front or 1 for back.
@@ -487,7 +487,7 @@ Int Function GetMilkMaidLevel(Actor target) Global
     Return -1
 EndFunction
 
-; List pages, describe a setting or read its current value. Only set saves a change.
+; Version 26. Describe a setting before changing it. Sliders report their limits, step and unit.
 String Function MenuSetting(String settingKey, String operation, String value = "") Global
     Return MMEMCMSettings.Request(settingKey, operation, value, "Papyrus")
 EndFunction

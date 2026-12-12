@@ -2487,7 +2487,7 @@ Event OnOptionSelect(Int option)
         Int rosterEnabled = 1 - JsonUtil.GetIntValue(SettingsFile, "maidRosterUiEnabled", 1)
         JsonUtil.SetIntValue(SettingsFile, "maidRosterUiEnabled", rosterEnabled)
         JsonUtil.Save(SettingsFile, False)
-        SendModEvent("MMEExtensions_RosterSettings")
+        PreferenceChanged("maidRosterUiEnabled")
         ForcePageReset()
         Return
     EndIf
@@ -2508,7 +2508,7 @@ Event OnOptionSelect(Int option)
         Int enabledIdles = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkFullnessIdles", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkFullnessIdles", enabledIdles)
         JsonUtil.Save(SettingsFile, False)
-        MMEFullnessState.Configure()
+        PreferenceChanged("enableMilkFullnessIdles")
         MMELog.MasterDiagnostic("[MME Fullness] idle toggle changed | enabled=" + enabledIdles)
         SetToggleOptionValue(option, enabledIdles == 1)
         Return
@@ -2518,7 +2518,7 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableMovementSoundPolling", enabledPolling)
         JsonUtil.Save(SettingsFile, False)
         MMELog.MasterDiagnostic("[MME Movement Native] polling fallback changed | enabled=" + enabledPolling)
-        RefreshMovementSlapSettings()
+        PreferenceChanged("enableMovementSoundPolling")
         ForcePageReset()
         Return
     EndIf
@@ -2526,7 +2526,7 @@ Event OnOptionSelect(Int option)
         Int enabledNPC = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMovementSoundNPC", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMovementSoundNPC", enabledNPC)
         JsonUtil.Save(SettingsFile, False)
-        RefreshMovementSlapSettings()
+        PreferenceChanged("enableMovementSoundNPC")
         ForcePageReset()
         Return
     EndIf
@@ -2534,7 +2534,7 @@ Event OnOptionSelect(Int option)
         Int enabled = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMovementSlap", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMovementSlap", enabled)
         JsonUtil.Save(SettingsFile, False)
-        RefreshMovementSlapSettings()
+        PreferenceChanged("enableMovementSlap")
         ForcePageReset()
         Return
     ElseIf option == flatMilkStrippingOption
@@ -2712,7 +2712,7 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkCravings", cravingValue)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, cravingValue == 1)
-        RefreshMilkCravingSchedule()
+        PreferenceChanged("enableMilkCravings")
         ForcePageReset()
         Return
     ElseIf option == milkCravingNarrationOption
@@ -2726,7 +2726,7 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableAutoSelfMilking", autoSelfMilkingValue)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, autoSelfMilkingValue == 1)
-        RefreshAutoSelfMilkingSchedule()
+        PreferenceChanged("enableAutoSelfMilking")
         ForcePageReset()
         Return
     ElseIf option == forcedMilkMaidNotificationOption
@@ -2782,19 +2782,19 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableBreastBounceNotifications", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        RefreshBreastBounceSchedule()
+        PreferenceChanged("enableBreastBounceNotifications")
     ElseIf option == breastBounceSoundOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBreastBounceSounds", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableBreastBounceSounds", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        RefreshBreastBounceSchedule()
+        PreferenceChanged("enableBreastBounceSounds")
     ElseIf option == soundsOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableReactionSounds", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableReactionSounds", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        RefreshMovementSlapSettings()
+        PreferenceChanged("enableReactionSounds")
         ForcePageReset()
     ElseIf option == drinkMoansOption
         ToggleMenuSwitch(option, "drinking.enableDrinkMoans")
@@ -2815,7 +2815,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableCapacityPolling", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableCapacityPolling", value)
         SetToggleOptionValue(option, value == 1)
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
+        PreferenceChanged("enableCapacityPolling")
     ElseIf option == notificationOption
         ToggleMenuSwitch(option, "body.enableCapacityNotifications")
         Return
@@ -2823,7 +2823,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughts", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughts", value)
         SetToggleOptionValue(option, value == 1)
-        RefreshThoughtSchedule()
+        PreferenceChanged("enableMilkMaidThoughts")
     ElseIf option == milkMaidThoughtNarrationOption
         ToggleMenuSwitch(option, "reactions.enableMilkMaidThoughtNarration")
         Return
@@ -2834,7 +2834,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughts", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableBoundMilkMaidThoughts", value)
         SetToggleOptionValue(option, value == 1)
-        RefreshBoundThoughtSchedule()
+        PreferenceChanged("enableBoundMilkMaidThoughts")
     ElseIf option == boundMilkMaidThoughtNarrationOption
         ToggleMenuSwitch(option, "reactions.enableBoundMilkMaidThoughtNarration")
         Return
@@ -2848,7 +2848,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjections", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjections", value)
         SetToggleOptionValue(option, value == 1)
-        RefreshArmorInjectionSchedule(False)
+        PreferenceChanged("enableArmorInjections")
     ElseIf option == armorInjectionSoundOption
         ToggleMenuSwitch(option, "effects.enableArmorInjectionSounds")
         Return
@@ -2865,7 +2865,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableDwemerEffects", value)
         SetToggleOptionValue(option, value == 1)
-        RefreshDwemerEffectSchedule()
+        PreferenceChanged("enableDwemerEffects")
     ElseIf option == dwemerEffectSoundOption
         ToggleMenuSwitch(option, "effects.enableDwemerEffectSounds")
         Return
@@ -2964,25 +2964,23 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableCustomMilkSpeedDebuff", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableCustomMilkSpeedDebuff", value)
         JsonUtil.Save(SettingsFile, False)
-        MMEBodyEffects.Reconcile("MCM speed toggle changed")
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
+        PreferenceChanged("enableCustomMilkSpeedDebuff")
         ForcePageReset()
     ElseIf option == maidLevelSpeedScalingOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMaidLevelSpeedScaling", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMaidLevelSpeedScaling", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        MMEBodyEffects.Reconcile("MCM level scaling changed")
+        PreferenceChanged("enableMaidLevelSpeedScaling")
     ElseIf option == customMilkWeightOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableCustomMilkWeight", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableCustomMilkWeight", value)
         JsonUtil.Save(SettingsFile, False)
-        MMEBodyEffects.Reconcile("MCM milk weight toggle changed")
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
+        PreferenceChanged("enableCustomMilkWeight")
         ForcePageReset()
     ElseIf option == maidBodyScalingOption
         JsonUtil.SetIntValue(SettingsFile, "enableMaidBodyScaling", 1 - JsonUtil.GetIntValue(SettingsFile, "enableMaidBodyScaling", 0))
-        MMEMaidBodyScaling.SettingsChanged()
+        PreferenceChanged("enableMaidBodyScaling")
         ForcePageReset()
     ElseIf option == maidWeightScalingOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMaidLevelWeightScaling", 1)
@@ -3016,11 +3014,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSelfMilkingAction", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSelfMilkingAction", value)
         SetToggleOptionValue(option, value == 1)
-        If value == 1
-            MMESkyrimNetVoiceControls.RegisterSelfMilkingAction()
-        ElseIf MMEAlertsSkyrimNet.IsAvailable()
-            SkyrimNetApi.UnregisterAction("StartMilkMaidSelfMilking")
-        EndIf
+        PreferenceChanged("enableSelfMilkingAction", value == 1)
     ElseIf option == pairedMilkingActionOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingAction", 1)
         JsonUtil.SetIntValue(SettingsFile, "enablePairedMilkingAction", value)
@@ -3047,15 +3041,14 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableExtensionsArmorStripping", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        MMEArmorScript.ApplyArmorStrippingMasterToggle()
-        MMEMilkingEquipmentRefit.HandleSettingsChanged("armor stripping master changed")
+        PreferenceChanged("enableExtensionsArmorStripping")
         ForcePageReset()
     ElseIf option == milkingEquipmentRefitOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkingEquipmentRefits", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkingEquipmentRefits", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        MMEMilkingEquipmentRefit.HandleSettingsChanged("refit toggle changed")
+        PreferenceChanged("enableMilkingEquipmentRefits")
     ElseIf option == armorCheckReminderOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorCheckReminder", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorCheckReminder", value)
@@ -3133,7 +3126,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", value)
         SetToggleOptionValue(option, value == 1)
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
+        PreferenceChanged("enableNearbyMilkArmorStatus")
     ElseIf option == playerMilkArmorEquipNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerMilkArmorEquipNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerMilkArmorEquipNarration", value)
@@ -3148,7 +3141,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", value)
         SetToggleOptionValue(option, value == 1)
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
+        PreferenceChanged("enableSkyrimNetMilkStatuses")
     ElseIf option == skyrimNetMilkDrinksOption
         ToggleMenuSwitch(option, "skyrimnet.enableSkyrimNetMilkDrinks")
         Return
@@ -3163,11 +3156,7 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffects", arousalEffectsValue)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, arousalEffectsValue == 1)
-        MMEArousalEffects.ResetBaselines("MCM master toggle changed")
-        MMEAlertsController arousalController = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
-        If arousalController != None
-            arousalController.UpdatePolling()
-        EndIf
+        PreferenceChanged("enableArousalEffects")
         ForcePageReset()
         Return
     ElseIf option == arousalEffectNotificationsOption
@@ -3184,7 +3173,7 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalMilkMaidRoute", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        MMEArousalEffects.ResetBaselines("Milk Maid eligibility changed")
+        PreferenceChanged("enableArousalMilkMaidRoute")
     ElseIf option == arousalMilkDrinkRouteOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArousalMilkDrinkRoute", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalMilkDrinkRoute", value)
@@ -3195,7 +3184,7 @@ Event OnOptionSelect(Int option)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEveryoneRoute", value)
         JsonUtil.Save(SettingsFile, False)
         SetToggleOptionValue(option, value == 1)
-        MMEArousalEffects.ResetBaselines("everyone-else eligibility changed")
+        PreferenceChanged("enableArousalEveryoneRoute")
     ElseIf option == milkDrinkArousalOption && MMEArousalBridge.IsAvailable()
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkDrinkArousal", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkArousal", value)
@@ -3205,11 +3194,7 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableOStimBreastfeeding", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableOStimBreastfeeding", value)
         SetToggleOptionValue(option, value == 1)
-        MMEAlertsController controller = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
-        If controller != None
-            controller.RefreshOStimDialogueAvailability()
-            controller.BeginSexLabFallbackGrace("OStim breastfeeding toggle changed")
-        EndIf
+        PreferenceChanged("enableOStimBreastfeeding")
     ElseIf option == npcDrinkAnimationOption
         ToggleMenuSwitch(option, "drinking.enableNPCDrinkAnimation")
         Return
@@ -3233,6 +3218,91 @@ Event OnOptionSelect(Int option)
 EndEvent
 
 ; The menu and remote tools save these switches in the same place.
+; Run the same gameplay changes after a menu click or a saved remote preference.
+Function PreferenceChanged(String field, Bool enabled = False)
+    If field == "enableOStimBreastfeeding"
+        MMEAlertsController controller = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
+        If controller != None
+            controller.RefreshOStimDialogueAvailability()
+            controller.BeginSexLabFallbackGrace("OStim breastfeeding toggle changed")
+        EndIf
+    ElseIf field == "maidRosterUiEnabled"
+        SendModEvent("MMEExtensions_RosterSettings")
+    ElseIf field == "enableReactionSounds" || field == "reactionSoundVolume" || field == "enableCapacityPolling" || field == "pollingInterval"
+        RefreshMovementSlapSettings()
+    ElseIf field == "enableMovementSlap" || field == "enableMovementSoundPolling" || field == "enableMovementSoundNPC"
+        RefreshMovementSlapSettings()
+    ElseIf field == "movementSoundNPCVolume" || field == "movementSoundSneakVolume" || field == "enableSkyrimNetMilkStatuses" || field == "enableNearbyMilkArmorStatus"
+        RefreshMovementSlapSettings()
+    ElseIf field == "enableMilkCravings" || field == "milkCravingIntervalHours" || field == "milkCravingIntervalVariation"
+        RefreshMilkCravingSchedule()
+    ElseIf field == "enableAutoSelfMilking" || field == "autoSelfMilkingDelayHours"
+        RefreshAutoSelfMilkingSchedule()
+    ElseIf field == "enableMilkFullnessIdles"
+        MMEFullnessState.Configure()
+    ElseIf field == "enableBreastBounceNotifications" || field == "enableBreastBounceSounds" || field == "breastBounceIntervalHours" || field == "breastBounceVariationHours" || field == "breastBounceMaximumDelaySeconds"
+        RefreshBreastBounceSchedule()
+    ElseIf field == "enableMaidBodyScaling"
+        MMEMaidBodyScaling.SettingsChanged()
+    ElseIf field == "enableCustomMilkWeight"
+        MMEBodyEffects.Reconcile("MCM milk weight toggle changed")
+        RefreshMovementSlapSettings()
+    ElseIf field == "milkWeightMultiplier"
+        MMEBodyEffects.Reconcile("MCM milk weight multiplier changed")
+    ElseIf field == "enableCustomMilkSpeedDebuff"
+        MMEBodyEffects.Reconcile("MCM speed toggle changed")
+        RefreshMovementSlapSettings()
+    ElseIf field == "milkSpeedMediumThreshold"
+        MMEBodyEffects.Reconcile("MCM medium threshold changed")
+    ElseIf field == "milkSpeedMediumPenalty"
+        MMEBodyEffects.Reconcile("MCM medium penalty changed")
+    ElseIf field == "milkSpeedHighThreshold"
+        MMEBodyEffects.Reconcile("MCM high threshold changed")
+    ElseIf field == "milkSpeedHighPenalty"
+        MMEBodyEffects.Reconcile("MCM high penalty changed")
+    ElseIf field == "enableMaidLevelSpeedScaling"
+        MMEBodyEffects.Reconcile("MCM level scaling changed")
+    ElseIf field == "enableNippleSoreness"
+        MMENippleSoreness.RefreshLength()
+    ElseIf field == "enableArousalEffects"
+        MMEArousalEffects.ResetBaselines("MCM master toggle changed")
+        RefreshMovementSlapSettings()
+    ElseIf field == "enableArousalMilkMaidRoute"
+        MMEArousalEffects.ResetBaselines("Milk Maid eligibility changed")
+    ElseIf field == "enableArousalEveryoneRoute"
+        MMEArousalEffects.ResetBaselines("everyone-else eligibility changed")
+    ElseIf field == "arousalLowThreshold"
+        MMEArousalEffects.ResetBaselines("low threshold changed")
+    ElseIf field == "arousalMediumThreshold"
+        MMEArousalEffects.ResetBaselines("medium threshold changed")
+    ElseIf field == "arousalHighThreshold"
+        MMEArousalEffects.ResetBaselines("high threshold changed")
+    ElseIf field == "enableExtensionsArmorStripping"
+        MMEArmorScript.ApplyArmorStrippingMasterToggle()
+        MMEMilkingEquipmentRefit.HandleSettingsChanged("armor stripping master changed")
+    ElseIf field == "enableMilkingEquipmentRefits"
+        MMEMilkingEquipmentRefit.HandleSettingsChanged("refit toggle changed")
+    ElseIf field == "enableArmorInjections"
+        RefreshArmorInjectionSchedule(False)
+    ElseIf field == "armorInjectionInterval" || field == "armorInjectionVariation"
+        RefreshArmorInjectionSchedule()
+    ElseIf field == "enableDwemerEffects" || field == "dwemerEffectInterval" || field == "dwemerEffectVariation"
+        RefreshDwemerEffectSchedule()
+    ElseIf field == "enableMilkMaidThoughts" || field == "milkMaidThoughtsInterval" || field == "milkMaidThoughtsRandomness"
+        RefreshThoughtSchedule()
+    ElseIf field == "enableBoundMilkMaidThoughts" || field == "boundMilkMaidThoughtsInterval" || field == "boundMilkMaidThoughtsRandomness"
+        RefreshBoundThoughtSchedule()
+    ElseIf field == "enableSelfMilkingAction"
+        If enabled
+            MMESkyrimNetVoiceControls.RegisterSelfMilkingAction()
+        ElseIf MMEAlertsSkyrimNet.IsAvailable()
+            SkyrimNetApi.UnregisterAction("StartMilkMaidSelfMilking")
+        EndIf
+    ElseIf field == "fastTravelMilkMode"
+        StorageUtil.IntListClear(None, "MME.FastTravel.Hours")
+    EndIf
+EndFunction
+
 Function ToggleMenuSwitch(Int option, String settingKey)
     String answer = MMEMenuCatalog.Request(settingKey, "flip", "", "MCM")
     If answer == "save_failed"
@@ -3945,7 +4015,7 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "movementSoundNPCVolume", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-        RefreshMovementSlapSettings()
+        PreferenceChanged("movementSoundNPCVolume")
         Return
     EndIf
     Int movementRoute = MovementOptionRoute(option, False)
@@ -3957,7 +4027,7 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, movementVolumeKey, value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-        RefreshMovementSlapSettings()
+        PreferenceChanged("movementSoundSneakVolume")
         Return
     EndIf
 
@@ -4026,19 +4096,19 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "breastBounceIntervalHours", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshBreastBounceSchedule()
+        PreferenceChanged("breastBounceIntervalHours")
         Return
     ElseIf option == breastBounceVariationOption
         JsonUtil.SetFloatValue(SettingsFile, "breastBounceVariationHours", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "+/- {0} game hours")
-        RefreshBreastBounceSchedule()
+        PreferenceChanged("breastBounceVariationHours")
         Return
     ElseIf option == breastBounceDelayOption
         JsonUtil.SetFloatValue(SettingsFile, "breastBounceMaximumDelaySeconds", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} seconds")
-        RefreshBreastBounceSchedule()
+        PreferenceChanged("breastBounceMaximumDelaySeconds")
         Return
     ElseIf option == timedArmorDurationOption
         JsonUtil.SetFloatValue(SettingsFile, "timedArmorLockDays", value)
@@ -4124,13 +4194,13 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "milkCravingIntervalHours", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshMilkCravingSchedule()
+        PreferenceChanged("milkCravingIntervalHours")
         Return
     ElseIf option == milkCravingVariationOption
         JsonUtil.SetFloatValue(SettingsFile, "milkCravingIntervalVariation", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "+/-{0} game hours")
-        RefreshMilkCravingSchedule()
+        PreferenceChanged("milkCravingIntervalVariation")
         Return
     ElseIf option == milkCravingChanceOption
         JsonUtil.SetIntValue(SettingsFile, "milkCravingTriggerChance", value as Int)
@@ -4146,7 +4216,7 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "autoSelfMilkingDelayHours", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshAutoSelfMilkingSchedule()
+        PreferenceChanged("autoSelfMilkingDelayHours")
         Return
     ElseIf option == reverseDurationOption
         JsonUtil.SetIntValue(SettingsFile, "reverseLevelingDuration", value as Int)
@@ -4165,12 +4235,12 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "reactionSoundVolume", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-        RefreshMovementSlapSettings()
+        PreferenceChanged("reactionSoundVolume")
     ElseIf option == pollingIntervalOption
         JsonUtil.SetFloatValue(SettingsFile, "pollingInterval", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} seconds")
-        (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
+        PreferenceChanged("pollingInterval")
     ElseIf option == armorCheckReminderCooldownOption
         JsonUtil.SetFloatValue(SettingsFile, "armorCheckReminderCooldown", value)
         JsonUtil.Save(SettingsFile, False)
@@ -4179,22 +4249,22 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "milkMaidThoughtsInterval", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshThoughtSchedule()
+        PreferenceChanged("milkMaidThoughtsInterval")
     ElseIf option == milkMaidThoughtsRandomnessOption
         JsonUtil.SetFloatValue(SettingsFile, "milkMaidThoughtsRandomness", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshThoughtSchedule()
+        PreferenceChanged("milkMaidThoughtsRandomness")
     ElseIf option == boundMilkMaidThoughtsIntervalOption
         JsonUtil.SetFloatValue(SettingsFile, "boundMilkMaidThoughtsInterval", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshBoundThoughtSchedule()
+        PreferenceChanged("boundMilkMaidThoughtsInterval")
     ElseIf option == boundMilkMaidThoughtsRandomnessOption
         JsonUtil.SetFloatValue(SettingsFile, "boundMilkMaidThoughtsRandomness", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshBoundThoughtSchedule()
+        PreferenceChanged("boundMilkMaidThoughtsRandomness")
     ElseIf option == boundMilkMaidThoughtsChanceOption
         JsonUtil.SetIntValue(SettingsFile, "boundMilkMaidThoughtsChance", value as Int)
         JsonUtil.Save(SettingsFile, False)
@@ -4211,12 +4281,12 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "armorInjectionInterval", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshArmorInjectionSchedule()
+        PreferenceChanged("armorInjectionInterval")
     ElseIf option == armorInjectionVariationOption
         JsonUtil.SetFloatValue(SettingsFile, "armorInjectionVariation", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshArmorInjectionSchedule()
+        PreferenceChanged("armorInjectionVariation")
     ElseIf option == armorInjectionChanceOption
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionChance", value as Int)
         JsonUtil.Save(SettingsFile, False)
@@ -4229,12 +4299,12 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "dwemerEffectInterval", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshDwemerEffectSchedule()
+        PreferenceChanged("dwemerEffectInterval")
     ElseIf option == dwemerEffectVariationOption
         JsonUtil.SetFloatValue(SettingsFile, "dwemerEffectVariation", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
-        RefreshDwemerEffectSchedule()
+        PreferenceChanged("dwemerEffectVariation")
     ElseIf option == dwemerEffectChanceOption
         JsonUtil.SetIntValue(SettingsFile, "dwemerEffectChance", value as Int)
         JsonUtil.Save(SettingsFile, False)
@@ -4259,27 +4329,27 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetFloatValue(SettingsFile, "milkSpeedMediumThreshold", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-        MMEBodyEffects.Reconcile("MCM medium threshold changed")
+        PreferenceChanged("milkSpeedMediumThreshold")
     ElseIf option == milkSpeedMediumPenaltyOption
         JsonUtil.SetFloatValue(SettingsFile, "milkSpeedMediumPenalty", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-        MMEBodyEffects.Reconcile("MCM medium penalty changed")
+        PreferenceChanged("milkSpeedMediumPenalty")
     ElseIf option == milkSpeedHighThresholdOption
         JsonUtil.SetFloatValue(SettingsFile, "milkSpeedHighThreshold", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-        MMEBodyEffects.Reconcile("MCM high threshold changed")
+        PreferenceChanged("milkSpeedHighThreshold")
     ElseIf option == milkSpeedHighPenaltyOption
         JsonUtil.SetFloatValue(SettingsFile, "milkSpeedHighPenalty", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}%")
-        MMEBodyEffects.Reconcile("MCM high penalty changed")
+        PreferenceChanged("milkSpeedHighPenalty")
     ElseIf option == milkWeightMultiplierOption
         JsonUtil.SetFloatValue(SettingsFile, "milkWeightMultiplier", value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "x{0}")
-        MMEBodyEffects.Reconcile("MCM milk weight multiplier changed")
+        PreferenceChanged("milkWeightMultiplier")
     ElseIf option == maidBodyMaxLevelOption
         JsonUtil.SetIntValue(SettingsFile, "maidBodyScalingMaxLevel", value as Int)
         SetSliderOptionValue(option, value, "{0}")
@@ -4353,17 +4423,17 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.SetIntValue(SettingsFile, "arousalLowThreshold", value as Int)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}")
-        MMEArousalEffects.ResetBaselines("low threshold changed")
+        PreferenceChanged("arousalLowThreshold")
     ElseIf option == arousalMediumThresholdOption
         JsonUtil.SetIntValue(SettingsFile, "arousalMediumThreshold", value as Int)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}")
-        MMEArousalEffects.ResetBaselines("medium threshold changed")
+        PreferenceChanged("arousalMediumThreshold")
     ElseIf option == arousalHighThresholdOption
         JsonUtil.SetIntValue(SettingsFile, "arousalHighThreshold", value as Int)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}")
-        MMEArousalEffects.ResetBaselines("high threshold changed")
+        PreferenceChanged("arousalHighThreshold")
     ElseIf option == nonMilkmaidFemaleArousalOption
         JsonUtil.SetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", value)
         JsonUtil.Save(SettingsFile, False)
@@ -4879,7 +4949,7 @@ State enableNippleSoreness
     Event OnSelectST()
         JsonUtil.SetIntValue(SettingsFile, "enableNippleSoreness", 1 - JsonUtil.GetIntValue(SettingsFile, "enableNippleSoreness", 1))
         JsonUtil.Save(SettingsFile, False)
-        MMENippleSoreness.RefreshLength()
+        PreferenceChanged("enableNippleSoreness")
         ForcePageReset()
     EndEvent
 EndState
@@ -5728,7 +5798,7 @@ State FastTravelMilk
             JsonUtil.SetIntValue(SettingsFile, "fastTravelMilkMode", index)
             If JsonUtil.Save(SettingsFile, False)
                 If old != index
-                    StorageUtil.IntListClear(None, "MME.FastTravel.Hours")
+                    PreferenceChanged("fastTravelMilkMode")
                 EndIf
                 String[] names = TravelModes()
                 SetMenuOptionValueST(names[index])

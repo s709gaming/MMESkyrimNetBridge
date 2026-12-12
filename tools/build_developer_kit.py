@@ -25,7 +25,8 @@ if __name__ == "__main__":
     files = ("tools/mme_mcm.py", "tools/check_mme_mcm_adapter.py", "docs/SkyLink-MCM.md",
              "docs/MMEExtensions-Modding-API.md", "docs/Milk-Fullness-API.md",
              "docs/Exhaustion-API.md", "docs/Shout-Breastfeeding.md",
-             "docs/maintenance/public-api-checks.md", "tools/examples/MMEStatusExample.psc")
+             "docs/maintenance/public-api-checks.md", "docs/maintenance/mcm-control-checks.md",
+             "tools/examples/MMEStatusExample.psc")
     with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr(STUB, declarations())
         z.writestr("requirements.txt", "mcp==1.27.2\n")

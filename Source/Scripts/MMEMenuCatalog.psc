@@ -20,68 +20,231 @@ String[] Function FindRow(String settingKey) Global
     Return StringUtil.Split(StringUtil.Substring(rows, start, stop - start), "~")
 EndFunction
 
-; Only switches that the menu itself saves here can change. Other controls show saved preferences.
-String Function Request(String settingKey, String operation, String value, String origin) Global
-    String[] row = FindRow(settingKey)
-    If row.Length != 4
-        Return "unknown_key"
+; These sliders move with their neighbors. Check them again on each write.
+String Function Limits(String field, String file) Global
+    If field == "milkSpeedMediumThreshold"
+        Return "range|0|" + (JsonUtil.GetFloatValue(file, "milkSpeedHighThreshold", 100.0) as Int) + "|5|%"
+    ElseIf field == "milkSpeedHighThreshold"
+        Return "range|" + (JsonUtil.GetFloatValue(file, "milkSpeedMediumThreshold", 50.0) as Int) + "|100|5|%"
+    ElseIf field == "arousalLowThreshold"
+        Return "range|0|" + (JsonUtil.GetIntValue(file, "arousalMediumThreshold", 50) - 5) + "|5|points"
+    ElseIf field == "arousalMediumThreshold"
+        Return "range|" + (JsonUtil.GetIntValue(file, "arousalLowThreshold", 20) + 5) + "|" + (JsonUtil.GetIntValue(file, "arousalHighThreshold", 80) - 5) + "|5|points"
+    ElseIf field == "arousalHighThreshold"
+        Return "range|" + (JsonUtil.GetIntValue(file, "arousalMediumThreshold", 50) + 5) + "|100|5|points"
     EndIf
-    String file = MMELog.GetSettingsFile()
-    String field = row[0]
-    String kind = row[1]
-    String fallback = row[2]
-    String caption = row[3]
-    Bool toggle = kind == "switch" || kind == "toggle"
-    Int old = 0
-    String current
-    If toggle
-        old = JsonUtil.GetIntValue(file, field, fallback as Int)
-        fallback = MMEMCMSettings.SwitchText(fallback == "1")
-        current = MMEMCMSettings.SwitchText(old == 1)
-    ElseIf kind == "float"
-        current = JsonUtil.GetFloatValue(file, field, fallback as Float) as String
+    Return SliderChoices(field)
+EndFunction
+
+; Papyrus accepts partial numbers. Require a whole tick, including when a tool sends 5.000000.
+Bool Function ValidTick(String value, String choices) Global
+    If StringUtil.GetLength(value) > 16
+        Return False
+    EndIf
+    Int number = value as Int
+    If value != (number as String) && value != (number + ".0") && value != ((number as Float) as String)
+        Return False
+    EndIf
+    String[] parts = StringUtil.Split(choices, "|")
+    If parts.Length != 5 || parts[0] != "range"
+        Return False
+    EndIf
+    Int minimum = parts[1] as Int
+    Int step = parts[3] as Int
+    Return step > 0 && number >= minimum && number <= (parts[2] as Int) && (number - minimum) % step == 0
+EndFunction
+
+; These four General sliders belong to the current save. Use the original menu to change them.
+String Function OriginalLimits(MilkQUEST milk, String field) Global
+    Float[] spec = MMEOriginalSettings.SliderSpec(milk, field)
+    String unit = "%"
+    If field == "Speed"
+        unit = "% per cycle"
+    ElseIf field == "Duration"
+        unit = "seconds"
+    ElseIf field == "Prices"
+        unit = "x"
+    EndIf
+    Return "range|" + (spec[0] as Int) + "|" + (spec[1] as Int) + "|" + (spec[2] as Int) + "|" + unit
+EndFunction
+
+String Function BlockReason(String field) Global
+    If field == "enableOStimBreastfeeding" && !MMEOStimBreastfeeding.IsOStimDetected()
+        Return "needs_ostim"
+    ElseIf (field == "enableMilkDrinkArousal" || field == "enableArousalEffects") && !MMEArousalBridge.IsAvailable()
+        Return "needs_arousal"
+    ElseIf field == "enableMilkFullnessIdles" && !MMEFullnessState.IsAddonInstalled()
+        Return "needs_idles"
+    ElseIf field == "enableMilkLeaks" && (!MMEMilkLeakAPI.IsDetected() || MMEMilkLeakAPI.Manager() == None)
+        Return "needs_leaks"
+    ElseIf field == "enableShoutBreastfeeding" && (!MMEShoutBreastfeedingBridge.IsAvailable() || !MMEAlertsController.IsExtensionsEnabled())
+        Return "needs_shout"
+    ElseIf field == "enableSelfMilkingAction" && !MMEAlertsSkyrimNet.IsAvailable()
+        Return "needs_skyrimnet"
+    EndIf
+    Return ""
+EndFunction
+
+; Leave saved preferences alone if a write fails. Special controls own their own refresh.
+Bool Function SavePreference(String file, String field, Bool decimal, Int number) Global
+    If field == "sorenessRadius"
+        Return MMENippleSoreness.SetRadius(number)
+    ElseIf field == "sorenessNippleLength"
+        Return MMENippleSoreness.SetLengthEnabled(number == 1)
+    EndIf
+    If decimal
+        Bool existed = JsonUtil.HasFloatValue(file, field)
+        Float old = JsonUtil.GetFloatValue(file, field, 0.0)
+        JsonUtil.SetFloatValue(file, field, number as Float)
+        If JsonUtil.Save(file, False)
+            Return True
+        EndIf
+        If existed
+            JsonUtil.SetFloatValue(file, field, old)
+        Else
+            JsonUtil.UnsetFloatValue(file, field)
+        EndIf
     Else
-        current = JsonUtil.GetIntValue(file, field, fallback as Int) as String
-    EndIf
-    String choices = "read_only"
-    If kind == "switch"
-        choices = "Off|On"
-    EndIf
-    If operation == "get"
-        Return current
-    ElseIf operation == "describe"
-        Return kind + "|" + current + "|" + fallback + "|" + caption + "|" + choices
-    ElseIf operation == "default"
-        Return fallback
-    ElseIf operation == "help"
-        Return caption
-    ElseIf operation == "type"
-        Return kind
-    ElseIf operation == "choices"
-        Return choices
-    ElseIf operation != "set" && operation != "flip"
-        Return "unknown_operation"
-    EndIf
-    If kind != "switch"
-        Return "read_only"
-    EndIf
-    If operation == "flip" && origin == "MCM"
-        value = MMEMCMSettings.SwitchText(old != 1)
-    ElseIf operation != "set" || (value != "On" && value != "Off")
-        Return "invalid"
-    EndIf
-    If current == value
-        Return current
-    EndIf
-    Bool existed = JsonUtil.HasIntValue(file, field)
-    JsonUtil.SetIntValue(file, field, (value == "On") as Int)
-    If !JsonUtil.Save(file, False)
+        Bool existed = JsonUtil.HasIntValue(file, field)
+        Int old = JsonUtil.GetIntValue(file, field, 0)
+        JsonUtil.SetIntValue(file, field, number)
+        If JsonUtil.Save(file, False)
+            Return True
+        EndIf
         If existed
             JsonUtil.SetIntValue(file, field, old)
         Else
             JsonUtil.UnsetIntValue(file, field)
         EndIf
-        Return "save_failed"
+    EndIf
+    Return False
+EndFunction
+
+String Function Request(String settingKey, String operation, String value, String origin) Global
+    String[] row = FindRow(settingKey)
+    If row.Length != 4
+        Return "unknown_key"
+    EndIf
+    String field = row[0]
+    String kind = row[1]
+    String fallback = row[2]
+    String caption = row[3]
+    If operation == "type"
+        Return kind
+    ElseIf operation == "help"
+        Return caption
+    EndIf
+    String file = MMELog.GetSettingsFile()
+    String choices = "read_only"
+    String current
+    MilkQUEST milk
+    If kind == "switch" || kind == "toggle"
+        current = MMEMCMSettings.SwitchText(JsonUtil.GetIntValue(file, field, fallback as Int) == 1)
+        fallback = MMEMCMSettings.SwitchText(fallback == "1")
+        If kind == "switch"
+            choices = "Off|On"
+        EndIf
+    ElseIf kind == "enum"
+        Int selected = 0
+        If field == "fastTravelMilkMode"
+            choices = "Produce normally|Pause production|Self-milk during travel"
+            selected = MMEFastTravelProduction.Mode()
+        Else
+            choices = "English|Anime"
+            selected = (JsonUtil.GetIntValue(file, field, 0) == 1) as Int
+        EndIf
+        String[] names = StringUtil.Split(choices, "|")
+        current = names[selected]
+    ElseIf kind == "original"
+        milk = MMEState.Milk()
+        If milk == None || !milk.IsRunning() || !milk.MilkFlag
+            Return "not_ready"
+        EndIf
+        current = MMEOriginalSettings.Read(milk, field) as String
+        choices = OriginalLimits(milk, field)
+    Else
+        If kind == "float_slider" || kind == "float"
+            current = JsonUtil.GetFloatValue(file, field, fallback as Float) as String
+        Else
+            current = JsonUtil.GetIntValue(file, field, fallback as Int) as String
+        EndIf
+        If operation != "get" && (kind == "int_slider" || kind == "float_slider")
+            choices = Limits(field, file)
+        EndIf
+    EndIf
+    If operation == "get"
+        Return current
+    ElseIf operation == "default"
+        Return fallback
+    EndIf
+    String reason = BlockReason(field)
+    If reason != ""
+        choices = reason
+    EndIf
+    If operation == "describe"
+        Return kind + "|" + current + "|" + fallback + "|" + caption + "|" + choices
+    ElseIf operation == "choices"
+        Return choices
+    ElseIf operation != "set" && operation != "flip"
+        Return "unknown_operation"
+    EndIf
+    If choices == "read_only" || reason != ""
+        Return choices
+    EndIf
+    Int number = 0
+    If operation == "flip"
+        If origin != "MCM" || kind != "switch"
+            Return "invalid"
+        EndIf
+        value = MMEMCMSettings.SwitchText(current != "On")
+    EndIf
+    If kind == "switch" || kind == "enum"
+        String[] allowed = StringUtil.Split(choices, "|")
+        number = allowed.Find(value)
+        If number < 0
+            Return "invalid"
+        EndIf
+        value = allowed[number]
+    Else
+        If !ValidTick(value, choices)
+            Return "invalid"
+        EndIf
+        number = value as Int
+        If (current as Float) == (number as Float)
+            Return current
+        EndIf
+        value = number as String
+    EndIf
+    If current == value
+        Return current
+    EndIf
+    If kind == "original"
+        MMEOriginalSettings.SetSlider(None, field, number as Float)
+        If MMEOriginalSettings.Read(milk, field) != (number as Float)
+            Return "save_failed"
+        EndIf
+    Else
+        MMEAlertsMCM menu = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEAlertsMCM
+        If menu == None
+            Return "not_ready"
+        EndIf
+        String failedSave = "MME.Menu.SaveFailed"
+        If !SavePreference(file, field, kind == "float_slider", number)
+            If StorageUtil.GetIntValue(None, failedSave, 0) == 0
+                StorageUtil.SetIntValue(None, failedSave, 1)
+                MMELog.Alarm("[MME Settings] Could not save " + field + " via " + origin + ". Check write access to Settings.json.")
+            EndIf
+            Return "save_failed"
+        EndIf
+        If StorageUtil.GetIntValue(None, failedSave, 0) != 0
+            StorageUtil.UnsetIntValue(None, failedSave)
+        EndIf
+        If origin != "MCM"
+            menu.PreferenceChanged(field, number == 1)
+            If field == "enableSkyrimNetMilkStatuses" || field == "enableNearbyMilkArmorStatus"
+                MMEActorPromptState.Initialize()
+            EndIf
+        EndIf
     EndIf
     If MMELog.IsDiagnosticEnabled()
         MMELog.MasterDiagnostic("[MME Settings] " + caption + " changed to " + value + " via " + origin)
@@ -90,83 +253,159 @@ String Function Request(String settingKey, String operation, String value, Strin
 EndFunction
 
 ; Generated from the menu by tools/build_mcm_catalog.py.
+String Function SliderChoices(String field) Global
+    If field == "reactionSoundVolume" || field == "milkSpeedMediumPenalty" || field == "milkSpeedHighPenalty" || field == "armorStripHeavyPercent" || field == "armorStripLightPercent" || field == "armorStripClothingPercent" || field == "postMilkingNarrationChance" || field == "milkFullNarrationChance"
+        Return "range|0|100|1|%"
+    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance"
+        Return "range|0|100|5|%"
+    ElseIf field == "innPalaceDrinkDelaySeconds"
+        Return "range|1|60|1|seconds"
+    ElseIf field == "innPalaceDrinkDelayVariation"
+        Return "range|0|60|1|seconds"
+    ElseIf field == "innPalaceDrinkCooldownHours" || field == "autoSelfMilkingDelayHours" || field == "chestArmorTrapCooldownHours"
+        Return "range|0|24|1|game hours"
+    ElseIf field == "milkCravingIntervalHours"
+        Return "range|1|168|1|game hours"
+    ElseIf field == "milkCravingIntervalVariation" || field == "movementSlapNotificationCooldownHours"
+        Return "range|0|48|1|game hours"
+    ElseIf field == "milkCravingGiveInDelayHours"
+        Return "range|0|4|1|game hours"
+    ElseIf field == "flatMilkBonus"
+        Return "range|0|10|1|milk"
+    ElseIf field == "lactacidFlatMultiplier"
+        Return "range|0|2|1|x"
+    ElseIf field == "ostimBreastfeedingDuration"
+        Return "range|5|60|5|seconds"
+    ElseIf field == "playerDrinkAnimationDuration" || field == "npcDrinkAnimationDuration" || field == "playerFullnessSelfMilkAnimationDuration" || field == "npcFullnessSelfMilkAnimationDuration"
+        Return "range|0|10|1|seconds"
+    ElseIf field == "nonMilkmaidFemaleArousal" || field == "nonMilkmaidMaleArousal" || field == "milkDrinkArousal"
+        Return "range|0|100|1|points"
+    ElseIf field == "breastBounceIntervalHours"
+        Return "range|1|36|1|game hours"
+    ElseIf field == "breastBounceVariationHours" || field == "armorInjectionVariation" || field == "dwemerEffectVariation" || field == "milkMaidThoughtsRandomness" || field == "boundMilkMaidThoughtsRandomness"
+        Return "range|0|12|1|game hours"
+    ElseIf field == "breastBounceMaximumDelaySeconds" || field == "arousalEffectDelay"
+        Return "range|0|60|5|seconds"
+    ElseIf field == "pollingInterval"
+        Return "range|3|30|1|seconds"
+    ElseIf field == "milkWeightMultiplier"
+        Return "range|1|10|1|x"
+    ElseIf field == "movementSoundNPCVolume" || field == "movementSoundSneakVolume"
+        Return "range|0|200|5|%"
+    ElseIf field == "sorenessRecoveryHours"
+        Return "range|1|24|1|game hours"
+    ElseIf field == "sorenessDelay"
+        Return "range|5|30|5|seconds"
+    ElseIf field == "sorenessRadius"
+        Return "range|25|100|25|%"
+    ElseIf field == "milkLeakThreshold"
+        Return "range|1|100|1|%"
+    ElseIf field == "arousalEffectCooldown" || field == "arousalEffectCooldownVariation"
+        Return "range|0|600|5|seconds"
+    ElseIf field == "armorCheckReminderCooldown" || field == "giveMilkActionCooldown"
+        Return "range|0|300|5|seconds"
+    ElseIf field == "armorStripHeavyMilk" || field == "armorStripLightMilk" || field == "armorStripClothingMilk"
+        Return "range|0|100|1|milk"
+    ElseIf field == "armorStripNarrationCooldown"
+        Return "range|0|3600|60|seconds"
+    ElseIf field == "timedArmorLockDays"
+        Return "range|0|30|1|game days"
+    ElseIf field == "armorInjectionInterval" || field == "dwemerEffectInterval"
+        Return "range|1|864|1|game hours"
+    ElseIf field == "milkMaidThoughtsInterval"
+        Return "range|2|48|1|game hours"
+    ElseIf field == "boundMilkMaidThoughtsInterval"
+        Return "range|1|48|1|game hours"
+    ElseIf field == "milkMaidCurseSurgePercent"
+        Return "range|0|100|5|% of capacity"
+    ElseIf field == "playerMilkingArmorNarrationCooldown" || field == "npcMilkingArmorNarrationCooldown" || field == "milkFullNarrationCooldown" || field == "milkHalfFullNarrationCooldown" || field == "playerDrinkNarrationCooldown" || field == "milkmaidCreatedNarrationCooldown" || field == "npcDrinkNarrationCooldown"
+        Return "range|10|3600|10|seconds"
+    ElseIf field == "breastfeedingActionCooldown"
+        Return "range|5|300|5|seconds"
+    ElseIf field == "postMilkingNarrationCooldown"
+        Return "range|0|3600|10|seconds"
+    EndIf
+    Return "read_only"
+EndFunction
+
 String Function Pages() Global
     Return "general|drinking|body|arousal|armor|effects|reactions|traps|skyrimnet"
 EndFunction
 
 String Function Page(String section) Global
     If section == "general"
-        String entries = "enableMMEExtensions~toggle~1~Enable MME Extensions|enableOStimBreastfeeding~toggle~0~Use OStim Breastfeeding|enablePatronEncounters~toggle~1~Allow Milk Maids to Find Patrons|maidRosterUiEnabled~toggle~1~Enable Milk Maid Dashboard|enableReactionSounds~toggle~1~Enable Sounds"
-        entries += "|reactionSoundVolume~float~100.0~Sound Volume"
+        String entries = "enableMMEExtensions~toggle~1~Enable MME Extensions|enableOStimBreastfeeding~switch~0~Use OStim Breastfeeding|enablePatronEncounters~switch~1~Allow Milk Maids to Find Patrons|maidRosterUiEnabled~switch~1~Enable Milk Maid Dashboard|enableReactionSounds~switch~1~Enable Sounds"
+        entries += "|reactionSoundVolume~float_slider~100.0~Sound Volume|femaleReactionVoice~enum~English~Female Reaction Voice|fastTravelMilkMode~enum~Self-milk during travel~Milk during fast travel|Production~original~100~Milk Production Rate|Speed~original~10~Milking Speed"
+        entries += "|Duration~original~5~Milking Cycle Duration|Prices~original~1~Milk Price Multiplier"
         Return entries
     ElseIf section == "drinking"
-        String entries = "enableInnPalaceMilkDrinking~toggle~1~Enable Inn and Palace Drinking|enableGuildTavernMilkDrinking~toggle~1~Guild and Tavern Locations|enableJarlResidenceMilkDrinking~toggle~1~Jarl Residences|enableTownMilkDrink~toggle~1~Town Milk Drink|townMilkDrinkChance~int~25~Town Drink Chance"
-        entries += "|enableTownUniqueNPCPreference~toggle~1~Favor Unique Town NPCs|townUniqueNPCPreferenceChance~int~75~Unique NPC Preference|innPalaceDrinkDelaySeconds~float~11.0~Drink Delay|innPalaceDrinkDelayVariation~float~10.0~Delay Randomization|innPalaceDrinkCooldownHours~float~4.0~Shared Cooldown"
-        entries += "|enableMilkCravings~toggle~1~Enable Milk Cravings|enableMilkCravingNarration~toggle~1~SkyrimNet Craving Narration|milkCravingIntervalHours~float~48.0~Craving Interval|milkCravingIntervalVariation~float~24.0~Interval Randomization|milkCravingTriggerChance~int~100~Trigger Chance"
-        entries += "|milkCravingGiveInDelayHours~float~4.0~Maximum Give-In Delay|enableAutoSelfMilking~toggle~1~Enable Auto Self-Milking|autoSelfMilkingDelayHours~float~1.0~Self-Milking Delay|autoSelfMilkingPatronChance~int~50~Offer Patron Instead|enableMilkmaidLevelBonus~switch~1~MME Level Bonus"
-        entries += "|flatMilkBonus~float~1.0~Flat Milk Bonus|lactacidFlatMultiplier~float~2.0~Lactacid Multiplier|enableMilkingMoans~switch~1~Milking Moans|enableNewMilkMaidMoans~switch~1~New Milk Maid Moans|enableDrinkMoans~switch~1~Drinking Moans"
-        entries += "|enableBreastfeedingMilkEffects~switch~1~Breastfeeding Gives Milk|enableElsieBreastfeedingMilkEffects~switch~1~Elsie Breastfeeding Gives Milk|ostimBreastfeedingDuration~float~20.0~OStim Breastfeeding Scene Duration|enableGiveMilkEasyMode~switch~1~Free Jug for Give Milk|enablePlayerDrinkNotifications~switch~1~Player Drink Notifications"
-        entries += "|enablePlayerMilkMaidConversion~toggle~1~Milk Can Create Player Milk Maid|playerMilkMaidConversionChance~int~100~Milk Maid Conversion Chance|enablePlayerDrinkAnimation~switch~0~Player Milk-Drink Animation|playerDrinkAnimationDuration~float~3.0~Player Milk-Drink Animation Duration|enableNPCMilkEffects~switch~1~NPC Milk Effects"
-        entries += "|enableNPCDrinkNotifications~switch~1~NPC Drink Notifications|enableNPCDrinkAnimation~switch~0~NPC Milk-Drink Animation|npcDrinkAnimationDuration~float~3.0~NPC Milk-Drink Animation Duration|enableNonMilkmaidFemaleDrinking~switch~1~Allow Adult Women|nonMilkmaidFemaleArousal~float~20.0~Women Arousal Per Drink"
-        entries += "|enableNonMilkmaidMaleDrinking~switch~1~Allow Adult Men|nonMilkmaidMaleArousal~float~20.0~Men Arousal Per Drink|enableNonMilkmaidDrinkNotifications~switch~1~Flavor Notifications|enableShoutBreastfeeding~toggle~1~Enable Breastfeeding Shout|enableShoutBreastfeedingLearning~toggle~1~Learn Shout by Drinking Milk"
-        entries += "|enableShoutBreastfeedingEffects~toggle~1~Milk Maid Breastfeeding Effects|enableShoutBreastfeedingNotifications~toggle~1~Shout Notifications|enableShoutBreastfeedingNarration~toggle~1~Shout Reactions"
+        String entries = "enableInnPalaceMilkDrinking~switch~1~Enable Inn and Palace Drinking|enableGuildTavernMilkDrinking~switch~1~Guild and Tavern Locations|enableJarlResidenceMilkDrinking~switch~1~Jarl Residences|enableTownMilkDrink~switch~1~Town Milk Drink|townMilkDrinkChance~int_slider~25~Town Drink Chance"
+        entries += "|enableTownUniqueNPCPreference~switch~1~Favor Unique Town NPCs|townUniqueNPCPreferenceChance~int_slider~75~Unique NPC Preference|innPalaceDrinkDelaySeconds~float_slider~11.0~Drink Delay|innPalaceDrinkDelayVariation~float_slider~10.0~Delay Randomization|innPalaceDrinkCooldownHours~float_slider~4.0~Shared Cooldown"
+        entries += "|enableMilkCravings~switch~1~Enable Milk Cravings|enableMilkCravingNarration~switch~1~SkyrimNet Craving Narration|milkCravingIntervalHours~float_slider~48.0~Craving Interval|milkCravingIntervalVariation~float_slider~24.0~Interval Randomization|milkCravingTriggerChance~int_slider~100~Trigger Chance"
+        entries += "|milkCravingGiveInDelayHours~float_slider~4.0~Maximum Give-In Delay|enableAutoSelfMilking~switch~1~Enable Auto Self-Milking|autoSelfMilkingDelayHours~float_slider~1.0~Self-Milking Delay|autoSelfMilkingPatronChance~int_slider~50~Offer Patron Instead|enableMilkmaidLevelBonus~switch~1~MME Level Bonus"
+        entries += "|flatMilkBonus~float_slider~1.0~Flat Milk Bonus|lactacidFlatMultiplier~float_slider~2.0~Lactacid Multiplier|enableMilkingMoans~switch~1~Milking Moans|enableNewMilkMaidMoans~switch~1~New Milk Maid Moans|enableDrinkMoans~switch~1~Drinking Moans"
+        entries += "|enableBreastfeedingMilkEffects~switch~1~Breastfeeding Gives Milk|enableElsieBreastfeedingMilkEffects~switch~1~Elsie Breastfeeding Gives Milk|ostimBreastfeedingDuration~float_slider~20.0~OStim Breastfeeding Scene Duration|enableGiveMilkEasyMode~switch~1~Free Jug for Give Milk|enablePlayerDrinkNotifications~switch~1~Player Drink Notifications"
+        entries += "|enablePlayerMilkMaidConversion~switch~1~Milk Can Create Player Milk Maid|playerMilkMaidConversionChance~int_slider~100~Milk Maid Conversion Chance|enablePlayerDrinkAnimation~switch~0~Player Milk-Drink Animation|playerDrinkAnimationDuration~float_slider~3.0~Player Milk-Drink Animation Duration|enableNPCMilkEffects~switch~1~NPC Milk Effects"
+        entries += "|enableNPCDrinkNotifications~switch~1~NPC Drink Notifications|enableNPCDrinkAnimation~switch~0~NPC Milk-Drink Animation|npcDrinkAnimationDuration~float_slider~3.0~NPC Milk-Drink Animation Duration|enableNonMilkmaidFemaleDrinking~switch~1~Allow Adult Women|nonMilkmaidFemaleArousal~float_slider~20.0~Women Arousal Per Drink"
+        entries += "|enableNonMilkmaidMaleDrinking~switch~1~Allow Adult Men|nonMilkmaidMaleArousal~float_slider~20.0~Men Arousal Per Drink|enableNonMilkmaidDrinkNotifications~switch~1~Flavor Notifications|enableShoutBreastfeeding~switch~1~Enable Breastfeeding Shout|enableShoutBreastfeedingLearning~switch~1~Learn Shout by Drinking Milk"
+        entries += "|enableShoutBreastfeedingEffects~switch~1~Milk Maid Breastfeeding Effects|enableShoutBreastfeedingNotifications~switch~1~Shout Notifications|enableShoutBreastfeedingNarration~switch~1~Shout Reactions"
         Return entries
     ElseIf section == "body"
-        String entries = "enableMilkFullnessIdles~toggle~1~Milk Fullness Idles|enableCapacityReactions~switch~1~Enable 50% Capacity Reactions|enableCapacityNotifications~switch~1~Enable Capacity Notifications|enableFullnessMoans~switch~1~Milk Fullness Moans|enablePlayerHalfFullSelfMilkAnimation~switch~0~Player Half-Full Animation"
-        entries += "|enablePlayerFullSelfMilkAnimation~switch~0~Player Full Animation|playerFullnessSelfMilkAnimationDuration~float~3.0~Player Fullness Animation Duration|enableNPCHalfFullSelfMilkAnimation~switch~1~NPC Half-Full Animation|enableNPCFullSelfMilkAnimation~switch~1~NPC Full Animation|npcFullnessSelfMilkAnimationDuration~float~3.0~NPC Fullness Animation Duration"
-        entries += "|enableBreastBounceNotifications~toggle~1~Breast Bounce Notifications|enableBreastBounceSounds~toggle~1~Breast Bounce Sounds|breastBounceIntervalHours~float~24.0~Reaction Interval|breastBounceVariationHours~float~4.0~Interval Variation|breastBounceMaximumDelaySeconds~float~30.0~Maximum Reaction Delay"
-        entries += "|enableCapacityPolling~toggle~1~Check Fullness Regularly|pollingInterval~float~15.0~Fullness Check Interval|enableMaidBodyScaling~toggle~0~Level-Based Body Scaling|enableCustomMilkWeight~toggle~0~Milk Has Weight|milkWeightMultiplier~float~1.0~Milk Weight Multiplier"
-        entries += "|enableCustomMilkSpeedDebuff~toggle~0~Custom Milk Speed Debuff|milkSpeedMediumThreshold~float~50.0~Medium Milk Threshold|milkSpeedMediumPenalty~float~3.0~Medium Speed Debuff|milkSpeedHighThreshold~float~100.0~High Milk Threshold|milkSpeedHighPenalty~float~10.0~High Speed Debuff"
-        entries += "|enableMaidLevelSpeedScaling~toggle~0~Milk Maid Level Speed Scaling|enableMovementSlap~toggle~1~Movement Sounds|enableMovementSoundPolling~toggle~1~Check for Missed Footsteps|enableMovementSoundNPC~toggle~1~NPC Movement Sounds|movementSoundNPCVolume~float~100.0~NPC Volume Multiplier"
-        entries += "|movementSoundSneakVolume~float~50.0~Sneak Volume Multiplier|enableMovementSlapNotifications~toggle~1~Movement Sound Notifications|movementSlapNotificationCooldownHours~float~8.0~Notification Cooldown|enableNippleSoreness~toggle~1~Track Nipple Soreness|sorenessNotifications~toggle~1~Soreness Notifications"
-        entries += "|sorenessMoans~toggle~1~Soreness Moans|sorenessHourlyCap~toggle~1~One Maid per Game Hour|sorenessNippleLength~toggle~0~Scale Nipple Length with Soreness|sorenessRecoveryHours~int~1~Recovery Interval|sorenessDelay~int~5~Feedback Delay"
-        entries += "|sorenessRadius~int~100~Soreness Radius|sorenessOpacity2~int~25~Level 2 Redness|sorenessOpacity3~int~50~Level 3 Redness|sorenessOpacity4~int~75~Level 4 Redness|enableMilkLeaks~toggle~1~Enable Milk Leaking"
-        entries += "|milkLeakThroughClothing~toggle~1~Leak Through Clothing|milkLeakThreshold~float~100.0~Milk Fullness Threshold"
+        String entries = "enableMilkFullnessIdles~switch~1~Milk Fullness Idles|enableCapacityReactions~switch~1~Enable 50% Capacity Reactions|enableCapacityNotifications~switch~1~Enable Capacity Notifications|enableFullnessMoans~switch~1~Milk Fullness Moans|enablePlayerHalfFullSelfMilkAnimation~switch~0~Player Half-Full Animation"
+        entries += "|enablePlayerFullSelfMilkAnimation~switch~0~Player Full Animation|playerFullnessSelfMilkAnimationDuration~float_slider~3.0~Player Fullness Animation Duration|enableNPCHalfFullSelfMilkAnimation~switch~1~NPC Half-Full Animation|enableNPCFullSelfMilkAnimation~switch~1~NPC Full Animation|npcFullnessSelfMilkAnimationDuration~float_slider~3.0~NPC Fullness Animation Duration"
+        entries += "|enableBreastBounceNotifications~switch~1~Breast Bounce Notifications|enableBreastBounceSounds~switch~1~Breast Bounce Sounds|breastBounceIntervalHours~float_slider~24.0~Reaction Interval|breastBounceVariationHours~float_slider~4.0~Interval Variation|breastBounceMaximumDelaySeconds~float_slider~30.0~Maximum Reaction Delay"
+        entries += "|enableCapacityPolling~switch~1~Check Fullness Regularly|pollingInterval~float_slider~15.0~Fullness Check Interval|enableMaidBodyScaling~switch~0~Level-Based Body Scaling|enableCustomMilkWeight~switch~0~Milk Has Weight|milkWeightMultiplier~float_slider~1.0~Milk Weight Multiplier"
+        entries += "|enableCustomMilkSpeedDebuff~switch~0~Custom Milk Speed Debuff|milkSpeedMediumThreshold~float_slider~50.0~Medium Milk Threshold|milkSpeedMediumPenalty~float_slider~3.0~Medium Speed Debuff|milkSpeedHighThreshold~float_slider~100.0~High Milk Threshold|milkSpeedHighPenalty~float_slider~10.0~High Speed Debuff"
+        entries += "|enableMaidLevelSpeedScaling~switch~0~Milk Maid Level Speed Scaling|enableMovementSlap~switch~1~Movement Sounds|enableMovementSoundPolling~switch~1~Check for Missed Footsteps|enableMovementSoundNPC~switch~1~NPC Movement Sounds|movementSoundNPCVolume~float_slider~100.0~NPC Volume Multiplier"
+        entries += "|movementSoundSneakVolume~float_slider~50.0~Sneak Volume Multiplier|enableMovementSlapNotifications~switch~1~Movement Sound Notifications|movementSlapNotificationCooldownHours~float_slider~8.0~Notification Cooldown|enableNippleSoreness~switch~1~Track Nipple Soreness|sorenessNotifications~switch~1~Soreness Notifications"
+        entries += "|sorenessMoans~switch~1~Soreness Moans|sorenessHourlyCap~switch~1~One Maid per Game Hour|sorenessNippleLength~switch~0~Scale Nipple Length with Soreness|sorenessRecoveryHours~int_slider~1~Recovery Interval|sorenessDelay~int_slider~5~Feedback Delay"
+        entries += "|sorenessRadius~int_slider~100~Soreness Radius|sorenessOpacity2~int_slider~25~Level 2 Redness|sorenessOpacity3~int_slider~50~Level 3 Redness|sorenessOpacity4~int_slider~75~Level 4 Redness|enableMilkLeaks~switch~1~Enable Milk Leaking"
+        entries += "|milkLeakThroughClothing~switch~1~Leak Through Clothing|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold"
         Return entries
     ElseIf section == "arousal"
-        String entries = "enableMilkDrinkArousal~toggle~1~Milk Raises Arousal|milkDrinkArousal~float~10.0~Arousal Per Milk|enableArousalEffects~toggle~1~Enable Arousal Reactions|enableArousalEffectNotifications~switch~1~Show Arousal Notifications|enableArousalEffectSounds~switch~1~Arousal Sounds"
-        entries += "|enableArousalEffectAnimations~switch~1~Play Arousal Animations|enableArousalMilkMaidRoute~toggle~1~Always React for Milk Maids|enableArousalMilkDrinkRoute~toggle~1~React After Milk Drinking|enableArousalEveryoneRoute~toggle~0~Include Everyone Else|arousalEffectDelay~float~5.0~Reaction Delay"
-        entries += "|arousalEffectCooldown~float~5.0~Reaction Cooldown|arousalEffectCooldownVariation~float~0.0~Cooldown Randomization|arousalLowThreshold~int~20~Low Threshold|arousalMediumThreshold~int~50~Medium Threshold|arousalHighThreshold~int~80~High Threshold"
+        String entries = "enableMilkDrinkArousal~switch~1~Milk Raises Arousal|milkDrinkArousal~float_slider~10.0~Arousal Per Milk|enableArousalEffects~switch~1~Enable Arousal Reactions|enableArousalEffectNotifications~switch~1~Show Arousal Notifications|enableArousalEffectSounds~switch~1~Arousal Sounds"
+        entries += "|enableArousalEffectAnimations~switch~1~Play Arousal Animations|enableArousalMilkMaidRoute~switch~1~Always React for Milk Maids|enableArousalMilkDrinkRoute~switch~1~React After Milk Drinking|enableArousalEveryoneRoute~switch~0~Include Everyone Else|arousalEffectDelay~float_slider~5.0~Reaction Delay"
+        entries += "|arousalEffectCooldown~float_slider~5.0~Reaction Cooldown|arousalEffectCooldownVariation~float_slider~0.0~Cooldown Randomization|arousalLowThreshold~int_slider~20~Low Threshold|arousalMediumThreshold~int_slider~50~Medium Threshold|arousalHighThreshold~int_slider~80~High Threshold"
         Return entries
     ElseIf section == "armor"
-        String entries = "enableArmorCheckReminder~toggle~1~Armor Check Reminder|armorCheckReminderCooldown~float~60.0~Reminder Cooldown|enableExtensionsArmorStripping~toggle~1~Override MME Armor Stripping|enableMilkingEquipmentRefits~toggle~1~Require Milking Equipment Refits|enableStripAllArmor~switch~0~Strip All Armor / Ignore Protection"
-        entries += "|enableArmorStripHeavy~toggle~1~Enable Heavy Armor Stripping|armorStripHeavyPercent~float~70.0~Heavy Armor Fullness Threshold|enableArmorStripLight~toggle~1~Enable Light Armor Stripping|armorStripLightPercent~float~85.0~Light Armor Fullness Threshold|enableArmorStripClothing~toggle~1~Enable Clothing Stripping"
-        entries += "|armorStripClothingPercent~float~100.0~Clothing Fullness Threshold|enableFlatMilkStripping~toggle~0~Flat Milk Stripping|armorStripHeavyMilk~float~4.0~Heavy Armor Milk Amount|armorStripLightMilk~float~8.0~Light Armor Milk Amount|armorStripClothingMilk~float~12.0~Clothing Milk Amount"
-        entries += "|enableArmorStripNotification~switch~1~Strip Notification|enableArmorStripMoan~switch~1~Strip Moan|enableArmorStripNarration~toggle~1~SkyrimNet Strip Narration|armorStripNarrationChance~int~100~Narration Chance|armorStripNarrationCooldown~float~300.0~Narration Cooldown"
-        entries += "|timedArmorLockDays~float~3.0~Lock Duration"
+        String entries = "enableArmorCheckReminder~switch~1~Armor Check Reminder|armorCheckReminderCooldown~float_slider~60.0~Reminder Cooldown|enableExtensionsArmorStripping~switch~1~Override MME Armor Stripping|enableMilkingEquipmentRefits~switch~1~Require Milking Equipment Refits|enableStripAllArmor~switch~0~Strip All Armor / Ignore Protection"
+        entries += "|enableArmorStripHeavy~switch~1~Enable Heavy Armor Stripping|armorStripHeavyPercent~float_slider~70.0~Heavy Armor Fullness Threshold|enableArmorStripLight~switch~1~Enable Light Armor Stripping|armorStripLightPercent~float_slider~85.0~Light Armor Fullness Threshold|enableArmorStripClothing~switch~1~Enable Clothing Stripping"
+        entries += "|armorStripClothingPercent~float_slider~100.0~Clothing Fullness Threshold|enableFlatMilkStripping~switch~0~Flat Milk Stripping|armorStripHeavyMilk~float_slider~4.0~Heavy Armor Milk Amount|armorStripLightMilk~float_slider~8.0~Light Armor Milk Amount|armorStripClothingMilk~float_slider~12.0~Clothing Milk Amount"
+        entries += "|enableArmorStripNotification~switch~1~Strip Notification|enableArmorStripMoan~switch~1~Strip Moan|enableArmorStripNarration~switch~1~SkyrimNet Strip Narration|armorStripNarrationChance~int_slider~100~Narration Chance|armorStripNarrationCooldown~float_slider~300.0~Narration Cooldown"
+        entries += "|timedArmorLockDays~float_slider~3.0~Lock Duration"
         Return entries
     ElseIf section == "effects"
-        String entries = "enableArmorInjections~toggle~1~Living / parasite armor - Enable Effects|armorInjectionInterval~float~12.0~Living / parasite armor - Base Effect Interval|armorInjectionVariation~float~4.0~Living / parasite armor - Interval Variation (+/-)|armorInjectionChance~int~100~Living / parasite armor - Effect Chance|enableArmorInjectionNotifications~switch~1~Living / parasite armor - Show Effect Notifications"
-        entries += "|enableArmorInjectionSounds~switch~1~Living / parasite armor - Tentacle Effect Sounds|enableArmorInjectionNarration~switch~1~Living / parasite armor - Enable Narration|enableArmorInjectionPlayerNarration~switch~1~Living / parasite armor - Enable Player Narration|armorInjectionNarrationChance~int~100~Living / parasite armor - Narration Chance|enableDwemerEffects~toggle~1~Dwemer armor - Enable Effects"
-        entries += "|dwemerEffectInterval~float~12.0~Dwemer armor - Base Effect Interval|dwemerEffectVariation~float~4.0~Dwemer armor - Interval Variation (+/-)|dwemerEffectChance~int~100~Dwemer armor - Effect Chance|enableDwemerEffectNotifications~switch~1~Dwemer armor - Show Effect Notifications|enableDwemerEffectSounds~switch~1~Dwemer armor - Dwemer Effect Sounds"
-        entries += "|enableDwemerEffectNarration~switch~1~Dwemer armor - Enable Narration|enableDwemerEffectPlayerNarration~switch~1~Dwemer armor - Enable Player Narration|dwemerEffectNarrationChance~int~100~Dwemer armor - Narration Chance"
+        String entries = "enableArmorInjections~switch~1~Living / parasite armor - Enable Effects|armorInjectionInterval~float_slider~12.0~Living / parasite armor - Base Effect Interval|armorInjectionVariation~float_slider~4.0~Living / parasite armor - Interval Variation (+/-)|armorInjectionChance~int_slider~100~Living / parasite armor - Effect Chance|enableArmorInjectionNotifications~switch~1~Living / parasite armor - Show Effect Notifications"
+        entries += "|enableArmorInjectionSounds~switch~1~Living / parasite armor - Tentacle Effect Sounds|enableArmorInjectionNarration~switch~1~Living / parasite armor - Enable Narration|enableArmorInjectionPlayerNarration~switch~1~Living / parasite armor - Enable Player Narration|armorInjectionNarrationChance~int_slider~100~Living / parasite armor - Narration Chance|enableDwemerEffects~switch~1~Dwemer armor - Enable Effects"
+        entries += "|dwemerEffectInterval~float_slider~12.0~Dwemer armor - Base Effect Interval|dwemerEffectVariation~float_slider~4.0~Dwemer armor - Interval Variation (+/-)|dwemerEffectChance~int_slider~100~Dwemer armor - Effect Chance|enableDwemerEffectNotifications~switch~1~Dwemer armor - Show Effect Notifications|enableDwemerEffectSounds~switch~1~Dwemer armor - Dwemer Effect Sounds"
+        entries += "|enableDwemerEffectNarration~switch~1~Dwemer armor - Enable Narration|enableDwemerEffectPlayerNarration~switch~1~Dwemer armor - Enable Player Narration|dwemerEffectNarrationChance~int_slider~100~Dwemer armor - Narration Chance"
         Return entries
     ElseIf section == "reactions"
-        String entries = "enableMilkMaidThoughts~toggle~1~Enable Milk Armor Thoughts|milkMaidThoughtsInterval~float~12.0~Time Between Checks|milkMaidThoughtsRandomness~float~4.0~Randomness (+/-)|enableMilkMaidThoughtNarration~switch~1~SkyrimNet Thought Narration|enableArmorThoughtSounds~switch~1~Armor Thought Sounds"
-        entries += "|enableBoundMilkMaidThoughts~toggle~1~Bound Milk Maid Thoughts|boundMilkMaidThoughtsInterval~float~24.0~Bound Thought Interval|boundMilkMaidThoughtsRandomness~float~12.0~Bound Randomness (+/-)|boundMilkMaidThoughtsChance~int~100~Bound Thought Chance|enableBoundMilkMaidThoughtNarration~switch~1~SkyrimNet Bound Narration"
-        entries += "|boundMilkMaidThoughtNarrationChance~int~100~Bound Narration Chance|enableBoundMilkMaidThoughtSounds~switch~1~Devious Restraint Moans|enableBoundMilkDrinkReaction~switch~1~Milk Drink Restraint Reaction|boundMilkDrinkReactionChance~int~50~Milk Drink Reaction Chance|enableRepeatOrdinaryArmorStories~switch~1~Repeat Equipped Armor Stories"
+        String entries = "enableMilkMaidThoughts~switch~1~Enable Milk Armor Thoughts|milkMaidThoughtsInterval~float_slider~12.0~Time Between Checks|milkMaidThoughtsRandomness~float_slider~4.0~Randomness (+/-)|enableMilkMaidThoughtNarration~switch~1~SkyrimNet Thought Narration|enableArmorThoughtSounds~switch~1~Armor Thought Sounds"
+        entries += "|enableBoundMilkMaidThoughts~switch~1~Bound Milk Maid Thoughts|boundMilkMaidThoughtsInterval~float_slider~24.0~Bound Thought Interval|boundMilkMaidThoughtsRandomness~float_slider~12.0~Bound Randomness (+/-)|boundMilkMaidThoughtsChance~int_slider~100~Bound Thought Chance|enableBoundMilkMaidThoughtNarration~switch~1~SkyrimNet Bound Narration"
+        entries += "|boundMilkMaidThoughtNarrationChance~int_slider~100~Bound Narration Chance|enableBoundMilkMaidThoughtSounds~switch~1~Devious Restraint Moans|enableBoundMilkDrinkReaction~switch~1~Milk Drink Restraint Reaction|boundMilkDrinkReactionChance~int_slider~50~Milk Drink Reaction Chance|enableRepeatOrdinaryArmorStories~switch~1~Repeat Equipped Armor Stories"
         entries += "|enablePlayerMilkingArmorEquipMoan~switch~1~Milking armor - Player Equip Moan|enablePlayerMilkingArmorEquipAnimation~switch~0~Milking armor - Player Equip Animation|enableNPCMilkingArmorEquipMoan~switch~1~Milking armor - NPC Equip Moan|enableNPCMilkingArmorEquipAnimation~switch~1~Milking armor - NPC Equip Animation|enablePlayerLivingArmorEquipMoan~switch~1~Living armor - Player Equip Moan"
         entries += "|enablePlayerLivingArmorEquipAnimation~switch~0~Living armor - Player Equip Animation|enableNPCLivingArmorEquipMoan~switch~1~Living armor - NPC Equip Moan|enableNPCLivingArmorEquipAnimation~switch~1~Living armor - NPC Equip Animation|enablePlayerLivingParasiteEquipMoan~switch~1~Living parasite - Player Equip Moan|enablePlayerLivingParasiteEquipAnimation~switch~0~Living parasite - Player Equip Animation"
         entries += "|enableNPCLivingParasiteEquipMoan~switch~1~Living parasite - NPC Equip Moan|enableNPCLivingParasiteEquipAnimation~switch~1~Living parasite - NPC Equip Animation"
         Return entries
     ElseIf section == "traps"
-        String entries = "enableChestPoolFirstBonus~toggle~1~First-Time Player Bonus|trapMilkFullnessBonusPercent~int~100~Milk Fullness Chance Bonus|enableTrapPlayerTarget~toggle~1~Target Player|enableDungeonTrapConversion~toggle~1~Traps Can Create Milk Maids|enableForcedMilkMaidNarration~toggle~1~Narrate Milk Maid Creation & Curses"
-        entries += "|chestArmorTrapCooldownHours~float~4.0~Trap Cooldown|enableDungeonMimic~toggle~1~Enable Mimics|mimicShoutTransform~toggle~1~Shout Can Transform Chests|mimicShoutRepeat~toggle~1~Allow Repeat Mimic Transformations|mimicShoutChance~int~30~Shout Transformation Chance"
-        entries += "|enableMimicSounds~toggle~1~Mimic Sounds|mimicRoomWarning~toggle~1~Warn When a Mimic Is Nearby|externalMimicShare~int~50~MME Share of External Mimics|dungeonMimicChance~int~50~Mimic Surprise Chance|mimicVolunteer~toggle~1~Milk Maids Investigate Revealed Mimics"
-        entries += "|enableHiddenArmorTraps~toggle~1~Enable Armor Attachment Traps|enableHiddenArmorTrap4~toggle~1~Living Attachments|enableHiddenArmorTrap5~toggle~1~Parasite Attachments|enableHiddenArmorTrap6~toggle~1~Dwemer Attachments|enableChestArmorTrap~toggle~1~Enable Modded Armor Traps"
-        entries += "|enableRepeatTrapArmorStories~toggle~1~Repeat Trap Armor Stories|enableLivingArmorChestTrap~toggle~1~Living Armor Traps|enableParasiteArmorChestTrap~toggle~1~Parasite Armor Traps|enableDwemerArmorChestTrap~toggle~1~Dwemer Armor Traps|enableDwemerArmorOutsideRuins~toggle~0~Dwemer Armor Outside Ruins"
-        entries += "|enableMoraArmorChestTrap~toggle~1~Mora Armor Traps|enableMoraArmorOutsideRegion~toggle~0~Mora Armor Outside Region|preferDwemerInRuins~toggle~1~Prefer Dwemer Armor in Dwemer Ruins|preferMoraInRegion~toggle~1~Prefer Mora Armor in Solstheim & Apocrypha|enableMilkMaidCurseTrap~toggle~1~Enable Milk Maid Curse Trap"
-        entries += "|milkMaidCurseSurgePercent~int~50~Existing Maid Curse: Added Milk|enableForcedMilkMaidNotification~toggle~1~Enable Milk Maid Notifications|enableForcedMilkMaidStory~toggle~1~Enable Milk Maid Stories|enableChestCurseNarration~toggle~1~Narrate Chest Curses|enableChestMilkTrap~toggle~1~Enable Milk Drink Traps"
-        entries += "|enableChestMilkTrapNotification~toggle~1~Chest Drink Notification|enableChestMilkTrapNarration~toggle~1~SkyrimNet Narration|enableDungeonWorm~toggle~1~Enable Dungeon Worms"
+        String entries = "enableChestPoolFirstBonus~switch~1~First-Time Player Bonus|trapMilkFullnessBonusPercent~int_slider~100~Milk Fullness Chance Bonus|enableTrapPlayerTarget~switch~1~Target Player|enableDungeonTrapConversion~switch~1~Traps Can Create Milk Maids|enableForcedMilkMaidNarration~switch~1~Narrate Milk Maid Creation & Curses"
+        entries += "|chestArmorTrapCooldownHours~float_slider~4.0~Trap Cooldown|enableDungeonMimic~switch~1~Enable Mimics|mimicShoutTransform~switch~1~Shout Can Transform Chests|mimicShoutRepeat~switch~1~Allow Repeat Mimic Transformations|mimicShoutChance~int_slider~30~Shout Transformation Chance"
+        entries += "|enableMimicSounds~switch~1~Mimic Sounds|mimicRoomWarning~switch~1~Warn When a Mimic Is Nearby|externalMimicShare~int_slider~50~MME Share of External Mimics|dungeonMimicChance~int_slider~50~Mimic Surprise Chance|mimicVolunteer~switch~1~Milk Maids Investigate Revealed Mimics"
+        entries += "|enableHiddenArmorTraps~switch~1~Enable Armor Attachment Traps|enableHiddenArmorTrap4~switch~1~Living Attachments|enableHiddenArmorTrap5~switch~1~Parasite Attachments|enableHiddenArmorTrap6~switch~1~Dwemer Attachments|enableChestArmorTrap~switch~1~Enable Modded Armor Traps"
+        entries += "|enableRepeatTrapArmorStories~switch~1~Repeat Trap Armor Stories|enableLivingArmorChestTrap~switch~1~Living Armor Traps|enableParasiteArmorChestTrap~switch~1~Parasite Armor Traps|enableDwemerArmorChestTrap~switch~1~Dwemer Armor Traps|enableDwemerArmorOutsideRuins~switch~0~Dwemer Armor Outside Ruins"
+        entries += "|enableMoraArmorChestTrap~switch~1~Mora Armor Traps|enableMoraArmorOutsideRegion~switch~0~Mora Armor Outside Region|preferDwemerInRuins~switch~1~Prefer Dwemer Armor in Dwemer Ruins|preferMoraInRegion~switch~1~Prefer Mora Armor in Solstheim & Apocrypha|enableMilkMaidCurseTrap~switch~1~Enable Milk Maid Curse Trap"
+        entries += "|milkMaidCurseSurgePercent~int_slider~50~Existing Maid Curse: Added Milk|enableForcedMilkMaidNotification~switch~1~Enable Milk Maid Notifications|enableForcedMilkMaidStory~switch~1~Enable Milk Maid Stories|enableChestCurseNarration~switch~1~Narrate Chest Curses|enableChestMilkTrap~switch~1~Enable Milk Drink Traps"
+        entries += "|enableChestMilkTrapNotification~switch~1~Chest Drink Notification|enableChestMilkTrapNarration~switch~1~SkyrimNet Narration|enableDungeonWorm~switch~1~Enable Dungeon Worms"
         Return entries
     ElseIf section == "skyrimnet"
-        String entries = "enableSkyrimNetFullEvents~toggle~1~Track Full Capacity|enableSkyrimNetMilkDrinks~switch~1~Track Milk Drinks|enableSkyrimNetMilkingEvents~switch~1~Track Milking Start / Completion|enableSkyrimNetMilkmaidCreated~switch~1~Track New Milkmaids|enableSkyrimNetMilkStatuses~toggle~1~Milk Status in Actor Prompts"
-        entries += "|enableNearbyMilkArmorStatus~toggle~1~Armor Status in Actor Prompts|enablePlayerMilkArmorEquipNarration~toggle~1~Player Milk Armor Equip Narration|enableNPCMilkArmorEquipNarration~toggle~1~NPC Milk Armor Equip Narration|playerMilkingArmorNarrationCooldown~float~120.0~Player Armor Narration Cooldown|npcMilkingArmorNarrationCooldown~float~300.0~NPC Armor Narration Cooldown"
-        entries += "|enableSelfMilkingAction~toggle~1~Allow Self-Milking Action|enablePairedMilkingAction~toggle~1~Allow Paired Milking Action|enableGiveMilkAction~toggle~1~Allow Give-and-Drink Actions|enableCreateMilkMaidAction~toggle~1~Allow Create Milk Maid Action|enableActorDrinkMilkRemoval~toggle~1~Milkmaid Giver Spends Milk"
-        entries += "|breastfeedingActionCooldown~float~45.0~Breastfeeding Action Cooldown|giveMilkActionCooldown~float~0.0~Give Milk Action Cooldown|enablePostMilkingNarration~toggle~1~Narrate Milking Completion|postMilkingNarrationCooldown~float~120.0~Completion Cooldown|postMilkingNarrationChance~int~100~Completion Chance"
-        entries += "|enableMilkFullNarration~toggle~1~Narrate Milk Full|milkFullNarrationChance~int~100~Milk Full Narration Chance|milkFullNarrationCooldown~float~120.0~Milk Full Narration Cooldown|enableMilkHalfFullNarration~toggle~1~Half-Full Milk Narration|milkHalfFullNarrationCooldown~float~60.0~Half-Full Narration Cooldown"
-        entries += "|enablePlayerDrinkNarration~toggle~0~Player Drink Narration|playerDrinkNarrationCooldown~float~60.0~Player Drink Narration Cooldown|playerDrinkNarrationChance~int~25~Player Drink Narration Chance|enableMilkmaidCreatedNarration~toggle~1~New Milk Maid Narration|milkmaidCreatedNarrationCooldown~float~60.0~New Milk Maid Narration Cooldown"
-        entries += "|enableNPCDrinkNarration~toggle~1~NPC Drink Narration|npcDrinkNarrationCooldown~float~60.0~NPC Drink Narration Cooldown"
+        String entries = "enableSkyrimNetFullEvents~switch~1~Track Full Capacity|enableSkyrimNetMilkDrinks~switch~1~Track Milk Drinks|enableSkyrimNetMilkingEvents~switch~1~Track Milking Start / Completion|enableSkyrimNetMilkmaidCreated~switch~1~Track New Milkmaids|enableSkyrimNetMilkStatuses~switch~1~Milk Status in Actor Prompts"
+        entries += "|enableNearbyMilkArmorStatus~switch~1~Armor Status in Actor Prompts|enablePlayerMilkArmorEquipNarration~switch~1~Player Milk Armor Equip Narration|enableNPCMilkArmorEquipNarration~switch~1~NPC Milk Armor Equip Narration|playerMilkingArmorNarrationCooldown~float_slider~120.0~Player Armor Narration Cooldown|npcMilkingArmorNarrationCooldown~float_slider~300.0~NPC Armor Narration Cooldown"
+        entries += "|enableSelfMilkingAction~switch~1~Allow Self-Milking Action|enablePairedMilkingAction~switch~1~Allow Paired Milking Action|enableGiveMilkAction~switch~1~Allow Give-and-Drink Actions|enableCreateMilkMaidAction~switch~1~Allow Create Milk Maid Action|enableActorDrinkMilkRemoval~switch~1~Milkmaid Giver Spends Milk"
+        entries += "|breastfeedingActionCooldown~float_slider~45.0~Breastfeeding Action Cooldown|giveMilkActionCooldown~float_slider~0.0~Give Milk Action Cooldown|enablePostMilkingNarration~switch~1~Narrate Milking Completion|postMilkingNarrationCooldown~float_slider~120.0~Completion Cooldown|postMilkingNarrationChance~int_slider~100~Completion Chance"
+        entries += "|enableMilkFullNarration~switch~1~Narrate Milk Full|milkFullNarrationChance~int_slider~100~Milk Full Narration Chance|milkFullNarrationCooldown~float_slider~120.0~Milk Full Narration Cooldown|enableMilkHalfFullNarration~switch~1~Half-Full Milk Narration|milkHalfFullNarrationCooldown~float_slider~60.0~Half-Full Narration Cooldown"
+        entries += "|enablePlayerDrinkNarration~switch~0~Player Drink Narration|playerDrinkNarrationCooldown~float_slider~60.0~Player Drink Narration Cooldown|playerDrinkNarrationChance~int_slider~25~Player Drink Narration Chance|enableMilkmaidCreatedNarration~switch~1~New Milk Maid Narration|milkmaidCreatedNarrationCooldown~float_slider~60.0~New Milk Maid Narration Cooldown"
+        entries += "|enableNPCDrinkNarration~switch~1~NPC Drink Narration|npcDrinkNarrationCooldown~float_slider~60.0~NPC Drink Narration Cooldown"
         Return entries
     EndIf
     Return "unknown_key"

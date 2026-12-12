@@ -20,6 +20,9 @@ Bool Function Check() Global
     If !CheckSetting(2, "traps.chestChance", "percent", "10", MMEMCMSettings.ChestChance() as String, "101")
         Return False
     EndIf
+    If !CheckPages()
+        Return False
+    EndIf
     Return MMESkyLinkMCM.Request("feeding.animation", "choices", "") == "Random|Original|ACE|Shadowman" && MMESkyLinkMCM.Request("logging.papyrus", "choices", "") == "Off|On"
 EndFunction
 
@@ -37,4 +40,26 @@ Bool Function CheckSetting(Int index, String settingKey, String kind, String fal
         Return False
     EndIf
     Return MMESkyLinkMCM.Request(settingKey, "get", "") == current
+EndFunction
+
+; Test both ends of a slider without moving it. Reject bad input before it can reach a save.
+Bool Function CheckPages() Global
+    String sliderKey = "armor.armorStripNarrationCooldown"
+    String limits = MMEExtensionsAPI.MenuSetting(sliderKey, "choices")
+    If limits != "range|0|3600|60|seconds" || !MMEMenuCatalog.ValidTick("0", limits) || !MMEMenuCatalog.ValidTick("3600", limits)
+        Return False
+    EndIf
+    If MMEMenuCatalog.ValidTick("3601", limits) || MMEMenuCatalog.ValidTick("60.5", limits) || MMEMenuCatalog.ValidTick("60x", limits)
+        Return False
+    EndIf
+    If MMESkyLinkMCM.Request(sliderKey, "set", "61") != "invalid" || MMESkyLinkMCM.Request("general.femaleReactionVoice", "set", "3") != "invalid"
+        Return False
+    EndIf
+    If MMEExtensionsAPI.MenuSetting("body.enableCustomMilkWeight", "set", "2") != "invalid"
+        Return False
+    EndIf
+    If MMEExtensionsAPI.MenuSetting("general.Production", "type") != "original"
+        Return False
+    EndIf
+    Return MMEExtensionsAPI.MenuSetting("body.pollingInterval~", "get") == "unknown_key" && MMEExtensionsAPI.MenuSetting("armor.pollingInterval", "get") == "unknown_key"
 EndFunction

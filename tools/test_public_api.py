@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 import unittest
 
-from build_mcm_catalog import generate, inventory
+from build_mcm_catalog import controls, generate, inventory, LINKED
 from test_tentacle_tiers import Memory, translate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,13 +92,38 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         self.assertEqual(sum(map(len, rows.values())), 252)
-        self.assertEqual(CATALOG.count("~switch~"), 57)
-        for controls in rows.values():
-            self.assertEqual(len(controls), len(set(row[-1] for row in controls)))
-        self.assertIn('If kind != "switch"\n        Return "read_only"', CATALOG)
+        groups, limits = controls(MENU)
+        entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
+        self.assertEqual(len(entries), 258)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 159)
+        self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
+        self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},
+                         {field for fields in limits.values() for field in fields} | LINKED)
+        self.assertIn("armorStripNarrationCooldown", limits["range|0|3600|60|seconds"])
+        for options in groups.values():
+            self.assertEqual(len(options), len(set(row[-1] for row in options)))
         self.assertIn("String field = row[0]", CATALOG)
-        self.assertIn("JsonUtil.UnsetIntValue(file, field)", CATALOG)
-        self.assertLess(CATALOG.index('If kind != "switch"'), CATALOG.index("JsonUtil.SetIntValue("))
+        for number in ("Int", "Float"):
+            self.assertIn(f"JsonUtil.Unset{number}Value(file, field)", CATALOG)
+        self.assertLess(CATALOG.index("If !ValidTick(value, choices)"), CATALOG.index("If !SavePreference("))
+
+    def test_new_rows_require_explicit_review(self):
+        row = 'AddToggleOption(MMELocalization.Text("Future"), JsonUtil.GetIntValue(SettingsFile, "future", 0) == 1)'
+        menu = MENU.replace("Function DrawGeneralPage()", "Function DrawGeneralPage()\n    " + row)
+        self.assertIn("future~toggle~0~Future", generate(menu))
+        self.assertIn('String choices = "read_only"', CATALOG)
+
+    def test_menu_refresh_is_shared(self):
+        import re
+        handlers = MENU.split("Function PreferenceChanged(", 1)[1].split("EndFunction", 1)[0]
+        callbacks = re.findall(r'PreferenceChanged\("(\w+)"', MENU)
+        self.assertCountEqual(callbacks, re.findall(r'field == "(\w+)"', handlers))
+        self.assertIn("menu.PreferenceChanged(field, number == 1)", CATALOG)
+        self.assertIn("MMEOriginalSettings.SetSlider(None, field", CATALOG)
+        self.assertIn("MMENippleSoreness.SetRadius(number)", CATALOG)
+        self.assertIn("MMENippleSoreness.SetLengthEnabled(number == 1)", CATALOG)
+        self.assertNotRegex(CATALOG, r"RegisterFor|Utility\.Wait|Debug\.")
+        self.assertIn("If MMELog.IsDiagnosticEnabled()\n        MMELog.MasterDiagnostic", CATALOG)
 
 
 if __name__ == "__main__":

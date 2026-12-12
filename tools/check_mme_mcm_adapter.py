@@ -35,6 +35,47 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(rows[1]["writable"])
         self.assertFalse(menu.unpack("body.amount", "float|1.5|1.5|Speed|read_only")["writable"])
 
+    def test_live_rules_and_units(self):
+        data = menu.unpack("general.Production", "original|100.000000|100|Production|range|0|200|10|%")
+        self.assertEqual((data["minimum"], data["maximum"], data["step"], data["unit"]), (0, 200, 10, "%"))
+        self.assertEqual(data["scope"], "current save")
+        info = menu.unpack("body.enableMilkLeaks", "switch|Off|On|Leaks|needs_leaks")
+        self.assertFalse(info["writable"])
+        self.assertIn("Oninus", info["reason"])
+
+    async def test_numbers_round_trip_and_bad_steps_do_not_retry(self):
+        request = AsyncMock(side_effect=["20", "20.000000"])
+        result = await menu.save(request, "body.pollingInterval", "20.00")
+        self.assertEqual(result["current"], "20")
+        self.assertEqual(request.await_args_list[0].args[-1], "20")
+        request = AsyncMock(side_effect=[ValueError(menu.ERRORS["invalid"]),
+                                        "original|100.000000|100|Production|range|0|200|10|%"])
+        with self.assertRaisesRegex(ValueError, "steps of 10"):
+            await menu.save(request, "general.Production", "47")
+        self.assertEqual([c.args[1] for c in request.await_args_list], ["set", "describe"])
+        with self.assertRaises(ValueError):
+            await menu.save(request, "general.Production|bad", "50")
+        self.assertEqual(request.await_count, 2)
+
+    async def test_search_filters_before_checking_optional_switches(self):
+        request = AsyncMock(side_effect=[
+            "logging.papyrus", "toggle|Off|Off|Papyrus Logging|Off|On", "body",
+            "enableMilkLeaks~switch~1~Milk Leaks|enableMilkFullnessIdles~switch~1~Milk Idles",
+            "switch|On|On|Milk Leaks|needs_leaks",
+        ])
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with patch.object(menu, "connect", connect):
+            _, answer = await menu.build_server(None).call_tool("mme_list_settings", {"search": "leaks milk"})
+        result, = answer["result"]
+        self.assertEqual(result["key"], "body.enableMilkLeaks")
+        self.assertFalse(result["writable"])
+        self.assertIn("patch", result["reason"])
+        self.assertEqual(request.await_count, 5)
+
     async def test_skylink_uses_strings(self):
         session = AsyncMock()
         session.call_tool.return_value = result(result="Off")

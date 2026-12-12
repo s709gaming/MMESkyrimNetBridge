@@ -16,12 +16,35 @@ from mcp.types import ToolAnnotations
 
 QUEST = {"quest_editor_id": "MMEAlertDebugQuest", "script_name": "MMEAlertsMCM"}
 ERRORS = {
+    "not_ready": "Wait for the MME quest and menu to finish starting.",
+    "needs_ostim": "OStim must be available to change this setting.",
+    "needs_arousal": "An arousal framework is required for this switch.",
+    "needs_idles": "The Milk Fullness Idles add-on is missing.",
+    "needs_leaks": "Check both Oninus Lactis and the MME Milk Leaks patch.",
+    "needs_shout": "The breastfeeding shout and MME Extensions must be available.",
+    "needs_skyrimnet": "SkyrimNet must be running to register this action.",
     "read_only": "Use the in-game menu for this change.",
     "roster_unavailable": "Wait for the original Milk Mod Economy quest to initialize.",
     "unknown_key": "Unknown MME setting. List the available settings first.",
     "unknown_operation": "This version of MME does not support that request.",
     "invalid": "Invalid choice. Check the allowed values or the roster offset.",
     "save_failed": "MME could not save the change. Check the settings file.",
+}
+# Only these switches need a live add-on check. Keep page browsing to one call otherwise.
+REQUIRES_ADDON = {
+    "general.enableostimbreastfeeding", "body.enablemilkfullnessidles", "body.enablemilkleaks",
+    "arousal.enablemilkdrinkarousal", "arousal.enablearousaleffects",
+    "drinking.enableshoutbreastfeeding", "skyrimnet.enableselfmilkingaction",
+}
+NOTES = {
+    "general.production": "100% is normal. Zero stops production.",
+    "general.speed": "Share of milk removed per milking cycle.",
+    "general.duration": "Time each milking cycle takes.",
+    "general.prices": "Multiply the normal price of milk.",
+    "general.fasttravelmilkmode": "Affects travel only. Waiting and sleeping stay the same.",
+    "armor.armorstripnarrationcooldown": "Enter seconds. The menu shows minutes.",
+    "body.pollinginterval": "Shorter intervals check fullness more often.",
+    "general.enablemmeextensions": "Use the menu to turn the mod on or off.",
 }
 READ = ToolAnnotations(readOnlyHint=True)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True)
@@ -85,19 +108,66 @@ async def connect(server):
         yield request
 
 
+def numeric(value):
+    return re.fullmatch(r"-?\d+(?:\.0+)?", value) is not None
+
+
+def normalized(value):
+    return value.split(".", 1)[0] if numeric(value) else value.casefold()
+
+
 def unpack(key, description):
     # Papyrus may return the same word in different capitalization.
     kind, current, default, help_text, *choices = description.split("|")
     if not choices:
         raise ValueError("Incomplete setting information. Check the installed MME version.")
-    writable = choices[0].casefold() != "read_only"
-    if not writable:
+    rule = choices[0].casefold()
+    details = dict(key=key, description=help_text, type=kind.casefold(), writable=rule not in ERRORS)
+    if note := NOTES.get(key.casefold()):
+        details["note"] = note
+    if rule in ERRORS:
+        details["reason"] = ERRORS[rule]
+        choices = []
+    elif rule == "range":
+        _, minimum, maximum, step, unit = choices
+        details.update(minimum=int(minimum), maximum=int(maximum), step=int(step), unit=unit,
+                       scope="current save" if kind.casefold() == "original" else "settings file")
         choices = []
 
     def canonical(value):
+        if numeric(value):
+            return normalized(value)
         return next((c for c in choices if c.casefold() == value.casefold()), value)
-    return dict(key=key, description=help_text, type=kind.casefold(), writable=writable, choices=choices,
-                current=canonical(current), default=canonical(default))
+    return dict(**details, choices=choices, current=canonical(current), default=canonical(default))
+
+
+def setting_key(key):
+    if not re.fullmatch(r"[A-Za-z]+\.[A-Za-z0-9]{1,90}", key):
+        raise ValueError(ERRORS["unknown_key"])
+    return key
+
+
+async def save(request, key, value):
+    setting_key(key)
+    if not value or len(value) > 64 or any(c in value for c in ("|", "~", "\0")):
+        raise ValueError(ERRORS["invalid"])
+    if numeric(value):
+        value = normalized(value)
+    try:
+        accepted = await request(key, "set", value)
+    except ValueError as exc:
+        if str(exc) != ERRORS["invalid"]:
+            raise
+        info = unpack(key, await request(key, "describe"))
+        if "step" in info:
+            hint = f"{info['minimum']} to {info['maximum']} {info['unit']} in steps of {info['step']}"
+        else:
+            hint = ", ".join(info["choices"]) or info.get("reason", "a listed value")
+        raise ValueError(f"For {info['description']}, use {hint}.") from exc
+    current = await request(key, "get")
+    if normalized(accepted) != normalized(current) or normalized(current) != normalized(value):
+        raise RuntimeError("The game reports a different value. Read the setting before retrying.")
+    return dict(key=key, current=normalized(current) if numeric(current) else current, verified=True)
 
 
 def reference(value):
@@ -200,7 +270,8 @@ def page_entries(page, text):
         if kind in ("toggle", "switch"):
             default = "On" if default == "1" else "Off"
         entries.append(dict(key=f"{page}.{field}", description=label, type=kind,
-                            writable=kind == "switch", default=default))
+                            writable=kind in ("switch", "int_slider", "float_slider", "enum", "original"),
+                            default=default))
     return entries
 
 
@@ -253,29 +324,41 @@ def build_server(server):
             return actor_report(await request(key, "actor"))
 
     @mcp.tool(annotations=READ)
-    async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet"] = "quick") -> list[dict[str, Any]]:
-        """Show quick controls or browse one MCM page. Use mme_get_setting for a live value. Some preferences apply only with optional features."""
+    async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet"] = "quick", search: str = "") -> list[dict[str, Any]]:
+        """Browse MCM controls. Search by words such as milk production across all pages, or narrow by page. Check live limits and optional add-ons with mme_get_setting."""
         async with menu() as request:
-            if page != "quick":
-                return page_entries(page, await request(page, "page"))
-            keys = (await request("-", "list")).split("|")
-            return [unpack(k, await request(k, "describe")) for k in keys]
+            entries = []
+            words = search.casefold().split()
+            if page == "quick":
+                keys = (await request("-", "list")).split("|")
+                entries = [unpack(k, await request(k, "describe")) for k in keys]
+                pages = (await request("-", "pages")).lower().split("|") if words else []
+            else:
+                pages = [page]
+            for section in pages:
+                entries.extend(page_entries(section, await request(section, "page")))
+            results = []
+            for row in entries:
+                text = (row["key"] + " " + row["description"]).casefold()
+                if not all(word in text for word in words):
+                    continue
+                key = row["key"]
+                if key.casefold() in REQUIRES_ADDON:
+                    row = unpack(key, await request(key, "describe"))
+                results.append(row)
+            return results
 
     @mcp.tool(annotations=READ)
     async def mme_get_setting(key: str) -> dict[str, Any]:
-        """Read one MME setting by its listed key, including when it applies and the allowed values."""
+        """Read one listed key. Check writable, allowed choices or current slider limits, step and unit before a change."""
         async with menu() as request:
-            return unpack(key, await request(key, "describe"))
+            return unpack(key, await request(setting_key(key), "describe"))
 
     @mcp.tool(annotations=WRITE)
     async def mme_set_setting(key: str, value: str) -> dict[str, Any]:
-        """Save one writable MME choice and verify it. Use text, such as On, Random or 25. Reopen the menu to see changes."""
+        """Save one MCM preference and verify it. Send a listed choice or a number without units, e.g. On, Random or 25. Reopen the menu to see changes."""
         async with menu() as request:
-            accepted = await request(key, "set", value)
-            current = await request(key, "get")
-            if accepted.casefold() != current.casefold() or current.casefold() != value.casefold():
-                raise RuntimeError("The game reports a different value. Read the setting before retrying.")
-            return dict(key=key, current=current, verified=True)
+            return await save(request, key, value)
 
     return mcp
 

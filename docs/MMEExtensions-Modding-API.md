@@ -1,7 +1,7 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **25**.
+for other Skyrim mods. The current API version is **26**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
@@ -15,6 +15,7 @@ API names are deliberately explicit:
 - A function with **OStim** in its name is OStim-only.
 - A function without a framework name is backend-neutral and does not promise
   OStim, SexLab, or any other scene framework.
+- Version 26 adds menu sliders, choices and more switches with live limits and readback.
 - Version 25 adds roster, actor, system and menu access for Papyrus, SkyLink and SkyrimNet.
 - Version 23 adds reusable timed exhaustion with start/cancel/status, explicit or random poses, and standalone/caller-owned cleanup. See [exhaustion API](Exhaustion-API.md).
 - Version 22 adds read-only cached fullness state, percentage, validity, sample age, coherent snapshots and a typed state-change event. See [fullness status API](Milk-Fullness-API.md).
@@ -41,7 +42,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `25` for this release. Versions through 24 keep their existing signatures.
+Returns `26` for this release. Versions through 25 keep their existing signatures.
 
 ### Read MME state
 
@@ -94,22 +95,40 @@ enrolls an actor or repairs their values.
 ```papyrus
 String pages = MMEExtensionsAPI.MenuSetting("-", "pages")
 String options = MMEExtensionsAPI.MenuSetting("body", "page")
-String key = "body.enableCapacityNotifications"
-String info = MMEExtensionsAPI.MenuSetting(key, "describe")
-String current = MMEExtensionsAPI.MenuSetting(key, "get")
+String settingKey = "body.enableCapacityNotifications"
+String info = MMEExtensionsAPI.MenuSetting(settingKey, "describe")
+String current = MMEExtensionsAPI.MenuSetting(settingKey, "get")
 ```
 
 Use `list` for quick controls. Each `page` gives rows separated by pipes. A row
 contains field, kind, default and caption separated by `~`. Add the page name
-and a dot before the field to form a key. Only `switch` rows and the quick
-controls accept `set`. A saved preference may depend on other switches or
-optional content. Use the in-game menu for changes marked `read_only`.
+and a dot before the field to form a key. Use `describe` before a change.
+It returns kind, current value, default, caption and choices separated by pipes.
+A switch or dropdown lists its choices. A slider gives
+`range|minimum|maximum|step|unit`. Recheck the limits after changing a
+neighboring slider. Compare text without regard to capitalization.
 
-`describe` gives kind, current value, default, caption and choices separated
-by pipes. `MenuSetting(key, "set", "Off")` changes a writable switch. Check
-the returned value before assuming success. Errors include `unknown_key`,
-`unknown_operation`, `read_only`, `invalid` and `save_failed`. Close the
-menu before remote changes and reopen the page to refresh it.
+```papyrus
+If MMEExtensionsAPI.GetAPIVersion() >= 26
+    String rule = MMEExtensionsAPI.MenuSetting("general.Production", "choices")
+    ; At 110%, the next cycle produces a little more milk than usual.
+    If rule == "range|0|200|10|%"
+        String result = MMEExtensionsAPI.MenuSetting("general.Production", "set", "110")
+        String actual = MMEExtensionsAPI.MenuSetting("general.Production", "get")
+    EndIf
+EndIf
+```
+
+Page kinds that support changes are `switch`, `enum`, `int_slider`, `float_slider`
+and `original`. The four original General controls (Production, Speed, Duration,
+Prices) belong to the current save. Other changes go to the settings file.
+For `armor.armorStripNarrationCooldown` use seconds in steps of 60.
+
+Close the menu before writing and reopen the page to refresh it. A successful
+`set` returns the accepted value. Compare numeric answers as numbers.
+`read_only` means use SkyUI. A `needs_` prefix indicates a missing requirement.
+Wait for the quest on `not_ready`. Other failures include `unknown_key`,
+`unknown_operation`, `invalid` and `save_failed`.
 
 Use `MenuSetting("-", "check")` to request a health report. This adds one
 diagnostic line when Papyrus Logging is on. No call starts a background scan.
