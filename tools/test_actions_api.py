@@ -238,5 +238,78 @@ class RequestChecks(unittest.TestCase):
                 self.assertIn("session=7|method=manual|netRemoved=2.5|bottles=2", result)
 
 
+class SceneToolChecks(unittest.TestCase):
+    ticket = "s101.1000001.-2.20.OStim.Random"
+
+    def setUp(self):
+        self.lock = 0
+        self.calls = []
+        self.owned = None
+
+        def adjust(owner, key, delta):
+            self.assertEqual(key, "MME.Actions.Lock")
+            self.lock += delta
+            return self.lock
+
+        def check(source, drinker, epoch, ticket=""):
+            self.calls.append((source, drinker, epoch, ticket))
+            if ticket:
+                self.owned = ticket
+                return "stage=accepted"
+            return "stage=ready"
+
+        def result(ticket, cancel=False):
+            if self.owned != ticket:
+                return "stage=unknown"
+            return "stage=aborted" if cancel else "stage=accepted"
+
+        host = SimpleNamespace(ToolSceneCheck=check, ToolSceneResult=result)
+        env = self.env = dict(
+            actionEpoch=101, regressionRunning=False, Self=self, Host=lambda: host,
+            MMEActions=SimpleNamespace(Resolve=int),
+            StorageUtil=SimpleNamespace(AdjustIntValue=adjust),
+            StringUtil=SimpleNamespace(Split=str.split),
+            MMEDevQuickStart=SimpleNamespace(Enabled=lambda: False),
+            MMERegressionTests=SimpleNamespace(RunAll=lambda: "ran"),
+        )
+        code = MENU.replace('MMEDebug service = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEDebug',
+                            "Actor service = Host()").replace('"s" + actionEpoch', '"s" + str(actionEpoch)')
+        exec(translate("SceneTool", "toolKey, operation, value='-'", code), env)
+        body = translate("RunDeveloperRegression", "showReport=False", code)
+        exec(body.replace("\n", "\n    global regressionRunning\n", 1), env)
+        self.call = env["SceneTool"]
+
+    def test_check_and_replay_dispatch_once(self):
+        self.assertEqual(self.call("-2", "scene_check", "20"), "stage=ready")
+        self.assertIsNone(self.owned)
+        for _ in range(2):
+            self.assertEqual(self.call(self.ticket, "scene_start"), "stage=accepted")
+        self.assertEqual(self.calls, [(-2, 20, 101, ""), (-2, 20, 101, self.ticket)])
+        self.assertEqual(self.lock, 0)
+
+    def test_stale_foreign_and_busy_requests(self):
+        self.owned = self.ticket
+        for operation in ("scene_start", "scene_status", "scene_cancel"):
+            self.assertEqual(self.call(self.ticket.replace("101", "100"), operation), "stage=unknown")
+        self.assertEqual(self.call(self.ticket.replace("-2", "-3"), "scene_cancel"), "stage=unknown")
+        self.lock = 1
+        self.assertTrue(self.call(self.ticket, "scene_cancel").startswith("stage=busy"))
+        self.assertEqual(self.call(self.ticket, "scene_status"), "stage=accepted")
+        self.assertEqual(self.lock, 1)
+        self.lock = 0
+        self.assertEqual(self.call(self.ticket, "scene_cancel"), "stage=aborted")
+        self.assertEqual(self.lock, 0)
+        self.assertFalse(self.calls)
+
+    def test_regression_is_opt_in_and_single_run(self):
+        self.assertTrue(self.call("-", "regression").startswith("stage=blocked"))
+        self.env["MMEDevQuickStart"].Enabled = lambda: True
+        self.env["regressionRunning"] = True
+        self.assertTrue(self.call("-", "regression").startswith("stage=busy"))
+        self.env["regressionRunning"] = False
+        self.assertEqual(self.call("-", "regression"), "ran")
+        self.assertFalse(self.env["regressionRunning"])
+
+
 if __name__ == "__main__":
     unittest.main()

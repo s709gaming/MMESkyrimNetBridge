@@ -325,6 +325,56 @@ Function ResetActionRequests()
     EndIf
 EndFunction
 
+String Function RunDeveloperRegression(Bool showReport = False)
+    If !MMEDevQuickStart.Enabled()
+        Return "stage=blocked|reason=Dev Quick Start is required"
+    EndIf
+    If regressionRunning
+        Return "stage=busy|reason=Regression tests are running"
+    EndIf
+    regressionRunning = True
+    String summary = MMERegressionTests.RunAll()
+    regressionRunning = False
+    If showReport
+        Debug.MessageBox(summary)
+    EndIf
+    Return summary
+EndFunction
+
+; Both connections use the same actor checks and request history.
+String Function SceneTool(String toolKey, String operation, String value)
+    If operation == "regression"
+        Return RunDeveloperRegression()
+    EndIf
+    MMEDebug service = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEDebug
+    If service == None || actionEpoch <= 0
+        Return "stage=blocked|reason=Wait for MME to finish loading"
+    EndIf
+    If operation == "scene_check"
+        Return service.ToolSceneCheck(MMEActions.Resolve(toolKey), MMEActions.Resolve(value), actionEpoch)
+    EndIf
+    String[] parts = StringUtil.Split(toolKey, ".")
+    If parts.Length != 6 || parts[0] != ("s" + actionEpoch)
+        Return "stage=unknown"
+    EndIf
+    If operation == "scene_status"
+        Return service.ToolSceneResult(toolKey)
+    EndIf
+    If operation != "scene_start" && operation != "scene_cancel"
+        Return "stage=unknown"
+    EndIf
+    If StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", 1) != 1
+        StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", -1)
+        Return "stage=busy|reason=Check the scene status before retrying"
+    EndIf
+    String answer = service.ToolSceneResult(toolKey, operation == "scene_cancel")
+    If operation == "scene_start" && answer == "stage=unknown"
+        answer = service.ToolSceneCheck(MMEActions.Resolve(parts[2]), MMEActions.Resolve(parts[3]), actionEpoch, toolKey)
+    EndIf
+    StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", -1)
+    Return answer
+EndFunction
+
 String Function NextTicket(Actor target, String actionName)
     Return "r" + actionEpoch + "." + (actionSerial + 1) + "." + target.GetFormID() + "." + actionName
 EndFunction
@@ -3098,12 +3148,7 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, MMELog.IsDiagnosticEnabled())
         Return
     ElseIf option == regressionOption
-        If !regressionRunning && MMEDevQuickStart.Enabled()
-            regressionRunning = True
-            String suiteResult = MMERegressionTests.RunAll()
-            regressionRunning = False
-            Debug.MessageBox(suiteResult)
-        EndIf
+        RunDeveloperRegression(True)
     ElseIf option == createBugReportOption
         MMELog.MasterDiagnostic("[MME Bug Report] Export requested")
         String reportPath = MMEExtensionsNative.ExportPapyrusLog()

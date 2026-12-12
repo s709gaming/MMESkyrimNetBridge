@@ -86,6 +86,12 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return MMEState.Status()
     ElseIf operation == "check"
         Return MMEState.Check(origin)
+    ElseIf operation == "scene_check" || operation == "scene_start" || operation == "scene_status" || operation == "scene_cancel" || operation == "regression"
+        MMEAlertsMCM host = MMEActions.Host()
+        If host == None
+            Return "stage=blocked|reason=MME menu unavailable"
+        EndIf
+        Return host.SceneTool(settingKey, operation, value)
     ElseIf operation == "action_check"
         Return MMEActions.Check(MMEActions.Resolve(settingKey), value)
     ElseIf operation == "self_milk" || operation == "create_maid"

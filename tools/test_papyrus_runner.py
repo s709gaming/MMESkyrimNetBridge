@@ -16,7 +16,10 @@ class PapyrusRunner(unittest.TestCase):
         package = (ROOT / "build-package.ps1").read_text(encoding="utf-8-sig")
         scripts = "\n".join(re.findall(r"(?m)^\$scriptNames\s*\+?=.*", package))
         menu = (SOURCE / "MMEAlertsMCM.psc").read_text(encoding="utf-8-sig")
-        self.assertRegex(menu, r"(?m)^\s*String suiteResult = MMERegressionTests.RunAll\(\)")
+        runner = menu.split("String Function RunDeveloperRegression(", 1)[1].split("EndFunction", 1)[0]
+        self.assertIn("RunDeveloperRegression(True)", menu)
+        self.assertIn("Return RunDeveloperRegression()", menu)
+        self.assertRegex(runner, r"(?m)^\s*String \w+ = MMERegressionTests\.RunAll\(\)")
         for script in SOURCE.glob("MME*Tests.psc"):
             with self.subTest(script=script.stem):
                 self.assertIn(f'"{script.stem}"', scripts)

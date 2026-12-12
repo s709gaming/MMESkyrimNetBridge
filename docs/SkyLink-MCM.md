@@ -21,6 +21,11 @@ separate. Keep it outside the game.
 | `mme_actor_status` | Inspect the player or pass the eight-digit reference ID from the roster. |
 | `mme_check_action` | Check an actor without starting anything. |
 | `mme_request_action` | Request normal Milk Maid creation or self-milking after a successful check. |
+| `mme_scene_check` | Check a Milk Maid and drinker. See which poses are registered. |
+| `mme_scene_start` | Start the checked scene. This can transfer milk. |
+| `mme_scene_status` | See whether it started, which pose was selected and how it ended. |
+| `mme_scene_cancel` | Ask MME to stop just that request. |
+| `mme_regression` | Run the in-game checks on a test save with Dev Quick Start enabled. |
 | `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
 | `mme_list_settings` | Search by words or browse one menu page. |
 | `mme_get_setting` | Read a saved preference and see whether you can change it. |
@@ -78,6 +83,29 @@ recover a lost reply. The last eight receipts are kept until the next load.
 decline. `blocked` can occur after a check if gameplay changes. `busy`
 means another request is being recorded. `unknown` or `unconfirmed` cannot
 prove the action happened. Check the roster or recent session first.
+
+## Test a feeding scene
+
+Use OStim or standard SexLab. P+ is outside this test. Start with two nearby
+adult actors in the same cell. The Milk Maid needs at least one milk.
+
+1. Read `feeding.animation` and remember its value. Choose a pose for a repeatable
+   test or leave it on Random.
+2. Call `mme_scene_check(source="FF000864", drinker="player")` with your own
+   Milk Maid's reference ID. Check the framework and any warning.
+3. On request, pass the returned `requestId` as `request_id` to `mme_scene_start`.
+   Use the same ID with `mme_scene_status`. Accepted means queued. Started
+   means the framework began the scene. Watch it to check movement and alignment.
+4. Wait for completed or aborted. To stop early, use `mme_scene_cancel` with
+   that ID and check status again. Restore the saved preference when done.
+
+A registered pose can still have missing animation files. The animation field
+stays empty until MME can identify the selection. After a timeout, check status
+before retrying. Loading a save or starting another request can make the old
+ID unknown. Run a fresh check if you change the pair, framework or pose.
+
+`mme_regression` reports the in-game pass and fail counts. It leaves Dev Quick
+Start unchanged. Use Papyrus Logging for extra detail.
 
 ## Menu pages
 
@@ -139,7 +167,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-For the nine named tools, run `mme_mcm.py` as a local stdio MCP server in
+For the fourteen named tools, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.
@@ -208,6 +236,9 @@ as text. The optional developer tools handle ID conversion and reply checks.
 | player or signed actor ID | action_check | self_milk or create_maid | Ready and requestId, or a reason |
 | same actor | self_milk or create_maid | requestId | Request stage |
 | same actor | action_result | requestId | Latest known result |
+| Milk Maid | scene_check | drinker | Ready, requestId and poses, or a reason |
+| requestId | scene_start, scene_status or scene_cancel | - | Latest scene result |
+| - | regression | - | In-game test summary or a reason |
 | owner | inventory | recipient | Bottle counts and selection. Pass owner again for self. |
 | actor | progress, production or effects | - | Focused actor report |
 | - | pages | - | Page names |

@@ -76,6 +76,52 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("patch", result["reason"])
         self.assertEqual(request.await_count, 5)
 
+    def test_scene_receipts_must_match(self):
+        ticket = "S101.1000001.-2.20.OStim.Random"
+        for text in ("stage=started", "stage=completed|requestId=other"):
+            with self.assertRaises(RuntimeError):
+                menu.scene_result(text, ticket)
+        self.assertEqual(menu.scene_result("stage=unknown", ticket), {"stage": "unknown"})
+
+    async def test_scene_pair_status_cancel_and_regression(self):
+        ticket = "S101.1000001.-2.20.OStim.Random"
+        receipt = "|requestId=" + ticket + "|sourceId=-2|drinkerId=20"
+        request = AsyncMock(side_effect=[
+            "stage=ready" + receipt + "|available=original,ace",
+            "stage=accepted" + receipt + "|animation=",
+            "stage=started" + receipt + "|animation=ACE",
+            "stage=aborted" + receipt + "|cancelRequested=True",
+            "stage=blocked|reason=Dev Quick Start is required",
+            "Regression tests: 138 passed, 0 failed.",
+            "Regression tests: 137 passed, 1 failed.",
+            "Regression tests: 0 passed, 0 failed.",
+        ])
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        server = menu.build_server(None)
+        with patch.object(menu, "connect", connect):
+            _, ready = await server.call_tool("mme_scene_check", dict(source="FFFFFFFE", drinker="player"))
+            request.assert_awaited_with("-2", "scene_check", "player")
+            self.assertEqual(ready["available"], ["Original", "ACE"])
+            self.assertEqual((ready["sourceId"], ready["drinkerId"]), ("FFFFFFFE", "00000014"))
+            for operation, stage in (("start", "accepted"), ("status", "started"), ("cancel", "aborted")):
+                _, result = await server.call_tool("mme_scene_" + operation, dict(request_id=ticket))
+                self.assertEqual(result["stage"], stage)
+                request.assert_awaited_with(ticket, "scene_" + operation)
+            for stage in ("blocked", "passed", "failed"):
+                _, report = await server.call_tool("mme_regression", {})
+                self.assertEqual(report["stage"], stage)
+            self.assertEqual(report["failed"], 1)
+            with self.assertRaisesRegex(Exception, "No valid regression"):
+                await server.call_tool("mme_regression", {})
+            for bad in ("", "1", "r1.1.20.self_milk", ticket + "|get", ticket.replace("OStim", "PPlus")):
+                with self.assertRaises(Exception):
+                    await server.call_tool("mme_scene_start", dict(request_id=bad))
+            self.assertEqual(request.await_count, 8)
+
     async def test_action_receipts_and_signed_actors(self):
         ticket = "R101.1.-2.create_maid"
         request = AsyncMock(side_effect=["stage=ready|requestId=" + ticket, "stage=queued|requestId=" + ticket,
@@ -159,6 +205,8 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             "mme_status": True, "mme_diagnostics": True, "mme_roster": True, "mme_actor_status": True,
             "mme_list_settings": True, "mme_get_setting": True, "mme_set_setting": False,
             "mme_check_action": True, "mme_request_action": False,
+            "mme_scene_check": True, "mme_scene_start": False, "mme_scene_status": True,
+            "mme_scene_cancel": False, "mme_regression": False,
         })
         with patch.object(menu, "connect", connect), self.assertRaisesRegex(Exception, "different value"):
             await server.call_tool("mme_set_setting", {"key": "logging.papyrus", "value": "On"})

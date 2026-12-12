@@ -7,6 +7,45 @@ EndFunction
 
 ; Keeps direct OStim API calls in one optional integration boundary. Nothing in
 ; this source is installed in place of OStim's real scripts.
+; List registered poses without starting a thread or choosing a random pose.
+String Function FeedingOptions(Actor milkSource, Actor drinker) Global
+    Actor[] pair = New Actor[2]
+    pair[0] = drinker
+    pair[1] = milkSource
+    If !OActor.VerifyActors(pair) || milkSource.GetLeveledActorBase() == None || drinker.GetLeveledActorBase() == None || milkSource.GetLeveledActorBase().GetSex() != 1
+        Return ""
+    EndIf
+    String[] choices = FeedingCandidates(pair)
+    String[] modes = MMEFeedingChoice.Modes()
+    String available = ""
+    Int i = 0
+    While i < choices.Length
+        If choices[i] != "" && FeedingRegistered(choices[i], "suckingnipples")
+            If available != ""
+                available += ","
+            EndIf
+            available += modes[i + 1]
+        EndIf
+        i += 1
+    EndWhile
+    Return available
+EndFunction
+
+Bool Function FeedingRegistered(String exact, String actionType) Global
+    Return OMetadata.GetActorCount(exact) == 2 && OMetadata.FindActionForActorAndTarget(exact, 0, 1, actionType) >= 0
+EndFunction
+
+String[] Function FeedingCandidates(Actor[] actors) Global
+    String[] candidates = new String[3]
+    candidates[0] = "MMEExt2PStandingNippleSuckingFF"
+    If actors[0].GetLeveledActorBase().GetSex() == 0
+        candidates[0] = "OStim2PStandingNippleSuckingMF"
+        candidates[1] = "MMEFeedingAce"
+        candidates[2] = "MMEFeedingShadowman"
+    EndIf
+    Return candidates
+EndFunction
+
 String Function FindSemanticScene(Actor[] actors, Int actorPosition, Int targetPosition, String actionType, Bool diagnostic = False, String context = "") Global
     ; Match MME's own array idiom: an unset array has Length 0. Comparing an
     ; array object to None emits an invalid None-to-array cast in the VM.
@@ -20,19 +59,13 @@ String Function FindSemanticScene(Actor[] actors, Int actorPosition, Int targetP
             Return ""
         EndIf
         String mode = MMEFeedingChoice.GetMode()
-        String[] candidates = new String[3]
-        candidates[0] = "MMEExt2PStandingNippleSuckingFF"
-        If actors[0].GetLeveledActorBase().GetSex() == 0
-            candidates[0] = "OStim2PStandingNippleSuckingMF"
-            candidates[1] = "MMEFeedingAce"
-            candidates[2] = "MMEFeedingShadowman"
-        EndIf
+        String[] candidates = FeedingCandidates(actors)
         String[] modes = MMEFeedingChoice.Modes()
         Int count = 0
         Int i = 0
         While i < candidates.Length
             String exact = candidates[i]
-            If exact != "" && (mode == "Random" || mode == modes[i + 1]) && OMetadata.GetActorCount(exact) == 2 && OMetadata.FindActionForActorAndTarget(exact, 0, 1, actionType) >= 0
+            If exact != "" && (mode == "Random" || mode == modes[i + 1]) && FeedingRegistered(exact, actionType)
                 candidates[count] = exact
                 count += 1
             EndIf

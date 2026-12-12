@@ -69,7 +69,9 @@ assert options(regular) == {
     'flushSpecialArmorOption', 'timedArmorReleaseOption', 'timedNPCArmorReleaseOption',
 }
 assert options(gated) == options(gated.split('EndIf', 1)[0]) == {'regressionOption'}
-assert 'If !regressionRunning && MMEDevQuickStart.Enabled()' in MCM
+runner = MCM.split('String Function RunDeveloperRegression(', 1)[1].split('EndFunction', 1)[0]
+assert runner.index('If !MMEDevQuickStart.Enabled()') < runner.index('If regressionRunning') < runner.index('MMERegressionTests.RunAll()')
+assert 'RunDeveloperRegression(True)' in MCM and 'Return RunDeveloperRegression()' in MCM
 assert MCM.count('MMERegressionTests.RunAll()') == 1
 reset = MCM.split('Event OnPageReset(', 1)[1].split('EndEvent', 1)[0]
 assert options(MCM) <= set(re.findall(r'(?m)^\s*(\w+) = -1$', reset))

@@ -73,7 +73,9 @@ async def skyrimnet(session, key, operation, value):
     await call(session, "execute_quest_function", **QUEST, function_name="MMESetting",
                arguments=[token, key, operation, value])
     delays = (0.08, 0.15, 0.3, 0.6, 1.2)
-    if operation in ("action_check", "create_maid", "self_milk", "inventory"):
+    if operation == "regression":
+        delays += (1.5, 2.0, 2.0, 2.0, 2.0)
+    elif operation.startswith("scene_") or operation in ("action_check", "create_maid", "self_milk", "inventory"):
         delays += (1.5, 2.0)
     for delay in delays:
         await asyncio.sleep(delay)
@@ -81,6 +83,8 @@ async def skyrimnet(session, key, operation, value):
         number, _, answer = reply["value"].partition("|")
         if number == token:
             return answer
+    if operation == "regression" or operation.startswith("scene_"):
+        raise TimeoutError("No matching reply. Check the running game before repeating a request.")
     raise TimeoutError("No matching reply. Wait for the menu to initialize and read the setting before retrying.")
 
 
@@ -176,6 +180,24 @@ async def save(request, key, value):
 ACTION = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False)
 
 
+def scene_result(text, expected=None):
+    result = outcome(text)
+    token = result.get("requestId")
+    if expected and token and token.casefold() != expected.casefold():
+        raise RuntimeError("The scene reply belongs to a different request.")
+    if result["stage"] in ("ready", "accepted", "started", "completed", "aborted") and not token:
+        raise RuntimeError("Missing scene requestId. Check the installed MME version.")
+    # Papyrus can return the casing used by another script.
+    poses = {p.casefold(): p for p in ("Random", "Original", "ACE", "Shadowman")}
+    if "available" in result:
+        result["available"] = [poses.get(p.casefold(), p) for p in result["available"].split(",") if p]
+    for key in ("preference", "animation"):
+        if key in result:
+            value = result[key]
+            result[key] = poses.get(value.casefold(), value or None)
+    return result
+
+
 def receipt(value):
     if not re.fullmatch(r"r[0-9]{1,10}\.[0-9]{1,10}\.-?[0-9]{1,10}\.(self_milk|create_maid)", value, re.I):
         raise ValueError("Use the requestId returned by mme_check_action.")
@@ -209,7 +231,7 @@ def fields(text):
     result = {}
     for pair in text.split("|"):
         key, value = pair.split("=", 1)
-        if key in ("id", "lockedArmorId", "chestArmorId", "recipientId", "itemId"):
+        if key in ("id", "lockedArmorId", "chestArmorId", "recipientId", "itemId", "sourceId", "drinkerId"):
             value = hex_id(value)
         elif key == "cached":
             value = json.loads(value)
@@ -377,6 +399,52 @@ def build_server(server):
                 return outcome(await request(key, action, token))
             except TimeoutError as exc:
                 raise TimeoutError(f"Delivery uncertain. Check mme_actor_status for {actor} with request_id {token}.") from exc
+
+    @mcp.tool(annotations=READ)
+    async def mme_scene_check(source: str, drinker: str) -> dict[str, Any]:
+        """Check breastfeeding without starting it. Give the Milk Maid first and the drinker second. Use player or eight-digit actor references. Ready returns a requestId for this pair, framework and preference."""
+        first, second = reference(source), reference(drinker)
+        async with menu() as request:
+            return scene_result(await request(first, "scene_check", second))
+
+    async def scene_request(operation, request_id):
+        if not re.fullmatch(r"s\d{1,10}\.\d{1,10}\.-?\d{1,10}\.-?\d{1,10}\.(OStim|SexLab)\.(Random|Original|ACE|Shadowman)",
+                            request_id, re.I | re.ASCII):
+            raise ValueError("Use the requestId from mme_scene_check.")
+        try:
+            async with menu() as request:
+                return scene_result(await request(request_id, operation), request_id)
+        except TimeoutError as exc:
+            raise TimeoutError(f"Delivery uncertain. Check mme_scene_status with {request_id} before retrying.") from exc
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_scene_start(request_id: str) -> dict[str, Any]:
+        """Only on explicit request, start breastfeeding with the pair from mme_scene_check. Milk can transfer. Accepted means waiting for startup. Follow with mme_scene_status using the same request_id."""
+        return await scene_request("scene_start", request_id)
+
+    @mcp.tool(annotations=READ)
+    async def mme_scene_status(request_id: str) -> dict[str, Any]:
+        """Read the latest requested scene, participants, confirmed pose and any failure. Unknown means no matching record. Loading a save or starting another scene can replace the record."""
+        return await scene_request("scene_status", request_id)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_scene_cancel(request_id: str) -> dict[str, Any]:
+        """Only on explicit request, stop this tool's matching scene. Check status again if cancellation is pending. Milk already transferred is not restored."""
+        return await scene_request("scene_cancel", request_id)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_regression() -> dict[str, Any]:
+        """Run MME's in-game developer checks once and return pass and failure counts. Requires Dev Quick Start. Does not enable it or play scenes."""
+        async with menu() as request:
+            text = await request("-", "regression")
+        if text.startswith("stage="):
+            return outcome(text)
+        match = re.fullmatch(r"Regression tests: (\d+) passed, (\d+) failed\.", text, re.I)
+        if not match or not sum(map(int, match.groups())):
+            raise RuntimeError("No valid regression result. Check Dev Quick Start and the installed scripts.")
+        passed, failed = map(int, match.groups())
+        return {"stage": "failed" if failed else "passed", "passed": passed,
+                "failed": failed, "total": passed + failed}
 
     @mcp.tool(annotations=READ)
     async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet"] = "quick", search: str = "") -> list[dict[str, Any]]:

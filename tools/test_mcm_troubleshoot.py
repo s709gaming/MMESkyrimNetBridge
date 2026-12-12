@@ -52,10 +52,13 @@ for status, message in [('missing', 'No Papyrus log'), ('', 'Could not export'),
 
 for dev, busy in product((False, True), repeat=2):
     calls = []
-    run = execute(action('regressionOption'), 'regressionRunning', MMEDevQuickStart=NS(Enabled=lambda: dev),
-                  MMERegressionTests=NS(RunAll=lambda: calls.append('run') or 'result'),
-                  Debug=NS(MessageBox=calls.append))
-    run(busy)
+    env = dict(MMEDevQuickStart=NS(Enabled=lambda: dev), regressionRunning=busy,
+               MMERegressionTests=NS(RunAll=lambda: calls.append('run') or 'result'),
+               Debug=NS(MessageBox=calls.append))
+    body = translate('RunDeveloperRegression', 'showReport=False', menu)
+    exec(body.replace('\n', '\n    global regressionRunning\n', 1), env)
+    execute(action('regressionOption'), RunDeveloperRegression=env['RunDeveloperRegression'])()
+    assert env['regressionRunning'] == busy
     assert calls == (['run', 'result'] if dev and not busy else [])
 
 controller = (scripts / 'MMEAlertsController.psc').read_text()

@@ -14,6 +14,9 @@ String BFState = "unknown"
 String BFBackend = ""
 String BFFailure = ""
 String BFCaller = ""
+String BFToolTicket = ""
+String BFToolMode = ""
+String BFSelectedPose = ""
 Float BFDeadline = 0.0
 Bool BFStarting = False
 Bool BFCancelled = False
@@ -2317,6 +2320,8 @@ Int Function RequestBreastfeeding(Actor milkSource, Actor drinker, String caller
     BFPlayerReplyState = 0
     BFPlayerReplyAfterScene = False
     BFPlayerReplyExpiresAt = 0.0
+    BFToolTicket = ""
+    BFSelectedPose = ""
     BFRequest = BFSequence
     BFEpoch = MMEExtensionsNative.GetMovementSlapSession()
     BFThread = -1
@@ -2376,6 +2381,119 @@ Event OnBFLaunch(String requestText, Float unused, Form origin)
     EndIf
 EndEvent
 
+; Scene checks never start an animation or reserve an actor.
+String Function ToolSceneCheck(Actor milkSource, Actor drinker, Int epoch, String ticket = "")
+    If epoch <= 0 || !MMEAlertsController.IsExtensionsEnabled() || MMEAlertsController.IsDhlpSuspended()
+        Return "stage=blocked|reason=Wait for MME to be running"
+    EndIf
+    If milkSource == drinker || !MMEShoutBreastfeedingBridge.Safe(milkSource) || !MMEShoutBreastfeedingBridge.Safe(drinker)
+        Return "stage=blocked|reason=Choose two different living adult actors loaded nearby"
+    EndIf
+    If milkSource.GetParentCell() == None || milkSource.GetParentCell() != drinker.GetParentCell() || milkSource.IsInCombat() || drinker.IsInCombat() || milkSource.IsUnconscious() || drinker.IsUnconscious()
+        Return "stage=blocked|reason=Both actors must be conscious, out of combat and in the same cell"
+    EndIf
+    If BFStarting || ActiveSession || (BFIsBusy() && BFEpoch == MMEExtensionsNative.GetMovementSlapSession()) || !GroupReservationAllows(milkSource, drinker)
+        Return "stage=blocked|reason=Wait for the current scene to end"
+    EndIf
+    If !MMEShoutBreastfeedingBridge.IsSourceEligible(milkSource, "API") || MMEState.Amount(milkSource) < 1.0
+        Return "stage=blocked|reason=Choose a registered Milk Maid with at least one milk"
+    EndIf
+    String backend = AvailableBFBackend()
+    String mode = MMEFeedingChoice.GetMode()
+    String available = ""
+    String route = "OStim"
+    If backend == "OStim"
+        If MMEOStimIntegration.IsActorInScene(milkSource) || MMEOStimIntegration.IsActorInScene(drinker)
+            Return "stage=blocked|reason=An actor is already in an OStim scene"
+        EndIf
+        available = MMEOStimIntegration.FeedingOptions(milkSource, drinker)
+    ElseIf backend == "Standard SexLab"
+        route = "SexLab"
+        MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+        String failure = SexLabPairFailure(milkSource, drinker, milk, "API")
+        If failure != ""
+            Return "stage=blocked|reason=" + MMEState.Label(failure)
+        EndIf
+        available = ClassicFeedingOptions(milk, milkSource, drinker)
+    Else
+        Return "stage=blocked|reason=Enable OStim or standard SexLab with the original feeding animations"
+    EndIf
+    String details = "|sourceId=" + milkSource.GetFormID() + "|drinkerId=" + drinker.GetFormID() + "|backend=" + backend + "|preference=" + mode + "|available=" + available
+    ; SexLab may need the pair to walk together before MME's startup window closes.
+    If route == "SexLab" && milkSource.GetDistance(drinker) > 135.0
+        details += "|warning=Move the pair closer if SexLab takes too long to start"
+    EndIf
+    If available == "" || (mode != "Random" && StringUtil.Find(available, mode) < 0)
+        Return "stage=blocked|reason=No matching pose is registered for this pair" + details
+    EndIf
+    String expected = "s" + epoch + "." + (BFSequence + 1) + "." + milkSource.GetFormID() + "." + drinker.GetFormID() + "." + route + "." + mode
+    If ticket == ""
+        Return "stage=ready|requestId=" + expected + details
+    EndIf
+    If ticket != expected
+        Return "stage=blocked|reason=Run the scene check again"
+    EndIf
+    Int started = RequestBreastfeeding(milkSource, drinker, "API")
+    If started <= 0 || BFRequest != started || BFSource != milkSource || BFDrinker != drinker || BFBackend != backend
+        Return "stage=blocked|reason=The scene could not be confirmed"
+    EndIf
+    BFToolTicket = expected
+    BFToolMode = mode
+    Return ToolSceneResult(expected)
+EndFunction
+
+; A replay returns the original receipt. Only our most recent scene can be cancelled.
+String Function ToolSceneResult(String ticket, Bool cancel = False)
+    Int owned = BFRequest
+    If ticket == "" || ticket != BFToolTicket || BFSource == None || BFDrinker == None || GetBreastfeedingRequestState(owned) == "unknown"
+        Return "stage=unknown"
+    EndIf
+    If cancel && BFIsBusy() && !BFCancelled
+        CancelBreastfeedingRequest(owned)
+    EndIf
+    String result = "stage=" + GetBreastfeedingRequestState(owned) + "|requestId=" + ticket + "|sceneId=" + owned + "|sourceId=" + BFSource.GetFormID() + "|drinkerId=" + BFDrinker.GetFormID() + "|backend=" + BFBackend + "|preference=" + BFToolMode + "|animation=" + BFSelectedPose + "|cancelRequested=" + BFCancelled + "|reason=" + MMEState.Label(BFFailure)
+    If ticket != BFToolTicket || BFRequest != owned
+        Return "stage=unknown"
+    EndIf
+    Return result
+EndFunction
+
+String Function ClassicFeedingOptions(MilkQUEST milk, Actor milkSource, Actor drinker)
+    ActorBase first = milkSource.GetLeveledActorBase()
+    ActorBase second = drinker.GetLeveledActorBase()
+    String available = "Original"
+    If first != None && second != None && first.GetSex() == 1 && second.GetSex() == 0
+        sslBaseAnimation acePose = milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingAce")
+        sslBaseAnimation shadowPose = milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
+        If acePose != None && acePose.Enabled
+            available += ",ACE"
+        EndIf
+        If shadowPose != None && shadowPose.Enabled
+            available += ",Shadowman"
+        EndIf
+    EndIf
+    Return available
+EndFunction
+
+String Function ClassicFeedingPose(Int threadID)
+    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If milk == None || milk.SexLab == None || milk.SexLab.AnimSlots == None || threadID < 0
+        Return ""
+    EndIf
+    sslThreadController thread = milk.SexLab.GetController(threadID)
+    If thread == None || thread.Animation == None
+        Return ""
+    EndIf
+    If thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingAce")
+        Return "ACE"
+    ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
+        Return "Shadowman"
+    ElseIf thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeeding") || thread.Animation == milk.SexLab.AnimSlots.GetbyRegistrar("zjBreastFeedingVar")
+        Return "Original"
+    EndIf
+    Return ""
+EndFunction
+
 String Function AvailableBFBackend()
     If MMEExtensionsAPI.IsOStimBreastfeedingAvailable()
         Return "OStim"
@@ -2432,6 +2550,24 @@ Function BFStarted()
     BFState = "started"
     Int startedRequest = BFRequest
     Int startedEpoch = BFEpoch
+    String selectedPose = ""
+    If BFCaller == "API"
+        If BFBackend == "OStim"
+            If ActiveSceneID == "MMEFeedingAce"
+                selectedPose = "ACE"
+            ElseIf ActiveSceneID == "MMEFeedingShadowman"
+                selectedPose = "Shadowman"
+            ElseIf ActiveSceneID == "OStim2PStandingNippleSuckingMF" || ActiveSceneID == "MMEExt2PStandingNippleSuckingFF"
+                selectedPose = "Original"
+            EndIf
+        ElseIf BFBackend == "Standard SexLab"
+            selectedPose = ClassicFeedingPose(BFThread)
+        EndIf
+    EndIf
+    If BFRequest != startedRequest || BFEpoch != startedEpoch || BFState != "started" || BFCancelled
+        Return
+    EndIf
+    BFSelectedPose = selectedPose
     OnRequestStarted()
     If BFRequest != startedRequest || BFEpoch != startedEpoch || BFState != "started" || BFCancelled
         MMELog.MasterDiagnostic("[MME BF Lifecycle] request startup continuation discarded | request=" + startedRequest)
