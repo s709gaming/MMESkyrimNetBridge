@@ -17,70 +17,70 @@
     "narrate_dwemer_effect_1": {
       "template": " React from your own perspective as the affected Dwemer armor wearer.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep the reaction in the affected Dwemer armor wearer's own perspective."
       }
     },
     "build_dwemer_suit_prompt_1": {
       "template": "Affected wearer: {actor}. Armor: {profile}. {core} Current event: {event} Her alarm or anticipation gives way to overwhelming pleasure and giddy happiness.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Combine device background and the current event into a wearer-focused Dwemer reaction prompt."
       }
     },
     "get_dwemer_profile_fallback_1": {
       "template": "A Dwemer suit restrains an adult woman and floods her with aphrodisiacs, stimulation, and mechanical milking. Her reaction rockets from 0 to 10: shock becomes ecstatic overload, breathless laughter, failing thoughts, and manic glee. She knows the situation is absurd and humiliating but feels far too wonderful to care.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply device background when the full Dwemer suit profile text is unavailable."
       }
     },
     "get_dwemer_profile_fallback_2": {
       "template": "Hidden Dwemer machinery inside an adult woman's ordinary armor delivers aphrodisiacs, teasing, and milking without restraining her. Her reaction races from 0 to 10 into breathless pleasure, lost composure, manic glee, and embarrassed anticipation.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply device background when the Dwemer attachment profile text is unavailable."
       }
     },
     "get_dwemer_event_fallback_1": {
       "template": "The device activates for the first time. Escalate instantly from startled protest to overwhelmed, laughing ecstasy.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for the first Dwemer equipment fitting."
       }
     },
     "get_dwemer_event_fallback_2": {
       "template": "She recognizes the familiar mechanism and becomes embarrassingly eager before it fully activates.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for putting Dwemer equipment back on."
       }
     },
     "get_dwemer_event_fallback_3": {
       "template": "The milking cycle begins and sends her from intense anticipation into incoherent, manic delight.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for Dwemer milking starting."
       }
     },
     "get_dwemer_event_fallback_4": {
       "template": "The cycle ends with her dazed, satisfied, grinning, and already craving the next one.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for Dwemer milking ending."
       }
     },
     "get_dwemer_event_fallback_5": {
       "template": "The Dwemer mechanism activates and drives her rapidly into overwhelming, breathless, manic glee.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for another Dwemer device event."
       }
     },
     "build_dwemer_effect_narration_1": {
       "template": "{actor}: {content} The mechanical teasing feels pleasurable, playful and absurd, rather than painful or frightening.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported Dwemer effect, with playful erotic flavor."
       }
     },
@@ -91,7 +91,7 @@
         "{actor} moans, nipples tingling from injected aphrodisiac."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported rise in arousal caused by Dwemer armor."
       }
     },
@@ -101,7 +101,7 @@
         "{actor}'s breasts ache with milk as the device teases her."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in breast milk caused by Dwemer armor."
       }
     },
@@ -112,77 +112,77 @@
         "{actor}'s breasts ache with milk as the device teases her."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in both breast milk and arousal caused by Dwemer armor."
       }
     },
     "suit_core": {
       "template": "A Dwemer Devious Suit restrains an adult woman with her arms behind her and legs folded back. Mechanical limbs provide movement. Aphrodisiacs, stimulation and mechanical milking turn shock into overwhelming pleasure, failing composure and manic delight.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Explain a full Dwemer suit to the AI."
       }
     },
     "suit_firstEquip": {
       "template": "This is her first capture. Shock at the restraints and mechanical body gives way to delirious pleasure, laughter and embarrassed disbelief.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer's first fitting with a full Dwemer suit."
       }
     },
     "suit_reequip": {
       "template": "The experienced wearer recognizes the suit and eagerly anticipates its pleasures, jokingly mourning her dignity.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer putting a full Dwemer suit back on."
       }
     },
     "suit_milkingStart": {
       "template": "The gears change rhythm and begin milking the already restrained, stimulated wearer. Recognition brings ecstatic overload, breathless laughter and manic delight.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a full Dwemer suit beginning to milk its wearer."
       }
     },
     "suit_milkingEnd": {
       "template": "The cycle has finished. The wearer is dazed, satisfied, grinning and embarrassed by her lost composure, already anticipating another cycle.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a full Dwemer suit finishing milking its wearer."
       }
     },
     "attachment_core": {
       "template": "A Dwemer milking attachment hides machinery inside an adult woman's ordinary armor. She remains mobile, with no restraints or mechanical limbs. Its aphrodisiacs, teasing and milking bring overwhelming pleasure, giddy delight and embarrassed anticipation.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Explain a Dwemer attachment to the AI."
       }
     },
     "attachment_firstEquip": {
       "template": "The hidden attachment activates for the first time. Surprise at its gears and aphrodisiac rush gives way to breathless pleasure and embarrassed disbelief. Her limbs remain free.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer's first fitting with a Dwemer attachment."
       }
     },
     "attachment_reequip": {
       "template": "The experienced wearer recognizes the hidden attachment and eagerly anticipates its teasing. Her armor still looks ordinary; her limbs remain free.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer putting a Dwemer attachment back on."
       }
     },
     "attachment_milkingStart": {
       "template": "The hidden attachment changes rhythm and begins milking its already stimulated wearer, bringing breathless excitement. She remains mobile and unrestrained.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a Dwemer attachment beginning to milk its wearer."
       }
     },
     "attachment_milkingEnd": {
       "template": "The hidden attachment has finished milking. The wearer is dazed, satisfied and embarrassed by her enjoyment, already anticipating another cycle. Her limbs remain free.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a Dwemer attachment finishing milking its wearer."
       }
     }

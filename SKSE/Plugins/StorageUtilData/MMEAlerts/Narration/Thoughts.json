@@ -16,14 +16,14 @@
     "narrate_milk_maid_thought_1": {
       "template": "{actor}'s situation: {thought}",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the AI express the named Milk Maid's supplied thought in character."
       }
     },
     "narrate_bound_milk_maid_thought_1": {
       "template": "{actor}'s situation: {thought}",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the AI react to the named Milk Maid's supplied thought about restraint and her milk-related predicament."
       }
     }

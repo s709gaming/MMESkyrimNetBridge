@@ -16,14 +16,14 @@
     "narrate_tentacle_effect_1": {
       "template": " React from your own perspective as the affected armor wearer.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep the reaction in the affected armor wearer's own perspective."
       }
     },
     "build_tentacle_effect_narration_1": {
       "template": "{actor}: {content} The living or parasite armor feels pleasurable, playful and absurd, rather than frightening.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported living or parasite armor effect, with playful erotic flavor."
       }
     },
@@ -36,7 +36,7 @@
         "{ACTOR} feels the tentacles give her a playful nip of sensation and clearly enjoys how good it feels. React positively and playfully in character. Reply in one short sentence."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported rise in arousal caused by living or parasite armor."
       }
     },
@@ -49,7 +49,7 @@
         "{ACTOR} feels a warm sting from the tentacles and enjoys the soft, heavy fullness that follows. React positively and playfully in character. Reply in one short sentence."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in breast milk caused by living or parasite armor."
       }
     },
@@ -62,7 +62,7 @@
         "{ACTOR} feels the tentacles give her a playful sting, then smiles at the pleasant heaviness in her breasts and the excitement building with it. React positively and playfully in character. Reply in one short sentence."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in both breast milk and arousal caused by living or parasite armor."
       }
     }

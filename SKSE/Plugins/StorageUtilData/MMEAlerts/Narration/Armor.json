@@ -17,56 +17,56 @@
     "narrate_armor_equip_1": {
       "template": "{actor} equipped milking armor; its suction cups attached to her breasts.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
-        "intent": "Add erotic flavor to a reaction when a character equips milking armor."
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
+        "intent": "Guide the reaction when a character equips milking armor."
       }
     },
     "narrate_armor_equip_2": {
       "template": "Living armor wraps around {actor}, moving against her.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Add playful erotic flavor when a character equips living armor."
       }
     },
     "narrate_armor_equip_3": {
       "template": "Living Parasite armor attaches to {actor}, moving against her.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Add erotic flavor when a character equips parasite armor."
       }
     },
     "narrate_armor_equip_4": {
       "template": " This armor sprang from a trapped treasure chest and unexpectedly wrapped around {actor}.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Describe the surprise of armor being forced onto the affected character by a trap."
       }
     },
     "narrate_armor_strip_1": {
       "template": "{actor}'s {armorName} came off because of her milk-swollen breasts.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have a character react to armor coming off as milk-heavy breasts outgrow it."
       }
     },
     "build_nearby_armor_status_1": {
       "template": "[Milking Armor] {actor} is wearing Milking Armor. Suction cups are attached to her nipples for milking.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Give the AI context about a nearby character wearing milking armor."
       }
     },
     "build_nearby_armor_status_2": {
       "template": "[Living Armor] {actor} is wearing Living Armor. Living tendrils are buried into her nipples, injecting stimulants and pleasurably draining milk.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Give the AI context about a nearby character wearing living armor."
       }
     },
     "build_nearby_armor_status_3": {
       "template": "[Living Parasite] {actor} is wearing Living Parasite armor. Parasitic tendrils are buried into her nipples, injecting stimulants and pleasurably draining milk.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Give the AI context about a nearby character wearing parasite armor."
       }
     }

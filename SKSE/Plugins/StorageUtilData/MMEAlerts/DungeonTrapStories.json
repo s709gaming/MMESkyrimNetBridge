@@ -8,52 +8,52 @@
     "boundary": "Beginning: capture underway, no release. Completion: released onto the floor, exhausted; no new encounter. Only complete pools require actual drainage and empty reserves. Partial and presentation pools must preserve their resource boundaries.",
     "entries": {
       "stringList.mimic_begin": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "mimic begin"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The mimic catches her and begins drawing milk. Save the release for later."
       },
       "stringList.worm_begin": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "worm begin"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The dungeon worm catches her and begins drawing milk. Save the release for later."
       },
       "stringList.mimic_complete": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "mimic complete"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The mimic releases her after draining the last of her milk."
       },
       "stringList.worm_complete": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "worm complete"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The dungeon worm releases her after draining the last of her milk."
       },
       "stringList.mimic_begin_new": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "mimic begin new"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The mimic catches her and she becomes a Milk Maid for the first time."
       },
       "stringList.mimic_begin_presentation": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "mimic begin presentation"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The mimic catches her. Leave milk amounts and Milk Maid status out of the story."
       },
       "stringList.mimic_complete_partial": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "mimic complete partial"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The mimic releases her. Avoid saying it emptied her breasts."
       },
       "stringList.mimic_complete_presentation": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "mimic complete presentation"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The mimic lets her go. Leave milk amounts and Milk Maid status out of the story."
       },
       "stringList.worm_begin_new": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "worm begin new"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The dungeon worm catches her and she becomes a Milk Maid for the first time."
       },
       "stringList.worm_begin_presentation": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "worm begin presentation"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The dungeon worm catches her. Leave milk amounts and Milk Maid status out of the story."
       },
       "stringList.worm_complete_partial": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "worm complete partial"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The dungeon worm releases her. Avoid saying it emptied her breasts."
       },
       "stringList.worm_complete_presentation": {
-        "format": "Story. An on-screen paragraph.",
-        "intent": "worm complete presentation"
+        "format": "Story. Write one paragraph for the popup.",
+        "intent": "The dungeon worm lets her go. Leave milk amounts and Milk Maid status out of the story."
       }
     }
   },

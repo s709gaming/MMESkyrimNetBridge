@@ -2,15 +2,15 @@
   "_authoring": {
     "entries": {
       "player_suckles_npc": {
-        "format": "Notification. Quick flavor text; maximum 90 characters.",
+        "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "A dragon shout magically causes the player to suckle an NPC's breasts. Both welcome the sudden, silly intimacy."
       },
       "npc_suckles_player": {
-        "format": "Notification. Quick flavor text; maximum 90 characters.",
+        "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "A dragon shout magically causes an NPC to suckle the player's breasts. Both welcome the sudden, silly intimacy."
       },
       "shout_learned": {
-        "format": "Notification. Quick flavor text; maximum 90 characters.",
+        "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "The player has just learned the Breastfeeding Shout after drinking milk, regardless of gender or Milk Maid status."
       }
     }

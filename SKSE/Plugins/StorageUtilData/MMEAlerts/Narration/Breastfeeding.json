@@ -16,7 +16,7 @@
     "guidance": {
       "template": "## MME Breastfeeding\n\n{actor} is participating in consensual adult breastfeeding. Role: {role}. The source offers milk; the drinker suckles. Keep these roles distinct.\n\nWhile drinking, the drinker's mouth is occupied: do not generate spoken dialogue or voiced pleasure lines for that participant until the interaction ends. The source may give a brief natural reaction when their mouth is free. Role-aware guidance takes precedence over generic scene rules requesting frequent vocalizations. Never invent extra actions or change the participants' roles.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep source and drinker roles distinct and avoid speech from the mouth-occupied drinker during the active scene."
       }
     }
