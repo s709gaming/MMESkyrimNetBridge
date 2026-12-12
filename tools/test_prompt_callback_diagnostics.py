@@ -18,7 +18,10 @@ class Contracts(unittest.TestCase):
  def test_logging_gated_and_return_identity(self):
   s=(R/'Source/Scripts/MMEAlertsSkyrimNet.psc').read_text()
   helpers=s.split('; Focused callback boundaries:',1)[1]
-  self.assertIn('enablePapyrusTrace',helpers);self.assertIn('enableSkyrimNetPromptDiagnostic',helpers)
+  self.assertIn('If MMELog.IsDiagnosticEnabled()',helpers)
+  self.assertNotIn('enableSkyrimNetPromptDiagnostic',s)
+  logger=(R/'Source/Scripts/MMELog.psc').read_text()
+  self.assertIn('Return JsonUtil.GetIntValue(GetSettingsFile(), "enablePapyrusTrace", 0) == 1',logger)
   self.assertIn('MMELog.MasterDiagnostic',helpers);self.assertIn('Return value',helpers)
   self.assertNotRegex(helpers,r'Debug.Notification|StorageUtil\.(Set|Unset)|RegisterFor|Utility.Wait|MMELog.Alarm')
   self.assertNotIn('+ value)',helpers)
