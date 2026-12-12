@@ -354,6 +354,12 @@ Bool Function HandleUnequip(Actor target, Armor targetArmor) Global
     If target == None || targetArmor == None || !IsLocked(target) || GetLockedArmor(target) != targetArmor
         Return False
     EndIf
+    ; Never put a removed item back on a corpse.
+    If target.IsDead()
+        ClearState(target)
+        RefreshScheduling()
+        Return False
+    EndIf
     If StorageUtil.GetIntValue(target, GetGuardKey(), 0) == 1
         Trace("unequip callback ignored inside guarded transaction | actor=" + GetActorName(target))
         Return True

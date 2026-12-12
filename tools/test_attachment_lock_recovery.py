@@ -37,4 +37,31 @@ class Tests(unittest.TestCase):
   src=(R/'Source/Scripts/MMETimedArmorLock.psc').read_text().replace('Armor targetArmor =','Actor targetArmor =')
   exec(translate('ReleaseInternal','target,source,showNotification',src),ns)
   self.assertFalse(ns['ReleaseInternal']('actor','test',False))
+ def unequip_handler(self):
+  # The small translator treats every semicolon as a comment, including this one in a log message.
+  source=(R/'Source/Scripts/MMETimedArmorLock.psc').read_text().replace('unavailable; clearing','unavailable, clearing')
+  return translate('HandleUnequip','target,targetArmor',source)
+ def test_removed_lock_does_not_redress_a_corpse(self):
+  calls=[]
+  ns=dict(IsLocked=lambda target:True,GetLockedArmor=lambda target:'locked',
+          ClearState=lambda target:calls.append('clear'),RefreshScheduling=lambda:calls.append('reschedule'))
+  exec(self.unequip_handler(),ns)
+  corpse=NS(IsDead=lambda:True)
+  self.assertFalse(ns['HandleUnequip'](corpse,'other'))
+  self.assertEqual(calls,[])
+  self.assertFalse(ns['HandleUnequip'](corpse,'locked'))
+  self.assertEqual(calls,['clear','reschedule'])
+ def test_living_actor_still_recovers_exact_armor(self):
+  calls=[]
+  ns=dict(IsLocked=lambda target:True,GetLockedArmor=lambda target:'locked',
+          GetGuardKey=lambda:'guard',StorageUtil=NS(GetIntValue=lambda *args:0),
+          GetDaysRemaining=lambda target:1,GetItemTag=lambda target:'17',Trace=lambda message:None,
+          MMEItemAttachments=NS(Request=lambda *args:calls.append(args) or 'ok|restored'),
+          StringUtil=NS(Find=lambda text,key:text.find(key)))
+  exec(self.unequip_handler(),ns)
+  class Wearer(str):
+   def IsDead(self):return False
+  actor=Wearer('actor')
+  self.assertTrue(ns['HandleUnequip'](actor,'locked'))
+  self.assertEqual(calls,[(actor,'locked',7,'17')])
 if __name__=='__main__':unittest.main()

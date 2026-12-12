@@ -1469,13 +1469,17 @@ Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm,
     ; Native events cross the DLL/Papyrus boundary as plugin name + local ID so
     ; load order is irrelevant. Resolve the actual ARMO here, then delegate all
     ; classification, settings, reactions, and narration to MMEArmorScript.
+    Actor wearer = sender as Actor
+    ; The wearer may die while an earlier event is waiting to run.
+    If wearer == None || wearer.IsDead()
+        Return
+    EndIf
     If !IsExtensionsEnabled()
         Return
     EndIf
-    Actor wearer = sender as Actor
     Bool diagnostic = MMEArmorScript.GetArmorDiagnostic()
-    If wearer == None || pluginName == ""
-        MMEArmorScript.ReportArmor(diagnostic, "equip rejected: actor or plugin missing")
+    If pluginName == ""
+        MMEArmorScript.ReportArmor(diagnostic, "equip rejected: plugin missing")
         Return
     EndIf
     MMEActorPromptState.Refresh(wearer)
@@ -1579,7 +1583,10 @@ Event OnArmorUnequipped(String eventName, String pluginName, Float localArmorFor
         MMELog.MasterDiagnostic("[MME Extensions Custom Armor] armor resolve failed on unequip | " + pluginName + ":" + (localArmorForm as Int))
         Return
     EndIf
-    MMEActorPromptState.Refresh(wearer)
+    ; Removed gear still needs cleanup, even when the wearer has died.
+    If !wearer.IsDead()
+        MMEActorPromptState.Refresh(wearer)
+    EndIf
     MMEArmorFamiliarity.OnUnequip(wearer, unequippedArmor)
     MMEArmorRemoval.HandleArmorUnequipped(wearer, unequippedArmor)
     If MMETimedArmorLock.HandleUnequip(wearer, unequippedArmor)

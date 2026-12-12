@@ -1,5 +1,6 @@
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
+#include "../include/ArmorEventGate.h"
 #include "../include/MimicSafety.h"
 #include "../include/ActorPreparation.h"
 #include "../include/ShoutTargeting.h"
@@ -97,6 +98,8 @@ namespace
     }
 
     std::atomic_bool gMasterTraceEnabled{false};
+    MME::ArmorEventGate gArmorEvents;
+    std::atomic_uint32_t gSkippedArmorEvents{0};
     std::atomic_int gLastArousalKind{-2};
 
     // Papyrus already verified the quest cast. OSL attaches a second script
@@ -474,6 +477,11 @@ namespace
         }
     }
 
+    bool IsDeadOrDying(RE::Actor* actor)
+    {
+        return actor->IsDead() || actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kDying;
+    }
+
     std::vector<RE::Actor*> GetNearbyActors(RE::StaticFunctionTag*, float radius)
     {
         // Build one deduplicated, current-cell snapshot from ProcessLists. The
@@ -498,7 +506,8 @@ namespace
                 return RE::BSContainer::ForEachResult::kContinue;
             }
             const auto delta = actor->GetPosition() - playerPosition;
-            if (delta.SqrLength() > radiusSquared || !seen.insert(actor->GetFormID()).second) {
+            // Dropping a dead NPC from the next snapshot clears its old prompt once.
+            if (delta.SqrLength() > radiusSquared || IsDeadOrDying(actor) || !seen.insert(actor->GetFormID()).second) {
                 return RE::BSContainer::ForEachResult::kContinue;
             }
             result.push_back(actor);
@@ -1168,6 +1177,16 @@ namespace
         if (!source || !actor || !armor || !sourceFile) {
             return;
         }
+        // Stop the event here. Returning from Papyrus would still start a stack.
+        if (!gArmorEvents.Allow(actor->GetFormID(), armor->GetFormID(), equipped, IsDeadOrDying(actor))) {
+            if (gMasterTraceEnabled.load()) {
+                const auto count = ++gSkippedArmorEvents;
+                if ((count & (count - 1)) == 0) {
+                    SKSE::log::info("armor events skipped after death: {} | actor {:08X}, {}:{:06X}", count, actor->GetFormID(), sourceFile->GetFilename(), armor->GetLocalFormID());
+                }
+            }
+            return;
+        }
         SKSE::ModCallbackEvent event{
             RE::BSFixedString(equipped ? kArmorEvent : kArmorUnequippedEvent),
             RE::BSFixedString(sourceFile->GetFilename()),
@@ -1175,7 +1194,9 @@ namespace
             actor
         };
         source->SendEvent(&event);
-        SKSE::log::info("armor {} sent: actor {:08X}, {}:{:06X}", equipped ? "equip" : "unequip", actor->GetFormID(), sourceFile->GetFilename(), armor->GetLocalFormID());
+        if (gMasterTraceEnabled.load()) {
+            SKSE::log::info("armor {} sent: actor {:08X}, {}:{:06X}", equipped ? "equip" : "unequip", actor->GetFormID(), sourceFile->GetFilename(), armor->GetLocalFormID());
+        }
     }
 
     class LifecycleEventSink final :
@@ -1420,6 +1441,8 @@ namespace
         if (message->type == SKSE::MessagingInterface::kPostLoad) MME::Fullness::RegisterOAR();
         if (message->type == SKSE::MessagingInterface::kPreLoadGame ||
             message->type == SKSE::MessagingInterface::kNewGame) {
+            gArmorEvents.Reset();
+            gSkippedArmorEvents.store(0);
             MME::ActorPreparation::Reset();
             MME::Fullness::Reset();
             MME::MovementPlayback::Reset();

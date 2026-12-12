@@ -41,7 +41,7 @@ Int Function GetArousalFrameworkKind(Quest frameworkQuest) Global Native
 ; signature synchronized with RegisterPapyrus in src/Plugin.cpp; compiled callers
 ; depend on this ABI. Morph functions edit only our owned runtime morph key; records are never edited.
 
-; Returns the player followed by loaded actors in the same cell and radius.
+; Returns the player followed by living, loaded actors in the same cell and radius.
 Actor[] Function GetNearbyActors(Float radius) Global Native
 ; Includes caster; other actors are a frozen forward-cone snapshot.
 Actor[] Function GetShoutActors(Float radius, Float halfAngle) Global Native
