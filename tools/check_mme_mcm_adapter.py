@@ -14,6 +14,27 @@ def result(**fields):
 
 
 class AdapterTests(unittest.IsolatedAsyncioTestCase):
+    def test_reference_and_escaped_names(self):
+        for ref in ["FF00086E", "FE001900", "00000014"]:
+            self.assertEqual(menu.hex_id(menu.reference(ref)), ref)
+        for bad in ["00000000", "1", "Lydia", "0123456789", "-1"]:
+            with self.assertRaises(ValueError):
+                menu.reference(bad)
+        record = menu.fields("id=20|name=Test = 1|milk=-1.0000|level=0|loaded=TRUE")
+        self.assertEqual(record, dict(id="00000014", name="Test = 1", milk=None, level=0, loaded=True))
+
+    def test_missing_data_and_stale_cache(self):
+        report = menu.actor_report('state=maid|milk=3|capacity=4|productionPercent=100|cached={"valid":true,"current":1,"maximum":4}')
+        self.assertIn("differs", report["clues"][0])
+        self.assertEqual(menu.actor_report("state=dead"), {"state": "dead", "clues": []})
+        self.assertIn("unavailable", menu.health({"quest": "missing"})["checks"][0])
+
+    def test_page_permissions(self):
+        rows = menu.page_entries("body", "sound~switch~1~Sound|amount~float~1.5~Speed")
+        self.assertTrue(rows[0]["writable"])
+        self.assertFalse(rows[1]["writable"])
+        self.assertFalse(menu.unpack("body.amount", "float|1.5|1.5|Speed|read_only")["writable"])
+
     async def test_skylink_uses_strings(self):
         session = AsyncMock()
         session.call_tool.return_value = result(result="Off")
@@ -51,6 +72,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         server = menu.build_server(None)
         tools = await server.list_tools()
         self.assertEqual({t.name: t.annotations.readOnlyHint for t in tools}, {
+            "mme_status": True, "mme_diagnostics": True, "mme_roster": True, "mme_actor_status": True,
             "mme_list_settings": True, "mme_get_setting": True, "mme_set_setting": False,
         })
         with patch.object(menu, "connect", connect), self.assertRaisesRegex(Exception, "different value"):

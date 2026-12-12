@@ -82,8 +82,26 @@ EndFunction
 
 ; Each control uses its menu rules. Reads and rejected changes stay silent.
 String Function Request(String settingKey, String operation, String value, String origin) Global
-    If operation == "list"
+    If operation == "status"
+        Return MMEState.Status()
+    ElseIf operation == "check"
+        Return MMEState.Check(origin)
+    ElseIf operation == "actor"
+        Return MMEState.ByReference(settingKey)
+    ElseIf operation == "roster"
+        Int start = value as Int
+        If value != (start as String)
+            Return "invalid"
+        EndIf
+        Return MMEState.Roster(settingKey, start)
+    ElseIf operation == "pages"
+        Return MMEMenuCatalog.Pages()
+    ElseIf operation == "page"
+        Return MMEMenuCatalog.Page(settingKey)
+    ElseIf operation == "list"
         Return Keys()
+    ElseIf operation == "describe" && settingKey != KeyAt(0) && settingKey != KeyAt(1) && settingKey != KeyAt(2)
+        Return MMEMenuCatalog.Request(settingKey, operation, value, origin)
     ElseIf operation == "describe"
         ; Send one complete menu entry in a single reply.
         String kind = Request(settingKey, "type", "", origin)
@@ -151,7 +169,7 @@ String Function Request(String settingKey, String operation, String value, Strin
             Return "10"
         EndIf
     Else
-        Return "unknown_key"
+        Return MMEMenuCatalog.Request(settingKey, operation, value, origin)
     EndIf
     Return "unknown_operation"
 EndFunction

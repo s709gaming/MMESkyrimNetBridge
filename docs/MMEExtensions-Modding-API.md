@@ -1,7 +1,7 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **23**.
+for other Skyrim mods. The current API version is **25**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
@@ -15,6 +15,7 @@ API names are deliberately explicit:
 - A function with **OStim** in its name is OStim-only.
 - A function without a framework name is backend-neutral and does not promise
   OStim, SexLab, or any other scene framework.
+- Version 25 adds roster, actor, system and menu access for Papyrus, SkyLink and SkyrimNet.
 - Version 23 adds reusable timed exhaustion with start/cancel/status, explicit or random poses, and standalone/caller-owned cleanup. See [exhaustion API](Exhaustion-API.md).
 - Version 22 adds read-only cached fullness state, percentage, validity, sample age, coherent snapshots and a typed state-change event. See [fullness status API](Milk-Fullness-API.md).
 - Version 21 adds `RequestBreastfeeding(source, drinker)` with request state, backend, failure and cancellation queries. It uses the enabled OStim service or installed standard SexLab/P+ backend.
@@ -40,7 +41,78 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `16` for this release.
+Returns `25` for this release. Versions through 24 keep their existing signatures.
+
+### Read MME state
+
+Call these global functions on `MMEExtensionsAPI`. The game does not need either
+MCP connection. Read the actor again when you need a fresh result.
+
+```papyrus
+Actor who = Game.GetPlayer()
+If MMEExtensionsAPI.GetAPIVersion() >= 25
+    String status = MMEExtensionsAPI.GetSystemStatus()
+    String details = MMEExtensionsAPI.GetActorStatus(who)
+    Actor[] maids = MMEExtensionsAPI.GetMilkMaids()
+    Int count = MMEExtensionsAPI.GetMilkMaidCount()
+    Int level = MMEExtensionsAPI.GetMilkMaidLevel(who)
+    Float milk = MMEExtensionsAPI.GetMilkAmount(who)
+    Float capacity = MMEExtensionsAPI.GetMilkCapacity(who)
+EndIf
+```
+
+- **GetMilkMaids** gives a new list of living, enabled adult Milk Maids. It skips
+  empty and duplicate slots. Keep the reference if needed. Slots may change.
+  **GetMilkMaidCount** returns -1 if the original roster is unavailable.
+- **GetMilkMaidLevel**, **GetMilkAmount** and **GetMilkCapacity** read the
+  stored value for a member of exactly one original roster. Unknown values
+  return -1. Zero milk means empty. Capacity must be positive.
+- **GetSystemStatus** reports the API version, quest, menu, backend, plugins,
+  logging, milk update interval and production settings. Plugin detection
+  cannot confirm that an external framework is running.
+- **GetActorStatus** includes identity, registration, activity, armor, timed
+  locks and recent milking when available. It also gives stored milk, capacity,
+  level, pain, lactacid and production details for registered actors. Generation
+  is the stored factor. Actual production depends on the next original MME cycle.
+  A missing stored number is -1. Percentages can exceed 100. The separate
+  `cached` field is the last [fullness sample](Milk-Fullness-API.md) as JSON.
+
+Reports use `key=value` fields separated by pipes. Split at the first equals sign
+in each field and ignore unknown keys. Compare words without regard to case.
+Reference IDs are signed decimal integers in Papyrus. Numbers in the named MCP
+tools appear as eight-digit hexadecimal IDs.
+
+An actor report starts with `state`. A missing, deleted, dead, disabled or
+ineligible actor has no other fields. The remaining states are `maid`, `slave`,
+`unregistered`, `markers_only`, `both`, `quest_missing` or `roster_unavailable`.
+The last four indicate a registration or readiness question. The existing
+`IsMilkMaid` still accepts faction or level markers. Checking status never
+enrolls an actor or repairs their values.
+
+### Read and change menu settings
+
+```papyrus
+String pages = MMEExtensionsAPI.MenuSetting("-", "pages")
+String options = MMEExtensionsAPI.MenuSetting("body", "page")
+String key = "body.enableCapacityNotifications"
+String info = MMEExtensionsAPI.MenuSetting(key, "describe")
+String current = MMEExtensionsAPI.MenuSetting(key, "get")
+```
+
+Use `list` for quick controls. Each `page` gives rows separated by pipes. A row
+contains field, kind, default and caption separated by `~`. Add the page name
+and a dot before the field to form a key. Only `switch` rows and the quick
+controls accept `set`. A saved preference may depend on other switches or
+optional content. Use the in-game menu for changes marked `read_only`.
+
+`describe` gives kind, current value, default, caption and choices separated
+by pipes. `MenuSetting(key, "set", "Off")` changes a writable switch. Check
+the returned value before assuming success. Errors include `unknown_key`,
+`unknown_operation`, `read_only`, `invalid` and `save_failed`. Close the
+menu before remote changes and reopen the page to refresh it.
+
+Use `MenuSetting("-", "check")` to request a health report. This adds one
+diagnostic line when Papyrus Logging is on. No call starts a background scan.
 
 ### TryPlayArousalAnimation
 

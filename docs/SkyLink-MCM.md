@@ -1,4 +1,49 @@
-# MME menu controls for SkyLink and SkyrimNet
+# MME Extensions developer guide
+
+## Which files do I need?
+
+Players need only the full MME Extensions installer. The developer kit is
+separate. Keep it outside the game.
+
+- **Papyrus authors** can add `compiler-only` to their import path. Compile
+  `MMEStatusExample.psc` or your own script. Never compile or install the
+  declaration file itself. The game uses the implementation from MME Extensions.
+  See [the public API](MMEExtensions-Modding-API.md) for signatures and examples.
+- **AI clients** can use either connection below directly, or launch the
+  optional `mme_mcm.py` tool set. Use one route at a time.
+
+## Find out what is happening
+
+| Tool | When to use it |
+| --- | --- |
+| `mme_status` | Check the quest, enabled features, installed plugins, production settings and update interval. |
+| `mme_roster` | List registered Milk Maids. Set group to `slaves` for that roster. Follow the next offset for more. |
+| `mme_actor_status` | Inspect the player or pass the eight-digit reference ID from the roster. |
+| `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
+| `mme_list_settings` | See quick controls or browse one page for keys, labels, defaults and write access. |
+| `mme_get_setting` | Read a saved preference and see whether you can change it. |
+| `mme_set_setting` | Save a permitted choice and verify the result. |
+
+If a follower seems to have stopped producing milk, first check `mme_status`.
+Find their reference with `mme_roster` and pass it to `mme_actor_status`.
+Look at registration, stored milk, capacity, production multiplier and recent
+removals. A cached fullness sample may be older. A missing amount is unknown.
+The generation factor alone cannot predict the next hour.
+
+The tool does not add actors, change their milk, repair saves, open the menu or
+start scenes. Ordinary reads produce no MME traces. SkyrimNet and SkyLink have
+their own connection logs.
+
+## Menu pages
+
+Use `quick`, `general`, `drinking`, `body`, `arousal`, `armor`, `effects`,
+`reactions`, `traps` or `skyrimnet`. Troubleshoot's logging switch is in
+`quick`. For example, read `body.enableCapacityNotifications` before changing
+it. A saved preference can still be present when a required plugin is missing.
+
+The quick controls are below. Across the nine other pages, 57 simple switches
+can also be changed and 195 preferences are read-only. Use the in-game menu for
+controls that update other options or require a setup step.
 
 Choose either connection. Both change the same settings as the MCM. Wait until
 the game has loaded and MME Extensions appears in SkyUI. Close the menu before
@@ -19,7 +64,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-For three short tool names, run `mme_mcm.py` as a local stdio MCP server in
+For the seven named tools, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.
@@ -73,6 +118,26 @@ animation key at index zero. Stop at the first empty key.
    kept. Finish one request before sending the next. The immediate
    `executionResult` confirms delivery only.
 
+## Direct state requests
+
+Both connections use the same key, operation and value. Pass the arguments
+as text. The optional developer tools handle ID conversion and reply checks.
+
+| Key | Operation | Value | Answer |
+| --- | --- | --- | --- |
+| - | status | - | Health and installed features |
+| - | check | - | Same report with an optional trace |
+| maids or slaves | roster | 0 | Count, reference IDs with names, and next offset. Stop at -1. |
+| player or signed decimal reference ID | actor | - | Stored state, activity and equipment |
+| - | pages | - | Page names |
+| body | page | - | Menu entries for the Body page |
+| body.enableCapacityNotifications | get | - | On or Off |
+
+Reports use pipes between fields. Split each field only at the first equals
+sign. Page rows use `field~kind~default~label`. A `switch` can be changed.
+Other page rows show saved preferences only. Control names and values may be
+capitalized differently by the game.
+
 ## Shared operations
 
 Use `-` for unused text. Compare answers without regard to capitalization.
@@ -86,12 +151,14 @@ Use `-` for unused text. Compare answers without regard to capitalization.
 | help, type, choices, default | The requested detail |
 
 Errors are `unknown_key`, `unknown_operation`, `invalid` and `save_failed`.
-Only listed controls can be changed. No commands, arbitrary file edits or
+Read-only controls return `read_only`. An unavailable roster returns `roster_unavailable`. No commands, arbitrary file edits or
 gameplay actions are exposed through the settings tools.
 
-## Adding a control
+## Adding a control in the source repository
 
-Keep the menu and both callers on one save function. Append a stable key in
+For a regular page, use the shared handler only when the switch needs no extra
+actions. Run `tools/build_mcm_catalog.py` and review the menu index. For a new
+quick control, append a stable key in
 `MMEMCMSettings.KeyAt`. Give it a short description, choices, default, read
 and write behavior in `Request`. Keep pipes out of names and help text.
 Add a check to `MMESkyLinkMCMTests` and `tools/test_mcm_settings.py`. Run

@@ -4,7 +4,7 @@ Scriptname MMEExtensionsAPI Hidden
 ; For delayed requests, listen for the completion event before assuming the action finished.
 
 Int Function GetAPIVersion() Global
-    Return 24
+    Return 25
 EndFunction
 
 ; Play an exhaustion pose without changing milk or applying effects. Use -1 for random, 0 for front or 1 for back.
@@ -440,4 +440,54 @@ EndFunction
 ; These JSON fields all come from the same reading. schemaVersion, valid, state, current, maximum, percent, ageSeconds.
 String Function GetMilkFullnessSnapshot(Actor target) Global
     Return MMEExtensionsNative.GetMilkFullnessSnapshot(target)
+EndFunction
+
+; Version 25. Read a fresh report without starting a scene or updating the actor.
+String Function GetSystemStatus() Global
+    Return MMEState.Status()
+EndFunction
+
+String Function GetActorStatus(Actor target) Global
+    Return MMEState.Inspect(target)
+EndFunction
+
+; Returns a copy. Slots may change, so pass the actor itself to later calls.
+Actor[] Function GetMilkMaids() Global
+    Return MMEState.Members(MMEState.Milk())
+EndFunction
+
+Int Function GetMilkMaidCount() Global
+    MilkQUEST controller = MMEState.Milk()
+    If controller == None || controller.MilkMaid.Length == 0
+        Return -1
+    EndIf
+    Actor[] members = MMEState.Members(controller)
+    Return members.Length
+EndFunction
+
+; Read stored values for a living, registered actor. Missing values return -1.
+Float Function GetMilkAmount(Actor target) Global
+    If MMEState.CanRead(target)
+        Return MMEState.Amount(target)
+    EndIf
+    Return -1.0
+EndFunction
+
+Float Function GetMilkCapacity(Actor target) Global
+    If MMEState.CanRead(target)
+        Return MMEState.Capacity(target)
+    EndIf
+    Return -1.0
+EndFunction
+
+Int Function GetMilkMaidLevel(Actor target) Global
+    If MMEState.CanRead(target)
+        Return StorageUtil.GetFloatValue(target, "MME.MilkMaid.Level", -1.0) as Int
+    EndIf
+    Return -1
+EndFunction
+
+; List pages, describe a setting or read its current value. Only set saves a change.
+String Function MenuSetting(String settingKey, String operation, String value = "") Global
+    Return MMEMCMSettings.Request(settingKey, operation, value, "Papyrus")
 EndFunction

@@ -2,10 +2,11 @@
 import argparse
 import asyncio
 import json
+import re
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.sse import sse_client
@@ -15,9 +16,11 @@ from mcp.types import ToolAnnotations
 
 QUEST = {"quest_editor_id": "MMEAlertDebugQuest", "script_name": "MMEAlertsMCM"}
 ERRORS = {
+    "read_only": "Use the in-game menu for this change.",
+    "roster_unavailable": "Wait for the original Milk Mod Economy quest to initialize.",
     "unknown_key": "Unknown MME setting. List the available settings first.",
     "unknown_operation": "This version of MME does not support that request.",
-    "invalid": "Invalid choice. Check the allowed values for this setting.",
+    "invalid": "Invalid choice. Check the allowed values or the roster offset.",
     "save_failed": "MME could not save the change. Check the settings file.",
 }
 READ = ToolAnnotations(readOnlyHint=True)
@@ -87,10 +90,118 @@ def unpack(key, description):
     kind, current, default, help_text, *choices = description.split("|")
     if not choices:
         raise ValueError("Incomplete setting information. Check the installed MME version.")
+    writable = choices[0].casefold() != "read_only"
+    if not writable:
+        choices = []
+
     def canonical(value):
         return next((c for c in choices if c.casefold() == value.casefold()), value)
-    return dict(key=key, description=help_text, type=kind, choices=choices,
+    return dict(key=key, description=help_text, type=kind.casefold(), writable=writable, choices=choices,
                 current=canonical(current), default=canonical(default))
+
+
+def reference(value):
+    """Translate a full reference ID to Papyrus' signed 32-bit representation."""
+    if value.casefold() == "player":
+        return "player"
+    if not re.fullmatch(r"(?:0[xX])?[0-9a-fA-F]{8}", value) or not int(value, 16):
+        raise ValueError("Use player or the eight-digit reference ID from mme_roster.")
+    number = int(value, 16)
+    return str(number if number < 2**31 else number - 2**32)
+
+
+def hex_id(number):
+    return f"{int(number) & 0xFFFFFFFF:08X}"
+
+
+def fields(text):
+    # Actor names are text, even when they happen to be numbers.
+    result = {}
+    for pair in text.split("|"):
+        key, value = pair.split("=", 1)
+        if key in ("id", "lockedArmorId", "chestArmorId"):
+            value = hex_id(value)
+        elif key == "cached":
+            value = json.loads(value)
+        elif key not in ("name", "animationOwner", "chestArmor", "lockedArmor"):
+            if value.lower() in ("true", "false"):
+                value = value.lower() == "true"
+            elif re.fullmatch(r"-?\d+(?:\.\d+)?", value):
+                value = float(value) if "." in value else int(value)
+                if value == -1 and key in ("milk", "capacity", "level", "generation", "lactacid", "pain"):
+                    value = None
+        result[key] = value
+    return result
+
+
+def health(report):
+    warnings = []
+    if report.get("quest") != "found":
+        warnings.append("The original MME quest is unavailable.")
+    else:
+        for field, message in (("running", "The original quest is stopped."),
+                               ("maidRoster", "The Milk Maid roster is not ready."),
+                               ("slaveRoster", "The Milk Slave roster is not ready."),
+                               ("milkingSpell", "Milking activity cannot be checked.")):
+            if not report.get(field):
+                warnings.append(message)
+        if report.get("poll", 0) <= 0:
+            warnings.append("The original milk update interval is not active.")
+    if not report.get("menu"):
+        warnings.append("The MME Extensions menu script is missing.")
+    if not report.get("enabled"):
+        warnings.append("MME Extensions is turned off.")
+    if report.get("suspended"):
+        warnings.append("Another mod has requested a pause in MME activity.")
+    backend = report.get("backend", "").casefold()
+    if "ostim" in backend and not report.get("ostimPlugin"):
+        warnings.append("The OStim backend is selected but its plugin is missing.")
+    if "sexlab" in backend and not report.get("sexlabPlugin"):
+        warnings.append("The SexLab backend is selected but its plugin is missing.")
+    report["checks"] = warnings
+    return report
+
+
+def actor_report(text):
+    report = fields(text)
+    state = report["state"].casefold()
+    report["state"] = state
+    clues = []
+    if state == "both":
+        clues.append("This actor appears in both rosters. Check the original MME roster.")
+    if state == "markers_only":
+        clues.append("MME markers remain, but neither roster contains this actor.")
+    if state in ("maid", "slave"):
+        if report.get("milk") is None or report.get("capacity") is None:
+            clues.append("A stored milk amount or capacity is missing. No value was filled in.")
+        if report["productionPercent"] <= 0:
+            clues.append("The original milk production multiplier is zero or below.")
+        if report.get("percent", 0) >= 100:
+            clues.append("At or above capacity.")
+        cache = report["cached"]
+        if not cache.get("valid"):
+            clues.append("No fresh fullness sample. Use the stored amounts.")
+        elif any(report.get(k) is None or abs(report[k] - cache[v]) > 0.001
+                 for k, v in (("milk", "current"), ("capacity", "maximum"))):
+            clues.append("The latest fullness sample differs from the stored amounts.")
+    if report.get("armorLocked") and "lockedArmorId" not in report:
+        clues.append("A timed armor lock has no matching item.")
+    if report.get("loaded") is False:
+        clues.append("The actor is unloaded. Worn armor is unavailable.")
+    report["clues"] = clues
+    return report
+
+
+def page_entries(page, text):
+    entries = []
+    for row in text.split("|"):
+        field, kind, default, label = row.split("~")
+        kind = kind.casefold()
+        if kind in ("toggle", "switch"):
+            default = "On" if default == "1" else "Off"
+        entries.append(dict(key=f"{page}.{field}", description=label, type=kind,
+                            writable=kind == "switch", default=default))
+    return entries
 
 
 def build_server(server):
@@ -111,9 +222,42 @@ def build_server(server):
                 raise RuntimeError(str(reason)) from reason
 
     @mcp.tool(annotations=READ)
-    async def mme_list_settings() -> list[dict[str, Any]]:
-        """Show the available MME menu settings, current values and choices. Changes nothing."""
+    async def mme_status() -> dict[str, Any]:
+        """Check MME version, quest, menu, production settings and installed frameworks. Plugin presence alone does not prove readiness."""
         async with menu() as request:
+            return health(fields(await request("-", "status")))
+
+    @mcp.tool(annotations=READ)
+    async def mme_diagnostics() -> dict[str, Any]:
+        """Run a quick MME health check. Writes one MME trace only if Papyrus Logging is on. Makes no repairs."""
+        async with menu() as request:
+            return health(fields(await request("-", "check")))
+
+    @mcp.tool(annotations=READ)
+    async def mme_roster(group: Literal["maids", "slaves"] = "maids", offset: int = 0) -> dict[str, Any]:
+        """List up to eight living registered actors. Pass next as offset for more. Use reference IDs for actor checks."""
+        if offset < 0 or offset > 2_147_483_647:
+            raise ValueError("Use zero or the next offset returned by mme_roster.")
+        async with menu() as request:
+            items = dict(pair.split("=", 1) for pair in (await request(group, "roster", str(offset))).split("|"))
+            count = int(items.pop("count"))
+            following = int(items.pop("next"))
+            return dict(group=group, count=count, next=None if following < 0 else following,
+                        actors=[dict(id=hex_id(k), name=v) for k, v in items.items()])
+
+    @mcp.tool(annotations=READ)
+    async def mme_actor_status(actor: str = "player") -> dict[str, Any]:
+        """Inspect player or an eight-digit actor reference ID. Shows registration, milk, activity and armor. Generation is a factor, not bottles per hour."""
+        key = reference(actor)
+        async with menu() as request:
+            return actor_report(await request(key, "actor"))
+
+    @mcp.tool(annotations=READ)
+    async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet"] = "quick") -> list[dict[str, Any]]:
+        """Show quick controls or browse one MCM page. Use mme_get_setting for a live value. Some preferences apply only with optional features."""
+        async with menu() as request:
+            if page != "quick":
+                return page_entries(page, await request(page, "page"))
             keys = (await request("-", "list")).split("|")
             return [unpack(k, await request(k, "describe")) for k in keys]
 
@@ -125,7 +269,7 @@ def build_server(server):
 
     @mcp.tool(annotations=WRITE)
     async def mme_set_setting(key: str, value: str) -> dict[str, Any]:
-        """Save one listed MME choice and verify it. Use text, such as On, Random or 25. Reopen the menu to see changes."""
+        """Save one writable MME choice and verify it. Use text, such as On, Random or 25. Reopen the menu to see changes."""
         async with menu() as request:
             accepted = await request(key, "set", value)
             current = await request(key, "get")

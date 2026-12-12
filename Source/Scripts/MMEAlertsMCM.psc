@@ -287,7 +287,7 @@ Int diagnosticGateStatusOption
 String Property MMESettingReply Auto Hidden
 
 Function MMESetting(Int requestId, String settingKey, String operation, String value)
-{Use a fresh positive number. Use list to find controls, describe to see choices, get to read or set to save. Use - for unused text. Read MMESettingReply for number|answer.}
+{Use a fresh positive number. Ask for status, roster, actor, check or menu controls. Use - for unused text. Read MMESettingReply for number|answer.}
     If requestId <= 0
         Return
     EndIf
@@ -2797,98 +2797,87 @@ Event OnOptionSelect(Int option)
         RefreshMovementSlapSettings()
         ForcePageReset()
     ElseIf option == drinkMoansOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableDrinkMoans", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableDrinkMoans", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableDrinkMoans")
+        Return
     ElseIf option == fullnessMoansOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableFullnessMoans", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableFullnessMoans", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "body.enableFullnessMoans")
+        Return
     ElseIf option == milkingMoansOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkingMoans", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkingMoans", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableMilkingMoans")
+        Return
     ElseIf option == newMilkMaidMoansOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNewMilkMaidMoans", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNewMilkMaidMoans", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableNewMilkMaidMoans")
+        Return
     ElseIf option == capacityOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableCapacityReactions", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableCapacityReactions", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "body.enableCapacityReactions")
+        Return
     ElseIf option == pollingOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableCapacityPolling", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableCapacityPolling", value)
         SetToggleOptionValue(option, value == 1)
         (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
     ElseIf option == notificationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableCapacityNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableCapacityNotifications", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "body.enableCapacityNotifications")
+        Return
     ElseIf option == milkMaidThoughtsOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughts", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughts", value)
         SetToggleOptionValue(option, value == 1)
         RefreshThoughtSchedule()
     ElseIf option == milkMaidThoughtNarrationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkMaidThoughtNarration", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughtNarration", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "reactions.enableMilkMaidThoughtNarration")
+        Return
     ElseIf option == armorThoughtSoundsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorThoughtSounds", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorThoughtSounds", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "reactions.enableArmorThoughtSounds")
+        Return
     ElseIf option == boundMilkMaidThoughtsOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughts", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableBoundMilkMaidThoughts", value)
         SetToggleOptionValue(option, value == 1)
         RefreshBoundThoughtSchedule()
     ElseIf option == boundMilkMaidThoughtNarrationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughtNarration", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableBoundMilkMaidThoughtNarration", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "reactions.enableBoundMilkMaidThoughtNarration")
+        Return
     ElseIf option == boundMilkMaidThoughtSoundsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkMaidThoughtSounds", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableBoundMilkMaidThoughtSounds", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "reactions.enableBoundMilkMaidThoughtSounds")
+        Return
     ElseIf option == boundMilkDrinkReactionOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBoundMilkDrinkReaction", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableBoundMilkDrinkReaction", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "reactions.enableBoundMilkDrinkReaction")
+        Return
     ElseIf option == armorInjectionOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjections", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorInjections", value)
         SetToggleOptionValue(option, value == 1)
         RefreshArmorInjectionSchedule(False)
     ElseIf option == armorInjectionSoundOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionSounds", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionSounds", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "effects.enableArmorInjectionSounds")
+        Return
     ElseIf option == armorInjectionNotificationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionNotifications", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "effects.enableArmorInjectionNotifications")
+        Return
     ElseIf option == armorInjectionNarrationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNarration", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionNarration", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "effects.enableArmorInjectionNarration")
+        Return
     ElseIf option == armorInjectionPlayerNarrationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionPlayerNarration", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorInjectionPlayerNarration", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "effects.enableArmorInjectionPlayerNarration")
+        Return
     ElseIf option == dwemerEffectOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableDwemerEffects", value)
         SetToggleOptionValue(option, value == 1)
         RefreshDwemerEffectSchedule()
     ElseIf option == dwemerEffectSoundOption
-        ToggleArmorSetting(option, "enableDwemerEffectSounds", 1)
+        ToggleMenuSwitch(option, "effects.enableDwemerEffectSounds")
+        Return
     ElseIf option == dwemerEffectNotificationOption
-        ToggleArmorSetting(option, "enableDwemerEffectNotifications", 1)
+        ToggleMenuSwitch(option, "effects.enableDwemerEffectNotifications")
+        Return
     ElseIf option == dwemerEffectNarrationOption
-        ToggleArmorSetting(option, "enableDwemerEffectNarration", 1)
+        ToggleMenuSwitch(option, "effects.enableDwemerEffectNarration")
+        Return
     ElseIf option == dwemerEffectPlayerNarrationOption
-        ToggleArmorSetting(option, "enableDwemerEffectPlayerNarration", 1)
+        ToggleMenuSwitch(option, "effects.enableDwemerEffectPlayerNarration")
+        Return
     ElseIf option == papyrusTraceOption
         MMEMCMSettings.SaveNumber(True, (!MMELog.IsDiagnosticEnabled()) as Int, "MCM")
         SetToggleOptionValue(option, MMELog.IsDiagnosticEnabled())
@@ -2937,13 +2926,11 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == milkmaidLevelBonusOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkmaidLevelBonus", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidLevelBonus", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableMilkmaidLevelBonus")
+        Return
     ElseIf option == breastfeedingMilkEffectsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableBreastfeedingMilkEffects", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableBreastfeedingMilkEffects", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableBreastfeedingMilkEffects")
+        Return
     ElseIf option == shoutMasterOption || option == shoutEffectsOption || option == shoutNotificationsOption || option == shoutNarrationOption || option == shoutLearningOption || option == shoutLeadInOption
         String setting = "enableShoutBreastfeeding"
         If option == shoutEffectsOption
@@ -2962,21 +2949,17 @@ Event OnOptionSelect(Int option)
         JsonUtil.Save(SettingsFile, False)
         ForcePageReset()
     ElseIf option == elsieBreastfeedingMilkEffectsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableElsieBreastfeedingMilkEffects", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableElsieBreastfeedingMilkEffects", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableElsieBreastfeedingMilkEffects")
+        Return
     ElseIf option == npcMilkEffectsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCMilkEffects", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCMilkEffects", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableNPCMilkEffects")
+        Return
     ElseIf option == npcDrinkNotificationsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNotifications", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableNPCDrinkNotifications")
+        Return
     ElseIf option == playerDrinkNotificationsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNotifications", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enablePlayerDrinkNotifications")
+        Return
     ElseIf option == customMilkSpeedDebuffOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableCustomMilkSpeedDebuff", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableCustomMilkSpeedDebuff", value)
@@ -3018,21 +3001,17 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == giveMilkEasyModeOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableGiveMilkEasyMode", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableGiveMilkEasyMode", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableGiveMilkEasyMode")
+        Return
     ElseIf option == nonMilkmaidFemaleDrinkingOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidFemaleDrinking", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNonMilkmaidFemaleDrinking", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableNonMilkmaidFemaleDrinking")
+        Return
     ElseIf option == nonMilkmaidMaleDrinkingOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidMaleDrinking", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNonMilkmaidMaleDrinking", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableNonMilkmaidMaleDrinking")
+        Return
     ElseIf option == nonMilkmaidDrinkNotificationsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNonMilkmaidDrinkNotifications", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableNonMilkmaidDrinkNotifications")
+        Return
     ElseIf option == selfMilkingActionOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSelfMilkingAction", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSelfMilkingAction", value)
@@ -3083,9 +3062,8 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == stripAllArmorOverrideOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableStripAllArmor", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableStripAllArmor", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "armor.enableStripAllArmor")
+        Return
     ElseIf option == armorStripHeavyEnabledOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorStripHeavy", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorStripHeavy", value)
@@ -3102,44 +3080,55 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == armorStripNotificationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNotification", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNotification", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "armor.enableArmorStripNotification")
+        Return
     ElseIf option == armorStripMoanOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorStripMoan", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArmorStripMoan", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "armor.enableArmorStripMoan")
+        Return
     ElseIf option == armorStripNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArmorStripNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArmorStripNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == repeatOrdinaryArmorStoriesOption
-        ToggleArmorSetting(option, "enableRepeatOrdinaryArmorStories", 1)
+        ToggleMenuSwitch(option, "reactions.enableRepeatOrdinaryArmorStories")
+        Return
     ElseIf option == playerMilkingArmorEquipMoanOption
-        ToggleArmorSetting(option, "enablePlayerMilkingArmorEquipMoan", 1)
+        ToggleMenuSwitch(option, "reactions.enablePlayerMilkingArmorEquipMoan")
+        Return
     ElseIf option == playerMilkingArmorEquipAnimationOption
-        ToggleArmorSetting(option, "enablePlayerMilkingArmorEquipAnimation", 0)
+        ToggleMenuSwitch(option, "reactions.enablePlayerMilkingArmorEquipAnimation")
+        Return
     ElseIf option == npcMilkingArmorEquipMoanOption
-        ToggleArmorSetting(option, "enableNPCMilkingArmorEquipMoan", 1)
+        ToggleMenuSwitch(option, "reactions.enableNPCMilkingArmorEquipMoan")
+        Return
     ElseIf option == npcMilkingArmorEquipAnimationOption
-        ToggleArmorSetting(option, "enableNPCMilkingArmorEquipAnimation", 1)
+        ToggleMenuSwitch(option, "reactions.enableNPCMilkingArmorEquipAnimation")
+        Return
     ElseIf option == playerLivingArmorEquipMoanOption
-        ToggleArmorSetting(option, "enablePlayerLivingArmorEquipMoan", 1)
+        ToggleMenuSwitch(option, "reactions.enablePlayerLivingArmorEquipMoan")
+        Return
     ElseIf option == playerLivingArmorEquipAnimationOption
-        ToggleArmorSetting(option, "enablePlayerLivingArmorEquipAnimation", 0)
+        ToggleMenuSwitch(option, "reactions.enablePlayerLivingArmorEquipAnimation")
+        Return
     ElseIf option == npcLivingArmorEquipMoanOption
-        ToggleArmorSetting(option, "enableNPCLivingArmorEquipMoan", 1)
+        ToggleMenuSwitch(option, "reactions.enableNPCLivingArmorEquipMoan")
+        Return
     ElseIf option == npcLivingArmorEquipAnimationOption
-        ToggleArmorSetting(option, "enableNPCLivingArmorEquipAnimation", 1)
+        ToggleMenuSwitch(option, "reactions.enableNPCLivingArmorEquipAnimation")
+        Return
     ElseIf option == playerLivingParasiteEquipMoanOption
-        ToggleArmorSetting(option, "enablePlayerLivingParasiteEquipMoan", 1)
+        ToggleMenuSwitch(option, "reactions.enablePlayerLivingParasiteEquipMoan")
+        Return
     ElseIf option == playerLivingParasiteEquipAnimationOption
-        ToggleArmorSetting(option, "enablePlayerLivingParasiteEquipAnimation", 0)
+        ToggleMenuSwitch(option, "reactions.enablePlayerLivingParasiteEquipAnimation")
+        Return
     ElseIf option == npcLivingParasiteEquipMoanOption
-        ToggleArmorSetting(option, "enableNPCLivingParasiteEquipMoan", 1)
+        ToggleMenuSwitch(option, "reactions.enableNPCLivingParasiteEquipMoan")
+        Return
     ElseIf option == npcLivingParasiteEquipAnimationOption
-        ToggleArmorSetting(option, "enableNPCLivingParasiteEquipAnimation", 1)
+        ToggleMenuSwitch(option, "reactions.enableNPCLivingParasiteEquipAnimation")
+        Return
     ElseIf option == nearbyMilkArmorStatusOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", value)
@@ -3161,17 +3150,14 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, value == 1)
         (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).UpdatePolling()
     ElseIf option == skyrimNetMilkDrinksOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkDrinks", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkDrinks", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "skyrimnet.enableSkyrimNetMilkDrinks")
+        Return
     ElseIf option == skyrimNetMilkingEventsOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkingEvents", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingEvents", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "skyrimnet.enableSkyrimNetMilkingEvents")
+        Return
     ElseIf option == skyrimNetMilkmaidCreatedOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkmaidCreated", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkmaidCreated", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "skyrimnet.enableSkyrimNetMilkmaidCreated")
+        Return
     ElseIf option == arousalEffectsOption && MMEArousalBridge.IsAvailable()
         Int arousalEffectsValue = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArousalEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffects", arousalEffectsValue)
@@ -3185,17 +3171,14 @@ Event OnOptionSelect(Int option)
         ForcePageReset()
         Return
     ElseIf option == arousalEffectNotificationsOption
-        Int arousalNotificationsValue = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArousalEffectNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalEffectNotifications", arousalNotificationsValue)
-        SetToggleOptionValue(option, arousalNotificationsValue == 1)
+        ToggleMenuSwitch(option, "arousal.enableArousalEffectNotifications")
+        Return
     ElseIf option == arousalEffectSoundsOption
-        Int arousalSoundsValue = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArousalEffectSounds", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalEffectSounds", arousalSoundsValue)
-        SetToggleOptionValue(option, arousalSoundsValue == 1)
+        ToggleMenuSwitch(option, "arousal.enableArousalEffectSounds")
+        Return
     ElseIf option == arousalEffectAnimationsOption
-        Int arousalAnimationsValue = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArousalEffectAnimations", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableArousalEffectAnimations", arousalAnimationsValue)
-        SetToggleOptionValue(option, arousalAnimationsValue == 1)
+        ToggleMenuSwitch(option, "arousal.enableArousalEffectAnimations")
+        Return
     ElseIf option == arousalMilkMaidRouteOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableArousalMilkMaidRoute", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalMilkMaidRoute", value)
@@ -3228,37 +3211,34 @@ Event OnOptionSelect(Int option)
             controller.BeginSexLabFallbackGrace("OStim breastfeeding toggle changed")
         EndIf
     ElseIf option == npcDrinkAnimationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkAnimation", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enableNPCDrinkAnimation")
+        Return
     ElseIf option == playerDrinkAnimationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerDrinkAnimation", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "drinking.enablePlayerDrinkAnimation")
+        Return
     ElseIf option == playerHalfFullSelfMilkAnimationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerHalfFullSelfMilkAnimation", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerHalfFullSelfMilkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "body.enablePlayerHalfFullSelfMilkAnimation")
+        Return
     ElseIf option == playerFullSelfMilkAnimationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerFullSelfMilkAnimation", 0)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerFullSelfMilkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "body.enablePlayerFullSelfMilkAnimation")
+        Return
     ElseIf option == npcHalfFullSelfMilkAnimationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCHalfFullSelfMilkAnimation", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCHalfFullSelfMilkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "body.enableNPCHalfFullSelfMilkAnimation")
+        Return
     ElseIf option == npcFullSelfMilkAnimationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCFullSelfMilkAnimation", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCFullSelfMilkAnimation", value)
-        SetToggleOptionValue(option, value == 1)
+        ToggleMenuSwitch(option, "body.enableNPCFullSelfMilkAnimation")
+        Return
     EndIf
     JsonUtil.Save(SettingsFile, False)
 EndEvent
 
-Function ToggleArmorSetting(Int option, String settingKey, Int defaultValue)
-    Int value = 1 - JsonUtil.GetIntValue(SettingsFile, settingKey, defaultValue)
-    JsonUtil.SetIntValue(SettingsFile, settingKey, value)
-    SetToggleOptionValue(option, value == 1)
+; The menu and remote tools save these switches in the same place.
+Function ToggleMenuSwitch(Int option, String settingKey)
+    String answer = MMEMenuCatalog.Request(settingKey, "flip", "", "MCM")
+    If answer == "save_failed"
+        answer = MMEMenuCatalog.Request(settingKey, "get", "", "MCM")
+    EndIf
+    SetToggleOptionValue(option, answer == "On")
 EndFunction
 
 Function RefreshThoughtSchedule()

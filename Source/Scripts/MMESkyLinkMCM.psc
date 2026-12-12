@@ -11,6 +11,6 @@ String Function KeyAt(Int index) Global
 EndFunction
 
 String Function Request(String settingKey, String operation, String value) Global
-{Use list to find MME settings. Use describe for choices and help, or get for the current value. Only set changes it.}
+{Ask for status, roster, actor or check. Browse settings with list, pages, page and describe. Use get to read or set to save.}
     Return MMEMCMSettings.Request(settingKey, operation, value, "SkyLink")
 EndFunction
