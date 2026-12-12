@@ -16,7 +16,7 @@
     "guidance": {
       "template": "## MME 哺乳\n\n{actor} 正参与双方自愿的成年人哺乳。角色：{role}。奶源提供乳汁，饮用者吸吮。请区分双方角色。\n\n饮用者吸吮时嘴正忙着：在互动结束前，不要为其生成口头对话或有声呻吟。奶源的嘴空闲时可以简短自然地反应。此角色指引优先于要求场景中频繁发声的通用规则。不要编造额外行动，也不要改变参与者角色。",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep source and drinker roles distinct and avoid speech from the mouth-occupied drinker during the active scene."
       }
     }

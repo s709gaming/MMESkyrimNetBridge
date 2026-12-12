@@ -18,98 +18,98 @@
     "send_capacity_milestone_1": {
       "template": "{tag} {actor} 半饱奶，厚重又兴奋。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Retained legacy wording for a half-full milestone; its old publisher is now a no-op."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Older versions used this at half capacity. It is no longer sent."
       }
     },
     "send_capacity_milestone_2": {
       "template": "{tag} {actor} 奶量十足，鲜美膨胀，品味极致快感。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Retained legacy wording for a full milestone; its old publisher is now a no-op."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Older versions used this at full capacity. It is no longer sent."
       }
     },
     "narrate_milk_full_1": {
       "template": "{actor}的奶已经涨满，开始往外溢了。",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the named Milk Maid reaching full milk capacity."
       }
     },
     "narrate_milk_half_full_1": {
       "template": "{actor}的乳量已达容量的一半。",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the named Milk Maid reaching half milk capacity."
       }
     },
     "build_restrained_capacity_content_1": {
       "template": "{actor}的奶涨满了，正在往外溢，双臂仍被束缚着。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Guide a reaction to the affected Milk Maid becoming full while her arms are restrained."
       }
     },
     "build_restrained_capacity_content_2": {
       "template": "{actor}的乳量已达容量的一半，双臂仍被束缚着。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Guide a reaction to the affected Milk Maid becoming half full while her arms are restrained."
       }
     },
     "build_milk_status_1": {
       "template": "{actor} 完全饱满，美味厚重，品味着接近高潮的快感。她的手臂被束缚，使她无法自由地触摸或缓解她充满牛奶的乳房，将丰满变成了她喜欢的长时间的色情挑逗和边缘。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Give the AI erotic flavor about the named Milk Maid being full with restrained arms."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Describe the Milk Maid as full with restrained arms."
       }
     },
     "build_milk_status_2": {
       "template": "{actor} 已经满了一半以上，感觉明显更重、更温暖。不断增长的体重使她本能地想要触摸和握持自己的乳房，但她被束缚的手臂无法够到乳房，这使得被拒绝的接触变得更加挑逗和愉悦。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Give the AI erotic flavor about the named Milk Maid being over half full with restrained arms."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Describe the Milk Maid as over half full with restrained arms."
       }
     },
     "build_milk_status_3": {
       "template": "{actor} 还不到半满，感觉很舒服。她的思绪一直在她日益敏感的乳房上徘徊，但她克制的手臂无法触及它们，将诱惑变成了俏皮的色情戏弄。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Give the AI erotic flavor about the named Milk Maid being below half full with restrained arms."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Describe the Milk Maid as below half full with restrained arms."
       }
     },
     "build_milk_status_4": {
       "template": "{actor} 完全饱满，美味厚重，品味着接近高潮的快感。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Give the AI erotic flavor about the named Milk Maid being full."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Describe the Milk Maid as full."
       }
     },
     "build_milk_status_5": {
       "template": "{actor}已经满了一半，感觉更重、更温暖。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Give the AI erotic flavor about the named Milk Maid being over half full."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Describe the Milk Maid as over half full."
       }
     },
     "build_milk_status_6": {
       "template": "{actor} 还不到半满，感觉很舒服。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
-        "intent": "Give the AI erotic flavor about the named Milk Maid being below half full."
+        "format": "Narration. Give SkyrimNet background for the scene.",
+        "intent": "Describe the Milk Maid as below half full."
       }
     },
     "nearby_status_summary": {
       "template": "**当前牛奶含量：** {statuses}",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Introduce the collected milk-status descriptions; not a standalone spoken reaction."
       }
     },
     "full_event": {
       "template": "{actor}达到满奶量并开始渗漏，享受令人愉悦的溢出饱腹感。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Record the character's full-capacity event as context for later narration."
       }
     }

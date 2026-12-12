@@ -16,14 +16,14 @@
     "narrate_tentacle_effect_1": {
       "template": " 영향을 받은 갑옷 착용자로서 자신의 관점에서 반응하십시오.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep the reaction in the affected armor wearer's own perspective."
       }
     },
     "build_tentacle_effect_narration_1": {
       "template": "{actor}: {content} 살아있는 갑옷이나 기생충 갑옷은 무섭다기보다는 즐겁고, 장난스럽고, 터무니없는 느낌을 줍니다.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported living or parasite armor effect, with playful erotic flavor."
       }
     },
@@ -36,7 +36,7 @@
         "{ACTOR}는 촉수가 그녀에게 장난스러운 감각을 선사하는 것을 느끼고 그것이 얼마나 좋은지 분명히 즐깁니다. 성격적으로 긍정적이고 장난스럽게 반응하세요. 짧은 문장으로 답해주세요."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported rise in arousal caused by living or parasite armor."
       }
     },
@@ -49,7 +49,7 @@
         "{ACTOR}는 촉수에서 따뜻한 따끔거림을 느끼고 그에 따른 부드럽고 묵직한 충만감을 즐깁니다. 성격적으로 긍정적이고 장난스럽게 반응하세요. 짧은 문장으로 답해주세요."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in breast milk caused by living or parasite armor."
       }
     },
@@ -62,7 +62,7 @@
         "{ACTOR}는 촉수가 그녀에게 장난스러운 찌르는 듯한 느낌을 주었고, 그녀의 가슴의 기분 좋은 무거움과 그것으로 인해 쌓이는 흥분에 미소를 지었습니다. 성격적으로 긍정적이고 장난스럽게 반응하세요. 짧은 문장으로 답해주세요."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in both breast milk and arousal caused by living or parasite armor."
       }
     }

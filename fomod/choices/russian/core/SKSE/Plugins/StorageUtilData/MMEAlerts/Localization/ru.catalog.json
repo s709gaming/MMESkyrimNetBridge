@@ -262,16 +262,16 @@
     "Двемерские ремни обхватывают туловище {ActorName}, металлические лепестки обхватывают грудь {ActorName} и всасывают соски {ActorName}. Низкий гул пульсирует в клиторе {ActorName}, в то время как иглы впиваются в бедра {ActorName} и впрыскивают афродизиак в кровь {ActorName}. Нижний механизм входит в пизду {ActorName} в искусном ритме, сжимая и отпуская, пока ноги {ActorName} не ​​затряслись."
   ],
   "Pools.ArmorIntroductionStories.living_attachment": [
-    "{ActorName}'s cuirass acquires a warm, clingy lining. The chest has supplied a wardrobe companion with terrible boundaries.",
-    "Soft tendrils settle beneath {ActorName}'s armor, fitting themselves with suspicious enthusiasm. Her outfit has developed opinions about personal space."
+    "У кирасы {ActorName} появилась тёплая липкая подкладка. Сундук подарил ей спутника без чувства меры.",
+    "Под бронёй {ActorName} с подозрительным рвением устроились мягкие усики. У наряда своё мнение о личном пространстве."
   ],
   "Pools.ArmorIntroductionStories.parasite_attachment": [
-    "A hungry little stowaway settles beneath {ActorName}'s armor. Apparently, the treasure chest thought her outfit needed company.",
-    "{ActorName} discovers that her latest treasure has moved into her cuirass. The clingy tenant seems delighted; rent negotiations will have to wait."
+    "Под бронёй {ActorName} обосновался голодный попутчик. Видимо, сундук решил, что её наряду скучно одному.",
+    "{ActorName} замечает, что новая добыча поселилась в её кирасе. Жилец доволен. Об аренде поговорят позже."
   ],
   "Pools.ArmorIntroductionStories.dwemer_attachment": [
-    "Concealed Dwemer fittings click into place beneath {ActorName}'s cuirass. Impressive engineering; questionable manners.",
-    "A neat series of clicks announces a hidden upgrade to {ActorName}'s armor. Ancient craftsmanship, a snug fit, and absolutely no instruction manual."
+    "Под кирасой {ActorName} защёлкнулись тайные двемерские крепления. Техника впечатляет, манеры сомнительные.",
+    "Щелчки выдают тайное улучшение брони {ActorName}. Древняя работа, идеальная посадка и ни слова инструкции."
   ],
   "Pools.DwemerArmorStories.dwemerarmorstart": [
     "Двемерское устройство оживает. Холодная древняя машина сжимает захваченную добычу, сжимая, поглаживая и выжимая с безжалостной эффективностью. Удовольствие сразу же наполняет вас — горячее, беспомощное, подавляющее — и вы с готовностью отдаетесь машине, стонущей, пока она берет то, что хочет."
@@ -773,12 +773,12 @@
   "Pools.FlavorNotifications.capacity_full_relief": [
     "Дыньки {actor} полны! Скоро она может поискать облегчения."
   ],
-  "Pools.DungeonTraps.narration.mimic_begin": "A mimic partly swallowed {actor} for a milk snack. {actor} looks thoroughly delighted, laughing between breathless moans.",
-  "Pools.DungeonTraps.narration.mimic_begin_new": "A mimic partly swallowed {actor}; its magic made her a Milk Maid. She looks delightfully dazed.",
-  "Pools.DungeonTraps.narration.mimic_complete": "The mimic released {actor}, breathless, utterly happy, and thoroughly satisfied.",
-  "Pools.DungeonTraps.narration.worm_begin": "A dungeon worm partly swallowed {actor} for a milk snack. {actor} looks thoroughly delighted, laughing between breathless moans.",
-  "Pools.DungeonTraps.narration.worm_begin_new": "A dungeon worm partly swallowed {actor}; its magic made her a Milk Maid. She looks delightfully dazed.",
-  "Pools.DungeonTraps.narration.worm_complete": "The dungeon worm released {actor}, breathless, utterly happy, and thoroughly satisfied.",
+  "Pools.DungeonTraps.narration.mimic_begin": "Мимик наполовину проглотил {actor}, чтобы полакомиться молоком. {actor} в восторге и смеётся между вздохами.",
+  "Pools.DungeonTraps.narration.mimic_begin_new": "Мимик наполовину проглотил {actor}. Его магия превратила её в доярку. Она блаженно улыбается.",
+  "Pools.DungeonTraps.narration.mimic_complete": "Мимик отпустил {actor}. Она запыхалась и сияет от счастья.",
+  "Pools.DungeonTraps.narration.worm_begin": "Подземный червь наполовину проглотил {actor}, чтобы полакомиться молоком. {actor} в восторге и смеётся между вздохами.",
+  "Pools.DungeonTraps.narration.worm_begin_new": "Подземный червь наполовину проглотил {actor}. Его магия превратила её в доярку. Она блаженно улыбается.",
+  "Pools.DungeonTraps.narration.worm_complete": "Подземный червь отпустил {actor}. Она запыхалась и сияет от счастья.",
   "Pools.DungeonTraps.notifications.mimic_begin": [
     "Мимик захлопнулся вокруг {actor} и жадно пьёт парное молоко!",
     "Сундук {actor} проголодался и не торопясь пьёт её сладкую добычу!",
@@ -787,18 +787,18 @@
     "Сундук проголодался. Сегодня в меню дыньки {actor}!"
   ],
   "Pools.DungeonTraps.notifications.mimic_begin_new": [
-    "A mimic grabs {actor} halfway. Her girls just got hired!",
+    "Мимик наполовину проглотил {actor}. Её грудь теперь при деле!",
     "Сундук укусил {actor}! Один укол — и в груди впервые прибывает молоко!",
     "Мимик угостил {actor} своим секретным снадобьем. Нектар уже на подходе!",
     "Сундук проглотил {actor}, и её грудь впервые налилась молоком!",
     "Молочные чары мимика подействовали на {actor}. У её дынек большие планы!"
   ],
   "Pools.DungeonTraps.notifications.mimic_complete": [
-    "The mimic releases {actor}, its sweet venom leaving her giggling with delight!",
-    "{actor} tumbles free, lighter in milk and suspiciously eager for another visit!",
-    "The chest releases {actor}; its enchanted poison leaves her giggling!",
-    "The mimic's feast ends. {actor} emerges blushing from its peculiar love poison!",
-    "{actor} tumbles free, exhausted and wearing a suspiciously enormous grin!"
+    "Мимик отпускает {actor}. От сладкого яда она хихикает!",
+    "{actor} на свободе. Молока стало меньше, а желания вернуться — больше!",
+    "Сундук отпускает {actor}. От волшебного яда ей смешно!",
+    "Мимик сыт. {actor} краснеет от его странного приворотного яда!",
+    "{actor} вываливается наружу без сил, но с подозрительно широкой улыбкой!"
   ],
   "Pools.DungeonTraps.notifications.worm_begin": [
     "Червь наполовину заглатывает {actor} и принимается лакомиться её молоком!",

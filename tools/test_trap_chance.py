@@ -175,7 +175,7 @@ class Wiring(unittest.TestCase):
         ns['OnDefaultST']();self.assertEqual(saved['trapMilkFullnessBonusPercent'],100)
     def test_slider_and_package_contract(self):
         s=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text();state=s.split('State TrapFullnessBonus\n')[1].split('EndState')[0]
-        for part in ['SetSliderDialogDefaultValue(100.0)','SetSliderDialogRange(0.0, 100.0)','SetSliderDialogInterval(5.0)','Mimics are unchanged']:self.assertIn(part,state)
+        for part in ['SetSliderDialogDefaultValue(100.0)','SetSliderDialogRange(0.0, 100.0)','SetSliderDialogInterval(5.0)','Mimics are unaffected']:self.assertIn(part,state)
         self.assertIn('If !JsonUtil.HasIntValue(SettingsFile, "trapMilkFullnessBonusPercent")',s)
         self.assertIn('$scriptNames += "MMEChestEventPool", "MMETrapChance"',(ROOT/'build-package.ps1').read_text())
 

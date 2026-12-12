@@ -17,56 +17,56 @@
     "narrate_armor_equip_1": {
       "template": "{actor} надела доильные доспехи. Присоски прилегли к груди.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
-        "intent": "Add erotic flavor to a reaction when a character equips milking armor."
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
+        "intent": "Guide the reaction when a character equips milking armor."
       }
     },
     "narrate_armor_equip_2": {
       "template": "Живая броня обвивает {actor} и шевелится на её теле.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Add playful erotic flavor when a character equips living armor."
       }
     },
     "narrate_armor_equip_3": {
       "template": "Живая паразитическая броня прирастает к {actor} и шевелится на её теле.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Add erotic flavor when a character equips parasite armor."
       }
     },
     "narrate_armor_equip_4": {
       "template": " Доспехи выскочили из сундука с ловушкой и неожиданно обвились вокруг {actor}.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Describe the surprise of armor being forced onto the affected character by a trap."
       }
     },
     "narrate_armor_strip_1": {
       "template": "Грудь {actor} налилась молоком, и {armorName} больше не держится.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have a character react to armor coming off as milk-heavy breasts outgrow it."
       }
     },
     "build_nearby_armor_status_1": {
       "template": "[Доильная броня] {actor} носит доильную броню. Для доения к ее соскам прикреплены присоски.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Give the AI context about a nearby character wearing milking armor."
       }
     },
     "build_nearby_armor_status_2": {
       "template": "[Живая броня] {actor} носит Живую броню. Живые усики впиваются в ее соски, вводя стимуляторы и с удовольствием высасывая молоко.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Give the AI context about a nearby character wearing living armor."
       }
     },
     "build_nearby_armor_status_3": {
       "template": "[Живой Паразит] {actor} носит броню Живого Паразита. Паразитические усики впиваются в ее соски, вводя стимуляторы и с удовольствием высасывая молоко.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Give the AI context about a nearby character wearing parasite armor."
       }
     }

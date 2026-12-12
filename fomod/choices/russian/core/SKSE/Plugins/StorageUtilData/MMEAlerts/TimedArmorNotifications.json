@@ -2,7 +2,7 @@
   "_authoring": {
     "entries": {
       "stringList.unequip_resisted": {
-        "format": "Notification. Quick flavor text; maximum 90 characters.",
+        "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "Add quick flavor when locked armor resists a removal attempt."
       }
     }

@@ -18,35 +18,35 @@
     "narrate_milkmaid_created_1": {
       "template": "{actor} стала дояркой. Теперь она может давать молоко.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have a newly created Milk Maid react to discovering that she can produce milk."
       }
     },
     "narrate_forced_milk_maid_conversion_1": {
       "template": "Событие затронуло {actor}. {conversion} Причина превращения неизвестна. О напитке не сообщалось.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her reported transformation without inventing how it happened."
       }
     },
     "milkmaidCreatedMessage": {
       "template": "{actor} стал дояркой! Ее грудь теперь кажется приятно тяжелой, полной и слегка волнующей.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Inform Skyrim.Net that the named character has become a Milk Maid."
       }
     },
     "narrate_milk_maid_curse_1": {
       "template": "{actor} уже была дояркой. {conversion} Молока прибавилось. Никто не пил молоко и не становился дояркой впервые.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have an existing Milk Maid react to a curse adding milk to her breasts; this is not another conversion."
       }
     },
     "narrate_chest_milk_maid_curse_1": {
       "template": "На {actor} подействовало проклятие из сундука ({chest_kind}). {outcome} Чары прибавили молоко ({milk_added}). О напитке или добыче не сообщалось.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to the reported chest curse and its actual outcome."
       }
     }

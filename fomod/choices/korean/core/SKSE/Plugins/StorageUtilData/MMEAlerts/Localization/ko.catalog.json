@@ -262,16 +262,16 @@
     "Dwemer 하네스는 {ActorName}의 몸통 주위를 잠그고, 금속 꽃잎은 {ActorName}의 가슴을 감싸고 {ActorName}의 젖꼭지를 흡입합니다. 바늘이 {ActorName}의 허벅지에 가라앉고 {ActorName}의 혈액에 최음제를 펌핑하는 동안 낮은 윙윙거리는 소리가 {ActorName}의 음핵에 고동칩니다. 하부 메커니즘 피스톤은 전문적인 리듬으로 {ActorName}의 성기로 들어가 {ActorName}의 다리가 흔들릴 때까지 조였다 풀었습니다."
   ],
   "Pools.ArmorIntroductionStories.living_attachment": [
-    "{ActorName}'s cuirass acquires a warm, clingy lining. The chest has supplied a wardrobe companion with terrible boundaries.",
-    "Soft tendrils settle beneath {ActorName}'s armor, fitting themselves with suspicious enthusiasm. Her outfit has developed opinions about personal space."
+    "{ActorName} 님의 흉갑에 따뜻하게 달라붙는 안감이 생겼습니다. 상자가 붙여 준 친구는 거리낌이 없네요.",
+    "부드러운 덩굴이 {ActorName} 님의 갑옷 안에 신이 나서 자리 잡습니다. 옷이 사생활을 존중할 생각은 없나 봐요."
   ],
   "Pools.ArmorIntroductionStories.parasite_attachment": [
-    "A hungry little stowaway settles beneath {ActorName}'s armor. Apparently, the treasure chest thought her outfit needed company.",
-    "{ActorName} discovers that her latest treasure has moved into her cuirass. The clingy tenant seems delighted; rent negotiations will have to wait."
+    "배고픈 꼬마가 {ActorName} 님의 갑옷 안에 자리를 잡았습니다. 상자가 옷에 친구를 붙여 줬나 봐요.",
+    "{ActorName} 님의 새 보물이 흉갑에 입주했습니다. 달라붙는 세입자는 신이 났고 집세 협상은 뒷전이네요."
   ],
   "Pools.ArmorIntroductionStories.dwemer_attachment": [
-    "Concealed Dwemer fittings click into place beneath {ActorName}'s cuirass. Impressive engineering; questionable manners.",
-    "A neat series of clicks announces a hidden upgrade to {ActorName}'s armor. Ancient craftsmanship, a snug fit, and absolutely no instruction manual."
+    "{ActorName} 님의 흉갑 안에서 드웨머 장치가 딸깍 맞물립니다. 기술은 훌륭한데 예의가 없네요.",
+    "딸깍 소리와 함께 {ActorName} 님의 갑옷이 몰래 개조됐습니다. 고대의 기술에 꼭 맞는 착용감, 설명서만 없네요."
   ],
   "Pools.DwemerArmorStories.dwemerarmorstart": [
     "Dwemer 장치가 작동합니다. 차가운 고대 기계가 포획한 전리품을 꽉 쥐고 무자비하게 효율적으로 쥐어짜고 쓰다듬고 비틀었습니다. 뜨겁고, 무기력하고, 압도적인 즐거움이 즉시 당신을 통해 넘쳐 흐르고 당신은 열성적으로 기계에 굴복하고 원하는 것을 요구하면서 신음합니다."
@@ -773,12 +773,12 @@
   "Pools.FlavorNotifications.capacity_full_relief": [
     "{actor}의 멜론이 가득! 그녀는 곧 구제를 구할 수도 있습니다."
   ],
-  "Pools.DungeonTraps.narration.mimic_begin": "A mimic partly swallowed {actor} for a milk snack. {actor} looks thoroughly delighted, laughing between breathless moans.",
-  "Pools.DungeonTraps.narration.mimic_begin_new": "A mimic partly swallowed {actor}; its magic made her a Milk Maid. She looks delightfully dazed.",
-  "Pools.DungeonTraps.narration.mimic_complete": "The mimic released {actor}, breathless, utterly happy, and thoroughly satisfied.",
-  "Pools.DungeonTraps.narration.worm_begin": "A dungeon worm partly swallowed {actor} for a milk snack. {actor} looks thoroughly delighted, laughing between breathless moans.",
-  "Pools.DungeonTraps.narration.worm_begin_new": "A dungeon worm partly swallowed {actor}; its magic made her a Milk Maid. She looks delightfully dazed.",
-  "Pools.DungeonTraps.narration.worm_complete": "The dungeon worm released {actor}, breathless, utterly happy, and thoroughly satisfied.",
+  "Pools.DungeonTraps.narration.mimic_begin": "미믹이 모유를 먹으려고 {actor} 님을 반쯤 삼켰습니다. {actor} 님은 숨을 고르며 즐겁게 웃습니다.",
+  "Pools.DungeonTraps.narration.mimic_begin_new": "미믹이 {actor} 님을 반쯤 삼켰습니다. 마법으로 밀크 메이드가 된 그녀는 행복에 취해 있습니다.",
+  "Pools.DungeonTraps.narration.mimic_complete": "미믹이 {actor} 님을 놓아줬습니다. 숨이 차지만 무척 행복하고 만족스럽습니다.",
+  "Pools.DungeonTraps.narration.worm_begin": "던전 벌레가 모유를 먹으려고 {actor} 님을 반쯤 삼켰습니다. {actor} 님은 숨을 고르며 즐겁게 웃습니다.",
+  "Pools.DungeonTraps.narration.worm_begin_new": "던전 벌레가 {actor} 님을 반쯤 삼켰습니다. 마법으로 밀크 메이드가 된 그녀는 행복에 취해 있습니다.",
+  "Pools.DungeonTraps.narration.worm_complete": "던전 벌레가 {actor} 님을 놓아줬습니다. 숨이 차지만 무척 행복하고 만족스럽습니다.",
   "Pools.DungeonTraps.notifications.mimic_begin": [
     "덥석! 미믹이 {actor}의 풍성한 젖을 맛보기 시작한다.",
     "{actor} 앞의 보물상자가 입맛을 다신다. 오늘의 보물은 달콤한 젖!",
@@ -794,11 +794,11 @@
     "미믹의 마법이 {actor}에게 스며든다. 두 멜론이 드디어 제철을 맞았다!"
   ],
   "Pools.DungeonTraps.notifications.mimic_complete": [
-    "The mimic releases {actor}, its sweet venom leaving her giggling with delight!",
-    "{actor} tumbles free, lighter in milk and suspiciously eager for another visit!",
-    "The chest releases {actor}; its enchanted poison leaves her giggling!",
-    "The mimic's feast ends. {actor} emerges blushing from its peculiar love poison!",
-    "{actor} tumbles free, exhausted and wearing a suspiciously enormous grin!"
+    "미믹이 {actor} 님을 놓아줍니다. 달콤한 독에 웃음이 새어 나옵니다!",
+    "{actor} 님이 굴러 나왔습니다. 모유는 줄었는데 또 오고 싶은가 봐요!",
+    "상자가 {actor} 님을 놓아줍니다. 마법의 독 때문에 웃음이 터지네요!",
+    "미믹의 잔치가 끝났습니다. 묘한 사랑의 독에 {actor} 님이 얼굴을 붉힙니다!",
+    "{actor} 님이 지쳐 굴러 나왔지만 수상할 만큼 활짝 웃고 있습니다!"
   ],
   "Pools.DungeonTraps.notifications.worm_begin": [
     "던전 벌레 입에 반쯤 삼켜진 {actor}. 녀석이 젖을 홀짝이기 시작한다.",

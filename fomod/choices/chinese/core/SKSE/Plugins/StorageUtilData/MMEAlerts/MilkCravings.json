@@ -2,11 +2,11 @@
   "_authoring": {
     "entries": {
       "craving": {
-        "format": "Notification. Quick flavor text; maximum 90 characters.",
-        "intent": "Add quick erotic flavor when a character starts craving milk; the same wording may ground an AI reaction."
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "Write a short message when a character starts craving milk; SkyrimNet may use it in a reaction."
       },
       "give_in": {
-        "format": "Notification. Quick flavor text; maximum 90 characters.",
+        "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "Announce that the character gives in to her craving before the separate drink reaction."
       }
     }

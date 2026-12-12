@@ -16,14 +16,14 @@
     "narrate_tentacle_effect_1": {
       "template": " Реагируйте со своей точки зрения как пострадавшего владельца доспехов.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep the reaction in the affected armor wearer's own perspective."
       }
     },
     "build_tentacle_effect_narration_1": {
       "template": "{actor}: {content} Ощущения от живой или паразитической брони приятные, игривые и до смешного нелепые. Героиня не напугана.",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported living or parasite armor effect, with playful erotic flavor."
       }
     },
@@ -36,7 +36,7 @@
         "{ACTOR} чувствует, как щупальца игриво прикасаются к ней, и ей явно нравится, насколько это приятно. Реагируйте позитивно и игриво по характеру. Ответ в одном коротком предложении."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported rise in arousal caused by living or parasite armor."
       }
     },
@@ -49,7 +49,7 @@
         "{ACTOR} чувствует теплое покалывание от щупалец и наслаждается последующей мягкой, тяжелой полнотой. Реагируйте позитивно и игриво по характеру. Ответ в одном коротком предложении."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in breast milk caused by living or parasite armor."
       }
     },
@@ -62,7 +62,7 @@
         "{ACTOR} чувствует, как щупальца игриво жалят ее, затем улыбается приятной тяжести в ее груди и нарастающему вместе с ней возбуждению. Реагируйте позитивно и игриво по характеру. Ответ в одном коротком предложении."
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in both breast milk and arousal caused by living or parasite armor."
       }
     }

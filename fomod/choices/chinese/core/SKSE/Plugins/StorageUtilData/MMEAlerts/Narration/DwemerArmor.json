@@ -17,70 +17,70 @@
     "narrate_dwemer_effect_1": {
       "template": " 作为受影响的矮人盔甲佩戴者，从你自己的角度做出反应。",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep the reaction in the affected Dwemer armor wearer's own perspective."
       }
     },
     "build_dwemer_suit_prompt_1": {
       "template": "穿戴者是{actor}。护甲样式：{profile}。{core}当前事件：{event}。她原先的不安或期待化作强烈的欢愉，喜悦得有些晕乎乎的。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Combine device background and the current event into a wearer-focused Dwemer reaction prompt."
       }
     },
     "get_dwemer_profile_fallback_1": {
       "template": "锻莫套装束缚了一名成年女性，并给她注入了催情剂、刺激和机械挤奶。她的反应从 0 级飙升到 10 级：震惊变成了狂喜过度、喘不过气来的笑声、失败的想法和狂躁的喜悦。她知道这种情况很荒唐、很丢脸，但她感觉太美妙了，根本不在乎。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply device background when the full Dwemer suit profile text is unavailable."
       }
     },
     "get_dwemer_profile_fallback_2": {
       "template": "隐藏在成年女性普通盔甲内的锻莫机械可以在不限制她的情况下提供春药、挑逗和挤奶。她的反应从 0 级上升到 10 级，变成令人窒息的快感、失去镇静、狂躁的喜悦和尴尬的期待。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply device background when the Dwemer attachment profile text is unavailable."
       }
     },
     "get_dwemer_event_fallback_1": {
       "template": "设备首次激活。立即从震惊的抗议升级为不知所措、大笑的狂喜。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for the first Dwemer equipment fitting."
       }
     },
     "get_dwemer_event_fallback_2": {
       "template": "她认出了这个熟悉的机制，并在它完全启动之前变得令人尴尬的渴望。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for putting Dwemer equipment back on."
       }
     },
     "get_dwemer_event_fallback_3": {
       "template": "挤奶周期开始了，她从强烈的期待变成了语无伦次、狂躁的喜悦。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for Dwemer milking starting."
       }
     },
     "get_dwemer_event_fallback_4": {
       "template": "这个循环以她茫然、满足、微笑而结束，并且已经渴望下一个。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for Dwemer milking ending."
       }
     },
     "get_dwemer_event_fallback_5": {
       "template": "锻莫机制被激活并迅速驱使她进入压倒性的、令人喘不过气来的、狂躁的欢乐之中。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for another Dwemer device event."
       }
     },
     "build_dwemer_effect_narration_1": {
       "template": "{actor}：{content}。机关的逗弄愉悦、俏皮又好笑，没有疼痛或恐惧。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported Dwemer effect, with playful erotic flavor."
       }
     },
@@ -91,7 +91,7 @@
         "{actor} 因注射春药而呻吟，乳头刺痛。"
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported rise in arousal caused by Dwemer armor."
       }
     },
@@ -101,7 +101,7 @@
         "当设备戏弄 {actor} 时，她的乳房因乳汁而疼痛。"
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in breast milk caused by Dwemer armor."
       }
     },
@@ -112,77 +112,77 @@
         "当设备戏弄 {actor} 时，她的乳房因乳汁而疼痛。"
       ],
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Give the AI alternative erotic reactions to the reported increase in both breast milk and arousal caused by Dwemer armor."
       }
     },
     "suit_core": {
       "template": "锻莫机关服将成年女性的双臂固定在背后，双腿向后折起，由机械肢体代步。起初的惊愕在催情剂、刺激和机械挤奶的作用下化为强烈的欢愉，她渐渐失态，欣喜若狂。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Explain a full Dwemer suit to the AI."
       }
     },
     "suit_firstEquip": {
       "template": "这是她第一次被捕。束缚和机械身躯起初令她震惊，随后却只觉陶醉，笑出声来，又羞又不敢置信。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer's first fitting with a full Dwemer suit."
       }
     },
     "suit_reequip": {
       "template": "穿戴者认得这套机关服，一面期待它带来的欢愉，一面笑叹自己又要丢脸了。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer putting a full Dwemer suit back on."
       }
     },
     "suit_milkingStart": {
       "template": "齿轮变换节奏，开始为已被束缚、备受撩拨的穿戴者挤奶。熟悉的感觉带来一阵又一阵欢愉，她笑得喘不过气，欣喜若狂。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a full Dwemer suit beginning to milk its wearer."
       }
     },
     "suit_milkingEnd": {
       "template": "这一轮结束了。穿戴者陶醉而满足，忍不住咧嘴笑，又为刚才的失态害羞，心里已经开始期待下一轮。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a full Dwemer suit finishing milking its wearer."
       }
     },
     "attachment_core": {
       "template": "锻莫挤奶机关藏在成年女性的普通护甲里。她可以自由活动，没有束缚，也没有机械肢体。催情剂、逗弄和挤奶让她沉浸在强烈的欢愉中，既陶醉，又带着羞意期待下一刻。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Explain a Dwemer attachment to the AI."
       }
     },
     "attachment_firstEquip": {
       "template": "暗藏的附件首次启动。齿轮转动，催情剂的效力随之涌来。穿戴者从惊讶转为欢愉，几乎喘不过气，又羞又不敢置信。她的手脚仍然自由。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer's first fitting with a Dwemer attachment."
       }
     },
     "attachment_reequip": {
       "template": "穿戴者凭经验认出了暗藏的附件，期待着它的逗弄。护甲外观依旧普通，手脚也活动自如。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer putting a Dwemer attachment back on."
       }
     },
     "attachment_milkingStart": {
       "template": "暗藏的附件变换节奏，开始给已被撩拨的穿戴者挤奶，令她兴奋得屏息。她依然可以自由活动，身上没有束缚。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a Dwemer attachment beginning to milk its wearer."
       }
     },
     "attachment_milkingEnd": {
       "template": "暗藏的附件结束了挤奶。穿戴者晕乎乎的，却十分满足，既为自己的享受而脸红，又开始期待下一轮。手脚依然自由。",
       "_authoring": {
-        "format": "Narration. Background or event context used by AI-generated narration.",
+        "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a Dwemer attachment finishing milking its wearer."
       }
     }

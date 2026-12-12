@@ -1,6 +1,10 @@
 # Control MME settings from SkyLink
 
-Players can keep using the MCM normally. SkyLink is optional. The version 1 interface exposes the breastfeeding animation. Changes take effect on the next scene request. Reopen the MCM page to refresh its displayed value.
+Choose **Milk Drinking → Breastfeeding Animation** in the MCM or use SkyLink. Both save the same choice for the next scene. Reopen the page after a SkyLink change to see it.
+
+Random picks a compatible pose. If you select a specific pose and the pair cannot use it, the scene will not start.
+
+Version 1 of the MME settings interface supports this one setting. To check a change, read `feeding.animation`, save your choice, then read it again.
 
 ## Call the interface
 

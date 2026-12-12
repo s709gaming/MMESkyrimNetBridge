@@ -77,7 +77,13 @@ assert assignments['movementPollingOption'] == 'DrawBodyPage'
 assert assignments['movementNPCOption'] == 'DrawBodyPage'
 assert assignments['movementNPCVolumeOption'] == 'DrawBodyPage'
 assert 'MMESexLabBreastfeedingBackend.GetBackendName()' in MCM
-assert 'does not switch the installed' in MCM
+highlight = MCM.split('Event OnOptionHighlight(Int option)', 1)[1].split('EndEvent', 1)[0]
+for option in assignments:
+    assert re.search(r'\b' + re.escape(option) + r'\b', highlight), f'Missing menu help for {option}'
+for name, body in re.findall(r'(?ms)^State (\w+)\s*$(.*?)^EndState', MCM):
+    assert re.search(r'(?s)Event OnHighlightST\(\).*?SetInfoText\(', body), f'Missing state help for {name}'
+ostim_help = highlight.split('option == ostimBreastfeedingOption', 1)[1].split('EndIf', 1)[0]
+assert 'Other scenes use your installed framework' in ostim_help
 assert 'Milk Mastery (Maid Slots)' in FACADE and 'unlocks more Milk Maid slots' in MCM
 
 

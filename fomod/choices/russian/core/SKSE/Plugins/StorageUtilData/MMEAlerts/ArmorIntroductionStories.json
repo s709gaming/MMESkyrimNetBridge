@@ -2,59 +2,59 @@
   "_authoring": {
     "entries": {
       "stringList.milking_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing milking armor."
       },
       "stringList.living_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing living armor."
       },
       "stringList.parasite_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing parasite armor."
       },
       "stringList.dwemer_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing Dwemer armor."
       },
       "stringList.living_trap_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of being unexpectedly fitted with living armor by a trap."
       },
       "stringList.parasite_trap_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of being unexpectedly fitted with parasite armor by a trap."
       },
       "stringList.dwemer_trap_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of being unexpectedly fitted with Dwemer armor by a trap."
       },
       "stringList.milking_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting milking armor back on."
       },
       "stringList.living_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting living armor back on."
       },
       "stringList.parasite_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting parasite armor back on."
       },
       "stringList.dwemer_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting Dwemer armor back on."
       },
       "stringList.living_attachment": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe a chest installing a hidden living attachment beneath the affected character's current armor. Do not claim conversion or milk extraction."
       },
       "stringList.parasite_attachment": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe a chest installing a hidden parasite attachment beneath the affected character's current armor. Do not claim conversion or milk extraction."
       },
       "stringList.dwemer_attachment": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe a chest installing a hidden dwemer attachment beneath the affected character's current armor. Do not claim conversion or milk extraction."
       }
     }
@@ -110,16 +110,16 @@
       "Двемерские ремни обхватывают туловище {ActorName}, металлические лепестки обхватывают грудь {ActorName} и всасывают соски {ActorName}. Низкий гул пульсирует в клиторе {ActorName}, в то время как иглы впиваются в бедра {ActorName} и впрыскивают афродизиак в кровь {ActorName}. Нижний механизм входит в пизду {ActorName} в искусном ритме, сжимая и отпуская, пока ноги {ActorName} не ​​затряслись."
     ],
     "living_attachment": [
-      "{ActorName}'s cuirass acquires a warm, clingy lining. The chest has supplied a wardrobe companion with terrible boundaries.",
-      "Soft tendrils settle beneath {ActorName}'s armor, fitting themselves with suspicious enthusiasm. Her outfit has developed opinions about personal space."
+      "У кирасы {ActorName} появилась тёплая липкая подкладка. Сундук подарил ей спутника без чувства меры.",
+      "Под бронёй {ActorName} с подозрительным рвением устроились мягкие усики. У наряда своё мнение о личном пространстве."
     ],
     "parasite_attachment": [
-      "A hungry little stowaway settles beneath {ActorName}'s armor. Apparently, the treasure chest thought her outfit needed company.",
-      "{ActorName} discovers that her latest treasure has moved into her cuirass. The clingy tenant seems delighted; rent negotiations will have to wait."
+      "Под бронёй {ActorName} обосновался голодный попутчик. Видимо, сундук решил, что её наряду скучно одному.",
+      "{ActorName} замечает, что новая добыча поселилась в её кирасе. Жилец доволен. Об аренде поговорят позже."
     ],
     "dwemer_attachment": [
-      "Concealed Dwemer fittings click into place beneath {ActorName}'s cuirass. Impressive engineering; questionable manners.",
-      "A neat series of clicks announces a hidden upgrade to {ActorName}'s armor. Ancient craftsmanship, a snug fit, and absolutely no instruction manual."
+      "Под кирасой {ActorName} защёлкнулись тайные двемерские крепления. Техника впечатляет, манеры сомнительные.",
+      "Щелчки выдают тайное улучшение брони {ActorName}. Древняя работа, идеальная посадка и ни слова инструкции."
     ]
   }
 }

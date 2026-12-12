@@ -58,7 +58,7 @@
         <group name="Animation backend" type="SelectExactlyOne">
           <plugins order="Explicit">
             <plugin name="Standard SexLab">
-              <description>For the two extra feeding scenes, enable and register MME Feeding in SexLab Animation Loader. Run your behavior generator after installation. Keep the original MME SexLab dependency. Select the matching installed framework; do not combine backend files from different installations.</description>
+              <description>Keep SexLab installed. Enable and register MME Feeding in SexLab Animation Loader for both extra scenes. Run your behavior generator after installation. Use files from one framework only.</description>
               <files><folder source="fomod/choices/breastfeeding-classic" destination="" priority="10" /></files>
               <conditionFlags>
                 <flag name="mmeNoSexLab">false</flag>
@@ -88,7 +88,7 @@
               </typeDescriptor>
             </plugin>
             <plugin name="OStim-only (Experimental — New Game)">
-              <description>Use a separate new-game profile with OStim active. Disable SexLab and plugins that require it, including original Devious Devices, Elsie, JUGS and SLAnimLoader. Reinstall using Replace to clear older backend files. See Docs/MME OStim-only.md.</description>
+              <description>Start a new game in a separate profile with OStim enabled. Disable SexLab and its dependents, including original Devious Devices, Elsie, JUGS and SLAnimLoader. Choose Replace when reinstalling to clear old files.</description>
               <files>
                 <folder source="fomod\choices\ostim-only\Scripts" destination="Scripts" priority="40" />
                 <folder source="fomod\choices\ostim-only\Source\Scripts" destination="Source\Scripts" priority="40" />
@@ -146,7 +146,7 @@
         <group name="Optional Milk Maid UI" type="SelectAny">
           <plugins order="Explicit">
             <plugin name="Milk Maid Dashboard (Magelight UI)">
-              <description>Manage your milk maids and see how much milk each has. Requires Magelight UI 1.5.0 or newer. Open the dashboard from General in MCM or assign a hotkey.</description>
+              <description>View each Milk Maid’s milk supply and manage her actions. Requires Magelight UI 1.5.0 or newer. Open the dashboard from General in the MCM or assign a hotkey.</description>
               <files>
                 <folder source="fomod/choices/maid-roster-ui" destination="" priority="1" />
               </files><conditionFlags><flag name="mmeRoster">true</flag></conditionFlags>
@@ -351,7 +351,7 @@ https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/</de
       <optionalFileGroups order="Explicit">
         <group name="Optional Animations" type="SelectAny">
           <plugins>
-            <plugin name="Milk Fullness Idles"><description>Milk maids can play special idle poses as their breasts fill. Requires Open Animation Replacer 3.2.1 or newer.</description><files><folder source="fomod/choices/milk-fullness-idles" destination="" priority="70" /></files><typeDescriptor><type name="Optional" /></typeDescriptor></plugin>
+            <plugin name="Milk Fullness Idles"><description>Adds idle poses as Milk Maids fill up. Requires Open Animation Replacer 3.2.1 or newer. Leave unchecked if you use an older version.</description><files><folder source="fomod/choices/milk-fullness-idles" destination="" priority="70" /></files><typeDescriptor><type name="Optional" /></typeDescriptor></plugin>
             <plugin name="Dungeon Surprises — Mimics and Worms"><description>Some treasure bites back. Adds mimic and dungeon worm encounters to eligible chests. After installing, regenerate character behaviors with a generator that supports FNIS animation lists.</description><files><folder source="fomod/choices/dungeon-surprises" destination="" priority="70" /></files><conditionFlags><flag name="mmeDungeonResources">true</flag></conditionFlags><typeDescriptor><type name="Optional" /></typeDescriptor></plugin>
           </plugins>
         </group>

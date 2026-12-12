@@ -2,59 +2,59 @@
   "_authoring": {
     "entries": {
       "stringList.milking_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing milking armor."
       },
       "stringList.living_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing living armor."
       },
       "stringList.parasite_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing parasite armor."
       },
       "stringList.dwemer_first_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of first wearing Dwemer armor."
       },
       "stringList.living_trap_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of being unexpectedly fitted with living armor by a trap."
       },
       "stringList.parasite_trap_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of being unexpectedly fitted with parasite armor by a trap."
       },
       "stringList.dwemer_trap_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of being unexpectedly fitted with Dwemer armor by a trap."
       },
       "stringList.milking_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting milking armor back on."
       },
       "stringList.living_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting living armor back on."
       },
       "stringList.parasite_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting parasite armor back on."
       },
       "stringList.dwemer_repeat_equip": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe the player's erotic experience of putting Dwemer armor back on."
       },
       "stringList.living_attachment": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe a chest installing a hidden living attachment beneath the affected character's current armor. Do not claim conversion or milk extraction."
       },
       "stringList.parasite_attachment": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe a chest installing a hidden parasite attachment beneath the affected character's current armor. Do not claim conversion or milk extraction."
       },
       "stringList.dwemer_attachment": {
-        "format": "Story. An on-screen paragraph.",
+        "format": "Story. Write one paragraph for the popup.",
         "intent": "Describe a chest installing a hidden dwemer attachment beneath the affected character's current armor. Do not claim conversion or milk extraction."
       }
     }
@@ -110,16 +110,16 @@
       "Dwemer 하네스는 {ActorName}의 몸통 주위를 잠그고, 금속 꽃잎은 {ActorName}의 가슴을 감싸고 {ActorName}의 젖꼭지를 흡입합니다. 바늘이 {ActorName}의 허벅지에 가라앉고 {ActorName}의 혈액에 최음제를 펌핑하는 동안 낮은 윙윙거리는 소리가 {ActorName}의 음핵에 고동칩니다. 하부 메커니즘 피스톤은 전문적인 리듬으로 {ActorName}의 성기로 들어가 {ActorName}의 다리가 흔들릴 때까지 조였다 풀었습니다."
     ],
     "living_attachment": [
-      "{ActorName}'s cuirass acquires a warm, clingy lining. The chest has supplied a wardrobe companion with terrible boundaries.",
-      "Soft tendrils settle beneath {ActorName}'s armor, fitting themselves with suspicious enthusiasm. Her outfit has developed opinions about personal space."
+      "{ActorName} 님의 흉갑에 따뜻하게 달라붙는 안감이 생겼습니다. 상자가 붙여 준 친구는 거리낌이 없네요.",
+      "부드러운 덩굴이 {ActorName} 님의 갑옷 안에 신이 나서 자리 잡습니다. 옷이 사생활을 존중할 생각은 없나 봐요."
     ],
     "parasite_attachment": [
-      "A hungry little stowaway settles beneath {ActorName}'s armor. Apparently, the treasure chest thought her outfit needed company.",
-      "{ActorName} discovers that her latest treasure has moved into her cuirass. The clingy tenant seems delighted; rent negotiations will have to wait."
+      "배고픈 꼬마가 {ActorName} 님의 갑옷 안에 자리를 잡았습니다. 상자가 옷에 친구를 붙여 줬나 봐요.",
+      "{ActorName} 님의 새 보물이 흉갑에 입주했습니다. 달라붙는 세입자는 신이 났고 집세 협상은 뒷전이네요."
     ],
     "dwemer_attachment": [
-      "Concealed Dwemer fittings click into place beneath {ActorName}'s cuirass. Impressive engineering; questionable manners.",
-      "A neat series of clicks announces a hidden upgrade to {ActorName}'s armor. Ancient craftsmanship, a snug fit, and absolutely no instruction manual."
+      "{ActorName} 님의 흉갑 안에서 드웨머 장치가 딸깍 맞물립니다. 기술은 훌륭한데 예의가 없네요.",
+      "딸깍 소리와 함께 {ActorName} 님의 갑옷이 몰래 개조됐습니다. 고대의 기술에 꼭 맞는 착용감, 설명서만 없네요."
     ]
   }
 }

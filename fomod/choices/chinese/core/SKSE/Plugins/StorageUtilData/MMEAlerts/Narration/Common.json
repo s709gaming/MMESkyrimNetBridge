@@ -16,7 +16,7 @@
   "routes": {
     "player_instructions": {
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep the affected player's private reaction to one first-person spoken line, without other speakers."
       },
       "template": "当事人是{actor}。请用当事人的口吻，以第一人称简短说一句话。"

@@ -16,7 +16,7 @@
     "guidance": {
       "template": "## Грудное кормление MME\n\n{actor} участвует в добровольном кормлении взрослых. Роль: {role}. Источник предлагает молоко, пьющий сосёт грудь. Не путайте роли.\n\nВо время питья рот пьющего занят: не создавайте для него устные реплики или озвученные стоны до завершения взаимодействия. Источник может коротко отреагировать, пока его рот свободен. Эти ролевые указания важнее общих правил о частых возгласах в сценах. Не придумывайте дополнительных действий и не меняйте роли участников.",
       "_authoring": {
-        "format": "Narration. Instructions for AI-generated narration.",
+        "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep source and drinker roles distinct and avoid speech from the mouth-occupied drinker during the active scene."
       }
     }
