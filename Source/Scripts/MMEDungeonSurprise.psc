@@ -469,7 +469,7 @@ Bool Function Begin(Actor target, Int creatureKind)
     Subject.SetVehicle(Anchor)
     Subject.MoveTo(Anchor)
     Subject.SetAngle(0.0, 0.0, Anchor.GetAngleZ())
-    If !RegisterForAnimationEvent(Self, EntryEvent()) || !RegisterForAnimationEvent(Self, ExitEvent())
+    If !RegisterForAnimationEvent(Self, EntryEvent()) || (Kind == 2 && !RegisterForAnimationEvent(Self, ExitEvent()))
         Fail("animation event registration failed")
         Return False
     EndIf
@@ -902,6 +902,13 @@ Function ReleaseTrap(Bool completed)
     String releaseTrigger = "Trigger02Spit"
     If Kind == 2
         releaseTrigger = "TransVoreLooptoFail"
+    Else
+        ; Moving the worm can cancel its event listeners. Listen after it settles.
+        If !RegisterForAnimationEvent(Self, ExitEvent())
+            Fail("worm exit event registration failed")
+            Return
+        EndIf
+        Trace("worm exit listener ready")
     EndIf
     If !PlayAnimation(releaseTrigger) || !Subject.PlayIdle(GetIdle(2))
         Fail("paired release rejected")

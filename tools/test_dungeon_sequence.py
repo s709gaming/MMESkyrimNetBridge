@@ -95,6 +95,34 @@ class SequenceTests(unittest.TestCase):
   self.ns['Phase']=4;self.ns['ExhaustionRequest']=12;self.ns['OnUpdate']()
   self.assertEqual(self.calls,[('cleanup',False)])
 
+class ReleaseTests(unittest.TestCase):
+ def run_release(self,kind,allow=True):
+  calls=[]
+  def register(source,event):
+   calls.append(('register',source,event))
+   return allow
+  env=dict(Log=lambda msg:None,Removed='0',Phase=2,Kind=kind,Self='trap',Subject=NS(PlayIdle=lambda idle:calls.append(('idle',idle)) or True),
+           RegisterForAnimationEvent=register,StopMilkingAudio=lambda:None,StopEscape=lambda:None,
+           RegisterForSingleUpdate=lambda seconds:None,Utility=NS(GetCurrentRealTime=lambda:10.0),
+           GetIdle=lambda offset:offset,Fail=lambda reason:calls.append(('fail',reason)),
+           PlayAnimation=lambda event:calls.append(('play',event)) or True)
+  exec(translate('ExitEvent','',SEQ),env)
+  code=translate('ReleaseTrap','completed',SEQ.replace('Trace(', 'Log(')).splitlines()
+  code.insert(1,'    global Phase, Outcome, Deadline')
+  exec('\n'.join(code),env)
+  env['ReleaseTrap'](True)
+  env['ReleaseTrap'](True)  # Timer and escape may both request release.
+  return calls
+
+ def test_worm_listens_on_current_graph_before_playback(self):
+  self.assertEqual(self.run_release(1),[('register','trap','Trans02Spit'),('play','Trigger02Spit'),('idle',2)])
+
+ def test_worm_registration_failure_aborts_before_playback(self):
+  self.assertEqual(self.run_release(1,False),[('register','trap','Trans02Spit'),('fail','worm exit event registration failed')])
+
+ def test_mimic_keeps_its_entry_time_listener(self):
+  self.assertEqual(self.run_release(2),[('play','TransVoreLooptoFail'),('idle',2)])
+
 class CleanupTests(unittest.TestCase):
  def setUp(self):
   self.calls=[];self.owns=True;self.actor=NS(SetVehicle=lambda x:self.calls.append('vehicle'),Is3DLoaded=lambda:True)
