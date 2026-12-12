@@ -84,6 +84,7 @@ class Harness:
                         playerActor=SimpleNamespace(HasSpell=lambda _: self.milking),
                         Utility=SimpleNamespace(GetCurrentGameTime=lambda: self.now, GetCurrentRealTime=lambda: self.real),
                         Debug=SimpleNamespace(Notification=self.notifications.append),
+                        MMEFlavorText=SimpleNamespace(Text=lambda key, fallback, *args: fallback),
                         active=True, expiresAt=2.0, multiplier=scale,
                         progressKey='MME.MilkMaid.TimesMilked', RemoveReverseLeveling=self.remove,
                         RegisterForSingleUpdate=lambda _: None)
@@ -243,8 +244,8 @@ class ReverseTests(unittest.TestCase):
         mage=unlocalize((ROOT/'Source/Scripts/MMEMageDialogue.psc').read_text())
         self.assertNotIn('SetPlayerMaidLevel',mcm)
         self.assertIn('>= MMEReverseLevel.GetRequiredLevel()',mage)
-        self.assertIn('Pages[8] = "Misc"',mcm)
-        self.assertIn('SetCursorPosition(1)\n        AddHeaderOption("Debug")',mcm)
+        self.assertIn('reversePlayerLevelOption = AddSliderOption("Minimum Milk Maid Level", MMEReverseLevel.GetRequiredLevel()', mcm)
+        self.assertIn('SetSliderDialogStartValue(MMEReverseLevel.GetRequiredLevel())', mcm)
 
     def test_all_levels_difficulties_and_gain_sizes(self):
         for scale in (10,25,50,75,100,150):

@@ -1,8 +1,10 @@
 """Verify every production service fragment publishes to the vendor-animation bus."""
 import json
+import re
 import unittest
 from pathlib import Path
 
+from localization_contract import unlocalize
 from add_service_completion_fragments import TARGETS, patch_plugin
 from add_milk_dialogue_timing_fragment import patch_plugin as patch_milk_timing_fragment
 from remove_give_milk_inventory_conditions import patch_plugin as patch_give_milk_inventory_conditions
@@ -13,7 +15,6 @@ from restrict_new_milkmaid_dialogue_to_females import patch_plugin as patch_fema
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / 'Source/Scripts/MMEBlacksmithDialogue.psc').read_text()
-
 
 class ServiceTests(unittest.TestCase):
     def test_ostim_breastfeeding_startup_is_async_after_dialogue(self):
@@ -33,6 +34,8 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('OwnsManualThreadForActors(', confirmation)
         self.assertIn('ActiveStartupConfirmed = True', confirmation)
         self.assertIn('StartConfirmedOStimSidecar()', confirmation)
+        self.assertIn('HandleOwnedOStimSceneChanged(threadID as Int, sceneID)', thread_changed)
+        thread_changed = service.split('Function HandleOwnedOStimSceneChanged(', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('TryConfirmOStimStartup("thread_scenechanged")', thread_changed)
         self.assertNotIn('sceneID != ActiveSceneID', thread_changed.split('TryConfirmOStimStartup', 1)[0])
         self.assertIn('TryConfirmOStimStartup("watchdog")', watchdog)
@@ -122,14 +125,14 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('type: speaker', player_to_speaker_yaml)
         self.assertIn('name: drinker', player_to_speaker_yaml)
         self.assertNotIn('type: dynamic', player_to_speaker_yaml)
-        self.assertIn('speaker consumes the milk during the action', player_to_speaker_yaml)
+        self.assertIn('to the speaking NPC who drinks it immediately', player_to_speaker_yaml)
 
         self.assertIn('name: SpeakerGivesMilkToPlayerToDrink', speaker_to_player_yaml)
         self.assertIn('executionFunctionName: SpeakerGivesMilkToPlayerToDrink', speaker_to_player_yaml)
         self.assertIn('type: speaker', speaker_to_player_yaml)
         self.assertIn('name: giver', speaker_to_player_yaml)
         self.assertNotIn('type: dynamic', speaker_to_player_yaml)
-        self.assertIn('player consumes the milk during the action', speaker_to_player_yaml)
+        self.assertIn('to the player who drinks it immediately', speaker_to_player_yaml)
 
         self.assertIn('name: SpeakerGivesMilkToActorToDrink', npc_to_npc_yaml)
         self.assertIn('executionFunctionName: SpeakerGivesMilkToActorToDrink', npc_to_npc_yaml)
@@ -137,7 +140,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('name: giver', npc_to_npc_yaml)
         self.assertIn('type: dynamic', npc_to_npc_yaml)
         self.assertIn('name: drinker', npc_to_npc_yaml)
-        self.assertIn('player is never the receiver', npc_to_npc_yaml)
+        self.assertIn('a different nearby NPC who drinks it immediately', npc_to_npc_yaml)
         self.assertNotIn('name: GiveMilkToActor', npc_to_npc_yaml)
 
         player_callback = controller.split('Function PlayerGivesMilkToSpeakerToDrink(', 1)[1].split('EndFunction', 1)[0]
@@ -186,9 +189,9 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('Allow Give-and-Drink Actions', mcm)
         self.assertIn('Milkmaid Giver Spends Milk', mcm)
         self.assertIn('Give Milk Action Cooldown', mcm)
-        self.assertIn('Give Milk Action Diagnostic', mcm)
+        self.assertNotIn('Give Milk Action Diagnostic', mcm)
         self.assertIn('actorDrinkMigration117', mcm)
-        self.assertRegex(mcm, r'Return 14[2-9]|Return 1[5-9][0-9]')
+        self.assertGreaterEqual(int(re.search(r'Int Function GetVersion\(\)\s+Return (\d+)', mcm)[1]), 142)
         self.assertIn('MMEActorDrinkTransaction', build)
         self.assertIn('mme_give_milk_to_actor.yaml', build)
         self.assertIn('mme_player_gives_milk_to_speaker_to_drink.yaml', build)
@@ -237,9 +240,9 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('name: MakeTargetNewMilkMaid', action)
         self.assertIn('executionFunctionName: MakeTargetNewMilkMaid', action)
         self.assertIn('type: dynamic', action)
-        self.assertIn('voluntary, accidental, magical', action)
-        self.assertIn('potion, spell, curse, blessing, experiment', action)
-        self.assertIn('the player or a specifically selected nearby adult female NPC', action)
+        self.assertIn('an adult woman becomes a Milk Maid', action)
+        self.assertIn('the player or a nearby NPC undergoing the change, regardless of its cause', action)
+
         self.assertNotIn('Do not use on the player', action)
         self.assertNotIn('who has agreed', action)
         self.assertIn('MMENewMilkMaid.MakeTargetNewMilkMaid(target)', controller)
@@ -324,8 +327,14 @@ class ServiceTests(unittest.TestCase):
         ending = service.split('Event OnNewMilkMaidSexLabEnding(', 1)[1].split('EndEvent', 1)[0]
         self.assertIn('positions[0]', ending)
         self.assertIn('positions[1]', ending)
-        self.assertIn('thread.Animation == straightAnimation', ending)
-        self.assertIn('thread.Animation == lesbianAnimation', ending)
+        self.assertIn('MMESexLabBreastfeedingBackend.IsBreastfeedingThread(milkController, thread, threadID)', ending)
+        backend = (ROOT / 'Source/Scripts/MMESexLabBreastfeedingBackend.psc').read_text()
+        recognition = backend.split('Function IsBreastfeedingThread(', 1)[1].split('EndFunction', 1)[0]
+        for name in ('zjBreastFeeding', 'zjBreastFeedingVar', 'MMEFeedingAce', 'MMEFeedingShadowman'):
+            self.assertIn(f'GetbyRegistrar("{name}")', recognition)
+        self.assertIn('thread.Animation == straightAnimation', recognition)
+        self.assertIn('thread.Animation == lesbianAnimation', recognition)
+
         self.assertNotIn('thread.HasTag("Breastfeeding")', ending)
         self.assertIn('CompleteBreastfeedingDrink(completedSource, completedDrinker, "SexLab", threadID, completionIntent)', ending)
         self.assertEqual(service.count('CompleteBreastfeedingDrink(milkSource, drinker, "OStim"'), 2)
@@ -346,8 +355,8 @@ class ServiceTests(unittest.TestCase):
         tracker = (ROOT / 'Source/Scripts/MMEDrinkTracker.psc').read_text()
         suppression = service.split('Bool Function ShouldSuppressBreastfeedingDrink(', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('thread.HasTag("Breastfeeding")', suppression)
-        self.assertIn('GetbyRegistrar("zjBreastFeeding")', suppression)
-        self.assertIn('GetbyRegistrar("zjBreastFeedingVar")', suppression)
+        self.assertIn('MMESexLabBreastfeedingBackend.IsBreastfeedingThread(milkController, thread, thread.tid)', suppression)
+
         self.assertIn('breastfeedingService.ShouldSuppressBreastfeedingDrink(drinker)', tracker)
 
     def test_breastfeeding_does_not_dispatch_a_cup_idle(self):
@@ -389,7 +398,9 @@ class ServiceTests(unittest.TestCase):
 
     def test_non_skyrim_net_startup_is_isolated_and_dialogue_alarm_is_error_only(self):
         controller = (ROOT / 'Source/Scripts/MMEAlertsController.psc').read_text()
-        self.assertRegex(controller, r'If Game\.GetModByName\("SkyrimNet\.esp"\) != 255\s+MMEAlertsSkyrimNet\.RegisterPromptDecorator\(\)\s+MMESkyrimNetVoiceControls\.RegisterSelfMilkingAction\(\)\s+EndIf')
+        guard = controller.split('If Game.GetModByName("SkyrimNet.esp") != 255', 1)[1].split('EndIf', 1)[0]
+        self.assertIn('MMEAlertsSkyrimNet.RegisterPromptDecorator()', guard)
+        self.assertIn('MMESkyrimNetVoiceControls.RegisterSelfMilkingAction()', guard)
         self.assertIn('CheckOpeningDialogueHealth(Game.GetDialogueTarget() as Actor)', controller)
         self.assertIn('ElseIf !milkController.MilkQC.MME_DialogueMilking', controller)
         self.assertIn('MMEExtensionsNative.EvaluateTopicInfo(openingInfo, speaker, Game.GetPlayer())', controller)
@@ -413,22 +424,20 @@ class ServiceTests(unittest.TestCase):
         mcm = (ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text()
         build = (ROOT / 'build-package.ps1').read_text()
         prompt = (ROOT / 'SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt').read_text()
-        self.assertIn('RegisterDecorator("mme_milkmaid_prompt_debug"', bridge)
-        self.assertIn('RegisterDecorator("mme_recent_milk_drinker"', bridge)
+        self.assertIn('MMEActorPromptState.Initialize()', bridge)
+        self.assertNotIn('RegisterDecorator("mme_milkmaid_prompt_debug"', bridge)
+
         self.assertIn('Function RecentMilkDrinkerPrompt', bridge)
-        self.assertIn('Return "true"', bridge)
+        self.assertIn(', drinker, "true",', bridge)
         self.assertIn('IsRealMMEMilkmaid(milkMaid)', bridge)
         self.assertNotIn('AddWorldKnowledge', bridge)
         self.assertNotIn('MilkmaidWorldKnowledge', controller)
-        self.assertIn('cow milk is considered barbaric', prompt)
-        self.assertIn('common staple drink', prompt)
-        self.assertIn('exotic aphrodisiac properties', prompt)
-        self.assertIn('mme_recent_milk_drinker(actorUUID)', prompt)
-        self.assertIn('trap unsuspecting adult women', prompt)
-        self.assertIn('sublime ecstasy', prompt)
-        self.assertIn('socially valued backbone', prompt)
-        self.assertIn('Lactacid sold by alchemists', prompt)
-        self.assertRegex(mcm, r'Return 14[2-9]|Return 1[5-9][0-9]')
+        for key in ('Ready', 'Epoch'):
+            self.assertIn(f'papyrus_util("GetIntValue", actorUUID, "MME.Prompt.{key}"', prompt)
+        self.assertIn('"MME.Prompt.Enabled", 0) == 1', prompt)
+        self.assertNotIn('mme_recent_milk_drinker(actorUUID)', prompt)
+
+        self.assertGreaterEqual(int(re.search(r'Int Function GetVersion\(\)\s+Return (\d+)', mcm)[1]), 142)
         self.assertIn('0260_mme_extensions_milkmaid.prompt', build)
 
     def test_every_service_routes_through_completion_bus(self):
@@ -457,8 +466,8 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('MMEMinorAnimations.Cancel(vendor, "MinorAnimation.Give"', bus)
         self.assertNotIn('vendor.PlayIdle', bus)
         self.assertNotIn('vendor.SetDontMove', bus)
-        self.assertIn('"enablePapyrusTrace"', bus)
-        self.assertIn('"enableVendorAnimationTrace"', bus)
+        trace = bus.split('Function IsVendorAnimationTraceEnabled()', 1)[1].split('EndFunction', 1)[0]
+        self.assertIn('Return MMELog.IsDiagnosticEnabled()', trace)
 
     def test_minor_animation_service_owns_vanilla_idles_and_safety(self):
         minor = (ROOT / 'Source/Scripts/MMEMinorAnimations.psc').read_text()
@@ -523,7 +532,11 @@ class ServiceTests(unittest.TestCase):
         mcm = (ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text()
         self.assertIn('Function Fragment_TimingBegin(ObjectReference akSpeakerRef)', dialogue)
         self.assertIn('INFO OnBegin (earliest Papyrus signal)', dialogue)
-        self.assertIn('"enableMilkDialogueTimingTrace"', dialogue)
+        trace = dialogue.split('Function IsDialogueTimingTraceEnabled()', 1)[1].split('EndFunction', 1)[0]
+        self.assertIn('Return MMELog.IsDiagnosticEnabled()', trace)
+        logger = (ROOT / 'Source/Scripts/MMELog.psc').read_text()
+        master = logger.split('Function IsDiagnosticEnabled()', 1)[1].split('EndFunction', 1)[0]
+        self.assertIn('GetIntValue(GetSettingsFile(), "enablePapyrusTrace", 0) == 1', master)
         self.assertIn('TraceDialogueTiming("02 INFO OnEnd"', dialogue)
         self.assertIn('TraceDialogueTiming("06 consumption verified"', dialogue)
         self.assertIn('MMEDebug.StartDialogueMilkGiveEarly(player, target)', dialogue)
@@ -532,8 +545,8 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('TraceDialogueTiming("09 early Give PlayIdle accepted"', bus)
         self.assertIn('TraceDialogueTiming("07 Give queued"', bus)
         self.assertIn('TraceDialogueTiming("09 Give PlayIdle accepted"', bus)
-        self.assertIn('milkDialogueTimingTraceOption = AddToggleOption("Milk Dialogue Timing"', mcm)
-        self.assertGreater(mcm.index('milkDialogueTimingTraceOption = AddToggleOption'), mcm.index('vendorAnimationTraceOption = AddToggleOption'))
+        self.assertNotIn('milkDialogueTimingTraceOption = AddToggleOption', mcm)
+        self.assertNotIn('vendorAnimationTraceOption = AddToggleOption', mcm)
 
     def test_persistent_service_starts_give_early_and_retains_close_fallback(self):
         bus = (ROOT / 'Source/Scripts/MMEDebug.psc').read_text()
@@ -592,8 +605,8 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('Easy Mode temporary Jug', dialogue)
         import re
         self.assertGreaterEqual(int(re.search(r'Int Function GetVersion\(\)\s+Return (\d+)', mcm, re.I).group(1)), 125)
-        self.assertIn('AddHeaderOption("Easy Mode")', mcm)
-        self.assertIn('AddToggleOption("Free Jug for Give Milk"', mcm)
+        self.assertIn('AddHeaderOption("Easy Mode")', unlocalize(mcm))
+        self.assertIn('AddToggleOption("Free Jug for Give Milk"', unlocalize(mcm))
         self.assertIn('JsonUtil.SetIntValue(SettingsFile, "enableGiveMilkEasyMode", 1)', mcm)
 
     def test_universal_adult_non_milkmaid_route_is_isolated_and_configurable(self):
@@ -611,7 +624,7 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn('SkyrimNetApi', universal)
         self.assertIn('ApplyArousalAmountForActor', universal)
         self.assertIn('arousalSent', universal)
-        self.assertIn('JsonUtil.PathStringElements(configFile, pool)', universal)
+        self.assertIn('MMENarrationOverrides.Pool(configFile, pool, drinker)', universal)
         self.assertIn('11D non-Milkmaid reaction sound returned', universal)
         self.assertIn('11F non-Milkmaid notification complete', universal)
         self.assertIn('11E6 HUD notification returned', universal)
@@ -624,14 +637,15 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn('{Milk}', config)
         pools = json.loads(config)
         ordinary_pools = {'male_generic', 'female_generic', 'male_aroused', 'female_aroused', 'female_milk', 'female_milk_arousal'}
-        self.assertTrue(ordinary_pools.issubset(set(pools)))
+        pools.pop('_authoring', None)
+        self.assertEqual(set(pools), ordinary_pools | {'breastfeeding_' + key for key in ordinary_pools})
         for pool, messages in pools.items():
             with self.subTest(pool=pool):
                 self.assertEqual(len(messages), 6)
         self.assertIn('Utility.RandomInt(0, entries.Length - 1)', universal)
         self.assertIn('11E0A notification JSON validation', universal)
         self.assertIn('11E0C notification JSON entry selected', universal)
-        self.assertIn('AddHeaderOption("Non-Milkmaid Drinking")', mcm)
+        self.assertIn('AddHeaderOption("Non-Milkmaid Drinking")', unlocalize(mcm))
         self.assertIn('universalNPCDrinkMigration115', mcm)
 
     def test_global_npc_drink_phase_two_is_universal_and_keeps_milkmaid_effects_isolated(self):
@@ -677,20 +691,20 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('If !diagnosticTest && last >= 0.0', narrator)
         self.assertIn('If !diagnosticTest\n            JsonUtil.SetFloatValue', narrator)
         self.assertEqual(narrator.count('SkyrimNetApi.DirectNarration('), 1)
-        self.assertIn('one short, exaggerated, silly, and suggestive reaction', narrator)
-        self.assertIn('playful milk innuendo', narrator)
-        self.assertIn('likely to make the player chuckle', narrator)
-        self.assertIn('like an animated comedy slipping a joke past the younger audience', narrator)
-        self.assertIn('do not merely repeat the situation, become graphically explicit', narrator)
-        self.assertIn('Prioritize " + actorName + " as the speaker', narrator)
-        self.assertIn('is an established Milk Maid', narrator)
-        self.assertIn('If !establishedMilkmaid', narrator)
-        self.assertIn('is not a Milk Maid', narrator)
-        self.assertIn('did not add breast milk, breast fullness, breast weight, swelling, growth, leaking, or lactation', narrator)
-        self.assertIn('Do not imply or invent any of those effects.', narrator)
+        routes = json.loads((ROOT / "SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/MilkDrinking.json").read_text())["routes"]
+        drink = narrator
+        self.assertIn('"reaction", renderedReaction, "actor", actorName', drink)
+        self.assertIn('DirectNarration(content, reactionSpeaker, reactionListener)', drink)
+        branches = drink.split('If !establishedMilkmaid', 1)[1].split('EndIf', 1)[0].split('Else')
+        for branch, index, fact in zip(branches, (3, 4), ('is not a Milk Maid', 'is an established Milk Maid'), strict=True):
+            key = f'narrate_n_p_c_milk_drink_{index}'
+            self.assertIn(f'"MilkDrinking", "{key}"', branch)
+            self.assertIn(fact, routes[key]['template'])
+        self.assertIn('did not add breast milk', routes['narrate_n_p_c_milk_drink_3']['template'])
+
         self.assertIn('04 SKYRIM.NET DISPATCH', narrator)
         self.assertIn('05 SKYRIM.NET ACCEPTED', narrator)
-        self.assertIn('Give Milk dialogue or globally detected adult NPC milk drinking', mcm)
+        self.assertIn('Give Milk dialogue or an adult NPC\'s milk drink', mcm)
 
     def test_opening_does_not_apply_or_gesture(self):
         body = SOURCE.split('Function Fragment_RefreshBlacksmithArmorState(', 1)[1].split('EndFunction', 1)[0]
@@ -714,7 +728,7 @@ class ServiceTests(unittest.TestCase):
         bound_validator = thoughts.split('Bool Function IsValidBoundCandidate(', 1)[1].split('EndFunction', 1)[0]
         self.assertNotIn('getMilkCurrent', bound_validator)
         self.assertIn('candidate.WornHasKeyword(heavyBondage)', bound_validator)
-        self.assertIn('PathStringElements("/MMEAlerts/Thoughts", "." + poolName)', thoughts)
+        self.assertIn('MMENarrationOverrides.Pool("/MMEAlerts/Thoughts", "." + poolName, selectedActor)', thoughts)
         self.assertEqual(len(pools['armsBound']), 5)
         self.assertTrue(all('{actor}' in line for line in pools['armsBound']))
         self.assertIn('boundMilkMaidThoughtsInterval", 24.0', controller)
@@ -727,7 +741,9 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('enableBoundMilkMaidThoughtNarration", 1', narrator)
         self.assertIn('boundMilkMaidThoughtNarrationChance", 100', narrator)
         self.assertIn('Utility.RandomInt(1, 100)', narrator)
-        self.assertIn('DirectNarration(content, None, milkMaid)', narrator)
+        bound = narrator
+        self.assertIn('reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(milkMaid)', bound)
+        self.assertIn('DirectNarration(content, reactionSpeaker, reactionListener)', bound)
         self.assertIn('boundMilkMaidThoughtsMigration122', mcm)
         self.assertIn('boundMilkMaidThoughtsChanceMigration123', mcm)
         self.assertIn('boundMilkMaidThoughtNarrationMigration124', mcm)
@@ -758,7 +774,8 @@ class ServiceTests(unittest.TestCase):
 
         self.assertIn('Scriptname MMEExtensionsAPI Hidden', api)
         self.assertIn('Int Function GetAPIVersion() Global', api)
-        self.assertIn('Return 6', api)
+        version = api.split('Int Function GetAPIVersion() Global', 1)[1].split('EndFunction', 1)[0]
+        self.assertGreaterEqual(int(re.search(r'Return (\d+)', version)[1]), 27)
         self.assertIn('Bool Function IsMilkMaid(Actor target) Global', api)
         self.assertIn('Return MMEArmorScript.IsMMEMilkMaid(target)', api)
         self.assertIn('Bool Function StartOStimBreastfeeding(Actor milkSource, Actor drinker) Global', api)
@@ -809,7 +826,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('TreasBanditChestBoss', native)
         self.assertIn('MMEExtensions_DungeonBossChestActivated', native + controller)
         self.assertIn('MMEExtensions.DungeonChest.Resolved.', chest)
-        self.assertIn('Utility.RandomInt(1, 100)', chest)
+        self.assertIn('!poolSelected && !MMETrapChance.Roll(chance, conversionTarget, "boss curse", chestIdentity)', chest)
         self.assertIn('TryCreateMilkMaidWithChestContext(conversionTarget, True, resolvedKey, chestKind, chestIdentity)', chest)
         self.assertIn('milkController.AssignSlotMaid(candidate)', conversion)
         self.assertIn('Debug.SendAnimationEvent(target, "ZaZAPCHorFd")', (ROOT / 'Source/Scripts/MMEMilkCurse.psc').read_text())
@@ -829,7 +846,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('IsCuratedDungeonRegularChest', native)
         self.assertIn('TreasBanditChest', native)
         self.assertIn('MMEExtensions_DungeonRegularChestActivated', native + controller)
-        self.assertIn('HandleActivation(targetActor, chestIdentity, False)', controller)
+        self.assertIn('MMEChestEventPool.HandleActivation(sender as Actor, chestIdentity, dwemerRuinFlag >= 0.5)', controller)
         self.assertIn('regularChestMilkMaidChance", 10', chest + mcm)
         self.assertIn('MMEMilkCurse.ShowStory(candidate)', new_maid)
         self.assertNotIn('Debug.MessageBox(closingStory)', new_maid)
@@ -852,9 +869,9 @@ class ServiceTests(unittest.TestCase):
             wording = narration_routes[route_key]["template"]
             self.assertIn('listener = Game.GetPlayer()', narration)
             self.assertIn('milkMaid == Game.GetPlayer()', narration)
-            self.assertIn('own first-person perspective', wording)
-            self.assertIn('overwhelmingly pleasurable and wonderful surprise', wording)
-            self.assertIn('wonderful sensation coursing through her body', wording)
+            self.assertIn('{actor}', wording)
+            self.assertIn(f'"{route_key}"', narration)
+
             self.assertIn('SkyrimNetApi.DirectNarration(', narration)
             self.assertIn('milkMaid, listener)', narration)
             self.assertIn('SkyrimNetApi.SendCustomPromptToLLM("mme_wearer_self_comment"', narration)
@@ -868,7 +885,7 @@ class ServiceTests(unittest.TestCase):
         player_playback = skyrimnet.split('Function PlayMilkMaidPlayerLine(', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('SkyrimNetApi.TriggerPlayerTTS(response)', player_playback)
         self.assertNotIn('DirectNarration', player_playback)
-        self.assertIn('do not claim she drank anything', narration_routes['narrate_forced_milk_maid_conversion_1']['template'])
+        self.assertIn('no drink was reported', narration_routes['narrate_forced_milk_maid_conversion_1']['template'])
         self.assertEqual(len(messages['conversionMessages']), 5)
         self.assertTrue(messages['openingStory'].startswith('A change courses through your body.'))
         self.assertNotIn('drank', messages['openingStory'].lower())
@@ -883,9 +900,10 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn('    GrantOptionalArmorBonuses(playerActor)', quick)
         self.assertNotIn('    GrantDwarvenDeviousCuirassOnce(playerActor)', quick)
         self.assertNotIn('AddSpell(', dev)
-        self.assertEqual(dev.count('GrantItem(target, mora,'), 12)
+        mora = dev.split('String mora = MMEChestArmorTrap.MoraPlugin()', 1)[1].split('EndFunction', 1)[0]
+        for variant in mora.split('Else'):
+            self.assertEqual(variant.count('GrantItem(target, mora,'), 12)
         self.assertEqual(dev.count('GrantItem(target, tentacle,'), 6)
-
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

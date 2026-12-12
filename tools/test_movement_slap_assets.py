@@ -1,7 +1,9 @@
-"""Legacy entry point: retain notification coverage alongside six-route checks."""
+"""Check player notification and NPC pools separately from movement routes."""
 import json,subprocess,unittest
-from test_movement_routes import MovementRoutes,ROOT
-class MovementSlapAssets(MovementRoutes):
+from test_movement_routes import ROOT
+
+
+class MovementSlapAssets(unittest.TestCase):
     def test_player_messages_preserve_existing_npc_pools(self):
         relative = "SKSE/Plugins/StorageUtilData/MMEAlerts/BreastBounceNotifications.json"
         current = json.loads((ROOT / relative).read_text())

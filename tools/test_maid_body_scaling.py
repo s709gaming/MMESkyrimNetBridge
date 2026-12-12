@@ -1,12 +1,24 @@
 """Exercise the actual Papyrus compiler's scaling bytecode, without a live game.
-Usage: python tools/test_maid_body_scaling.py <MMEMaidBodyScaling.disassemble.pas>
+Usage: python tools/test_maid_body_scaling.py [MMEMaidBodyScaling.disassemble.pas]
 """
 import math
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-text = Path(sys.argv[1]).read_text()
+from build_paths import assembler
+
+if len(sys.argv) > 1:
+    text = Path(sys.argv[1]).read_text(encoding="utf-8-sig")
+else:
+    with tempfile.TemporaryDirectory(prefix="MME-scaling-") as folder:
+        shutil.copy2(Path(__file__).resolve().parents[1] / "Scripts/MMEMaidBodyScaling.pex", folder)
+        subprocess.run([str(assembler()), "MMEMaidBodyScaling", "-D", "-Q"], cwd=folder, check=True)
+        text = (Path(folder) / "MMEMaidBodyScaling.disassemble.pas").read_text(encoding="utf-8-sig")
+
 block = re.search(r"\.function GetProgress static(.*?)\.endFunction", text, re.S)[1]
 code = re.search(r"\.code(.*?)\.endCode", block, re.S)[1]
 lines = [line.split(";")[0].strip() for line in code.splitlines() if line.split(";")[0].strip()]

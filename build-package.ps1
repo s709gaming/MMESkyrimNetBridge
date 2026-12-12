@@ -1,4 +1,7 @@
 $ErrorActionPreference = 'Stop'
+if ($env:PYTHONOPTIMIZE -and $env:PYTHONOPTIMIZE -ne '0') {
+    throw 'Unset PYTHONOPTIMIZE before building. Release checks require Python assertions.'
+}
 & (Join-Path $PSScriptRoot 'build-native.ps1')
 $env:MME_GAME_ROOT = & (Join-Path $PSScriptRoot 'tools/Get-BuildInput.ps1') game
 $env:MME_MO2_ROOT = & (Join-Path $PSScriptRoot 'tools/Get-BuildInput.ps1') mo2
@@ -498,6 +501,34 @@ finally {
 
 # Validate after every compiler has finished, before staging any startup PEX.
 & (Join-Path $projectRoot 'tools/Test-MMEStartupContracts.ps1')
+& (Join-Path $projectRoot 'tools/Test-MaidMorphValidation.ps1')
+& python -B (Join-Path $projectRoot 'tools/test_actions_api.py')
+if ($LASTEXITCODE) { throw 'test_actions_api failed' }
+& python -B (Join-Path $projectRoot 'tools/test_maid_body_scaling.py')
+if ($LASTEXITCODE) { throw 'test_maid_body_scaling failed' }
+& python -B (Join-Path $projectRoot 'tools/test_mcm_troubleshoot.py')
+if ($LASTEXITCODE) { throw 'test_mcm_troubleshoot failed' }
+& python -B (Join-Path $projectRoot 'tools/test_mimic_replacement.py')
+if ($LASTEXITCODE) { throw 'test_mimic_replacement failed' }
+& python -B (Join-Path $projectRoot 'tools/test_mimic_safety.py')
+if ($LASTEXITCODE) { throw 'test_mimic_safety failed' }
+& python -B (Join-Path $projectRoot 'tools/test_movement_slap_assets.py')
+if ($LASTEXITCODE) { throw 'test_movement_slap_assets failed' }
+& python -B (Join-Path $projectRoot 'tools/test_reverse_leveling.py')
+if ($LASTEXITCODE) { throw 'test_reverse_leveling failed' }
+& python -B (Join-Path $projectRoot 'tools/test_service_fragments.py')
+if ($LASTEXITCODE) { throw 'test_service_fragments failed' }
+& python -B (Join-Path $projectRoot 'tools/test_shout_narrator_uuid.py')
+if ($LASTEXITCODE) { throw 'test_shout_narrator_uuid failed' }
+& python -B (Join-Path $projectRoot 'tools/test_shout_sound_handoff.py')
+if ($LASTEXITCODE) { throw 'test_shout_sound_handoff failed' }
+& python -B (Join-Path $projectRoot 'tools/test_trap_stories.py')
+if ($LASTEXITCODE) { throw 'test_trap_stories failed' }
+& python -B (Join-Path $projectRoot 'tools/test_papyrus_runner.py')
+if ($LASTEXITCODE) { throw 'Papyrus suite wiring or totals failed' }
+& python -B (Join-Path $projectRoot 'tools/test_regression_runner.py')
+if ($LASTEXITCODE) { throw 'test_regression_runner failed' }
+
 
 # Author and validate the built-in power without any optional-plugin input.
 $shoutCoreOutput = Join-Path $projectRoot 'build/diagnostics/built-in-shout/MMEAlert.esp'
@@ -999,6 +1030,8 @@ New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $candidateReport = "$zipPath.json"
 try {
     Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+    & python -B (Join-Path $projectRoot 'tools/test_tentacle_package.py') $zipPath
+    if ($LASTEXITCODE) { throw 'Tentacle package regression failed' }
     & python -B (Join-Path $projectRoot 'tools/verify_vendor_rescue_archive.py') $zipPath
     if ($LASTEXITCODE) { throw "Vendor rescue dialogue archive check failed" }
     & python -B (Join-Path $projectRoot 'tools/verify_movement_catalog_archive.py') $zipPath

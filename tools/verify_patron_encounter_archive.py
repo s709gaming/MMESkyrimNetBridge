@@ -1,6 +1,7 @@
 """Verify the shipped independent encounter and actual compiled/UI payload."""
 from build_paths import assembler as papyrus_assembler
 from pathlib import Path
+from verify_ostim_pairs import verify_payload
 import re, subprocess, sys, tempfile, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 archive=Path(sys.argv[1])
@@ -10,7 +11,9 @@ for name in ['MMEPatronEncounterAPI','MMEPatronEncounterController','MMEPatronDi
 paths += ['fomod/choices/ostim-only/Scripts/MMEActorPreparation.pex','fomod/choices/ostim-only/Source/Scripts/MMEActorPreparation.psc']
 paths += ['fomod/choices/maid-roster-ui/Scripts/MMEMaidRosterUI.pex','fomod/choices/maid-roster-ui/Magelight/mmeextensions/views/roster/index.html']
 with zipfile.ZipFile(archive) as z:
- for name in paths:assert z.read(name)==(ROOT/name).read_bytes(),f'Stale encounter payload: {name}'
+ differences=[] if '--compare-published' in sys.argv[2:] else None
+ for name in paths:
+  verify_payload(z, ROOT, name, differences)
  assert b'BeginSocial' in z.read('fomod/choices/ostim-only/Scripts/MMEActorPreparation.pex'), 'OStim-only preparation API is stale'
  assert z.read(paths[1]) == bytes.fromhex('00080002150800022a080002'), 'SEQ must start both encounter quests and their independent feeding worker'
  # Old PEX callers encode argument counts. Verify the shipped binary, not Python defaults.

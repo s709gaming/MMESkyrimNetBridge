@@ -1,0 +1,74 @@
+"""Check the shipped regression menu and inject failures into its Papyrus totals."""
+from pathlib import Path
+import re
+from types import SimpleNamespace as Service
+import unittest
+
+from test_tentacle_tiers import translate
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "Source/Scripts"
+RUNNER = (SOURCE / "MMERegressionTests.psc").read_text(encoding="utf-8-sig")
+
+
+class PapyrusRunner(unittest.TestCase):
+    def test_companion_suites_reach_the_menu_and_package(self):
+        package = (ROOT / "build-package.ps1").read_text(encoding="utf-8-sig")
+        scripts = "\n".join(re.findall(r"(?m)^\$scriptNames\s*\+?=.*", package))
+        menu = (SOURCE / "MMEAlertsMCM.psc").read_text(encoding="utf-8-sig")
+        self.assertRegex(menu, r"(?m)^\s*String suiteResult = MMERegressionTests.RunAll\(\)")
+        for script in SOURCE.glob("MME*Tests.psc"):
+            with self.subTest(script=script.stem):
+                self.assertIn(f'"{script.stem}"', scripts)
+                if script.stem != "MMERegressionTests":
+                    self.assertRegex(RUNNER, rf"(?m)^[^;\n]*\b{script.stem}\.(RunSuite|Run|Check)\(")
+
+    def test_each_failure_counts_and_quick_start_is_required(self):
+        source = RUNNER.replace("MMEPatronEncounterController encounter", "Actor encounter")
+        source = source.replace("Form[] noRoles = new Form[1]", "Actor noRoles = [None]")
+        code = translate("RunAll", "", source)
+        code = code.replace('" + (total - failed)', '" + str(total - failed)').replace(
+            '" + failed + "', '" + str(failed) + "')
+        env = {"MMEDevQuickStart": Service(Enabled=lambda: False)}
+        exec(code, env)
+        run = env["RunAll"]
+        self.assertEqual(run(), "Dev Quick Start is required.")
+
+        # Use different totals to catch a missed or double-counted group.
+        groups = ("soreness", "mimic", "targets", "rescue", "drink", "sounds", "travel")
+        singles = ("patron", "feeding", "menu", "state", "action")
+        traces = []
+
+        def group(name):
+            return lambda: [1 + groups.index(name), int(name in failures)]
+
+        env.update(
+            MMEDevQuickStart=Service(Enabled=lambda: True),
+            MMELog=Service(MasterDiagnostic=traces.append),
+            MMENippleSorenessTests=Service(RunSuite=group("soreness")),
+            MMEMimicAlertTests=Service(Run=group("mimic")),
+            MMETrapTargetTests=Service(Run=group("targets")),
+            RunVendorRescueSuite=group("rescue"),
+            RunDrinkRaceSuite=group("drink"),
+            RunSoundSuite=group("sounds"),
+            MMEFastTravelProductionTests=Service(Run=group("travel")),
+            MMEPatronEncounterAPI=Service(Get=lambda: None if "patron" in failures
+                                          else Service(MilkRole=lambda *args: True)),
+            MMEFeedingChoice=Service(Resolve=lambda a, b, draw: -1 if "feeding" in failures
+                                     else [0, 2, 2][draw]),
+            MMESkyLinkMCMTests=Service(Check=lambda: "menu" not in failures),
+            MMEStateTests=Service(Check=lambda: "state" not in failures),
+            MMEActionTests=Service(Check=lambda: "action" not in failures),
+        )
+        cases = groups + singles
+        for failures in [(), *((case,) for case in cases), cases]:
+            with self.subTest(failures=failures):
+                traces.clear()
+                count = len(failures)
+                expected = f"Regression tests: {33 - count} passed, {count} failed."
+                self.assertEqual(run(), expected)
+                self.assertEqual(traces[-1], "[MME Regression] " + expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

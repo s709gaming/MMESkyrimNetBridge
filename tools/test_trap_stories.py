@@ -37,10 +37,10 @@ class Clocks(unittest.TestCase):
   ns['ResumeAfterStory']('a',7);self.assertEqual(mem.GetFloatValue('a','x.Due'),80)
 class Stages(unittest.TestCase):
  def test_toggle_duplicate_and_npc(self):
-  ns={'Subject':'npc','Kind':2,'MilkState':1,'Removed':4,'Phase':2,'ReleaseConfirmed':False,'EndStoryShown':False,'BeginStoryShown':False,'IsLive':lambda:True,'JsonUtil':NS(GetIntValue=lambda *a:1),'UI':NS(IsMenuOpen=lambda _:False),'RegisterForMenu':lambda _:None,'Utility':NS(GetCurrentRealTime=lambda:10),'MMEDungeonTrapText':NS(ShowStory=lambda *a:True),'MMEExhaustion':NS(PauseForStory=lambda *a:True),'ExhaustionRequest':7,'ResumeStoryClock':lambda:None}
+  ns={'Subject':'npc','Kind':2,'MilkState':1,'Removed':4,'Phase':2,'ReleaseConfirmed':False,'EndStoryShown':False,'BeginStoryShown':False,'IsLive':lambda:True,'MMEDungeonTrapReactions':NS(EffectEnabled=lambda kind, key: (kind, key) == (2, 'Stories')),'UI':NS(IsMenuOpen=lambda _:False),'RegisterForMenu':lambda _:None,'Utility':NS(GetCurrentRealTime=lambda:10),'MMEDungeonTrapText':NS(ShowStory=lambda *a:True),'MMEExhaustion':NS(PauseForStory=lambda *a:True),'ExhaustionRequest':7,'ResumeStoryClock':lambda:None}
   code=translate('ShowEncounterStory','complete',SEQ).splitlines();code.insert(1,'    global EndStoryShown,BeginStoryShown,StoryPending,StoryOpened,StoryStarted')
   exec('\n'.join(code),ns);self.assertTrue(ns['ShowEncounterStory'](False));self.assertFalse(ns['ShowEncounterStory'](False))
   ns.update(Phase=4,ReleaseConfirmed=True);self.assertTrue(ns['ShowEncounterStory'](True));self.assertFalse(ns['ShowEncounterStory'](True))
-  ns.update(Phase=2,BeginStoryShown=False);ns['JsonUtil'].GetIntValue=lambda *a:0
+  ns.update(Phase=2,BeginStoryShown=False);ns['MMEDungeonTrapReactions'].EffectEnabled=lambda *a: False
   self.assertFalse(ns['ShowEncounterStory'](False));self.assertTrue(ns['BeginStoryShown'])
 if __name__=='__main__':unittest.main()
