@@ -1,4 +1,5 @@
 """Verify the shipped independent encounter and actual compiled/UI payload."""
+from build_paths import assembler as papyrus_assembler
 from pathlib import Path
 import re, subprocess, sys, tempfile, zipfile
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,7 +14,7 @@ with zipfile.ZipFile(archive) as z:
  assert b'BeginSocial' in z.read('fomod/choices/ostim-only/Scripts/MMEActorPreparation.pex'), 'OStim-only preparation API is stale'
  assert z.read(paths[1]) == bytes.fromhex('00080002150800022a080002'), 'SEQ must start both encounter quests and their independent feeding worker'
  # Old PEX callers encode argument counts. Verify the shipped binary, not Python defaults.
- assembler=Path(r'E:\Steam\steamapps\common\Skyrim Special Edition\Papyrus Compiler\PapyrusAssembler.exe')
+ assembler=papyrus_assembler()
  with tempfile.TemporaryDirectory() as temp:
   work=Path(temp)
   script='MMEPatronEncounterController'

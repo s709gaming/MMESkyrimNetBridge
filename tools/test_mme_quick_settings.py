@@ -28,7 +28,9 @@ assert 'milk.MilkE.InitializeMilkProperties()' in facade
 assert not re.search(r'StorageUtil.SetFloatValue\((?!None, "MME.Progression.Level")', facade), 'Do not overwrite per-maid growth values'
 assert 'Debug.Trace(' not in facade and 'MMELog.MasterDiagnostic(' in facade
 assert 'MMEOriginalSettings.DrawBody(Self)' in mcm
-assert mcm.index('AddHeaderOption("Milk Maid Dashboard")') < mcm.index('MMEOriginalSettings.DrawGeneralAt(Self, 9)')
+# The dashboard and original controls share a page. Its exact rows are checked by the layout suite.
+dashboard = mcm.split('AddHeaderOption("Milk Maid Dashboard")', 1)[1].split('EndFunction', 1)[0]
+assert re.search(r'MMEOriginalSettings\.DrawGeneralAt\(Self, \d+\)', dashboard)
 generator = unlocalize((ROOT / 'tools/generate_ostim_only.py').read_text())
 assert "variants['MilkMCM'] = (ROOT / 'Source/MMECompatibilityOverrides/MilkMCM.psc').read_text()" in generator
 build = unlocalize((ROOT / 'build-package.ps1').read_text())

@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference='Stop'
+﻿$devShell = & (Join-Path $PSScriptRoot 'Get-MSVCDevShell.ps1')
+$ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $out=Join-Path $root 'build/diagnostics/actor-prompt'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -11,7 +12,7 @@ $test=Join-Path $root 'tools/test_actor_prompt.cpp'
 $exe=Join-Path $out 'test_actor_prompt.exe'
 Push-Location $out
 try{
- & cmd.exe /d /s /c "`"E:/Visual Studio/Common7/Tools/VsDevCmd.bat`" -arch=x64 -host_arch=x64 >nul && cl.exe /nologo /std:c++20 /utf-8 /EHsc /DNOMINMAX /I`"$include`" /I`"$out`" `"$test`" /Fe:`"$exe`""
+ & cmd.exe /d /s /c "`"$devShell`" -arch=x64 -host_arch=x64 >nul && cl.exe /nologo /std:c++20 /utf-8 /EHsc /DNOMINMAX /I`"$include`" /I`"$out`" `"$test`" /Fe:`"$exe`""
  if($LASTEXITCODE){throw 'Actor template test compilation failed'}
  & $exe (Join-Path $root 'SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt')
  if($LASTEXITCODE){throw 'Actor template render tests failed'}

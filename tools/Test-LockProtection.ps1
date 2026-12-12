@@ -10,7 +10,7 @@ foreach ($suffix in @('Locked', 'Armor', 'Deadline')) {
 }
 $out = Join-Path $root 'build/diagnostics/lock-protection/native-test'
 New-Item -ItemType Directory -Force $out | Out-Null
-$dev = 'E:\Visual Studio\Common7\Tools\VsDevCmd.bat'
+$dev = & (Join-Path $PSScriptRoot 'Get-MSVCDevShell.ps1')
 $test = Join-Path $root 'tools/test_lock_protection.cpp'
 $exe = Join-Path $out 'test_lock_protection.exe'
 Push-Location $out

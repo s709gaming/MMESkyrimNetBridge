@@ -1,7 +1,7 @@
 """Fail closed unless both New Milk Maid INFOs contain GetIsSex(Female).
 
 This checker deliberately does not author CTDA bytes. Conditions are repaired by the
-typed Mutagen utility in build/mutagen-dialogue-repair, then verified here as a
+typed Mutagen utility in tools/dialogue-repair-builder, then verified here as a
 lightweight packaging regression guard.
 """
 import argparse

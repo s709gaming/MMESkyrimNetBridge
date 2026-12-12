@@ -67,7 +67,7 @@ for(int section=0;section<2;section++){
  ctrl.Properties.Add(new ScriptObjectProperty{Name=section==0?"OfferScene":"AfterScene",Flags=ScriptProperty.Flag.Edited,Object=new FormLink<ISkyrimMajorRecordGetter>(scene.FormKey),Alias=-1});
 }
 var voiceList=new FormList(mod.GetNextFormKey(),SkyrimRelease.SkyrimSE){EditorID="MMEExt_PatronVoices"};
-using var vanilla=SkyrimMod.CreateFromBinaryOverlay(@"E:\Steam\steamapps\common\Skyrim Special Edition\Data\Skyrim.esm",SkyrimRelease.SkyrimSE);
+using var vanilla=SkyrimMod.CreateFromBinaryOverlay(SkyrimMaster(),SkyrimRelease.SkyrimSE);
 foreach(var voice in vanilla.VoiceTypes)voiceList.Items.Add(new FormLink<ISkyrimMajorRecordGetter>(voice.FormKey));mod.FormLists.Add(voiceList);
 foreach(var alias in q.Aliases.Where(x=>x.ID==1||x.ID==2))alias.VoiceTypes=new FormLinkNullable<IAliasVoiceTypeGetter>(voiceList.FormKey);
 var voiceCondition=new GetIsVoiceTypeConditionData();voiceCondition.VoiceTypeOrList.Link.SetTo(voiceList.FormKey);q.DialogConditions.Add(new ConditionFloat{ComparisonValue=1,CompareOperator=CompareOperator.EqualTo,Data=voiceCondition});
@@ -309,3 +309,6 @@ static void PatchPatronDialogue(string input,string output)
  }
  Console.WriteLine("PASS: player offer, receive, four named choices, original branch ownership, actor slots and callbacks");
 }
+
+static string SkyrimMaster() => Path.Combine(Environment.GetEnvironmentVariable("MME_GAME_ROOT")
+    ?? @"E:\Steam\steamapps\common\Skyrim Special Edition", "Data", "Skyrim.esm");

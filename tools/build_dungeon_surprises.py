@@ -1,13 +1,26 @@
 """Build an optional, paired actor/creature resource module from locally installed TNTR assets."""
 from pathlib import Path
+from build_paths import game_root, mo2_root
+import os
 import argparse,hashlib,json,re,shutil,subprocess
 from prepare_trap_meshes import prepare_mesh
 
 ROOT=Path(__file__).resolve().parents[1]
-DEFAULT=Path.home()/'AppData/Local/ModOrganizer/VortexToMO2/mods/Trap Needs to be Real Trap'
 
 def main():
- parser=argparse.ArgumentParser();parser.add_argument('--resources',type=Path,default=DEFAULT);parser.add_argument('--skyrim-master',type=Path,default=Path(r'E:/Steam/steamapps/common/Skyrim Special Edition/Data/Skyrim.esm'));args=parser.parse_args()
+ parser=argparse.ArgumentParser()
+ parser.add_argument('--resources',type=Path)
+ parser.add_argument('--skyrim-master',type=Path)
+ args=parser.parse_args()
+ if args.resources is None:
+  configured=os.environ.get('MME_TNTR_ROOT')
+  args.resources=Path(configured) if configured else mo2_root()/'mods/Trap Needs to be Real Trap'
+ if args.skyrim_master is None: args.skyrim_master=game_root()/'Data/Skyrim.esm'
+ pose_source=Path(os.environ.get('MME_DEFEAT_POSES', r'E:/Vortex Mods/skyrimvr/SL Defeat SSE.5.3.6 Bane 06082024/meshes/actors/character/animations/Defeat'))
+ required=[args.resources/'TNTR.esp',args.skyrim_master,*[pose_source/('DefeatEstrusExhausted'+side+'.hkx') for side in ('Front','Back')]]
+ missing_inputs=[str(path) for path in required if not path.is_file()]
+ if missing_inputs:
+  raise FileNotFoundError('Missing dungeon build inputs: '+', '.join(missing_inputs)+'. Set MME_TNTR_ROOT and MME_DEFEAT_POSES to the original assets.')
  target=ROOT/'fomod/choices/dungeon-surprises';target.mkdir(parents=True,exist_ok=True)
  subprocess.run(['dotnet','run','--project',str(ROOT/'tools/dungeon-surprise-builder'),'--',str(ROOT/'build/diagnostics/dungeon-surprises/plugin'),str(args.resources/'TNTR.esp'),str(args.skyrim_master)],check=True)
  shutil.copy2(ROOT/'build/diagnostics/dungeon-surprises/plugin/MME Dungeon Surprises.esp',target)
@@ -37,7 +50,6 @@ def main():
   dest=target/actor_dir/(event+'.hkx');dest.parent.mkdir(parents=True,exist_ok=True)
   shutil.copy2(actor_source/(original+'.hkx'),dest)
   lines.append('b '+flags+' '+event+' '+event+'.hkx')
- pose_source=Path(r'E:/Vortex Mods/skyrimvr/SL Defeat SSE.5.3.6 Bane 06082024/meshes/actors/character/animations/Defeat')
  for pose in ('Front','Back'):
   filename='DefeatEstrusExhausted'+pose+'.hkx'
   dest=target/actor_dir/filename

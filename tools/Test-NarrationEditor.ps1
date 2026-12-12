@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'build/diagnostics/lore-editor-tests'
 New-Item -ItemType Directory -Force $out | Out-Null
-$dev = 'E:/Visual Studio/Common7/Tools/VsDevCmd.bat'
+$dev = & (Join-Path $PSScriptRoot 'Get-MSVCDevShell.ps1')
 $test = Join-Path $root 'tools/test_narration_store.cpp'
 $source = Join-Path $root 'src/NarrationStore.cpp'
 $include = Join-Path $root 'build/native-release/vcpkg_installed/x64-windows-static-md/include'

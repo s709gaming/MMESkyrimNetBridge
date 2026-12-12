@@ -4,7 +4,7 @@ $choice = Join-Path $root 'fomod\choices\milk-leaks'
 $original = Join-Path $root 'Reference mods\oninus lactis ng'
 & dotnet run --project (Join-Path $root 'tools\milk-leak-builder') -- (Join-Path $original 'OninusLactis.esp') (Join-Path $choice 'MME Extensions - Milk Leaks.esp')
 if ($LASTEXITCODE) { throw 'Milk leak records failed verification' }
-$gameRoot = 'E:\Steam\steamapps\common\Skyrim Special Edition'
+$gameRoot = (& (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') game)
 $compiler = Join-Path $gameRoot 'Papyrus Compiler\PapyrusCompiler.exe'
 $flags = Join-Path $gameRoot 'Data\Source\Scripts\TESV_Papyrus_Flags.flg'
 $imports = @((Join-Path $choice 'Source\Scripts'),(Join-Path $root 'Source\Scripts'),(Join-Path $original 'Scripts\Source'),(Join-Path $root 'tools\skyui-sdk'),(Join-Path $root 'tools\mme-sdk'),(Join-Path $root 'tools\ostim-sdk'),(Join-Path $root 'tools\omania-sdk'),(Join-Path $root 'tools\arousal-sdk'),(Join-Path $root 'tools\skyrimnet-sdk'),(Join-Path $gameRoot 'Data\Scripts\Source'),(Join-Path $gameRoot 'Data\Source\Scripts')) -join ';'

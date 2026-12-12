@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$game = 'E:\Steam\steamapps\common\Skyrim Special Edition'
+$game = (& (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') game)
 $compiler = Join-Path $game 'Papyrus Compiler\PapyrusCompiler.exe'
 $flags = Join-Path $game 'Data\Source\Scripts\TESV_Papyrus_Flags.flg'
 $choice = Join-Path $root 'fomod\choices\estrus-unified'
@@ -15,14 +15,11 @@ foreach ($backend in @('standard', 'ostim-only')) {
     $output = Join-Path $choice "$backend\Scripts"
     $imports = @($source)
     if ($backend -eq 'ostim-only') {
-        $library = Get-ChildItem (Join-Path $root 'build\diagnostics') -Directory -Filter 'ostim-only-imports-*' |
-            Where-Object { Test-Path (Join-Path $_.FullName 'Actor.psc') } |
-            Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        if (!$library) { throw 'Build the isolated OStim backend first' }
+        $library = & (Join-Path $PSScriptRoot 'Get-OStimImports.ps1')
         $imports += (Join-Path $root 'fomod\choices\ostim-only\Source\Scripts')
         # Current common facades must precede older installed copies in the SDK.
         $imports += (Join-Path $root 'Source\Scripts')
-        $imports += $library.FullName
+        $imports += $library
     }
     $imports += $baseImports
     # Fresh compiler output avoids assembler locks and stale PEX reuse.

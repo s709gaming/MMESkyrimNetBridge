@@ -1,8 +1,9 @@
-param([string]$Assembler = 'E:\Steam\steamapps\common\Skyrim Special Edition\Papyrus Compiler\PapyrusAssembler.exe',
-    [string]$OriginalMME = "$env:LOCALAPPDATA\ModOrganizer\VortexToMO2\mods\Milk-Mod-Economy-Scripts-20220522.7z")
+param([string]$Assembler = (& (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') assembler),
+    [string]$OriginalMME = (Join-Path (& (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') mo2) 'mods/Milk-Mod-Economy-Scripts-20220522.7z'))
 $ErrorActionPreference = 'Stop'
+$python = & (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') python
 $root = Split-Path -Parent $PSScriptRoot
-& python (Join-Path $PSScriptRoot 'test_fomod_backend_gates.py')
+& $python (Join-Path $PSScriptRoot 'test_fomod_backend_gates.py')
 if ($LASTEXITCODE) { throw 'FOMOD backend page gating regression' }
 $choice = Join-Path $root 'fomod\choices\ostim-only'
 [xml]$xml = Get-Content (Join-Path $root 'fomod\ModuleConfig.xml') -Raw
@@ -64,4 +65,5 @@ try {
     }
     Write-Host "Effective MME bytecode inventory inspected: $($effective.Count) scripts (originals plus selected overrides). External framework internals remain separately scoped."
 } finally { Pop-Location }
+& (Join-Path $PSScriptRoot 'Remove-OStimScratch.ps1') $testDir
 Write-Host 'PASS: exclusive backend choices, dependency guards, installed asset pairs, and compiled variants without SexLab types/native calls.'

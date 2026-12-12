@@ -1,6 +1,6 @@
 param(
     [string]$CompiledDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Scripts'),
-    [string]$Assembler = 'E:\Steam\steamapps\common\Skyrim Special Edition\Papyrus Compiler\PapyrusAssembler.exe'
+    [string]$Assembler = (& (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') assembler)
 )
 $ErrorActionPreference = 'Stop'
 

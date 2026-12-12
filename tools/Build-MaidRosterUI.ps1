@@ -1,4 +1,4 @@
-﻿param([string]$GamePath = 'E:\Steam\steamapps\common\Skyrim Special Edition')
+﻿param([string]$GamePath = (& (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') game))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $choice = Join-Path $root 'fomod\choices\maid-roster-ui'

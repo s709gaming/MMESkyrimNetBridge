@@ -1,4 +1,5 @@
 """Roster isolation, packaging, data-read and callback contracts; runtime UI is separate."""
+from build_paths import assembler as papyrus_assembler
 from pathlib import Path
 import hashlib,json,re,subprocess,unittest,xml.etree.ElementTree as ET
 import shutil,tempfile
@@ -72,7 +73,7 @@ class RosterContracts(unittest.TestCase):
  def test_real_frontend(self):
   subprocess.run(['node',str(ROOT/'tools/test_maid_roster_page.cjs'),str(CHOICE/'Magelight/mmeextensions/views/roster/index.html')],check=True)
  def test_compiled_array_guards(self):
-  assembler=Path('E:/Steam/steamapps/common/Skyrim Special Edition/Papyrus Compiler/PapyrusAssembler.exe')
+  assembler=papyrus_assembler()
   with tempfile.TemporaryDirectory(prefix='MME-Roster-Array-') as folder:
    shutil.copy2(CHOICE/'Scripts/MMEMaidRosterUI.pex',folder)
    subprocess.run([str(assembler),'MMEMaidRosterUI','-D','-Q'],cwd=folder,check=True,capture_output=True)

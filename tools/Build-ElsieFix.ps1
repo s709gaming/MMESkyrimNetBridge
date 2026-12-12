@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$elsiePlugin = "E:\Steam\SteamApps\common\Skyrim Special Edition\Data\CP_Elsie.esp"
+$elsiePlugin = Join-Path (& (Join-Path $PSScriptRoot 'Get-BuildInput.ps1') game) 'Data/CP_Elsie.esp'
 $outputPlugin = Join-Path $projectRoot "fomod\choices\elsie-compatibility\MME Extensions - Elsie LaVache Fix.esp"
 $builder = Join-Path $projectRoot "tools\elsie-fix-builder\elsie-fix-builder.csproj"
 

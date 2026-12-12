@@ -82,7 +82,7 @@ for(int i=-1;i<5;i++) {
 // drawing, no sandbox/furniture and combat still interrupts. Never depend on SL.
 Check(0xB16,"MMEExt_ShoutPreparationHold");
 if(!mod.Packages.Any(x=>x.FormKey==Key(0xB16))) {
- using var vanilla=SkyrimMod.CreateFromBinaryOverlay(@"E:\Steam\steamapps\common\Skyrim Special Edition\Data\Skyrim.esm",SkyrimRelease.SkyrimSE);
+ using var vanilla=SkyrimMod.CreateFromBinaryOverlay(SkyrimMaster(),SkyrimRelease.SkyrimSE);
  var hold=vanilla.Packages.Single(x=>x.FormKey.ID==0xA6854).Duplicate(Key(0xB16));
  hold.EditorID="MMEExt_ShoutPreparationHold";hold.Flags=0;
  mod.Packages.Add(hold);
@@ -108,7 +108,7 @@ foreach(var (descriptor, marker, newDescriptor, newMarker) in new[]{
 Check(0xB17,"MMEExt_ShoutWindProjectile");
 Check(0xB18,"MMEExt_ShoutWindEffect");
 Check(0xB19,"MMEExt_ShoutWindSpell");
-using (var vanilla=SkyrimMod.CreateFromBinaryOverlay(@"E:\Steam\steamapps\common\Skyrim Special Edition\Data\Skyrim.esm",SkyrimRelease.SkyrimSE)) {
+using (var vanilla=SkyrimMod.CreateFromBinaryOverlay(SkyrimMaster(),SkyrimRelease.SkyrimSE)) {
  // Reuse Skyrim's four voice-power delivery slots and shipped voice recordings.
  // The long ending borrows the two-word release ("Ro"), leaving the last beat for MME.
  uint[] topics={0x13E01,0x13E00,0x13DFF,0x13DFE};
@@ -185,3 +185,6 @@ foreach(var voice in check.Spells.Where(x=>x.FormKey.ModKey==mod.ModKey&&x.FormK
  if(voice.Effects.Count!=1||voice.Effects[0].BaseEffect.FormKey.ModKey!=mod.ModKey)throw new Exception("Vanilla effect leaked into shout");
 if(check.EnumerateFormLinks().Any(x=>x.FormKey.ModKey.FileName.String.Equals("suckbreasts_shout.esp",StringComparison.OrdinalIgnoreCase)))throw new Exception("External shout reference");
 Console.WriteLine("PASS: three-word owned shout; three script-only effects; five isolated workers; legacy power retained; unrelated records/masters preserved.");
+
+static string SkyrimMaster() => Path.Combine(Environment.GetEnvironmentVariable("MME_GAME_ROOT")
+    ?? @"E:\Steam\steamapps\common\Skyrim Special Edition", "Data", "Skyrim.esm");

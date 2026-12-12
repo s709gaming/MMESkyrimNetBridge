@@ -1,3 +1,8 @@
+$ErrorActionPreference = 'Stop'
+& (Join-Path $PSScriptRoot 'build-native.ps1')
+$env:MME_GAME_ROOT = & (Join-Path $PSScriptRoot 'tools/Get-BuildInput.ps1') game
+$env:MME_MO2_ROOT = & (Join-Path $PSScriptRoot 'tools/Get-BuildInput.ps1') mo2
+
 & (Join-Path $PSScriptRoot 'tools/Test-ArousalFramework.ps1')
 & python -B (Join-Path $PSScriptRoot "tools/test_trap_target_controls.py")
 if ($LASTEXITCODE) { throw "Trap targeting regression failed" }
@@ -109,7 +114,7 @@ if ($LASTEXITCODE) { throw 'Four-tier Tentacle Effects regressions failed' }
 & (Join-Path $projectRoot "tools\Test-ActorPrompt.ps1")
 & python -B (Join-Path $projectRoot 'tools/test_auto_relief.py')
 if ($LASTEXITCODE) { throw 'Automatic relief routing regressions failed' }
-$gameRoot = "E:\Steam\steamapps\common\Skyrim Special Edition"
+$gameRoot = $env:MME_GAME_ROOT
 $compiler = Join-Path $gameRoot "Papyrus Compiler\PapyrusCompiler.exe"
 $flags = Join-Path $gameRoot "Data\Source\Scripts\TESV_Papyrus_Flags.flg"
 $skseSource = Join-Path $gameRoot "Data\Scripts\Source"
@@ -124,18 +129,20 @@ $sourceDir = Join-Path $projectRoot "Source\Scripts"
 $compiledDir = Join-Path $projectRoot "Scripts"
 $distDir = Join-Path $projectRoot "dist"
 $stageDir = Join-Path $distDir "MME Extensions"
-$zipPath = Join-Path $distDir "MME Extensions.zip"
-$pluginPath = Join-Path $projectRoot "MMEAlert.esp"
+$releaseZip = Join-Path $distDir "MME Extensions.zip"
+$zipPath = Join-Path $distDir ("MME Extensions.candidate-" + [guid]::NewGuid().ToString('N') + ".zip")
+$authoredPlugin = Join-Path $projectRoot "MMEAlert.esp"
+$pluginPath = $authoredPlugin
 $vendorPlugin = Join-Path $projectRoot 'build/vendor-rescue/MMEAlert.esp'
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $vendorPlugin) | Out-Null
 & dotnet run --project (Join-Path $projectRoot 'tools/vendor-rescue-builder') -- $pluginPath $vendorPlugin
 if ($LASTEXITCODE) { throw 'Shared vendor armor dialogue validation failed' }
-Copy-Item -LiteralPath $vendorPlugin -Destination $pluginPath -Force
+$pluginPath = $vendorPlugin
 $patronDialogueTemp = Join-Path $projectRoot "build/patron-dialogue/MMEAlert.esp"
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $patronDialogueTemp) | Out-Null
 & dotnet run --project (Join-Path $projectRoot 'tools/patron-encounter-builder') -- --patch-dialogue $pluginPath $patronDialogueTemp
 if ($LASTEXITCODE -ne 0) { throw "Hey there patron dialogue build failed." }
-Copy-Item -LiteralPath $patronDialogueTemp -Destination $pluginPath -Force
+$pluginPath = $patronDialogueTemp
 & python -B (Join-Path $projectRoot "tools/verify_reaction_voice.py")
 if ($LASTEXITCODE) { throw "Voice 04 sound record regression failed" }
 $seqPath = Join-Path $projectRoot "SEQ\MMEAlert.seq"
@@ -491,11 +498,14 @@ finally {
 $shoutCoreOutput = Join-Path $projectRoot 'build/diagnostics/built-in-shout/MMEAlert.esp'
 & dotnet run --project (Join-Path $projectRoot 'tools/shout-core-builder') -- $pluginPath $shoutCoreOutput
 if ($LASTEXITCODE) { throw 'Core shout record build failed' }
-Copy-Item -LiteralPath $shoutCoreOutput -Destination $pluginPath -Force
+$pluginPath = $shoutCoreOutput
 $maintenanceOutput = Join-Path $projectRoot 'build/diagnostics/maintenance22/MMEAlert.esp'
-& dotnet run --project (Join-Path $projectRoot 'tools/maintenance-builder') -- $pluginPath (Join-Path $env:LOCALAPPDATA 'ModOrganizer/VortexToMO2/mods/Milk-Mod-Economy-Scripts-20220522.7z/MilkModNEW.esp') $maintenanceOutput
+& dotnet run --project (Join-Path $projectRoot 'tools/maintenance-builder') -- $pluginPath (Join-Path $env:MME_MO2_ROOT 'mods/Milk-Mod-Economy-Scripts-20220522.7z/MilkModNEW.esp') $maintenanceOutput
 if ($LASTEXITCODE) { throw 'Maintenance prompt override validation failed' }
-Copy-Item -LiteralPath $maintenanceOutput -Destination $pluginPath -Force
+$pluginPath = $maintenanceOutput
+if ((Get-FileHash -LiteralPath $pluginPath).Hash -ne (Get-FileHash -LiteralPath $authoredPlugin).Hash) {
+    throw "Core plugin differs from the authored ESP. Review the generated records in $pluginPath before packaging."
+}
 
 & python -B (Join-Path $projectRoot 'tools/test_group_shout.py')
 if ($LASTEXITCODE) { throw 'Group shout regression checks failed' }
@@ -594,11 +604,10 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Russian-Edition.md') -Desti
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Chinese-Edition.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Personal-Entry-Titles.md') -Destination $packageDocs
 
-& dotnet run --project (Join-Path $projectRoot 'tools/patron-encounter-builder') -- (Join-Path $projectRoot 'MME Extensions - Patron Encounters.esp')
+$patronPlugin = Join-Path $stageDir 'MME Extensions - Patron Encounters.esp'
+& dotnet run --project (Join-Path $projectRoot 'tools/patron-encounter-builder') -- $patronPlugin
 if ($LASTEXITCODE) { throw 'Patron encounter record build failed' }
-Copy-Item -LiteralPath (Join-Path $projectRoot 'MME Extensions - Patron Encounters.esp') -Destination $stageDir
 New-Item -ItemType Directory -Force -Path (Join-Path $stageDir 'SEQ') | Out-Null
-Copy-Item -LiteralPath (Join-Path $projectRoot 'SEQ/MME Extensions - Patron Encounters.seq') -Destination (Join-Path $stageDir 'SEQ')
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Patron-Encounters.md') -Destination $packageDocs
 
 # Copy the active compiled scripts and matching sources.
@@ -887,8 +896,8 @@ if (Test-Path -LiteralPath $pluginPath) {
     if ($LASTEXITCODE -ne 0) {
         throw "MMEAlert.esp New Milk Maid INFOs do not contain a safe GetIsSex(Female) dialogue condition."
     }
-    $dialogueRepairProject = Join-Path $PSScriptRoot "build\mutagen-dialogue-repair\mutagen-dialogue-repair.csproj"
-    & dotnet run --project (Join-Path $PSScriptRoot 'tools\ostim-only-builder') -- --check-dialogue $pluginPath (Join-Path $env:LOCALAPPDATA 'ModOrganizer\VortexToMO2\mods\Milk-Mod-Economy-Scripts-20220522.7z\MilkModNEW.esp')
+    $dialogueRepairProject = Join-Path $PSScriptRoot "tools\dialogue-repair-builder\dialogue-repair-builder.csproj"
+    & dotnet run --project (Join-Path $PSScriptRoot 'tools\ostim-only-builder') -- --check-dialogue $pluginPath (Join-Path $env:MME_MO2_ROOT 'mods\Milk-Mod-Economy-Scripts-20220522.7z\MilkModNEW.esp')
     if ($LASTEXITCODE -ne 0) {
         throw "MMEAlert.esp failed typed New Milk Maid CTDA validation."
     }
@@ -982,28 +991,42 @@ if (Test-Path -LiteralPath $seqPath) {
 
 # Replace the previous archive with the newly staged package.
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-if (Test-Path -LiteralPath $zipPath) {
-    Remove-Item -LiteralPath $zipPath -Force
-}
-Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
-& python -B (Join-Path $projectRoot 'tools/verify_vendor_rescue_archive.py') $zipPath
-if ($LASTEXITCODE) { throw "Vendor rescue dialogue archive check failed" }
-& python -B (Join-Path $projectRoot 'tools/verify_movement_catalog_archive.py') $zipPath
-if ($LASTEXITCODE) { throw 'Movement catalog archive verification failed' }
-& python -B (Join-Path $projectRoot 'tools/verify_trap_chance_archive.py') $zipPath
-if ($LASTEXITCODE) { throw "Trap chance archive verification failed" }
-& python -B (Join-Path $projectRoot 'tools/check_mme_startup.py') $zipPath
-if ($LASTEXITCODE) { throw 'Archive startup-script semantic validation failed' }
-& python -B (Join-Path $projectRoot 'tools\verify_fomod_sources.py') $zipPath
-if ($LASTEXITCODE) { throw 'FOMOD archive contains missing installer sources' }
-& python -B (Join-Path $projectRoot 'tools/verify_dungeon_package.py') $zipPath
-if ($LASTEXITCODE) { throw 'Dungeon trap archive payload is stale or incomplete' }
-& (Join-Path $projectRoot "tools\Test-FomodXmlEncoding.ps1") -ArchivePath $zipPath
+$candidateReport = "$zipPath.json"
+try {
+    Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+    & python -B (Join-Path $projectRoot 'tools/verify_vendor_rescue_archive.py') $zipPath
+    if ($LASTEXITCODE) { throw "Vendor rescue dialogue archive check failed" }
+    & python -B (Join-Path $projectRoot 'tools/verify_movement_catalog_archive.py') $zipPath
+    if ($LASTEXITCODE) { throw 'Movement catalog archive verification failed' }
+    & python -B (Join-Path $projectRoot 'tools/verify_trap_chance_archive.py') $zipPath
+    if ($LASTEXITCODE) { throw "Trap chance archive verification failed" }
+    & python -B (Join-Path $projectRoot 'tools/check_mme_startup.py') $zipPath
+    if ($LASTEXITCODE) { throw 'Archive startup-script semantic validation failed' }
+    & python -B (Join-Path $projectRoot 'tools\verify_fomod_sources.py') $zipPath
+    if ($LASTEXITCODE) { throw 'FOMOD archive contains missing installer sources' }
+    & python -B (Join-Path $projectRoot 'tools/test_ostim_archive_pairs.py')
+    if ($LASTEXITCODE) { throw 'OStim archive verifier regression failed' }
+    & python -B (Join-Path $projectRoot 'tools/verify_dungeon_package.py') $zipPath --native-dll $nativeDll --report $candidateReport --published-path $releaseZip
+    if ($LASTEXITCODE) { throw 'Dungeon trap archive payload is stale or incomplete' }
+    & (Join-Path $projectRoot "tools\Test-FomodXmlEncoding.ps1") -ArchivePath $zipPath
 
-Write-Host ""
-& python -B (Join-Path $projectRoot 'tools/verify_patron_encounter_archive.py') $zipPath
-if ($LASTEXITCODE) { throw 'Patron encounter archive verification failed' }
-& python -B (Join-Path $projectRoot "tools/test_patron_test_exclusion.py")
-if ($LASTEXITCODE) { throw "Patron local-test exclusion regression failed" }
-Write-Host "Package created successfully:" -ForegroundColor Green
-Write-Host $zipPath
+    Write-Host ""
+    & python -B (Join-Path $projectRoot 'tools/verify_patron_encounter_archive.py') $zipPath
+    if ($LASTEXITCODE) { throw 'Patron encounter archive verification failed' }
+    & python -B (Join-Path $projectRoot "tools/test_patron_test_exclusion.py")
+    if ($LASTEXITCODE) { throw "Patron local-test exclusion regression failed" }
+    if (Test-Path -LiteralPath $releaseZip) {
+        [IO.File]::Replace($zipPath, $releaseZip, [NullString]::Value)
+    } else {
+        [IO.File]::Move($zipPath, $releaseZip)
+    }
+    $reportPath = Join-Path $projectRoot 'build/diagnostics/dungeon-surprises/paired-verification.json'
+    Move-Item -LiteralPath $candidateReport -Destination $reportPath -Force
+
+    Write-Host "Package created successfully:" -ForegroundColor Green
+} finally {
+    foreach ($file in $zipPath,$candidateReport) {
+        if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+    }
+}
+Write-Host $releaseZip

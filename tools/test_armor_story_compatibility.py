@@ -1,4 +1,5 @@
 """Exercise legacy wrappers and guard the saved-call argument contract."""
+from build_paths import assembler as papyrus_assembler
 from pathlib import Path
 import re
 import sys
@@ -13,7 +14,7 @@ SOURCE = (ROOT / 'Source/Scripts/MMEArmorIntroduction.psc').read_text()
 
 class SavedArmorCalls(unittest.TestCase):
     def test_compiled_original_argument_counts(self):
-        assembler = Path('E:/Steam/steamapps/common/Skyrim Special Edition/Papyrus Compiler/PapyrusAssembler.exe')
+        assembler = papyrus_assembler()
         with tempfile.TemporaryDirectory(prefix='MME-Armor-ABI-') as folder:
             shutil.copy2(ROOT / 'Scripts/MMEArmorIntroduction.pex', folder)
             subprocess.run([str(assembler), 'MMEArmorIntroduction', '-D', '-Q'], cwd=folder, check=True, capture_output=True)

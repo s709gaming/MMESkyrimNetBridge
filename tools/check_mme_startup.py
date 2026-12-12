@@ -1,7 +1,7 @@
 """Reject compile-only startup stubs; validate loose PEX or every shipped archive variant."""
 import argparse,re,subprocess,tempfile,zipfile
+from build_paths import assembler as papyrus_assembler
 from pathlib import Path
-ASSEMBLER=Path('E:/Steam/steamapps/common/Skyrim Special Edition/Papyrus Compiler/PapyrusAssembler.exe')
 def validate(text,label):
  functions={m.group(1).lower():m.group(2).lower() for m in re.finditer(r'\.function\s+(\w+)\b(.*?)\.endFunction',text,re.S|re.I)}
  for name in ['oninit','onplayerloadgame','maintenance','registerevents']:
@@ -16,7 +16,8 @@ def validate(text,label):
  # Destructive first-install resets must never be introduced into load maintenance.
  for name in ['onplayerloadgame','maintenance']:
   assert not re.search(r'callmethod\s+(maidreset|slavereset|varsetup)\b',functions[name]),f'{label}: unsafe load reset'
-def inspect(data,label,assembler=ASSEMBLER):
+def inspect(data,label,assembler=None):
+ if assembler is None: assembler=papyrus_assembler()
  with tempfile.TemporaryDirectory(prefix='MME-Startup-') as directory:
   d=Path(directory);(d/'MilkPlayerLoadGame.pex').write_bytes(data)
   subprocess.run([str(assembler),'MilkPlayerLoadGame','-D','-Q'],cwd=d,check=True,capture_output=True)
