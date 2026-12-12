@@ -2,6 +2,8 @@
 
 **Decision, 11 December 2026.** Repair the desktop build and release path first. Then retire compiler caches and generated tool binaries. There is one strong candidate for removing dormant MCM code. Larger code changes should follow a reproducible release build.
 
+The [execution results](project-cleanup-results.md) record the second-pass corrections, actual space recovered and remaining release prerequisites.
+
 ## Scope and catalog
 
 The audit covered the project rooted at `MMESkyrimNetBridge`, on `main` at `6dcd888e`, including ignored files, staged release material, and the working changes present at the start. The inventory counted **1,731,475 files and 31.30 GiB** of logical file data. **25.47 GiB** is under `build/`. The walk reported zero read errors and skipped one junction, `build/xedit-dialogue-run/Data`, which points to an external game installation. It excluded the audit's own scratch directory. Figures include Git objects and count file lengths rather than allocated disk space.
