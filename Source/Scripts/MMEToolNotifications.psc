@@ -8,7 +8,7 @@ Scriptname MMEToolNotifications Hidden
 ; MCP could not start breastfeeding. Danica is busy.
 
 Bool Function IsWrite(String tool) Global
-    Return tool == "mme_set_setting" || tool == "mme_adjust_maid" || tool == "mme_recover" || tool == "mme_chest" || tool == "mme_request_action" || tool == "mme_settings_apply" || tool == "mme_scene_start" || tool == "mme_scene_cancel" || tool == "mme_bug_report" || tool == "mme_regression"
+    Return tool == "mme_armor_conversion" || tool == "mme_armor_service" || tool == "mme_milk_transaction" || tool == "mme_set_setting" || tool == "mme_adjust_maid" || tool == "mme_recover" || tool == "mme_chest" || tool == "mme_request_action" || tool == "mme_settings_apply" || tool == "mme_scene_start" || tool == "mme_scene_cancel" || tool == "mme_bug_report" || tool == "mme_regression"
 EndFunction
 
 Bool Function Enabled() Global
@@ -211,6 +211,8 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
         Show(MMELocalization.Text("MCP checks passed."), True)
     ElseIf tool == "mme_regression" && StringUtil.Find(answer, "\"stage\":\"failed\"") >= 0
         Show(MMELocalization.Text("Some MCP checks failed."))
+    ElseIf tool == "mme_milk_transaction" && StringUtil.Find(reply, "stage=cancelled") == 0
+        Show(MMELocalization.Text("MCP cancelled the milk sale."))
     ElseIf StringUtil.Find(reply, "stage=unchanged") == 0
         Show(MMELocalization.Text("MCP found nothing to change."), True)
     ElseIf tool == "mme_recover" && StringUtil.Find(reply, "stage=refreshed") == 0
@@ -221,6 +223,16 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
         Rejected(tool)
     ElseIf tool == "mme_set_setting"
         Setting(calls[0], reply)
+    ElseIf tool == "mme_armor_conversion"
+        Show(Fill(MMELocalization.Text("MCP changed a fitting for {actor}."), "{actor}", Person(MMEActions.Resolve(calls[0]))), True)
+    ElseIf tool == "mme_armor_service"
+        Show(Fill(MMELocalization.Text("MCP updated armor for {actor}."), "{actor}", Person(MMEActions.Resolve(calls[0]))), True)
+    ElseIf tool == "mme_milk_transaction" && calls[2] == "sell_all"
+        Show(MMELocalization.Text("MCP sold your bottled milk."), True)
+    ElseIf tool == "mme_milk_transaction" && calls[2] == "drink"
+        Show(MMELocalization.Text("MCP had you drink one bottle of milk."), True)
+    ElseIf tool == "mme_milk_transaction"
+        Show(MMELocalization.Text("MCP gave away one bottle of milk."), True)
     ElseIf tool == "mme_adjust_maid"
         Adjustment(MMEActions.Resolve(calls[0]), calls[2])
     ElseIf tool == "mme_chest" && calls[2] == "transform"

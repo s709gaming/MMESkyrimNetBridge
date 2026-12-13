@@ -398,6 +398,79 @@ Function SpeakerGivesMilkToActorToDrink(Actor giver, Actor drinker)
     MMESkyrimNetVoiceControls.SpeakerGivesMilkToActorToDrink(giver, drinker)
 EndFunction
 
+; Keep the speaker separate from the person asking for help.
+Function BuyAllMilkFromPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "sell_all")
+EndFunction
+
+Function FitMilkToPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:milk")
+EndFunction
+
+Function DetachMilkFromPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove:milk")
+EndFunction
+
+Function DetachMilkFromAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "remove:milk", True)
+EndFunction
+
+Function FitLivingToPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:living")
+EndFunction
+
+Function DetachLivingFromPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove:living")
+EndFunction
+
+Function DetachLivingFromAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "remove:living", True)
+EndFunction
+
+Function FitParasiteToPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:parasite")
+EndFunction
+
+Function DetachParasiteFromPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove:parasite")
+EndFunction
+
+Function DetachParasiteFromAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "remove:parasite", True)
+EndFunction
+
+Function FitDwemerToPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:dwemer")
+EndFunction
+
+Function DetachDwemerFromPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove:dwemer")
+EndFunction
+
+Function DetachDwemerFromAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "remove:dwemer", True)
+EndFunction
+
+Function RefitPlayerMilkingGear(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "refit")
+EndFunction
+
+Function UnlockTimedArmorForPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "unlock")
+EndFunction
+
+Function TakeOffSpecialArmorForPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove")
+EndFunction
+
+Function UnlockTimedArmorForAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "unlock", True)
+EndFunction
+
+Function TakeOffSpecialArmorForAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "remove", True)
+EndFunction
+
 ; Persistent quest entry point used by the static Skyrim.Net action YAML.
 Function MakeTargetNewMilkMaid(Actor target)
     MMELog.Diagnostic("[MME Extensions Create Milk Maid] action selected | target=" + target)

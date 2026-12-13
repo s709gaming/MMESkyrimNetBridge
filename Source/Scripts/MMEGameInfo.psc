@@ -44,6 +44,10 @@ String Function ArmorStatus(Actor target) Global
     If milk == None
         Return result + "|status=unavailable|reason=MME quest missing"
     EndIf
+    Int fitting = MMEItemAttachments.GetClassFast(target, worn)
+    If fitting > 0
+        result += "|fitting=" + MMECustomArmorRegistry.GetClassLabel(fitting)
+    EndIf
     Int armorClass = MMEArmorScript.ClassifyArmorQuiet(milk, worn, target)
     result += "|status=worn|armorClass=" + armorClass + "|recognized=" + (armorClass > 0)
     If armorClass > 0
@@ -136,7 +140,7 @@ String Function Production(Actor target, MilkQUEST milk) Global
     ElseIf MMEState.Amount(target) >= MMEState.Capacity(target)
         status = "at_capacity"
     EndIf
-    Return "production=" + status + report
+    Return "production=" + status + report + MMEMaidDetails.Forecast(target, milk, status)
 EndFunction
 
 ; Walk the supported forms in menu order. Only ask the game to count items the actor holds.

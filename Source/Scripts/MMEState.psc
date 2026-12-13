@@ -58,6 +58,10 @@ String Function Label(String text) Global
 EndFunction
 
 String Function Roster(String group, Int offset) Global
+    Return ListMembers(group, offset, False)
+EndFunction
+
+String Function ListMembers(String group, Int offset, Bool summary) Global
     If (group != "maids" && group != "slaves" && group != "nearby") || offset < 0
         Return "invalid"
     EndIf
@@ -81,6 +85,9 @@ String Function Roster(String group, Int offset) Global
         Actor member = actors[i]
         If member != None
             result += "|" + member.GetFormID() + "=" + Label(member.GetDisplayName())
+            If summary
+                result += "|stats=" + Amount(member) + "," + Capacity(member) + "," + StorageUtil.GetFloatValue(member, "MME.MilkMaid.PainCount", -1.0) + "," + StorageUtil.GetFloatValue(member, "MME.MilkMaid.LactacidCount", -1.0)
+            EndIf
         EndIf
         i += 1
     EndWhile
@@ -108,6 +115,7 @@ String Function Status() Global
     result += "|productionPercent=" + controller.MilkProdMod + "|fixed=" + controller.FixedMilkGen + "|fixedNPC=" + controller.FixedMilkGen4Followers
     result += "|suspended=" + MMEAlertsController.IsDhlpSuspended()
     result += "|freeNpcSlots=" + MMEGameInfo.OpenSlots(controller)
+    result += MMEMaidDetails.Mastery(controller)
     result += "|poll=" + controller.MilkPoll
     If controller.MilkPoll > 24
         Return result + "|pollUnits=real seconds"

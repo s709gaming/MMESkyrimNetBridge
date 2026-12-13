@@ -27,18 +27,22 @@ struct Tool {
     bool confirm = false;
 };
 constexpr Tool tools[] = {
+    {"mme_armor_conversion", "actor action kind", "Add or remove one fitting on worn clothing. Use action add or remove and kind milk, living, parasite or dwemer. Unlock first. Other copies stay unchanged.", true},
+    {"mme_armor_service", "actor action days?", "Use refit, unlock, remove or lock. Only lock takes days (0.1 to 30 game days). Remove takes off special armor. To detach a fitting use mme_armor_conversion.", true},
+    {"mme_milk_market", "", "Compare Sell All gold and demand across ten markets for the player's bottled milk. No sale or fees."},
+    {"mme_milk_transaction", "action recipient?", "Use give with one nearby NPC recipient to gift one bottle, drink for the player, or sell_all after mme_milk_market. Confirm the sale in game. Check inventory before retrying.", true},
     {"mme_troubleshoot", "actor=player", "Start here for one character. Check milk, pain, soreness, movement, armor, traps and abilities."},
     {"mme_compare_actors", "actor other", "Compare two characters' milk, soreness and armor."},
-    {"mme_preview_change", "actor field value", "Check mme_adjust_maid limits and possible milk loss. Nothing changes."},
-    {"mme_adjust_maid", "actor field value", "Run mme_preview_change first. Set one Maid's milk (units), percent (0-100), level, progress toward next level, lactacid, pain, soreness (1 recovered to 4), generation (dynamic production), base (capacity), scale (capacity per level) or mode (Manual/Auto).", true},
+    {"mme_preview_change", "actor field value", "Preview any mme_adjust_maid field, including growth=reset or registration=remove. Check limits and possible milk loss. Nothing changes."},
+    {"mme_adjust_maid", "actor field value", "Run mme_preview_change first. Set one Maid's milk (units), percent (0-100), level, progress toward next level, lactacid, pain, soreness (1 recovered to 4), generation (dynamic production), base (capacity), scale (capacity per level) mode (Manual/Auto), breastBase, breastAdjust, growthPerMilk or growthPerLevel. Use growth=reset for defaults. registration=remove erases this Maid's progress.", true},
     {"mme_recover", "actor action", "Check mme_troubleshoot first. Use unlock for timed locks, armor for removal (check mme_armor_status after 3 seconds), trap for escape, exhaustion to stop the pose, relief to cancel pending relief, visuals for appearance or refresh for capacity too (may lose milk). For the player only, shout grants Milk Chorus, forget removes it but keeps words, reverse ends reverse leveling, penalties updates movement and weight.", true},
     {"mme_chest", "chest action", "Test save only. Use transform on a nearby closed chest or restore on the returned mimic ID. Check loot.", true},
     {"mme_settings_result", "ticket", "Recheck this ticket until done, even after a timeout."},
     {"mme_settings_preview", "mode items? slot=1", "Preview batch (key=value pairs), defaults or capture (keys or page), or preset (quiet/gentle/standard). Separate entries with commas. For restore or undo omit items. Check mme_settings_result."},
     {"mme_settings_apply", "mode items? slot=1", "Resend preview inputs. Shared settings affect other saves. Capture replaces slot 1-5, restore loads it, undo reverses the last group change. Check mme_settings_result.", true},
-    {"mme_status", "include_features=false include_cooldowns=false", "Check MME, production and available Maid slots. Cooldowns use real seconds."},
-    {"mme_roster", "group=maids offset=0", "Find IDs in maids, slaves or nearby (other Milk Maids within 2000 game units)."},
-    {"mme_actor_status", "actor=player detail=overview recipient? request_id?", "Choose overview, progress, production, effects or inventory (optional drink recipient). For past actions send only actor and request_id."},
+    {"mme_status", "include_features=false include_cooldowns=false", "Check MME, mastery, next slot and production. Cooldowns use real seconds."},
+    {"mme_roster", "group=maids offset=0 include_summary=false", "Set include_summary=true for fullness, pain and Lactacid. Find IDs in maids, slaves or nearby (other Milk Maids within 2000 game units)."},
+    {"mme_actor_status", "actor=player detail=overview recipient? request_id?", "Choose overview, progress, production (time to full), body (growth), milk_type, equipment (reserves), effects or inventory (optional drink recipient). For past actions send only actor and request_id."},
     {"mme_check_action", "actor action", "Check create_maid or self_milk for a nearby adult without starting."},
     {"mme_request_action", "actor action request_id", "Reuse actor, action and requestId from mme_check_action. Registration may prompt and change the save. Check mme_actor_status before retrying.", true},
     {"mme_scene_check", "source drinker", "Check breastfeeding and pose without starting. The Milk Maid (source) feeds the drinker."},
@@ -170,12 +174,33 @@ Strings plan(const Text& name, const Json& a) {
         tasks.insert(tasks.end(), {key, op, value});
     };
     const auto arg = [&](const char* key) { return a.at(key).get<Text>(); };
-    if (name == "mme_troubleshoot" || name == "mme_compare_actors") {
+    if (name == "mme_armor_conversion") {
+        auto action = lower(arg("action")), kind = lower(arg("kind"));
+        require(action == "add" || action == "remove", "Choose add or remove.");
+        require(kind == "milk" || kind == "living" || kind == "parasite" || kind == "dwemer", "Choose milk, living, parasite or dwemer.");
+        add(reference(arg("actor")), "convert_armor", action + ":" + kind);
+    } else if (name == "mme_armor_service") {
+        auto action = lower(arg("action"));
+        require(action == "refit" || action == "unlock" || action == "lock" || action == "remove", "Choose refit, unlock, remove or lock.");
+        require((action == "lock") == a.contains("days"), "Supply days only for lock.");
+        if (action == "lock") {
+            const auto days = arg("days");
+            require(ValueAllowed(days, "range|0.1|30|0.1|days"), "Use 0.1 to 30 game days.");
+            action += ":" + days;
+        }
+        add(reference(arg("actor")), "service_armor", action);
+    } else if (name == "mme_milk_market") add("-", "milk_market");
+    else if (name == "mme_milk_transaction") {
+        auto action = lower(arg("action"));
+        require(action == "sell_all" || action == "give" || action == "drink", "Choose sell_all, give or drink.");
+        require((action == "give") == a.contains("recipient"), "Supply a recipient only for give.");
+        add("player", "milk_transaction", action == "give" ? "give:" + reference(arg("recipient")) : action);
+    } else if (name == "mme_troubleshoot" || name == "mme_compare_actors") {
         add(reference(arg("actor")), "inspect_support");
         if (name == "mme_compare_actors") add(reference(arg("other")), "inspect_support");
     } else if (name == "mme_preview_change" || name == "mme_adjust_maid") {
         auto field = lower(arg("field"));
-        require(field.find(':') == Text::npos, "Choose one field.");
+        require(field.find(':') == Text::npos && arg("value").find(':') == Text::npos, "Choose one field.");
         add(reference(arg("actor")), name == "mme_adjust_maid" ? "adjust_maid" : "preview_maid", field + ":" + arg("value"));
     } else if (name == "mme_recover") {
         add(reference(arg("actor")), "recover_actor", lower(arg("action")));
@@ -211,7 +236,7 @@ Strings plan(const Text& name, const Json& a) {
     else if (name == "mme_roster") {
         auto group = lower(arg("group"));
         require(group == "maids" || group == "slaves" || group == "nearby", "Use maids, slaves or nearby.");
-        add(group, "roster", a.at("offset").dump());
+        add(group, a.at("include_summary").get<bool>() ? "roster_summary" : "roster", a.at("offset").dump());
     } else if (name == "mme_actor_status") {
         auto actor = reference(arg("actor"));
         auto detail = lower(arg("detail"));
@@ -222,7 +247,7 @@ Strings plan(const Text& name, const Json& a) {
             add(actor, "action_result", arg("request_id"));
         } else if (detail == "inventory") add(actor, detail, a.contains("recipient") ? reference(arg("recipient")) : actor);
         else {
-            require(detail == "overview" || detail == "effects" || detail == "production" || detail == "progress", "Unknown actor detail.");
+            require(detail == "overview" || detail == "effects" || detail == "production" || detail == "body" || detail == "equipment" || detail == "milk_type" || detail == "progress", "Unknown actor detail.");
             add(actor, detail == "overview" ? "actor" : detail);
         }
     } else if (name == "mme_check_action" || name == "mme_request_action") {
@@ -285,7 +310,16 @@ Json fields(const Text& reply, bool roster = false) {
         require(pos != Text::npos, "Incomplete game reply.");
         auto key = part.substr(0, pos);
         auto value = part.substr(pos + 1);
-        if (roster && key != "count" && key != "next")
+        if (roster && key == "stats") {
+            const auto stats = split(value, ',');
+            require(!out["actors"].empty() && stats.size() == 4, "Incomplete Maid summary.");
+            auto& actor = out["actors"].back();
+            size_t i = 0;
+            for (auto label : {"milk","capacity","pain","lactacid"}) {
+                const auto& v = stats[i++];
+                actor[label] = v == "-1.000000" || v == "-1" ? Json(nullptr) : scalar(v);
+            }
+        } else if (roster && key != "count" && key != "next")
             out["actors"].push_back({{"id",hexID(key)},{"name",value}});
         else if (key == "id" || key == "trapId" || key == "sourceId" || key == "drinkerId" ||
                  key == "chestArmorId" || key == "lockedArmorId" || key == "itemId" || key == "recipientId")
@@ -583,7 +617,7 @@ Text Catalog() {
     Json rows = Json::array();
     for (auto& tool : tools)
         rows.push_back({{"name",tool.name},{"arguments",tool.arguments},{"confirm",tool.confirm},{"description",tool.description}});
-    return dump({{"api",29},{"tools",rows},
+    return dump({{"api",30},{"tools",rows},
         {"use","Load a save. Start with mme_troubleshoot for one character. Use player or an eight-digit hex reference ID from mme_roster. "
                  "SkyLink calls MMEExtensionsAPI.RunTool(name, JSON text). SkyrimNet calls MMESetting(ticket, name, run_tool, JSON text) and reads the matching MMESettingReply. "
                  "Use {} for no inputs. ? means optional, = gives the default. Send text except offset (number), include flags and confirm (true/false). "

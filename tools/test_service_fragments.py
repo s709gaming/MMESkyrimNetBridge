@@ -215,6 +215,11 @@ class ServiceTests(unittest.TestCase):
             'actions/playergivesmilktospeakertodrink.yaml',
             'actions/speakergivesmilktoplayertodrink.yaml',
             'actions/maketargetnewmilkmaid.yaml',
+            'actions/buyallmilkfromplayer.yaml',
+            'actions/refitplayermilkinggear.yaml',
+            *(f'actions/fit{kind}toplayer.yaml' for kind in ('milk','living','parasite','dwemer')),
+            *(f'actions/detach{kind}from{who}.yaml' for kind in ('milk','living','parasite','dwemer') for who in ('player','ally')),
+            *(f'actions/{task}for{who}.yaml' for task in ('unlocktimedarmor','takeoffspecialarmor') for who in ('player','ally')),
         })
 
         for action_path in (ROOT / 'SkyrimNetActions').glob('*.yaml'):

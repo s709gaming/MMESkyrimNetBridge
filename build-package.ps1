@@ -174,6 +174,7 @@ $scriptNames += @("MMEGroupShoutController", "MMEBreastfeedingSession", "MMEActo
 $scriptNames += "MMEFastTravelProduction", "MMEFastTravelProductionTests", "MMECoreFixes", "MMECoreTests"
 $scriptNames += "MMEOriginalSettings"
 $scriptNames += @("MMEToolNotifications", "MMEOriginalControls", "MMESupport", "MMESettingsGroup", "MMEMaidAdjustment")
+$scriptNames += "MMEMaidDetails", "MMEMilkTrade", "MMEVendorServices"
 $scriptNames += "MMELocalization"
 $scriptNames += "MMEMilkingSource"
 $scriptNames += "MMEPostMilking"
@@ -546,6 +547,8 @@ if ($LASTEXITCODE) { throw 'test_trap_stories failed' }
 if ($LASTEXITCODE) { throw 'Papyrus suite wiring or totals failed' }
 & python -B (Join-Path $projectRoot 'tools/test_mme_core.py')
 if ($LASTEXITCODE) { throw 'Core MME compatibility checks failed' }
+& python -B (Join-Path $projectRoot 'tools/test_milk_services.py')
+if ($LASTEXITCODE -ne 0) { throw "Milk and armor service checks failed." }
 & python -B (Join-Path $projectRoot 'tools/test_support_controls.py')
 if ($LASTEXITCODE) { throw 'Character or settings recovery regression failed' }
 & python -B (Join-Path $projectRoot 'tools/test_regression_runner.py')
@@ -740,7 +743,25 @@ $skyrimNetActions = @(
     (Join-Path $projectRoot "SkyrimNetActions\mme_give_milk_to_actor.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_player_gives_milk_to_speaker_to_drink.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_speaker_gives_milk_to_player_to_drink.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_make_target_new_milkmaid.yaml")
+    (Join-Path $projectRoot "SkyrimNetActions\mme_make_target_new_milkmaid.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_buy_all_milk_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_milk_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_milk_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_milk_from_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_living_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_living_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_living_from_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_parasite_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_parasite_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_parasite_from_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_dwemer_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_dwemer_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_dwemer_from_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_refit_player_milking_gear.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_unlock_timed_armor_for_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_take_off_special_armor_for_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_unlock_timed_armor_for_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_take_off_special_armor_for_ally.yaml")
 )
 foreach ($skyrimNetAction in $skyrimNetActions) {
     if (!(Test-Path -LiteralPath $skyrimNetAction)) {

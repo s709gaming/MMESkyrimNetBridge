@@ -109,6 +109,29 @@ String Function Request(String settingKey, String operation, String value, Strin
             Return coordinator.SettingsResult(settingKey)
         EndIf
         Return coordinator.QueueSettings(settingKey, value, operation == "apply_group")
+    ElseIf operation == "body" || operation == "equipment" || operation == "milk_type"
+        Return MMEMaidDetails.Report(MMEActions.Resolve(settingKey), operation)
+    ElseIf operation == "milk_market"
+        MMEAlertsMCM marketHost = MMEActions.Host()
+        If marketHost == None
+            Return "not_ready"
+        EndIf
+        String offer = MMEMilkTrade.Trade(False)
+        If StringUtil.Find(offer, "stage=quote") == 0
+            Return offer + "|lastSale=" + marketHost.LastMilkSale()
+        EndIf
+        Return offer
+    ElseIf operation == "milk_transaction" && value == "sell_all" && origin == "Tool"
+        MMEAlertsMCM seller = MMEActions.Host()
+        If seller == None
+            Return "not_ready"
+        EndIf
+        Return seller.QueueMilkSale()
+    ElseIf operation == "convert_armor" || operation == "service_armor" || operation == "milk_transaction"
+        If origin != "Tool"
+            Return "invalid"
+        EndIf
+        Return MMESupport.Dispatch(settingKey, operation, value)
     ElseIf operation == "inspect_support" || operation == "preview_maid" || operation == "adjust_maid" || operation == "recover_actor" || operation == "test_chest"
         If origin != "Tool"
             Return "invalid"
@@ -155,12 +178,12 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return MMEExtensionsAPI.GetMilkCooldowns()
     ElseIf operation == "actor"
         Return MMEState.ByReference(settingKey)
-    ElseIf operation == "roster"
+    ElseIf operation == "roster" || operation == "roster_summary"
         Int start = value as Int
         If value != (start as String)
             Return "invalid"
         EndIf
-        Return MMEState.Roster(settingKey, start)
+        Return MMEState.ListMembers(settingKey, start, operation == "roster_summary")
     ElseIf operation == "pages"
         Return MMEMenuCatalog.Pages() + "|original"
     ElseIf operation == "page"

@@ -7,10 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 29
+    Return 30
 EndFunction
 
-; Version 29 adds settings groups, character adjustments and targeted recovery.
+; Version 30 adds Maid growth, milk sales and armor services.
 ; Read the catalog first. No other mod or AI connection is needed to call these functions.
 String Function GetToolCatalog() Global
     Return MMEExtensionsNative.ToolCatalog()
@@ -628,4 +628,57 @@ EndFunction
 ; Check which optional features are installed and enabled.
 String Function GetFeatureAvailability() Global
     Return MMEGameInfo.Features()
+EndFunction
+
+; Read up to eight Maids at a time. Each row includes milk, capacity, pain and Lactacid.
+String Function GetMaidSummary(Int offset = 0) Global
+    Return MMEState.ListMembers("maids", offset, True)
+EndFunction
+
+; Choose body, equipment or milk_type. Production and mastery have their own status calls.
+String Function GetMaidDetails(Actor target, String detail) Global
+    Return MMEMaidDetails.Report(target, detail)
+EndFunction
+
+; Preview first. Use breastBase, breastAdjust, growthPerMilk, growthPerLevel or growth with reset.
+; Setting registration to remove clears this character's progress. Confirm only after asking.
+String Function ChangeMaid(Actor target, String field, String value, Bool confirm = False) Global
+    If !target || StringUtil.Find(field, ":") >= 0 || StringUtil.Find(value, ":") >= 0
+        Return "invalid"
+    EndIf
+    String op = "preview_maid"
+    If confirm
+        op = "adjust_maid"
+    EndIf
+    Return MMESupport.Dispatch(target.GetFormID() as String, op, field + ":" + value)
+EndFunction
+
+; Compare the player's bottled milk across all ten markets without selling.
+String Function GetMilkMarket() Global
+    Return MMEMCMSettings.Request("player", "milk_market", "", "Papyrus")
+EndFunction
+
+; Give or drink one bottle. For sell_all, check lastSale in GetMilkMarket after the prompt.
+String Function TradeMilk(String tradeAction, Actor recipient = None) Global
+    If tradeAction == "give" && recipient
+        tradeAction += ":" + recipient.GetFormID()
+    ElseIf tradeAction == "sell_all" && !recipient
+        MMEAlertsMCM seller = MMEActions.Host()
+        If !seller
+            Return "not_ready"
+        EndIf
+        Return seller.QueueMilkSale(False)
+    ElseIf recipient || tradeAction != "drink"
+        Return "invalid"
+    EndIf
+    Return MMESupport.Dispatch("player", "milk_transaction", tradeAction)
+EndFunction
+
+; Use add:milk or remove:milk. Other fittings are living, parasite and dwemer.
+; Use refit, lock:2 (game days), unlock or remove to take off the special armor.
+String Function ServiceArmor(Actor target, String request) Global
+    If !target
+        Return "invalid"
+    EndIf
+    Return MMESupport.Dispatch(target.GetFormID() as String, "service_armor", request)
 EndFunction

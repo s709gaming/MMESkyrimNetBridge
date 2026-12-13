@@ -95,6 +95,22 @@ String Function Change(Actor who, String field, String value, Bool applyChange) 
     If reason != ""
         Return "stage=blocked|reason=" + MMEState.Label(reason)
     EndIf
+    If field == "registration"
+        If value != "remove"
+            Return "invalid"
+        EndIf
+        String warning = "|id=" + who.GetFormID() + "|name=" + MMEState.Label(who.GetDisplayName()) + "|warning=Removes this Maid and erases their milk and progress"
+        If !applyChange
+            Return "stage=preview" + warning
+        EndIf
+        If Ready(who, milk) != ""
+            Return "stage=blocked|reason=Check Maid status again"
+        EndIf
+        milk.SingleMaidReset(who)
+        Return "stage=checked|verified=" + (milk.MilkMaid.Find(who) < 0 && MMEState.Role(who, milk) == "unregistered") + warning
+    ElseIf MMEMaidDetails.Key(field) != "" || field == "growth"
+        Return MMEMaidDetails.Scale(who, milk, field, value, applyChange)
+    EndIf
     String limits = Choices(who, milk, field)
     If limits == ""
         Return "stage=blocked|reason=Unknown field or soreness disabled"

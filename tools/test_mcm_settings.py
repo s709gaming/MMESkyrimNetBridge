@@ -61,7 +61,7 @@ class MenuSettings(unittest.TestCase):
 
         # Exercise the catalog, support and job routes without calling the game.
         code = script("MMEMCMSettings").split('    ElseIf operation == "bug_report"', 1)[0] + "    EndIf\nEndFunction"
-        code = code.replace("MMEAlertsMCM coordinator =", "coordinator =")
+        code = code.replace("MMEAlertsMCM ", "")
         jobs = []
         host = NS(QueueSettings=lambda *args: jobs.append(args) or "queued", SettingsResult=lambda ticket: ticket)
         env = dict(MMEExtensionsAPI=NS(GetToolCatalog=lambda: "catalog", RunTool=lambda name, args: (name, args)),
@@ -150,6 +150,7 @@ class MenuSettings(unittest.TestCase):
         env = dict(MMEState=state, Armor=NS(GetMaskForSlot=lambda slot: slot),
                    MMETimedArmorLock=NS(IsLocked=lambda a: "True", GetDaysRemaining=lambda a: "1.5",
                                         GetLockedArmor=lambda a: lock),
+                   MMEItemAttachments=NS(GetClassFast=lambda actor, item: 3),
                    MMEArmorScript=NS(ClassifyArmorQuiet=lambda milk, item, a: 3,
                                      GetDungeonStripBlockReason=lambda a, item: "protected" if item is worn else ""),
                    MMECustomArmorRegistry=NS(GetClassLabel=lambda value: "Parasite"))

@@ -1,0 +1,19 @@
+name: BuyAllMilkFromPlayer
+label: Buy all bottled milk
+description: "Buy all eligible bottles after the player agrees to sell them all. The player confirms the price. MME pays once. Skip gifts, drinks and separate gold transfers."
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: BuyAllMilkFromPlayer
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: vendor
+    description: "The NPC offering this service"
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

@@ -169,6 +169,11 @@ Int Function ResolveServiceState(Actor wearer, Int armorClass, Bool preview) Glo
 EndFunction
 
 Bool Function ApplyService(Actor wearer, Int armorClass, Bool adding) Global
+    Return FitItem(wearer, armorClass, adding, True)
+EndFunction
+
+; Dialogue keeps its story. A tool can finish without waiting for a popup.
+Bool Function FitItem(Actor wearer, Int armorClass, Bool adding, Bool playStory) Global
     Int expected = 2
     If adding
         expected = 1
@@ -194,6 +199,9 @@ Bool Function ApplyService(Actor wearer, Int armorClass, Bool adding) Global
     EndIf
     If adding && Identity(wearer, item) == identity
         MMECustomArmorRegistry.HandleCustomArmorEquipped(wearer, item)
+        If !playStory
+            Return True
+        EndIf
         If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableRepeatOrdinaryArmorStories", 1) == 1
             MMEExtensionsAPI.TryRepeatArmorEquipStory(wearer, item)
         Else

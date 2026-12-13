@@ -1,0 +1,19 @@
+name: UnlockTimedArmorForPlayer
+label: Release timed lock for player
+description: "As a blacksmith, alchemist or court wizard, release the timed lock for the player on request. A locked suit may come off."
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: UnlockTimedArmorForPlayer
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: vendor
+    description: "The NPC offering this service"
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

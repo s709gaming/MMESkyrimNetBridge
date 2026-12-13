@@ -53,11 +53,23 @@ int main(int argc, char** argv) {
         }
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 28);
+    assert(names.size() == 32 && catalog["api"] == 30);
     std::ofstream("catalog.json") << catalog.dump(2);
     const auto empty = Json::object();
     const Json yes{{"confirm",true}};
     reject("set","{}");
+    auto changed = Strings{"stage=checked|verified=True"};
+    run("mme_armor_conversion", {{"actor","player"},{"kind","milk"},{"action","add"},{"confirm",true}}, changed, "convert_armor");
+    run("mme_armor_service", {{"actor","player"},{"action","lock"},{"days","2.5"},{"confirm",true}}, changed, "service_armor");
+    run("mme_milk_transaction", {{"action","give"},{"recipient","00012345"},{"confirm",true}}, changed, "milk_transaction");
+    run("mme_milk_transaction", {{"action","sell_all"},{"confirm",true}}, changed, "milk_transaction");
+    run("mme_milk_market",empty,{"bottles=2|gold=40|best=Riften"},"milk_market");
+    reject("mme_milk_transaction",R"({"action":"sell_all","recipient":"player","confirm":true})");
+    reject("mme_armor_service",R"({"actor":"player","action":"lock","days":"31","confirm":true})");
+    reject("mme_armor_conversion",R"({"actor":"player","action":"remove","kind":"all","confirm":true})");
+    auto summary = run("mme_roster",{{"include_summary",true}},{"count=1|20=Hero|stats=2,4,0,1"},"roster_summary");
+    assert(summary["actors"][0]["capacity"] == 4);
+    for (auto detail : {"milk_type","body","equipment"}) run("mme_actor_status",{{"detail",detail}},{"level=1"},detail);
     reject("mme_status",R"({"include_features":"true"})");
     reject("mme_status",R"({"confirm":true})");
     reject("mme_status",R"({"nested":{"key":"value"}})");
@@ -158,5 +170,5 @@ int main(int argc, char** argv) {
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
     assert(exercised==names);
-    std::cout << "PASS: all 28 operations, validation, confirmations and reply checks\n";
+    std::cout << "PASS: all 32 operations, validation, confirmations and reply checks\n";
 }

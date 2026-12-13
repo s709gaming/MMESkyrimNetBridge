@@ -1,0 +1,22 @@
+name: DetachDwemerFromAlly
+label: Remove Dwemer fitting from ally
+description: "As a blacksmith, remove only the Dwemer fitting from one named nearby ally on request. Leave the clothes on. Unlock first if needed."
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: DetachDwemerFromAlly
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: vendor
+    description: "The NPC offering this service"
+  - type: dynamic
+    name: ally
+    description: "The named nearby follower or ally wearing the armor. Exclude the player and speaker."
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

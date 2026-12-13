@@ -154,6 +154,13 @@ Bool Function TryRefit(Actor blacksmith) Global
         Reject("participants, settings, or pending state changed")
         Return False
     EndIf
+    Return FinishRefit(playerActor, milkController, blacksmith)
+EndFunction
+
+Bool Function FinishRefit(Actor playerActor, MilkQUEST milkController, Actor blacksmith) Global
+    If playerActor != Game.GetPlayer() || !milkController || !NeedsRefit()
+        Return False
+    EndIf
     Armor wornArmor = playerActor.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
     String refitContext = "off-body"
     If IsEligibleOrdinaryMilkingEquipment(wornArmor, milkController)

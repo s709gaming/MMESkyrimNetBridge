@@ -1,14 +1,21 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **29**.
+for other Skyrim mods. The current API version is **30**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
 internal implementation details and may change while the public API remains
 compatible.
 
-## Tool catalog (API 28 and 29)
+## Maid, milk and armor services (API 30)
+
+- GetMaidSummary lists eight Maids at a time. GetMaidDetails reads body, milk_type or equipment.
+- ChangeMaid previews a change. Repeat with confirm set to true only after checking the preview. Removing a Maid clears their progress.
+- GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
+- ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
+
+## Tool catalog (API 28 to 30)
 
 Version 29 adds original controls, character comparisons, adjustments, recovery, chest tests and settings groups.
 Use `MMEExtensionsAPI.MenuSetting("original.MilkPoll", "describe")` to read original setting limits.

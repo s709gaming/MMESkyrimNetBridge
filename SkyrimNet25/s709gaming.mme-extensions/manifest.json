@@ -2,8 +2,8 @@
   "id": "s709gaming.mme-extensions",
   "type": "bundle",
   "title": "MME Extensions",
-  "tagline": "Adds Milk Mod Economy context and consensual milk-sharing actions to SkyrimNet.",
-  "description": "Adds actor-specific Milk Maid lore, breastfeeding and milk-sharing actions, a validated Milk Maid conversion action, and the custom wearer self-comment prompt.",
+  "tagline": "Milk Maid dialogue, milk sales and armor services.",
+  "description": "Lets nearby characters share milk, buy bottled milk and help with special armor. Services check the speaker and the person wearing the armor.",
   "author": "s709gaming",
   "tags": [
     "actions",
@@ -13,7 +13,7 @@
   ],
   "nsfw": true,
   "icon": "droplets",
-  "version": "1.3.3",
+  "version": "1.4.0",
   "min_skyrimnet_version": "0.25.0",
   "mods": [
     {
@@ -26,7 +26,7 @@
     "Milk Mod Economy"
   ],
   "invocation": {
-    "purpose": "Lets SkyrimNet actors start MME Extensions breastfeeding scenes and give milk to another actor who immediately drinks it.",
+    "purpose": "Share milk, register a Maid, offer to buy bottled milk or provide a requested armor service.",
     "actions": [
       {
         "file": "actions/startbreastfeedingdrinkfromtarget.yaml",
@@ -81,8 +81,170 @@
             "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
           }
         ]
+      },
+      {
+        "file": "actions/buyallmilkfromplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/fitmilktoplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachmilkfromplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachmilkfromally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/fitlivingtoplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachlivingfromplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachlivingfromally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/fitparasitetoplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachparasitefromplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachparasitefromally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/fitdwemertoplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachdwemerfromplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/detachdwemerfromally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/refitplayermilkinggear.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/unlocktimedarmorforplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/takeoffspecialarmorforplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/unlocktimedarmorforally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/takeoffspecialarmorforally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
       }
     ],
-    "attestation": "The shared MME Extensions Papyrus callbacks have been tested in game without save corruption or quest breakage. The Skyrim.Net 25+ external layer validates successfully with the official Beta 26 content validator."
+    "attestation": "These actions call MME Extensions on the existing quest. The player confirms sales. Armor services check the speaker and target in game."
   }
 }

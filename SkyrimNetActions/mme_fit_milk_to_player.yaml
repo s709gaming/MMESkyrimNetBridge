@@ -1,0 +1,19 @@
+name: FitMilkToPlayer
+label: Fit Milk armor
+description: "As a blacksmith, add a Milk fitting to the clothes the player is wearing. Only on request."
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: FitMilkToPlayer
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: vendor
+    description: "The NPC offering this service"
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

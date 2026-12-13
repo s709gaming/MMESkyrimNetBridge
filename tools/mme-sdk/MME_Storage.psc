@@ -65,3 +65,8 @@ EndFunction
 
 Function setMilkMaxScalefactor(Actor akActor, Float value) Global
 EndFunction
+
+Function setBreastsBasevalue(Actor akActor, Float value) Global
+EndFunction
+Function setBreastsBaseadjust(Actor akActor, Float value) Global
+EndFunction

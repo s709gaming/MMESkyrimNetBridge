@@ -306,6 +306,8 @@ EndEvent
 
 Function ResetActionRequests()
     StorageUtil.UnsetIntValue(Self, "MME.Tools.Queue")
+    saleToken = 0
+    saleStatus = ""
     groupTicket = ""
     groupReply = ""
     groupItems = ""
@@ -569,6 +571,65 @@ Function FinishRequest(Int slot, Actor target, String ticket, String outcome)
     If actionStages.Find("started") < 0
         UnregisterForModEvent("MME_MilkingDone")
     EndIf
+EndFunction
+
+; The player can take time to answer the offer. Return to the AI immediately.
+Int saleToken
+String saleStatus
+
+String Function QueueMilkSale(Bool fromTool = True)
+    If saleToken != 0 || saleStatus == "waiting"
+        Return "stage=blocked|reason=Finish the open offer"
+    EndIf
+    RegisterForModEvent("MMEExtensions_MilkOffer", "OnMilkOffer")
+    Int handle = ModEvent.Create("MMEExtensions_MilkOffer")
+    If !handle
+        Return "stage=blocked|reason=Cannot open an offer"
+    EndIf
+    saleToken = Utility.RandomInt(1, 2000000000)
+    saleStatus = "waiting"
+    ModEvent.PushInt(handle, saleToken)
+    ModEvent.PushBool(handle, fromTool)
+    If !ModEvent.Send(handle)
+        saleToken = 0
+        saleStatus = "failed"
+        Return "stage=blocked|reason=Offer unavailable"
+    EndIf
+    If !fromTool
+        Return "stage=queued|check=Answer the sale prompt, then read lastSale in GetMilkMarket"
+    EndIf
+    Return "stage=queued|check=Answer the sale prompt, then check lastSale with mme_milk_market"
+EndFunction
+
+Event OnMilkOffer(Int token, Bool fromTool)
+    If token == 0 || token != saleToken
+        Return
+    EndIf
+    saleToken = 0
+    String answer = MMEMilkTrade.Trade(True)
+    If StringUtil.Find(answer, "stage=checked|verified=True") == 0
+        saleStatus = "paid"
+        If fromTool
+            MMEToolNotifications.Show(MMELocalization.Text("MCP sold your bottled milk."), True)
+        EndIf
+    ElseIf StringUtil.Find(answer, "stage=cancelled") == 0
+        saleStatus = "cancelled"
+        If fromTool
+            MMEToolNotifications.Show(MMELocalization.Text("MCP cancelled the milk sale."))
+        EndIf
+    Else
+        saleStatus = "blocked"
+        If fromTool
+            MMEToolNotifications.Rejected("mme_milk_transaction")
+        EndIf
+    EndIf
+EndEvent
+
+String Function LastMilkSale()
+    If saleStatus == ""
+        Return "none"
+    EndIf
+    Return saleStatus
 EndFunction
 
 String groupTicket

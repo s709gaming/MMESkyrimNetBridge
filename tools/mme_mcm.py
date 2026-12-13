@@ -447,8 +447,8 @@ RosterGroup = Annotated[
 ]
 RosterOffset = Annotated[int, Field(description="Start at 0, then use next until it is empty.")]
 ActorDetail = Annotated[
-    Literal["overview", "inventory", "progress", "production", "effects"],
-    Field(description="Choose the information to show. Leave this out when checking an action."),
+    Literal["overview", "inventory", "progress", "production", "effects", "body", "equipment", "milk_type"],
+    Field(description="Use body for growth, milk_type for bottle sources, production for time to full or equipment for reserves. Leave this out when checking an action."),
 ]
 Recipient = Annotated[
     str | None,
@@ -490,7 +490,7 @@ MaidField = Annotated[
     Field(description=(
         "Set milk (units), percent (0-100% full), base (capacity), scale (capacity per level), "
         "generation (dynamic production), level, progress toward next level, lactacid, pain, "
-        "soreness (1 recovered to 4) or mode (Manual or Auto)."
+        "soreness (1 recovered to 4), mode (Manual or Auto), breastBase, breastAdjust, growthPerMilk or growthPerLevel. Use growth with reset for defaults. Use registration with remove to erase this Maid and their progress."
     )),
 ]
 MaidValue = Annotated[
@@ -614,8 +614,10 @@ def build_server(server):
         return event_summary(path, logging_on.lower() == "on")
 
     @mcp.tool(annotations=READ)
-    async def mme_roster(group: RosterGroup = "maids", offset: RosterOffset = 0) -> dict[str, Any]:
+    async def mme_roster(group: RosterGroup = "maids", offset: RosterOffset = 0, include_summary: Annotated[bool, Field(description="Show milk, capacity, pain and Lactacid together.")] = False) -> dict[str, Any]:
         """Find character IDs. Nearby lists Milk Maids within 2000 game units, excluding you."""
+        if include_summary:
+            return await support("mme_roster", group=group, offset=offset, include_summary=True)
         if offset < 0 or offset > 2_147_483_647:
             raise ValueError("Use zero or the next offset returned by mme_roster.")
         async with menu() as request:
@@ -756,6 +758,40 @@ def build_server(server):
         args = {key: value for key, value in options.items() if value is not None}
         async with menu() as request:
             return json.loads(await request(name, "run_tool", json.dumps(args, separators=(",", ":"))))
+
+    @mcp.tool(annotations=READ)
+    async def mme_milk_market() -> dict[str, Any]:
+        """Compare Sell All prices and demand in ten markets for the player's bottled milk. No sale."""
+        return await support("mme_milk_market")
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_milk_transaction(
+        action: Annotated[Literal["give", "drink", "sell_all"], Field(description="Gift one bottle, drink one yourself or sell all eligible bottles.")],
+        confirm: Confirm,
+        recipient: Annotated[str | None, Field(description="Nearby NPC ID for give only. The bottle stays in their inventory.")] = None,
+    ) -> dict[str, Any]:
+        """Use mme_milk_market before sell_all. Confirm the price in game. Check inventory before retrying."""
+        return await support("mme_milk_transaction", action=action, confirm=confirm, recipient=recipient)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_armor_conversion(
+        actor: Character,
+        action: Annotated[Literal["add", "remove"], Field(description="Attach or detach a fitting on the worn item.")],
+        kind: Annotated[Literal["milk", "living", "parasite", "dwemer"], Field(description="Choose a single fitting type.")],
+        confirm: Confirm,
+    ) -> dict[str, Any]:
+        """Change one worn item. Unlock first. Other copies stay unchanged."""
+        return await support("mme_armor_conversion", actor=actor, action=action, kind=kind, confirm=confirm)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_armor_service(
+        actor: Character,
+        action: Annotated[Literal["lock", "unlock", "refit", "remove"], Field(description="Remove takes special armor off. Unlock releases a timed lock and may take off a suit.")],
+        confirm: Confirm,
+        days: Annotated[str | None, Field(description="For lock only. Send 0.1 to 30 game days as text.")] = None,
+    ) -> dict[str, Any]:
+        """Help the player or one nearby ally. Check mme_armor_status three seconds after removal."""
+        return await support("mme_armor_service", actor=actor, action=action, days=days, confirm=confirm)
 
     @mcp.tool(annotations=READ)
     async def mme_troubleshoot(actor: Character = "player") -> dict[str, Any]:

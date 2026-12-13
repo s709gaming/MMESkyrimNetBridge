@@ -148,3 +148,12 @@ Bool Property MilkLeakWearArm Auto
 Bool Property BreastUpScale Auto
 
 Float Property BreastCurve Auto
+
+Bool Function isSuccubus(Actor akActor)
+EndFunction
+Bool Function isVampire(Actor akActor)
+EndFunction
+Bool Function isWerewolf(Actor akActor)
+EndFunction
+Bool Function isPregnant(Actor akActor)
+EndFunction

@@ -12,7 +12,9 @@ assert 'roster[MaidIndex] != selected' in restored
 assert 'MaidIndex >= MaidlistA.Length' in restored
 assert 'baseRate + MaidMilkGen' in restored
 assert restored.count('MMECoreFixes.Rate(') == 2
-assert hashlib.sha256(restored.encode()).hexdigest() == '2a9ed850a69171f9965f06e8f7e6c59421867d7bf50a6b521662755738f3c108', 'Original MCM changed beyond the reviewed selection, preview, sync and item-fitting fixes'
+regions = re.findall(r'MilkEco(\w+) .*?CalculateServiceTaxHelper\(MilkQ.MilkE.MilkEco(\w+)', original)
+assert len(regions) == 10 and all(place == rate for place, rate in regions)
+assert hashlib.sha256(restored.encode()).hexdigest() == '2ecc2ec78bd1001293923fa6bd9320d832108c01a9ae5386d73ddb7fc72a0d72', 'Original MCM changed beyond the reviewed selection, preview, sync and item-fitting fixes'
 
 facade = unlocalize((ROOT / 'Source/Scripts/MMEOriginalSettings.psc').read_text())
 mcm = unlocalize((ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text())

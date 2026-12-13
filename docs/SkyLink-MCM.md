@@ -269,7 +269,7 @@ it. A saved preference can still be present when a required plugin is missing.
 4. Check `mme_status` for the new production rate. To undo the change,
    set the old value. A default may differ from what the player chose.
 
-API 29 lists 316 controls including the three quick choices. Up to 315 accept
+API 30 lists 316 controls including the three quick choices. Up to 315 accept
 changes. The master mod switch stays in SkyUI because turning it off can remove
 active effects. Missing add-ons can block other switches. If `writable` is
 false, read `reason`. A saved preference can still depend on a parent switch.
@@ -311,7 +311,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-To register 28 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
+To register 32 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.

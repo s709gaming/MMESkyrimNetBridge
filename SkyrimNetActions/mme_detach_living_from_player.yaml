@@ -1,0 +1,19 @@
+name: DetachLivingFromPlayer
+label: Remove Living fitting from player
+description: "As a alchemist, remove only the Living fitting from the player on request. Leave the clothes on. Unlock first if needed."
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: DetachLivingFromPlayer
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: vendor
+    description: "The NPC offering this service"
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

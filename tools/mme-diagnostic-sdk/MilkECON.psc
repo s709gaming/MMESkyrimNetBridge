@@ -105,3 +105,5 @@ Function EndMilkEcoCycle() Native
 Function MilkEcoRestore() Native
 Function MilkEcoSaturationEvent() Native
 Function MilkEcoDemandEvent() Native
+
+Int Function CurrentDemand(Int market) Native

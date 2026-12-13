@@ -191,6 +191,8 @@ class Characters(unittest.TestCase):
             MMEForcedMilkDrink=NS(IsEligibleActor=lambda a: True),
             MMETimedArmorLock=NS(IsLocked=lambda a: a.locked),
             MMEArmorRemoval=NS(RequestActorRemoval=Mock(return_value=True)), Refresh=Mock())
+        load(self.env, "MMEMaidDetails", {"Key": "field"})
+        self.env["MMEMaidDetails"] = NS(Key=self.env["Key"])
         load(self.env, "MMEMaidAdjustment", {"Ready": "who,milk", "Choices": "who,milk,field",
                                              "Read": "who,field", "Change": "who,field,value,applyChange"})
         load(self.env, "MMESupport", {"Recover": "who,actionName"})
@@ -220,6 +222,17 @@ class Characters(unittest.TestCase):
         self.env["Read"] = Mock(side_effect=["8", "7"])
         self.assertIn("stage=blocked", self.change(self.npc, "milk", "1", True))
         self.assertEqual(self.npc.milk, 8)
+
+    def test_only_the_confirmed_maid_is_removed(self):
+        self.npc.GetDisplayName = lambda: "Lydia"
+        roster = self.milk.MilkMaid
+        self.env["MMEState"].Role = lambda actor, _: "maid" if actor in roster else "unregistered"
+        self.milk.SingleMaidReset = lambda actor: roster.remove(actor)
+        self.assertIn("warning=", self.change(self.npc, "registration", "remove", False))
+        self.assertEqual(roster, [self.player, self.npc])
+        self.assertEqual(self.change(self.npc, "registration", "all", True), "invalid")
+        self.assertIn("verified=True", self.change(self.npc, "registration", "remove", True))
+        self.assertEqual(roster, [self.player])
 
     def test_unlock_is_not_removal_or_player_recovery(self):
         request = self.env["MMEArmorRemoval"].RequestActorRemoval

@@ -307,6 +307,10 @@ endFunction
 
 ; Handle the milk selected during a trade conversation.
 Function InitiateDialogueTrade(Actor akActor, int MilkType)
+    If MilkType == 5 && akActor == Game.GetPlayer()
+        MMEMilkTrade.Trade(True)
+        Return
+    EndIf
 
 	Potion finalPotion
 	int i
@@ -406,9 +410,9 @@ Function InitiateDialogueTrade(Actor akActor, int MilkType)
 	if MilkType == 5 || marketIndex == 4  || marketIndex == 0
 		upkeep = 0
 		milkTax = 0
-		ButtonPressed = (MilkTradeDialogue5).Show(finalbaseTrade)
+		ButtonPressed = (MilkTradeDialogue5).Show(MMEMilkTrade.Payout(finalbaseTrade, 0, MilkQ.TimesMilkedMult))
 	else
-		ButtonPressed = (MilkTradeDialogue).Show(finalbaseTrade, upkeep, milkTax)
+		ButtonPressed = (MilkTradeDialogue).Show(MMEMilkTrade.Payout(finalbaseTrade, upkeep + milkTax, MilkQ.TimesMilkedMult) + upkeep + milkTax, upkeep, milkTax)
 	endif
 	if ButtonPressed == 0
 		SellMilkDialogue(marketIndex, finalbaseTrade, milkTax , upkeep, akActor)
@@ -427,8 +431,7 @@ Function RemoveMilk(Actor akActor)
 endFunction
 
 Function SellMilkDialogue(int marketIndex, int baseTrade, int milkTax, int upkeep, Actor akActor)
-	int finalPayout = baseTrade
-	finalPayout = math.Ceiling((finalPayout - milkTax - upkeep) * MilkQ.TimesMilkedMult/20)
+	int finalPayout = MMEMilkTrade.Payout(baseTrade, milkTax + upkeep, MilkQ.TimesMilkedMult)
 	if finalPayout < 0
 		finalPayout = 0
 	endif
@@ -816,6 +819,13 @@ int Function GetRaceIndexFromMilk(Potion Milk)
 	else
 		return 15
 	endif
+EndFunction
+
+Int Function CurrentDemand(Int market)
+    If market < 0 || market >= MilkDemands.Length
+        Return -1
+    EndIf
+    Return MilkDemands[market]
 EndFunction
 
 ; Update the market after a sale.

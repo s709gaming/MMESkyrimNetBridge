@@ -13,6 +13,13 @@ Load a save and use SkyLink or SkyrimNet. No extra server is needed.
 | Check one character | Use `mme_troubleshoot`. Find NPC IDs with `mme_roster`. |
 | Adjust milk, level or soreness | Use `mme_preview_change` first. To clear soreness, set `soreness` to `1`. |
 | Fix stuck armor | Check `mme_armor_status`. In `mme_recover`, `unlock` ends a timed lock and `armor` requests removal. |
+| Check the roster | Set `include_summary` to true in `mme_roster`. Use `mme_status` for the next slot. |
+| Check one Maid | In `mme_actor_status`, choose `body`, `equipment`, `milk_type` or `production`. |
+| Change breast growth | Preview `breastBase`, `breastAdjust`, `growthPerMilk` or `growthPerLevel`. Use `growth` with `reset` to restore defaults. |
+| Remove one Maid | Preview `registration` with `remove`. This erases that Maid's progress. Ask before confirming. |
+| Sell bottled milk | Check `mme_milk_market`, then use `mme_milk_transaction` with `sell_all`. Confirm the price in game. Read `lastSale` for the last MCP or API offer. |
+| Gift or drink a bottle | Use `mme_milk_transaction`. Only `give` needs a nearby NPC recipient. |
+| Change a fitting | Use `mme_armor_conversion` on the worn item. For locks, refits or taking armor off, use `mme_armor_service`. |
 | Change a menu setting | Find its key with `mme_list_settings`. Check limits with `mme_get_setting`. |
 
 ## SkyLink
