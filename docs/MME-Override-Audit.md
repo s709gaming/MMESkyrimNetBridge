@@ -3,10 +3,12 @@
 ## Core scripts
 
 The May 2022 original scripts are the baseline. The base installer replaces
-eight of them. These changes are independent of the SE conversion checkbox.
+ten of them. These changes are independent of the SE conversion checkbox.
 
 | Scripts | Why Extensions supplies them |
 | --- | --- |
+| MilkECON | Uses the caravan market for unnamed locations and checks the local market once per cycle. |
+| MME_Storage | Keeps the original keys and stops logging each read. |
 | MilkQUEST | Counts NPCs in slots 1 through the last slot, reserves slot 0 for the player, and checks expressions, voices and optional dependencies. |
 | MilkMCM | Keeps difficulty and production previews in sync. |
 | MilkPlayerLoadGame | Checks optional integrations during startup. |
@@ -18,6 +20,35 @@ The original `MME_MilkCycleComplete` event stays intact. MilkQUEST calls
 Extensions helpers and is unsuitable as a standalone download. Keep the
 original scripts installed below Extensions. A third mod replacing the same
 script requires a merge.
+
+## Core checks
+
+The two lists have independent slot numbers. Conversions check both before
+moving an actor and keep the original save keys. Only an explicit reset or
+initial setup clears global progress. Loading a save keeps it.
+
+`MMECoreTests` runs in the existing regression menu. It uses temporary lists.
+`tools/test_mme_core.py` checks every NPC slot pair, rejected moves, pump
+timeouts, startup variants and market lookup. With Papyrus logging on,
+`[MME Core]` records role changes, production and test results. A broken
+quest, failed move or stalled pump can report once with logging off.
+
+### What to check after an update
+
+1. Load a copy of an existing save. A call already running when the game
+   was saved may finish using its old script. If the same warning returns
+   after saving again and reloading, check which mod supplies the script.
+2. Move an NPC between lists with different free slots and back. Check the
+   original actor, their neighbors, level and milk after each move.
+3. Try a travel hour with production paused, then one fixed hour and two
+   dynamic hours. Check fuel, milk and progress after each step.
+4. Run the regression menu with logging on and off. Compare the results
+   through SkyLink and SkyrimNet. Only the first run should log routine details.
+
+On Standard with Estrus Unified, the test NPC moved from maid slot 17 to
+slave slot 1 and back to maid slot 2. Level 3 and two units of milk survived
+a save and reload. The old storage warning cleared on that reload.
+P+ and OStim-only received compile and package checks only.
 
 ## Installer choices
 

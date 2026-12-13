@@ -117,6 +117,7 @@ event OnPageReset(string page)
 		self.LoadCustomContent("MilkMod/MilkLogo.dds")
 		self.RefreshStrings()
 		int i = 0
+        MaidIndex = 0
 		if MaidlistModeIndex == 0
 			Maidlist = new string[20]
 			MaidlistA = new Actor[20]
@@ -534,6 +535,12 @@ function Page_MilkMaidDebug()
 		AddHeaderOption("$MME_MENU_PAGE_Debug_Milk_Maid")
 		if MilkQ.MilkQC.Debug_enabled
 			AddMenuOptionST("MaidlistMode_Menu", MMELocalization.Text("List Selection"), MaidlistMode[MaidlistModeIndex])
+        If !Maidlist || !MaidlistA
+            Return
+        EndIf
+        If MaidIndex < 0 || MaidIndex >= MaidlistA.Length
+            MaidIndex = 0
+        EndIf
 			AddMenuOptionST("Debug_Milk_Maid_Menu", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S2", Maidlist[MaidIndex])
 			if MaidlistA[MaidIndex] != none
 				float MaidBoobIncr = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobIncr")			;fetch individual maid data
@@ -549,27 +556,34 @@ function Page_MilkMaidDebug()
 				float MilkMax = MME_Storage.getMilkMaximum(MaidlistA[MaidIndex])
 				float MilkCnt = MME_Storage.getMilkCurrent(MaidlistA[MaidIndex])
 				int   MaidLevel = MME_Storage.getMaidLevel(MaidlistA[MaidIndex])
-				float MaidMilkGen = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.MilkGen") * BreastRows
+				float MaidMilkGen = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.MilkGen")
 				float MaidBreastsBasevalue = MME_Storage.getBreastsBasevalue(MaidlistA[MaidIndex])
 				float MaidBreastsBaseadjust = MME_Storage.getBreastsBaseadjust(MaidlistA[MaidIndex])
 				float LactacidMod = StorageUtil.GetFloatValue(none,"MME.LactacidMod", missing = 10)
+        If LactacidMod <= 0
+            LactacidMod = 10
+        EndIf
 				float LactacidCnt = MME_Storage.getLactacidCurrent(MaidlistA[MaidIndex])
 				float LactacidFactor = ((LactacidCnt * LactacidCnt) / LactacidMod / PapyrusUtil.ClampInt(MaidLevel, 1, MaidLevel + 1))
-				Int MaidLevelProgressionAffectsMilkGen = StorageUtil.GetIntValue(none,"MME.MaidLevelProgressionAffectsMilkGen", missing = 0)
-				if MaidLevelProgressionAffectsMilkGen != 0
-					MaidMilkGen *= MaidLevelProgressionAffectsMilkGen * MaidLevel
-				endif
+        Float baseRate = MaidBreastsBasevalue + MaidBreastsBaseadjust
+        If baseRate <= 0
+            baseRate = 0.01
+        EndIf
 					
 				float MilkTick = 0
 				float FinalMilkTick = 0
 				if MilkQ.FixedMilkGen || (MaidlistA[MaidIndex] != MilkQ.PlayerREF && MilkQ.FixedMilkGen4Followers)
-					MilkTick = 1.0/3 * BreastRows * (1 + MilkQ.SLA.GetActorArousal(MaidlistA[MaidIndex])/100) * MilkQ.MilkProdMod/100
+					MilkTick = 1.0/3 * BreastRows * MMECoreFixes.Rate(MilkQ.SLA.GetActorArousal(MaidlistA[MaidIndex])) * MilkQ.MilkProdMod/100
 					FinalMilkTick = MilkTick
 					; Fixed-mode preview shares the fuel-weighted bonus calculation.
 					FinalMilkTick += MMEFixedLactacid.BonusMilk(MaidlistA[MaidIndex], MilkTick, LactacidCnt, 1)
 				else
-					MilkTick = (MaidBreastsBasevalue + MaidMilkGen)/3/10 * (1 + MilkQ.SLA.GetActorArousal(MaidlistA[MaidIndex])/100) * MilkQ.MilkProdMod/100
+					MilkTick = (baseRate + MaidMilkGen)/3/10 * MMECoreFixes.Rate(MilkQ.SLA.GetActorArousal(MaidlistA[MaidIndex])) * MilkQ.MilkProdMod/100
 					FinalMilkTick = MilkTick + PapyrusUtil.ClampFloat(MilkTick * LactacidFactor, 0, LactacidCnt)
+            If MaidMilkGen <= 0
+                MilkTick = 0
+                FinalMilkTick = 0
+            EndIf
 				endif
 
 				float CurrentSize = MaidBreastsBasevalue + ( MilkCnt * MaidBoobIncr ) + ( MaidLevel + ( MaidTimesMilked / (( MaidLevel + 1 ) * MilkQ.TimesMilkedMult ))) * MaidBoobPerLvl
@@ -877,6 +891,15 @@ event OnOptionSelect(int option)
 			SetToggleOptionValue(Settings_WeightUpScale_T, false)
 		endif
 	elseif option == Debug_MM_RemoveMaid_OID
+        Actor selected = MaidlistA[MaidIndex]
+        Actor[] roster = MilkQ.MilkMaid
+        If MaidlistModeIndex == 1
+            roster = MilkQ.MilkSlave
+        EndIf
+        If !selected || MaidIndex >= roster.Length || roster[MaidIndex] != selected
+            ForcePageReset()
+            Return
+        EndIf
 			MilkQ.MCMMaidReset(MaidlistModeIndex,MaidIndex)
 			SetToggleOptionValue(Debug_MM_RemoveMaid_OID, true)
 			MaidRemove = false
@@ -1972,6 +1995,7 @@ state MaidlistMode_Menu
 	event OnMenuAcceptST(int index)
 		MaidlistModeIndex = index
 		int i = 0
+        MaidIndex = 0
 		if MaidlistModeIndex == 0
 			Maidlist = new string[20]
 			MaidlistA = new Actor[20]

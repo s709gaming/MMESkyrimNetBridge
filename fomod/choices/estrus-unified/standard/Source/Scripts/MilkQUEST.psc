@@ -446,7 +446,7 @@ Bool Property Plugin_SlSW = false auto
 ;Timers
 ;----------------------------------------------------------------------------
 Event OnInit()
-	Debug.Trace("MilkModEconomy 1st run, MilkQUEST script started")
+	MMELog.MasterDiagnostic("MilkModEconomy 1st run, MilkQUEST script started")
 EndEvent
 
 Event OnUpdate()
@@ -483,13 +483,18 @@ Function GetCurrentHourOfDay()
 ;	Time *= 24 									; skyrim hours spend in game
 ;	Time *= 60 									; skyrim minutes spend in game
 
-	if LastTimeMilked != 0
-		int scriptupdatetimes = ((Math.Floor(Time*24)) - (Math.Floor(LastTimeMilked*24)))
+    Float previousPoll = LastTimeMilked
+    If previousPoll != 0
+		int scriptupdatetimes = ((Math.Floor(Time*24)) - (Math.Floor(previousPoll*24)))
 		if scriptupdatetimes >= 1 
-			Int skipped = MMEFastTravelProduction.Consume(LastTimeMilked, Time)
+                ; Claim these hours before calling other mods.
+            If previousPoll != LastTimeMilked
+                Return
+            EndIf
+            LastTimeMilked = Time
+            Int skipped = MMEFastTravelProduction.Consume(previousPoll, Time)
 			MMELog.MasterDiagnostic("[MME Fast Travel] Milk poll. Elapsed hours " + scriptupdatetimes + ", travel hours skipped " + skipped + ", production hours " + (scriptupdatetimes - skipped))
 			RunActorCheck(scriptupdatetimes, skipped)
-			LastTimeMilked = Time
 		endif
 	else
 		LastTimeMilked = Time
@@ -597,21 +602,21 @@ Function ActorCheck(int t)
 EndFunction
 
 Function RunActorCheck(int t, int skipped)
-	debug.Trace("MilkModEconomy ActorCheck cycle")
+
 	int i = 0
 	If PlayerRef != None
 		If MilkMaid[i] != PlayerRef && (PlayerRef.GetLeveledActorBase().GetSex() == 1 || MaleMaids == true) && isPregnant(PlayerRef)
-			debug.Trace("MilkModEconomy Player is not milkmaid, but pregnant, making player milkmaid")
+			MMELog.MasterDiagnostic("MilkModEconomy Player is not milkmaid, but pregnant, making player milkmaid")
 			AssignSlot(PlayerRef)
 		EndIf
 		
 		While i < MilkMaid.Length
 			if MilkMaid[i] != None
 				if MilkMaid[i].IsDead()
-					debug.Trace("MilkModEconomy Actor is dead, removing form MME:" + MilkMaid[i].GetLeveledActorBase().GetName())
+
 					SingleMaidReset(MilkMaid[i])
 				elseif (MilkMaid[i].GetLeveledActorBase().GetSex() == 1 || MaleMaids == true)
-					debug.Trace("MilkModEconomy MilkCycle for milkmaid:" + MilkMaid[i].GetLeveledActorBase().GetName())
+
 					RunMilkCycle(MilkMaid[i], t, skipped)
 				endif
 			endif
@@ -623,10 +628,10 @@ Function RunActorCheck(int t, int skipped)
 		While i < MilkSlave.Length
 			if MilkSlave[i] != None
 				if MilkSlave[i].IsDead()
-					debug.Trace("MilkModEconomy Actor is dead, removing form MME:" + MilkSlave[i].GetLeveledActorBase().GetName())
+
 					SingleMaidReset(MilkSlave[i])
 				elseif (MilkSlave[i].GetLeveledActorBase().GetSex() == 1 || MaleMaids == true)
-					debug.Trace("MilkModEconomy MilkCycle for MilkSlave:" + MilkSlave[i].GetLeveledActorBase().GetName())
+
 					RunMilkCycle(MilkSlave[i], t, skipped)
 				endif
 			endif
@@ -666,22 +671,37 @@ Function MilkCycle(Actor akActor, int t)
 EndFunction
 
 Function RunMilkCycle(Actor akActor, int t, int skipped)
+    If !akActor || t < 0
+        Return
+    EndIf
+    If skipped < 0 || skipped > t
+        MMECoreFixes.Fault("production", akActor, "Travel time exceeds the poll interval")
+        skipped = PapyrusUtil.ClampInt(skipped, 0, t)
+    EndIf
 	Float MilkTick
 	Float MilkTickCycle
 	Float PainTick
 	Float BoobTick
 	
 	Float LactacidMod = StorageUtil.GetFloatValue(none,"MME.LactacidMod", missing = 10)
+    If LactacidMod <= 0
+        LactacidMod = 10
+    EndIf
 	Float LactacidCnt = MME_Storage.getLactacidCurrent(akActor)
 	Float MaidMilkGen = StorageUtil.GetFloatValue(akActor,"MME.MilkMaid.MilkGen")
 	Float BreastBase = MME_Storage.getBreastsBasevalue(akActor)
 	Float BreastBaseMod = MME_Storage.getBreastsBaseadjust(akActor)
 	Float MilkCnt = MME_Storage.getMilkCurrent(akActor)
 	Float MilkMax = MME_Storage.getMilkMaximum(akActor)
+    If MilkMax <= 0
+        MMECoreFixes.Fault("capacity", akActor, "No milk capacity. Skipped this cycle.")
+        Return
+    EndIf
 	Float PainCnt = MME_Storage.getPainCurrent(akActor)
 	Int BreastRows = MME_Storage.getBreastRows(akActor)
 	Int MaidLevelProgressionAffectsMilkGen = StorageUtil.GetIntValue(none,"MME.MaidLevelProgressionAffectsMilkGen", missing = 0)
-	Int MaidLevel
+    ; Fixed production and paused travel still need the real level.
+    Int MaidLevel = MME_Storage.getMaidLevel(akActor)
 	Float LactacidFactor
 	
 	Bool IsMilkingArmor = false
@@ -697,14 +717,15 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			if Utility.RandomInt(0, 100) <= 25
 				if StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen") == 0
 					debug.Notification(MaidName + MMELocalization.Text("'s breasts has started lactating."))
-					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", 1/3/10)
+					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					AddMilkFx(akActor, 1)
 					AddLeak(akActor)
 				else
-					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", 1/3/10)
+					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					debug.Notification(MaidName + MMELocalization.Text("'s lactation has increased."))
-					MaidMilkGen = StorageUtil.GetFloatValue(akActor,"MME.MilkMaid.MilkGen")
+
 				endif
+                MaidMilkGen = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen")
 				if Utility.RandomInt(1, 100) <= MilkQC.BrestEnlargement_MultiBreast_Effect && BreastRows < 4
 					StorageUtil.SetFloatValue(akActor,"MME.MilkMaid.AdjustBreastRow", 1)							;add breast row on sleep
 				endif
@@ -738,8 +759,12 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	endif
 	
 	;cycle to generate milk, raise/lower generation
+    Float arousalRate = 1.0
+    If t > 0 && SLA
+        arousalRate = MMECoreFixes.Rate(SLA.GetActorArousal(akActor))
+    EndIf
 	If (FixedMilkGen || (akActor != PlayerREF && FixedMilkGen4Followers ))												;fixed milkproduction
-		MilkTick = 1.0 / 3 * BreastRows * (1 + SLA.GetActorArousal(akActor)/100) * MilkProdMod/100 * t
+		MilkTick = 1.0 / 3 * BreastRows * arousalRate * MilkProdMod/100 * t
 		If MMEFixedLactacid.IsEnabled()
 			Float beforeLactacid = LactacidCnt
 			Float fixedBonus = MMEFixedLactacid.BonusMilk(akActor, MilkTick, LactacidCnt, t)
@@ -759,20 +784,25 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 		endif
 	else																												;dynamic milk production
 		Int tmod1 = t
-		while tmod1 != 0
-			MaidLevel = MME_Storage.getMaidLevel(akActor)
+        Bool checkedPregnancy = False
+        Bool pregnantNow = False
+        While tmod1 > 0
+            MilkTickCycle = 0.0
+            If LactacidCnt <= 0 && !checkedPregnancy
+                pregnantNow = isPregnant(akActor)
+                checkedPregnancy = True
+            EndIf
 			LactacidFactor = ((LactacidCnt * LactacidCnt) / LactacidMod / PapyrusUtil.ClampInt(MaidLevel, 1, MaidLevel + 1))
 			
 			;raise/lower generation
 			if LactacidCnt > 0\
-			|| (isPregnant(akActor) && (MilkCnt + MilkTick < MilkMax))
-			;|| ((MaidMilkGen > 0 || isPregnant(akActor)) && (MilkCnt + MilkTick < MilkMax))							;has lactacid or pregnant and not full, increase milk generation
+			|| (pregnantNow && (MilkCnt + MilkTick < MilkMax))
 				if MaidLevelProgressionAffectsMilkGen == 0 || MaidLevel == 0
 					MaidMilkGen += MilkGenValue * BreastRows
 				else
 					MaidMilkGen += MilkGenValue * BreastRows * (MaidLevelProgressionAffectsMilkGen * MaidLevel)
 				endif
-			elseif isPregnant(akActor)																					;no lactacid, pregnant, full of milk
+			elseif pregnantNow																					;no lactacid, pregnant, full of milk
 				;do nothing
 			else																										;no lactacid, not pregnant, reduce milk generation
 				MaidMilkGen -= (MilkGenValue * BreastRows)/ (1 + MaidLevelProgressionAffectsMilkGen * MaidLevel)
@@ -784,7 +814,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			;generate milk
 			float LactacidCycle = 0
 			if MaidMilkGen > 0
-				MilkTickCycle = (BoobTick + MaidMilkGen)/3/10 * (1 + SLA.GetActorArousal(akActor)/100) * MilkProdMod/100;basic milkproduction formula
+				MilkTickCycle = (BoobTick + MaidMilkGen)/3/10 * arousalRate * MilkProdMod/100;basic milkproduction formula
 				LactacidCycle = PapyrusUtil.ClampFloat(MilkTickCycle * LactacidFactor, 0, LactacidCnt)					;calculate LactacidFactor bonus milkproduction
 				MilkTickCycle = MilkTickCycle + LactacidCycle															;basic+bonus
 				MilkTick += MilkTickCycle																				;final milk production
@@ -815,6 +845,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 		StorageUtil.AdjustFloatValue(akActor,"MME.MilkMaid.TimesMilked", MilkTick)
 		MaidLevelCheck(akActor)
 		MilkMax = MME_Storage.getMilkMaximum(akActor)
+        MaidLevel = MME_Storage.getMaidLevel(akActor)
 	EndIf
 
 	Paintick = MilkTick + MilkMax/10
@@ -912,8 +943,10 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	MME_Storage.setLactacidCurrent(akActor, LactacidCnt)
 	MME_Storage.setPainCurrent(akActor, PainCnt)
 	MME_Storage.setMilkCurrent(akActor, MilkCnt, BreastScaleLimit)
-
-    If skipped > 0
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Core] cycle | actor=" + akActor + " | hours=" + t + " | level=" + MaidLevel + " | gain=" + MilkTick + " | remaining fuel=" + LactacidCnt)
+    EndIf
+    If skipped > 0 && MMELog.IsDiagnosticEnabled()
         MMELog.MasterDiagnostic("[MME Fast Travel] Milk pass for " + MaidName + ". Before " + milkBeforeTravelPass + ", passive gain " + MilkTick + ", after " + MME_Storage.getMilkCurrent(akActor))
     EndIf
 	CurrentSize(akActor)
@@ -924,7 +957,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	endif
 	
 	;reset actor maid progression
-	if MaidMilkGen == 0 && MaidLevel == 0 && MilkCnt < 1
+	if MMECoreFixes.ResetProgress(MaidMilkGen, MaidLevel, MilkCnt)
 		StorageUtil.SetFloatValue(akActor,"MME.MilkMaid.TimesMilked", 0)
 	endif
 
@@ -1035,11 +1068,17 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 EndFunction
 
 Function AssignSlot(Actor akActor)
+    If !akActor || !MilkMaid || !MilkSlave || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+        Return
+    EndIf
 	If akActor == PlayerREF
 		if PlayerCantBeMilkmaid == true
 			return
 		endif
-		MILKmaid[0] = akActor
+        If MilkMaid[0] != None
+            Return
+        EndIf
+        MilkMaid[0] = akActor
 	Else
 		; Slot 0 is reserved for the player. Start at slot 1 and increment
 		; after reading so a 20-entry array never attempts index 20.
@@ -1064,7 +1103,10 @@ Function AssignSlot(Actor akActor)
 				Debug.notification(MMELocalization.Text("No more Milk Maid slots"))
 				return
 			Else
-				MILKmaid[t] = akActor
+                If MilkMaid[t] != None || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+                    Return
+                EndIf
+                MilkMaid[t] = akActor
 			Endif
 		EndIf
 	EndIf
@@ -1076,11 +1118,17 @@ Function AssignSlot(Actor akActor)
 EndFunction
 
 Function AssignSlotMaid(Actor akActor)
+    If !akActor || !MilkMaid || !MilkSlave || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+        Return
+    EndIf
 	If akActor == PlayerREF
 		if PlayerCantBeMilkmaid == true
 			return
 		endif
-		MILKmaid[0] = akActor
+        If MilkMaid[0] != None
+            Return
+        EndIf
+        MilkMaid[0] = akActor
 	Else
 		; Slot 0 is reserved for the player. Start at slot 1 and increment
 		; after reading so a 20-entry array never attempts index 20.
@@ -1105,7 +1153,10 @@ Function AssignSlotMaid(Actor akActor)
 				Debug.Notification(JsonUtil.GetStringValue("/MME/Strings", "assignslotnomaidsslots"))
 				return
 			Else
-				MILKmaid[t] = akActor
+                If MilkMaid[t] != None || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+                    Return
+                EndIf
+                MilkMaid[t] = akActor
 			Endif
 		EndIf
 	EndIf
@@ -1117,6 +1168,9 @@ Function AssignSlotMaid(Actor akActor)
 EndFunction
 
 Function AssignSlotSlave(Actor akActor, Int Level, Float Milk)
+    If !akActor || !MilkMaid || !MilkSlave || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+        Return
+    EndIf
 	If akActor == PlayerREF
 		String MaidName = akActor.GetLeveledActorBase().GetName()
 		Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotactorispc"), MaidName))
@@ -1136,41 +1190,67 @@ Function AssignSlotSlave(Actor akActor, Int Level, Float Milk)
 EndFunction
 
 Function AssignSlotSlaveToMaid(Actor akActor)
-	int i = MILKSlave.Find(akActor)
-	If i != -1
-		AssignSlot(akActor)
-		if akActor.isInFaction(MilkMaidFaction)
-			StorageUtil.SetIntValue(akActor,"MME.MilkMaid.IsSlave", 0)
-			akActor.RemoveFromFaction(MilkSlaveFaction)
-			MILKSlave[i] = none
-		endif
-	Else
-		String MaidName = akActor.GetLeveledActorBase().GetName()
-		Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotstm"), MaidName))
-		return
-	Endif
+    If !akActor || akActor == PlayerREF || !MilkSlave || MilkMaid.Length < 2
+        Return
+    EndIf
+    Int sourceSlot = MilkSlave.Find(akActor)
+    If sourceSlot < 0
+        Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotstm"), akActor.GetLeveledActorBase().GetName()))
+        Return
+    EndIf
+    Int freeSlot = MilkMaid.Find(None, 1)
+    Int occupied = 0
+    Int index = 1
+    While index < MilkMaid.Length
+        If MilkMaid[index]
+            occupied += 1
+        EndIf
+        index += 1
+    EndWhile
+    If freeSlot < 0 || occupied >= Milklvl0fix()
+        Debug.Notification(MMELocalization.Text("No more Milk Maid slots"))
+        Return
+    EndIf
+    If !MMECoreFixes.Move(MilkSlave, sourceSlot, MilkMaid, freeSlot, akActor)
+        MMECoreFixes.Fault("convert", akActor, "Maid slots changed or duplicate actor")
+        Return
+    EndIf
+    MME_Storage.initializeActor(akActor)
+    StorageUtil.SetIntValue(akActor, "MME.MilkMaid.IsSlave", 0)
+    akActor.AddToFaction(MilkMaidFaction)
+    akActor.RemoveFromFaction(MilkSlaveFaction)
+    Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotmaid"), akActor.GetLeveledActorBase().GetName()))
+    MMEExtRoleChanged(akActor, "maid", sourceSlot, freeSlot)
 EndFunction
 
 Function AssignSlotMaidToSlave(Actor akActor)
-	int i = MilkMaid.Find(akActor)
-	If i != -1
-		i = 1
-		i = MILKSlave.Find(none,1)
-		If i != -1
-			MILKSlave[i] = akActor
-		Else
-			Debug.Notification(JsonUtil.GetStringValue("/MME/Strings", "assignslotnoslaveslots"))
-			return
-		Endif
-		StorageUtil.SetIntValue(akActor,"MME.MilkMaid.IsSlave", 1)
-		akActor.AddToFaction(MilkSlaveFaction)
-		akActor.RemoveFromFaction(MilkMaidFaction)
-		MilkMaid[i] = none
-	Else
-		String MaidName = akActor.GetLeveledActorBase().GetName()
-		Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotmts"), MaidName))
-		return
-	Endif
+    If !akActor || akActor == PlayerREF || !MilkMaid || MilkSlave.Length < 2
+        Return
+    EndIf
+    Int sourceSlot = MilkMaid.Find(akActor)
+    If sourceSlot < 1
+        Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotmts"), akActor.GetLeveledActorBase().GetName()))
+        Return
+    EndIf
+    Int freeSlot = MilkSlave.Find(None, 1)
+    If freeSlot < 0
+        Debug.Notification(JsonUtil.GetStringValue("/MME/Strings", "assignslotnoslaveslots"))
+        Return
+    EndIf
+    If !MMECoreFixes.Move(MilkMaid, sourceSlot, MilkSlave, freeSlot, akActor)
+        MMECoreFixes.Fault("convert", akActor, "Slave slots changed or duplicate actor")
+        Return
+    EndIf
+    StorageUtil.SetIntValue(akActor, "MME.MilkMaid.IsSlave", 1)
+    akActor.AddToFaction(MilkSlaveFaction)
+    akActor.RemoveFromFaction(MilkMaidFaction)
+    MMEExtRoleChanged(akActor, "slave", sourceSlot, freeSlot)
+EndFunction
+
+Function MMEExtRoleChanged(Actor target, String role, Int previousSlot, Int newSlot)
+    MMECoreFixes.ClearFault("convert", target)
+    MMEActorPromptState.Refresh(target)
+    MMELog.MasterDiagnostic("[MME Core] changed role | actor=" + target + " | role=" + role + " | from=" + previousSlot + " | to=" + newSlot)
 EndFunction
 
 Function CurrentSize(Actor akActor)
@@ -1335,7 +1415,9 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 	;MilkingType == 1 bound/ disable player control
 	;MilkingType == 2 bound/ disable player control, do not enable after milking done
 	;MilkBarrel == container where milk should be stored after milking
-	
+    If !akActor || akActor.IsDead()
+        Return
+    EndIf
 	if akActor.HasSpell( BeingMilkedPassive )
 		;if MilkingType != 1						;prevents msg spam from aidrivenplayer bound milkpump, since its activates script endlessly,
 			Debug.notification(akActor.GetLeveledActorBase().GetName() + MMELocalization.Text(" already being milked, if something went wrong, remove Milking passive spell from Milk Maid debug menu"))
@@ -1548,9 +1630,15 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 			armorcheckloop += 1
 		endwhile
 		
-		while (akActor.GetSitState() < 3 && akActor.GetSitState() > 0)					;wait for actor to "sit" in furniture
-			Utility.Wait( 1.0 )
-		endwhile
+        If !MMECoreFixes.WaitForSeat(akActor, True)
+            If bControlsDisabled && akActor == PlayerREF
+                Game.EnablePlayerControls()
+                Game.SetPlayerAIDriven(False)
+            EndIf
+            akActor.SetUnconscious(False)
+            akActor.RemoveSpell(BeingMilkedPassive)
+            Return
+        EndIf
 		
 		If IsMilkingBlocked == false && SLSDBra == false
 			if (cuirass != None && (Sexlab.IsStrippable(cuirass) || MilkCuirass == cuirass)) || cuirass == None
@@ -2211,9 +2299,8 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 	;justincase
 	akActor.Setunconscious(false)
 	
-	while !akActor.GetSitState() == 0					;wait for actor to get off milking pump
-		Utility.Wait( 1.0 )
-	endwhile
+    ; Always finish cleanup, even if the pump never releases the actor.
+    MMECoreFixes.WaitForSeat(akActor, False)
 	
 	if IsMilkingBlocked == false
 		if Mode == 0
@@ -2529,7 +2616,7 @@ Function MilkCycleMSG(Actor akActor)
 EndFunction
 
 Function Strings_setup()
-	debug.Trace("MilkModEconomy breast strings array resetting")
+	MMELog.MasterDiagnostic("MilkModEconomy breast strings array resetting")
 
 	MilkMsgStage = new String[23]
 	MilkMsgStage[1] = " breasts feel a bit warm as they tingle."
@@ -2555,7 +2642,7 @@ Function Strings_setup()
 	MilkMsgStage[21] = " breasts are starting to impair movement."
 	MilkMsgStage[22] = " breasts have expanded to their absolute limit."
 	
-	debug.Trace("MilkModEconomy armor strings array resetting")
+	MMELog.MasterDiagnostic("MilkModEconomy armor strings array resetting")
 	armname = new string[10]
 	armname[0] = "Chastity Bra"
 	armname[1] = "Spriggan Armor"
@@ -2569,7 +2656,7 @@ Function Strings_setup()
 	armname[9] = "Tentacle Armor"
 		
 ;slots check // DD items locked through scripts/keywords
-	debug.Trace("MilkModEconomy armorslots array resetting")
+	MMELog.MasterDiagnostic("MilkModEconomy armorslots array resetting")
 	armslot = new int[6]
 	armslot[0] = 32	;32 - body
 	armslot[1] = 45	;45 - harness
@@ -2787,21 +2874,21 @@ Function MultiBreastChange(Actor akActor)
 		if cuirass == TITS4\ 
 		|| cuirass == TITS6\
 		|| cuirass == TITS8
-			debug.Trace("MilkModEconomy MultiBreastChange() "+akActorName+" is not maid/slave and has multi breast, removing")
+			MMELog.MasterDiagnostic("MilkModEconomy MultiBreastChange() "+akActorName+" is not maid/slave and has multi breast, removing")
 			akActor.RemoveItem(cuirass, 1, true)
 		endif
-		debug.Trace("MilkModEconomy MultiBreastChange() "+akActorName+" is not maid/slave exiting")
+		MMELog.MasterDiagnostic("MilkModEconomy MultiBreastChange() "+akActorName+" is not maid/slave exiting")
 		return
 	endif
 	
 	if BreastRows < 1
-		debug.Trace("MilkModEconomy MultiBreastChange() "+akActorName+" BreastRows < 1, resetting to 1")
+		MMELog.MasterDiagnostic("MilkModEconomy MultiBreastChange() "+akActorName+" BreastRows < 1, resetting to 1")
 		BreastRows = 1
 		StorageUtil.SetFloatValue(akActor,"MME.MilkMaid.BreastRows", 1)
 	endif
 	
 	if BreastRows > 4
-		debug.Trace("MilkModEconomy MultiBreastChange() "+akActorName+" BreastRows > 4, resetting to 4")
+		MMELog.MasterDiagnostic("MilkModEconomy MultiBreastChange() "+akActorName+" BreastRows > 4, resetting to 4")
 		BreastRows = 4
 		StorageUtil.SetFloatValue(akActor,"MME.MilkMaid.BreastRows", 4)
 	endif
@@ -2825,15 +2912,15 @@ Function MultiBreastChange(Actor akActor)
 EndFunction
 
 Function DLCcheck()
-	debug.Trace("MilkModEconomy DLC check")
+	MMELog.MasterDiagnostic("MilkModEconomy DLC check")
 	If Game.GetModbyName("HearthFires.esm") != 255
-		debug.Trace("MilkModEconomy HearthFires.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy HearthFires.esm found")
 		Plugin_HearthFires = true
 		MilkE.locHeljarchenHall = Game.GetFormFromFile(0x520a, "HearthFires.esm") as Location
 		MilkE.locWindstadManor = Game.GetFormFromFile(0x5209, "HearthFires.esm") as Location
 		MilkE.locLakeviewManor = Game.GetFormFromFile(0x308a, "HearthFires.esm") as Location
 	else
-		debug.Trace("MilkModEconomy HearthFires.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy HearthFires.esm not found")
 		Plugin_HearthFires = false
 		MilkE.locHeljarchenHall = MilkE.locMMEEmpty
 		MilkE.locWindstadManor = MilkE.locMMEEmpty
@@ -2841,25 +2928,25 @@ Function DLCcheck()
 	endif
 	
 	If Game.GetModbyName("Dawnguard.esm") != 255
-		debug.Trace("MilkModEconomy Dawnguard.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy Dawnguard.esm found")
 		Plugin_Dawnguard = true
 		MilkE.locFortDawnguard = Game.GetFormFromFile(0x128fe, "Dawnguard.esm") as Location
 		MilkE.locDayspringCanyon = Game.GetFormFromFile(0x4c1f, "Dawnguard.esm") as Location
 	else
-		debug.Trace("MilkModEconomy Dawnguard.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy Dawnguard.esm not found")
 		Plugin_Dawnguard = false
 		MilkE.locFortDawnguard = MilkE.locMMEEmpty
 		MilkE.locDayspringCanyon = MilkE.locMMEEmpty
 	endif
 
 	If Game.GetModbyName("Dragonborn.esm") != 255
-		debug.Trace("MilkModEconomy Dragonborn.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy Dragonborn.esm found")
 		Plugin_Dragonborn = true
 		MilkE.locRavenRock = Game.GetFormFromFile(0x143b9, "Dragonborn.esm") as Location
 		MilkE.locSkaalVillage = Game.GetFormFromFile(0x143bb, "Dragonborn.esm") as Location
 		MilkE.locTelMithryn = Game.GetFormFromFile(0x143bc, "Dragonborn.esm") as Location
 	else
-		debug.Trace("MilkModEconomy Dragonborn.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy Dragonborn.esm not found")
 		Plugin_Dragonborn = false
 		MilkE.locRavenRock = MilkE.locMMEEmpty
 		MilkE.locSkaalVillage = MilkE.locMMEEmpty
@@ -2867,170 +2954,170 @@ Function DLCcheck()
 	endif
 
 	If Game.GetModbyName("RealisticNeedsandDiseases.esp") != 255
-		debug.Trace("MilkModEconomy RealisticNeedsandDiseases.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy RealisticNeedsandDiseases.esp found")
 		Plugin_RealisticNeedsandDiseases = true
 	else
-		debug.Trace("MilkModEconomy RealisticNeedsandDiseases.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy RealisticNeedsandDiseases.esp not found")
 		Plugin_RealisticNeedsandDiseases = false
 	endif
 
 	If Game.GetModbyName("iNeed.esp") != 255
-		debug.Trace("MilkModEconomy iNeed.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy iNeed.esp found")
 		Plugin_iNeed = true
 	else
-		debug.Trace("MilkModEconomy iNeed.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy iNeed.esp not found")
 		Plugin_iNeed = false
 	endif
 	
 	If Game.GetModbyName("SexLabSkoomaWhore.esp") != 255
-		debug.Trace("MilkModEconomy SexLabSkoomaWhore.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLabSkoomaWhore.esp found")
 		Plugin_SlSW = true
 	else
-		debug.Trace("MilkModEconomy SexLabSkoomaWhore.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLabSkoomaWhore.esp not found")
 		Plugin_SlSW = false
 	endif
 	
 	If Game.GetModbyName("Schlongs of Skyrim.esp") != 255
-		debug.Trace("MilkModEconomy Schlongs of Skyrim.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy Schlongs of Skyrim.esp found")
 		Plugin_SOS = true
 	else
-		debug.Trace("MilkModEconomy Schlongs of Skyrim.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy Schlongs of Skyrim.esp not found")
 		Plugin_SOS = false
 	endif
 	
 	If Game.GetModbyName("SOS Equipable Schlong.esp") != 255
-		debug.Trace("MilkModEconomy SOS Equipable Schlong.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS Equipable Schlong.esp found")
 		Plugin_SOS_EQUIP = true
 	else
-		debug.Trace("MilkModEconomy SOS Equipable Schlong.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS Equipable Schlong.esp not found")
 		Plugin_SOS_EQUIP = false
 	endif
 	
 	If Game.GetModbyName("SOS - B3lisario UNP Addon.esp") != 255
-		debug.Trace("MilkModEconomy SOS - B3lisario UNP Addon.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS - B3lisario UNP Addon.esp found")
 		Plugin_SOS_UNP = true
 	else
-		debug.Trace("MilkModEconomy SOS - B3lisario UNP Addon.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS - B3lisario UNP Addon.esp not found")
 		Plugin_SOS_UNP = false
 	endif
 	
 	If Game.GetModbyName("SOS Female Schlongifier (No Schlong Addon by Erundil).esp") != 255
-		debug.Trace("MilkModEconomy SOS - SOS Female Schlongifier (No Schlong Addon by Erundil).esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS - SOS Female Schlongifier (No Schlong Addon by Erundil).esp found")
 		Plugin_SOS_NSA = true
 	else
-		debug.Trace("MilkModEconomy SOS - SOS Female Schlongifier (No Schlong Addon by Erundil).esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS - SOS Female Schlongifier (No Schlong Addon by Erundil).esp not found")
 		Plugin_SOS_NSA = false
 	endif
 	
 	If Game.GetModbyName("SOS - Pubic Hair for Females Addon.esp") != 255
-		debug.Trace("MilkModEconomy SOS - SOS - Pubic Hair for Females Addon.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS - SOS - Pubic Hair for Females Addon.esp found")
 		Plugin_SOS_PUBES = true
 	else
-		debug.Trace("MilkModEconomy SOS - SOS Female Schlongifier (No Schlong Addon by Erundil).esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SOS - SOS Female Schlongifier (No Schlong Addon by Erundil).esp not found")
 		Plugin_SOS_PUBES = false
 	endif
 
 	If Game.GetModbyName("EstrusChaurus.esp") != 255
-		debug.Trace("MilkModEconomy EstrusChaurus.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy EstrusChaurus.esp found")
 		Plugin_EstrusChaurus = true
 	else
-		debug.Trace("MilkModEconomy EstrusChaurus.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy EstrusChaurus.esp not found")
 		Plugin_EstrusChaurus = false
 	endif
 	
 	If Game.GetModbyName("EstrusSpider.esp") != 255
-		debug.Trace("MilkModEconomy EstrusSpider.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy EstrusSpider.esp found")
 		Plugin_EstrusSpider = true
 	else
-		debug.Trace("MilkModEconomy EstrusSpider.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy EstrusSpider.esp not found")
 		Plugin_EstrusSpider = false
 	endif
 	
 	If Game.GetModbyName("EstrusDwemer.esp") != 255
-		debug.Trace("MilkModEconomy EstrusDwemer.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy EstrusDwemer.esp found")
 		Plugin_EstrusDwemer = true
 	else
-		debug.Trace("MilkModEconomy EstrusDwemer.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy EstrusDwemer.esp not found")
 		Plugin_EstrusDwemer = false
 	endif
 	
 	If Game.GetModbyName("BeeingFemale.esm") != 255
-		debug.Trace("MilkModEconomy BeeingFemale.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy BeeingFemale.esm found")
 		Plugin_BeeingFemale = true
 	else
-		debug.Trace("MilkModEconomy BeeingFemale.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy BeeingFemale.esm not found")
 		Plugin_BeeingFemale = false
 	endif
 	
 	If Game.GetModbyName("FertilityMode.esp") != 255
-		debug.Trace("MilkModEconomy FertilityMode.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy FertilityMode.esp found")
 		Plugin_FertilityMode = true
 	else
-		debug.Trace("MilkModEconomy FertilityMode.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy FertilityMode.esp not found")
 		Plugin_FertilityMode = false
 	endif
 	
 	If Game.GetModbyName("Fertility Mode.esp") != 255
-		debug.Trace("MilkModEconomy Fertility Mode.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy Fertility Mode.esp found")
 		Plugin_FertilityMode2 = true
 	else
-		debug.Trace("MilkModEconomy Fertility Mode.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy Fertility Mode.esp not found")
 		Plugin_FertilityMode2 = false
 	endif
 	
 	If Game.GetModbyName("Fertility Mode.esm") != 255
-		debug.Trace("MilkModEconomy Fertility Mode.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy Fertility Mode.esm found")
 		Plugin_FertilityMode3 = true
 	else
-		debug.Trace("MilkModEconomy Fertility Mode.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy Fertility Mode.esm not found")
 		Plugin_FertilityMode3 = false
 	endif
 	
 	If Game.GetModbyName("HentaiPregnancy.esm") != 255
-		debug.Trace("MilkModEconomy HentaiPregnancy.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy HentaiPregnancy.esm found")
 		Plugin_HentaiPregnancy = true
 	else
-		debug.Trace("MilkModEconomy HentaiPregnancy.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy HentaiPregnancy.esm not found")
 		Plugin_HentaiPregnancy = false
 	endif
 	
 	If Game.GetModbyName("SexLabProcreation.esp") != 255
-		debug.Trace("MilkModEconomy SexLabProcreation.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLabProcreation.esp found")
 		Plugin_SexLabProcreation = true
 	else
-		debug.Trace("MilkModEconomy SexLabProcreation.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLabProcreation.esp not found")
 		Plugin_SexLabProcreation = false
 	endif
 	
 	If Game.GetModbyName("PSQ PlayerSuccubusQuest.esm") != 255
-		debug.Trace("MilkModEconomy PlayerSuccubusQuest.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy PlayerSuccubusQuest.esm found")
 		Plugin_PSQ = true
 	else
-		debug.Trace("MilkModEconomy PlayerSuccubusQuest.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy PlayerSuccubusQuest.esm not found")
 		Plugin_PSQ = false
 	endif
 	
 	If Game.GetModbyName("Devious Devices - Integration.esm") != 255
-		debug.Trace("MilkModEconomy Devious Devices - Integration.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy Devious Devices - Integration.esm found")
 		Plugin_DDI = true
 	else
-		debug.Trace("MilkModEconomy Devious Devices - Integration.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy Devious Devices - Integration.esm not found")
 		Plugin_DDI = false
 	endif
 	
 	If Game.GetModbyName("SexLab-StoriesDevious.esp") != 255
-		debug.Trace("MilkModEconomy SexLab-StoriesDevious.esp found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLab-StoriesDevious.esp found")
 		Plugin_SLSD = true
 	else
-		debug.Trace("MilkModEconomy SexLab-StoriesDevious.esp not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLab-StoriesDevious.esp not found")
 		Plugin_SLSD = false
 	endif
 	
 	If Game.GetModbyName("SexLabAroused.esm") != 255
-		debug.Trace("MilkModEconomy SexLabAroused.esm found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLabAroused.esm found")
 		Plugin_SLA = true
 	else
-		debug.Trace("MilkModEconomy SexLabAroused.esm not found")
+		MMELog.MasterDiagnostic("MilkModEconomy SexLabAroused.esm not found")
 		Plugin_SLA = false
 	endif
 	
@@ -3070,7 +3157,7 @@ Function DLCcheck()
 	|| (MMMPFNB != 255 && MMS < MMMPFNB)
 		Debug.MessageBox(MMELocalization.Text("MME incorrect load order: sandbox patch should go after milkpumps"))
 	endif
-	debug.Trace("MilkModEconomy DCL check done")
+	MMELog.MasterDiagnostic("MilkModEconomy DCL check done")
 	MMEfoodlistaddon()
 	SlSWfoodlistaddon()
 	ineed.iNeedfoodlistaddon()
@@ -3097,7 +3184,7 @@ string Function ReduceFloat(String ReduceFloat)
 EndFunction
 
 Function MMEfoodlistaddon()
-	debug.Trace("MilkModEconomy adding MME Leveled lists to base Leveled lists")
+	MMELog.MasterDiagnostic("MilkModEconomy adding MME Leveled lists to base Leveled lists")
 	int i
 	int t = 0
 	
@@ -3132,7 +3219,7 @@ Function MMEfoodlistaddon()
 
 		;Add MME LL to game list (100% spawn)
 		LItemFoodInnCommon.AddForm(MME_LItemFoodInnCommonMilk, 1, 1)
-		debug.Trace("MilkModEconomy adding MME_LItemFoodInnCommonMilk list to LItemFoodInnCommon")
+		MMELog.MasterDiagnostic("MilkModEconomy adding MME_LItemFoodInnCommonMilk list to LItemFoodInnCommon")
 	EndIf
 	
 	i = 0
@@ -3166,7 +3253,7 @@ Function MMEfoodlistaddon()
 
 		;Add MME LL to game list (75% spawn)
 		LootCitizenDrinkList75.AddForm(MME_LootCitizenDrinkList75, 1, 1)
-		debug.Trace("MilkModEconomy adding MME_LootCitizenDrinkList75 list to LootCitizenDrinkList75")
+		MMELog.MasterDiagnostic("MilkModEconomy adding MME_LootCitizenDrinkList75 list to LootCitizenDrinkList75")
 	EndIf
 
 	i = 0
@@ -3193,7 +3280,7 @@ Function MMEfoodlistaddon()
 
 		;Add MME LL to game list (75% spawn)
 		LItemApothecaryIngredienstUncommon75.AddForm(MME_LItemApothecaryIngredienstUncommon75, 1, 1)
-		debug.Trace("MilkModEconomy adding MME_LItemApothecaryIngredienstUncommon75 list to LItemApothecaryIngredienstUncommon75")
+		MMELog.MasterDiagnostic("MilkModEconomy adding MME_LItemApothecaryIngredienstUncommon75 list to LItemApothecaryIngredienstUncommon75")
 	EndIf
 	
 	i = 0
@@ -3230,7 +3317,7 @@ Function MMEfoodlistaddon()
 		endwhile
 		;Add MME LL to game list (75% spawn)
 		LItemSkooma75.AddForm(MME_LItemSkooma75RaceMilkLactacid, 1, 1)
-		debug.Trace("MilkModEconomy adding MME_LItemSkooma75RaceMilkLactacid list to LItemSkooma75")
+		MMELog.MasterDiagnostic("MilkModEconomy adding MME_LItemSkooma75RaceMilkLactacid list to LItemSkooma75")
 	endif
 EndFunction
 
@@ -3241,14 +3328,14 @@ Function SlSWfoodlistaddon()
 		FormList SLSW_DrugsWOcure = Game.GetFormFromFile(0x20c71, "SexLabSkoomaWhore.esp") as FormList
 
 		int i = 0
-		debug.Trace("MilkModEconomy adding MME Leveled lists to SexLabSkoomaWhore Leveled lists")
+		MMELog.MasterDiagnostic("MilkModEconomy adding MME Leveled lists to SexLabSkoomaWhore Leveled lists")
 		while i < SLSW_DrugsWOcure10.GetNumForms() && SLSW_DrugsWOcure10.GetNthForm(i) != MME_LItemSkooma75RaceMilkLactacid
 			i += 1
 		endwhile
 		
 		if SLSW_DrugsWOcure10.GetNthForm(i) != MME_LItemSkooma75RaceMilkLactacid
 			SLSW_DrugsWOcure10.AddForm(MME_LItemSkooma75RaceMilkLactacid, 1, 1)
-			debug.Trace("MilkModEconomy adding MME_LItemSkooma75RaceMilkLactacid list to SLSW_DrugsWOcure10")
+			MMELog.MasterDiagnostic("MilkModEconomy adding MME_LItemSkooma75RaceMilkLactacid list to SLSW_DrugsWOcure10")
 		endif
 		
 		i = 0
@@ -3258,12 +3345,12 @@ Function SlSWfoodlistaddon()
 		
 		if SLSW_DrugsAll.GetNthForm(i) != MME_LItemSkooma75RaceMilkLactacid
 			SLSW_DrugsAll.AddForm(MME_LItemSkooma75RaceMilkLactacid, 1, 1)
-			debug.Trace("MilkModEconomy adding MME_LItemSkooma75RaceMilkLactacid list to SLSW_DrugsAll")
+			MMELog.MasterDiagnostic("MilkModEconomy adding MME_LItemSkooma75RaceMilkLactacid list to SLSW_DrugsAll")
 		endif
 		
 		if SLSW_DrugsWOcure.Find(MME_Util_Potions.GetAt(0)) < 0
 			SLSW_DrugsWOcure.AddForm(MME_Util_Potions.GetAt(0))
-			debug.Trace("MilkModEconomy adding Lactacid to SLSW_DrugsWOcure formlist")
+			MMELog.MasterDiagnostic("MilkModEconomy adding Lactacid to SLSW_DrugsWOcure formlist")
 		endif
 	EndIf
 EndFunction
@@ -3352,11 +3439,14 @@ Function RemoveMilkFx2(Actor akActor)
 EndFunction
 
 Function MaidRemove(Actor akActor)
+    If !akActor
+        Return
+    EndIf
     MMEActorPromptState.Invalidate(akActor, "MME maid removal")
 		debug.notification(MMELocalization.Text("MilkModEconomy existing maid/slave ") + akActor.GetLeveledActorBase().GetName() + MMELocalization.Text("resetting"))
 	If akActor != None
 		MME_BodyMod BodyMod = Quest.GetQuest("MME_MilkQUEST") as MME_BodyMod
-		debug.Trace("MilkModEconomy existing maid/slave " + akActor.GetLeveledActorBase().GetName() + "resetting")
+		MMELog.MasterDiagnostic("MilkModEconomy existing maid/slave " + akActor.GetLeveledActorBase().GetName() + "resetting")
 		
 		;Reset Body mods
 		MaidResetNodes(akActor)
@@ -3432,7 +3522,7 @@ EndFunction
 Function MaidResetNodes(Actor akActor)
 	If akActor != None
 		MME_BodyMod BodyMod = Quest.GetQuest("MME_MilkQUEST") as MME_BodyMod
-		debug.Trace("MilkModEconomy existing maid/slave " + akActor.GetLeveledActorBase().GetName() + "resetting NiO scales")
+		MMELog.MasterDiagnostic("MilkModEconomy existing maid/slave " + akActor.GetLeveledActorBase().GetName() + "resetting NiO scales")
 		
 	;Reset Body mods
 	;Reset NIO
@@ -3470,17 +3560,15 @@ Function MaidResetNodes(Actor akActor)
 EndFunction
 
 Function MCMMaidReset(int t, int i)
-	if t == 0
-		MaidRemove(MilkMaid[i])
-		MilkMaid[i] = None
-	else
-		MaidRemove(MilkSlave[i])
-		MilkSlave[i] = None
-	endif
+    If t == 0 && i >= 0 && i < MilkMaid.Length && MilkMaid[i]
+        SingleMaidReset(MilkMaid[i])
+    ElseIf t == 1 && i >= 0 && i < MilkSlave.Length && MilkSlave[i]
+        SingleMaidReset(MilkSlave[i])
+    EndIf
 EndFunction
 
 Function MCMMaidNiOReset()
-	debug.Trace("MilkModEconomy maid/slave Nio nodes reset cycle")
+	MMELog.MasterDiagnostic("MilkModEconomy maid/slave Nio nodes reset cycle")
 	int i = 0
 	while ( i < MilkMaid.Length )
 		MaidResetNodes(MilkMaid[i])
@@ -3495,21 +3583,27 @@ Function MCMMaidNiOReset()
 EndFunction
 
 Function SingleMaidReset(Actor akActor)
-	if MilkMaid.find(akActor) > -1
-		MilkMaid[MilkMaid.find(akActor)] = None
-	endif
-	if MilkSlave.find(akActor) > -1
-		MilkSlave[MilkSlave.find(akActor)] = None
-	endif
+    If !akActor
+        Return
+    EndIf
+    Int maidSlot = MilkMaid.Find(akActor)
+    Int slaveSlot = MilkSlave.Find(akActor)
+    If maidSlot >= 0 && MilkMaid[maidSlot] == akActor
+        MilkMaid[maidSlot] = None
+    EndIf
+    If slaveSlot >= 0 && MilkSlave[slaveSlot] == akActor
+        MilkSlave[slaveSlot] = None
+    EndIf
 	MaidRemove(akActor)
 EndFunction
 
 Function MaidReset()
-	debug.Trace("MilkModEconomy maid reset cycle")
+	MMELog.MasterDiagnostic("MilkModEconomy maid reset cycle")
 	int i = 0
 	while ( i < MilkMaid.Length )
-		debug.Trace("MilkModEconomy maid array reset " + i + " of " + MilkMaid.Length)
-		MaidRemove(MilkMaid[i])
+        If MilkMaid[i]
+            MaidRemove(MilkMaid[i])
+        EndIf
 		i += 1
 	endWhile
 	
@@ -3518,11 +3612,12 @@ Function MaidReset()
 EndFunction
 
 Function SlaveReset()
-	debug.Trace("MilkModEconomy slave reset cycle")
+	MMELog.MasterDiagnostic("MilkModEconomy slave reset cycle")
 	int i = 0
 	while ( i < MilkSlave.Length )
-		debug.Trace("MilkModEconomy Slave array reset " + i + " of " + MilkSlave.Length)
-		MaidRemove(MilkSlave[i])
+        If MilkSlave[i]
+            MaidRemove(MilkSlave[i])
+        EndIf
 		i += 1
 	endWhile
 
@@ -3544,12 +3639,12 @@ EndFunction
 
 bool Function VarSetup()
 	UnregisterForAllKeys()
-	debug.Trace("MilkModEconomy variable setup/reset")
+	MMELog.MasterDiagnostic("MilkModEconomy variable setup/reset")
 	MilkLvlCap = 10
 	;reset progression
-	StorageUtil.SetIntValue(none,"MME.Progression.Level", 0)
-	StorageUtil.SetIntValue(none,"MME.Progression.TimesMilked", 0)
-	StorageUtil.SetIntValue(none,"MME.Progression.TimesMilkedAll", 0)
+	StorageUtil.SetFloatValue(none,"MME.Progression.Level", 0)
+	StorageUtil.SetFloatValue(none,"MME.Progression.TimesMilked", 0)
+	StorageUtil.SetFloatValue(none,"MME.Progression.TimesMilkedAll", 0)
 	StorageUtil.SetFloatValue(none,"MME.LactacidMod", 10)
 	StorageUtil.SetIntValue(none,"MME.MaidLevelProgressionAffectsMilkGen", 0)
 	
@@ -3647,7 +3742,7 @@ bool Function VarSetup()
 EndFunction
 
 Function UNINSTALL()
-	debug.Trace("MilkModEconomy Uninstalling")
+	MMELog.MasterDiagnostic("MilkModEconomy Uninstalling")
 	;reset variables
 	VarSetup()
 	
@@ -3782,7 +3877,7 @@ bool Function isPregnant(Actor akActor)
 	String akActorName = akActor.GetLeveledActorBase().GetName()
 	;SL Procreation
 	if SLP.IsPregnant(akActor) == true
-		debug.Trace("MilkModEconomy SLP Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy SLP Pregnancy: " + akActorName)
 		Return True
 	endif
 	
@@ -3791,7 +3886,7 @@ bool Function isPregnant(Actor akActor)
 		Faction HentaiPregnantFaction = ( Game.GetFormFromFile(0x12085, "HentaiPregnancy.esm") as Faction )		;HentaiPregnantFaction
 		if HentaiPregnantFaction
 			if akActor.GetFactionRank(HentaiPregnantFaction) == 2 || akActor.GetFactionRank(HentaiPregnantFaction) == 3
-				debug.Trace("MilkModEconomy SLHP2 Pregnancy: " + akActorName)
+				MMELog.MasterDiagnostic("MilkModEconomy SLHP2 Pregnancy: " + akActorName)
 				Return True
 			endif
 		endif
@@ -3799,54 +3894,54 @@ bool Function isPregnant(Actor akActor)
 	
 	;Fertility Mode 1.5
 	if (StorageUtil.HasIntValue(akActor, "_JSW_FM_PregnantDay") && StorageUtil.GetIntValue(akActor, "_JSW_FM_PregnantDay") > 0)
-		debug.Trace("MilkModEconomy Fertility Mode Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy Fertility Mode Pregnancy: " + akActorName)
 		Return True
 	endif
 	
 	;Fertility Mode 2+
 	if FM.IsPregnant(akActor) == true
-		debug.Trace("MilkModEconomy FM Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy FM Pregnancy: " + akActorName)
 		Return True
 	endif
 	
 	;SL Hentai pregnancy
 	if SLHP.IsPregnant(akActor) == true
-		debug.Trace("MilkModEconomy SLHP Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy SLHP Pregnancy: " + akActorName)
 		Return True
 	endif
 
 	;SoulGem Oven 2
 	if StorageUtil.GetFloatValue(akActor, "SGO.Gem.Weight") > 0
-		debug.Trace("MilkModEconomy SGO2 Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy SGO2 Pregnancy: " + akActorName)
 		Return True
 	endif
 	
 	;SoulGem Oven 3
 	if SGO.IsPregnant(akActor) == true
-		debug.Trace("MilkModEconomy SGO3 Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy SGO3 Pregnancy: " + akActorName)
 		Return True
 	endif
 	
 	;SexLab SoulGem Pregnancy
 	if StorageUtil.GetIntValue(akActor, "PRG_IsPregnant") != 0
-		debug.Trace("MilkModEconomy SGP Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy SGP Pregnancy: " + akActorName)
 		Return True
 	endif
 	
 	;PlayerSuccubusQuest SoulGem Pregnancy
 	if StorageUtil.GetIntValue(akActor, "PSQ_SoulGemPregnancyON", 0) != 0
-		debug.Trace("MilkModEconomy PSQ Pregnancy: " + akActorName)
+		MMELog.MasterDiagnostic("MilkModEconomy PSQ Pregnancy: " + akActorName)
 		Return True
 	endif
 
 	;Estrus Chaurus+
 	if Plugin_EstrusChaurus
 		if akActor.HasSpell( Game.GetFormFromFile(0x19121, "EstrusChaurus.esp") as Spell ) ;ChaurusBreeder spell
-			debug.Trace("MilkModEconomy EC Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy EC Pregnancy: " + akActorName)
 			Return True
 		endif
 		if akActor.HasKeyword( Game.GetFormFromFile(0x160A8, "EstrusChaurus.esp") as Keyword ) ;zzEstrusParasite Keyword
-			debug.Trace("MilkModEconomy EC Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy EC Pregnancy: " + akActorName)
 			Return True
 		endif
 	endif
@@ -3854,11 +3949,11 @@ bool Function isPregnant(Actor akActor)
 	;Estrus Spider+
 	if Plugin_EstrusSpider
 		if akActor.HasSpell( Game.GetFormFromFile(0x4e255, "EstrusSpider.esp") as Spell ) ;SpiderBreeder spell
-			debug.Trace("MilkModEconomy ES Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy ES Pregnancy: " + akActorName)
 			Return True
 		endif
 		if akActor.HasKeyword( Game.GetFormFromFile(0x4F2A3, "EstrusSpider.esp") as Keyword ) ;zzEstrusSpiderParasiteKWD Keyword
-			debug.Trace("MilkModEconomy EC Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy EC Pregnancy: " + akActorName)
 			Return True
 		endif
 	endif
@@ -3866,11 +3961,11 @@ bool Function isPregnant(Actor akActor)
 	;Estrus Dwemer+
 	if Plugin_EstrusDwemer
 		if akActor.HasSpell( Game.GetFormFromFile(0x4e255, "EstrusDwemer.esp") as Spell ) ;DwemerBreeder spell
-			debug.Trace("MilkModEconomy ED Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy ED Pregnancy: " + akActorName)
 			Return True
 		endif
 		if akActor.HasKeyword( Game.GetFormFromFile(0x4F2A3, "EstrusDwemer.esp") as Keyword ) ;zzEstrusDwemerParasiteKWD Keyword
-			debug.Trace("MilkModEconomy ED Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy ED Pregnancy: " + akActorName)
 			Return True
 		endif
 	endif
@@ -3878,7 +3973,7 @@ bool Function isPregnant(Actor akActor)
 	;BeeingFemale
 	if Plugin_BeeingFemale
 		if akActor.HasSpell( Game.GetFormFromFile(0x28a0, "BeeingFemale.esm") as Spell ) ;_BFStatePregnant spell
-			debug.Trace("MilkModEconomy BF Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy BF Pregnancy: " + akActorName)
 			Return True
 		endif
 	endif
@@ -3886,7 +3981,7 @@ bool Function isPregnant(Actor akActor)
 	;EggFactory
 	If Game.GetModbyName("EggFactory.esp") != 255
 		if akActor.isInFaction( Game.GetFormFromFile(0x2943C, "EggFactory.esp") as Faction ) ;EggFactoryPregCheck Faction
-			debug.Trace("MilkModEconomy EggFactory Pregnancy: " + akActorName)
+			MMELog.MasterDiagnostic("MilkModEconomy EggFactory Pregnancy: " + akActorName)
 			Return True
 		endif
 	endif

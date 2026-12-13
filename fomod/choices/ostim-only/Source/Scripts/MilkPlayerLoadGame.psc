@@ -10,6 +10,10 @@ Scriptname MilkPlayerLoadGame extends ReferenceAlias
 Event OnInit()
 	MMELog.MasterDiagnostic("MilkModEconomy 1st run, initializing")
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 
 	MilkQ.VarSetup()
 	MilkQ.MaidReset()
@@ -34,6 +38,10 @@ EndEvent
 
 Event onMME_AddMilkSlave(Form Sender, Int Level, Float Milk)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 	actor akActor = Sender as Actor
 	
 	if akActor != none
@@ -59,6 +67,10 @@ EndEvent
 
 Event onMME_AddMilkMaid(Form Sender)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 	actor akActor = Sender as Actor
 	
 	if akActor != none
@@ -78,6 +90,10 @@ EndEvent
 
 Event onMME_Milking(Form Sender, Int Mode, Int PumpType)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 	actor akActor = Sender as Actor
 	
 	if akActor != none
@@ -94,10 +110,14 @@ EndEvent
 
 Event OnSlaveToggle(Form Sender)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 	actor akActor = Sender as Actor
 	
 	if akActor != none
-		if MilkQ.MILKmaid.find(akActor) == -1 && MilkQ.MILKmaid.find(akActor) == -1
+		if MilkQ.MILKmaid.find(akActor) == -1 && MilkQ.MILKslave.find(akActor) == -1
 			String MaidName = akActor.GetLeveledActorBase().getname()
 			Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "isnotmaidslave"), MaidName))
 		elseif StorageUtil.GetIntValue(akActor,"MME.MilkMaid.IsSlave") == 0
@@ -114,6 +134,10 @@ EndEvent
 
 Event OnSleepStop(bool abInterrupted)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 	Int i = 0
 	
 	while i < MilkQ.MILKmaid.length
@@ -158,6 +182,10 @@ EndFunction
 
 Function Orgasm(Actor akActor, String _args)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 
 
 	if MilkQ.MILKmaid.Find(akActor) != -1
@@ -271,6 +299,10 @@ EndEvent
 
 Function UpdateSize()
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 
 	if MilkQ.MILKmaid as Bool && MilkQ.MilkFlag && MilkQ.BreastScale == 2
 		MMELog.MasterDiagnostic("MilkModEconomy, BreastScale = NiE, LocationChange/GameLoad updating breast size")
@@ -289,6 +321,11 @@ Function Maintenance()
 ;Debug.Notification("My SKSE string function returned " + GetStringValue())
 	MMELog.MasterDiagnostic("MilkModEconomy OnPlayerLoadGame")
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
+    MMECoreFixes.ClearFault("startup", None)
 
 	if PapyrusUtil.GetVersion() < 28
 		Debug.MessageBox( "PapyrusUtil is too old" + PapyrusUtil.GetVersion())
@@ -342,6 +379,10 @@ EndFunction
 Function RegisterEvents()
     RegisterForModEvent("ostim_orgasm", "OnMMEOStimOrgasm")
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    If !MilkQ
+        MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
+        Return
+    EndIf
 	MilkQ.DDi.RegisterForModEvent("DeviceVibrateEffectStart", "OnVibrateStart")
 	
 	self.RegisterForModEvent("MME_AddMilkMaid", "onMME_AddMilkMaid")

@@ -24,6 +24,26 @@ milk maids. This option adds no scripts, menu settings or new plugin slots.
 It keeps the original navigation data, including two existing deletions in
 Fancy Pumps. It does not repair NPC pathfinding.
 
+## Original MME script fixes
+
+- Switching a character between lists keeps their level and milk. A full list
+  leaves them in place. Duplicate entries block the move for safety.
+- The original menu checks who is selected before removing a character.
+- Fixed production and travel use the actual maid level. A successful
+  growth potion roll now adds 1/30 to production. The original arousal
+  bonus stays the same. For a gradual bonus, set the integer
+  `gradualMilkArousal` to 1 in `StorageUtilData/MMEAlerts/Settings.json`
+  with Skyrim closed. Remove the key to restore the default.
+- A stalled pump stops waiting after 30 seconds. Unnamed locations use
+  the caravan market. Checking milk levels no longer fills the log.
+
+Keep these scripts together. If another mod replaces `MilkQUEST`, `MilkMCM`,
+`MilkPlayerLoadGame`, `MilkECON` or `MME_Storage`, check for a conflict.
+These fixes prevent new mistakes. They do not rebuild damaged rosters.
+
+For a bug report, turn on Papyrus logging and look for `[MME Core]`.
+Routine messages stay off by default. A repeated fault reports once.
+
 ## Original MME quick settings and Difficulty display
 
 Extensions mirrors 13 original MME controls at the top of General and Body.

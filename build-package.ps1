@@ -171,7 +171,7 @@ if ($LASTEXITCODE) { throw 'NPC movement playback regressions failed' }
 $scriptNames += "MMEShoutBreastfeedingBridge"
 $scriptNames += "MMEBreastfeedingShoutEffect"
 $scriptNames += @("MMEGroupShoutController", "MMEBreastfeedingSession", "MMEActorPreparation")
-$scriptNames += "MMEFastTravelProduction", "MMEFastTravelProductionTests"
+$scriptNames += "MMEFastTravelProduction", "MMEFastTravelProductionTests", "MMECoreFixes", "MMECoreTests"
 $scriptNames += "MMEOriginalSettings"
 $scriptNames += @("MMEOriginalControls", "MMESupport", "MMESettingsGroup", "MMEMaidAdjustment")
 $scriptNames += "MMELocalization"
@@ -196,7 +196,7 @@ if ($LASTEXITCODE) { throw 'Internal authoring metadata contracts failed' }
 & python -B (Join-Path $projectRoot 'tools\test_flavor_notifications.py')
 if ($LASTEXITCODE) { throw 'Flavor notification contracts failed' }
 $mmeCompatibilityOverrideSource = Join-Path $projectRoot "Source\MMECompatibilityOverrides"
-$mmeCompatibilityOverrideNames = @("MilkQUEST", "MilkMCM", "MilkLactacidScr", "MilkPlayerLoadGame", "MME_CheckForSpriggan", "MilkAMMEScr", "MilkAMBLAScr", "MilkAMPLAScr")
+$mmeCompatibilityOverrideNames = @("MilkQUEST", "MilkECON", "MME_Storage", "MilkMCM", "MilkLactacidScr", "MilkPlayerLoadGame", "MME_CheckForSpriggan", "MilkAMMEScr", "MilkAMBLAScr", "MilkAMPLAScr")
 $diagnosticSdk = Join-Path $projectRoot "tools\mme-diagnostic-sdk"
 $scriptNames += "MMEMilkingDiagnostics"
 $scriptNames += "MMEMilkCurse"
@@ -542,6 +542,8 @@ if ($LASTEXITCODE) { throw 'test_shout_sound_handoff failed' }
 if ($LASTEXITCODE) { throw 'test_trap_stories failed' }
 & python -B (Join-Path $projectRoot 'tools/test_papyrus_runner.py')
 if ($LASTEXITCODE) { throw 'Papyrus suite wiring or totals failed' }
+& python -B (Join-Path $projectRoot 'tools/test_mme_core.py')
+if ($LASTEXITCODE) { throw 'Core MME compatibility checks failed' }
 & python -B (Join-Path $projectRoot 'tools/test_support_controls.py')
 if ($LASTEXITCODE) { throw 'Character or settings recovery regression failed' }
 & python -B (Join-Path $projectRoot 'tools/test_regression_runner.py')

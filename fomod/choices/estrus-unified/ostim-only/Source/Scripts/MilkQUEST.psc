@@ -448,13 +448,18 @@ Function GetCurrentHourOfDay()
 ;	Time *= 24 									; skyrim hours spend in game
 ;	Time *= 60 									; skyrim minutes spend in game
 
-	if LastTimeMilked != 0
-		int scriptupdatetimes = ((Math.Floor(Time*24)) - (Math.Floor(LastTimeMilked*24)))
+    Float previousPoll = LastTimeMilked
+    If previousPoll != 0
+		int scriptupdatetimes = ((Math.Floor(Time*24)) - (Math.Floor(previousPoll*24)))
 		if scriptupdatetimes >= 1 
-			Int skipped = MMEFastTravelProduction.Consume(LastTimeMilked, Time)
+                ; Claim these hours before calling other mods.
+            If previousPoll != LastTimeMilked
+                Return
+            EndIf
+            LastTimeMilked = Time
+            Int skipped = MMEFastTravelProduction.Consume(previousPoll, Time)
 			MMELog.MasterDiagnostic("[MME Fast Travel] Milk poll. Elapsed hours " + scriptupdatetimes + ", travel hours skipped " + skipped + ", production hours " + (scriptupdatetimes - skipped))
 			RunActorCheck(scriptupdatetimes, skipped)
-			LastTimeMilked = Time
 		endif
 	else
 		LastTimeMilked = Time
@@ -562,7 +567,7 @@ Function ActorCheck(int t)
 EndFunction
 
 Function RunActorCheck(int t, int skipped)
-	MMELog.MasterDiagnostic("MilkModEconomy ActorCheck cycle")
+
 	int i = 0
 	If PlayerRef != None
 		If MilkMaid[i] != PlayerRef && (PlayerRef.GetLeveledActorBase().GetSex() == 1 || MaleMaids == true) && isPregnant(PlayerRef)
@@ -573,10 +578,10 @@ Function RunActorCheck(int t, int skipped)
 		While i < MilkMaid.Length
 			if MilkMaid[i] != None
 				if MilkMaid[i].IsDead()
-					MMELog.MasterDiagnostic("MilkModEconomy Actor is dead, removing form MME:" + MilkMaid[i].GetLeveledActorBase().GetName())
+
 					SingleMaidReset(MilkMaid[i])
 				elseif (MilkMaid[i].GetLeveledActorBase().GetSex() == 1 || MaleMaids == true)
-					MMELog.MasterDiagnostic("MilkModEconomy MilkCycle for milkmaid:" + MilkMaid[i].GetLeveledActorBase().GetName())
+
 					RunMilkCycle(MilkMaid[i], t, skipped)
 				endif
 			endif
@@ -588,10 +593,10 @@ Function RunActorCheck(int t, int skipped)
 		While i < MilkSlave.Length
 			if MilkSlave[i] != None
 				if MilkSlave[i].IsDead()
-					MMELog.MasterDiagnostic("MilkModEconomy Actor is dead, removing form MME:" + MilkSlave[i].GetLeveledActorBase().GetName())
+
 					SingleMaidReset(MilkSlave[i])
 				elseif (MilkSlave[i].GetLeveledActorBase().GetSex() == 1 || MaleMaids == true)
-					MMELog.MasterDiagnostic("MilkModEconomy MilkCycle for MilkSlave:" + MilkSlave[i].GetLeveledActorBase().GetName())
+
 					RunMilkCycle(MilkSlave[i], t, skipped)
 				endif
 			endif
@@ -631,22 +636,37 @@ Function MilkCycle(Actor akActor, int t)
 EndFunction
 
 Function RunMilkCycle(Actor akActor, int t, int skipped)
+    If !akActor || t < 0
+        Return
+    EndIf
+    If skipped < 0 || skipped > t
+        MMECoreFixes.Fault("production", akActor, "Travel time exceeds the poll interval")
+        skipped = PapyrusUtil.ClampInt(skipped, 0, t)
+    EndIf
 	Float MilkTick
 	Float MilkTickCycle
 	Float PainTick
 	Float BoobTick
 	
 	Float LactacidMod = StorageUtil.GetFloatValue(none,"MME.LactacidMod", missing = 10)
+    If LactacidMod <= 0
+        LactacidMod = 10
+    EndIf
 	Float LactacidCnt = MME_Storage.getLactacidCurrent(akActor)
 	Float MaidMilkGen = StorageUtil.GetFloatValue(akActor,"MME.MilkMaid.MilkGen")
 	Float BreastBase = MME_Storage.getBreastsBasevalue(akActor)
 	Float BreastBaseMod = MME_Storage.getBreastsBaseadjust(akActor)
 	Float MilkCnt = MME_Storage.getMilkCurrent(akActor)
 	Float MilkMax = MME_Storage.getMilkMaximum(akActor)
+    If MilkMax <= 0
+        MMECoreFixes.Fault("capacity", akActor, "No milk capacity. Skipped this cycle.")
+        Return
+    EndIf
 	Float PainCnt = MME_Storage.getPainCurrent(akActor)
 	Int BreastRows = MME_Storage.getBreastRows(akActor)
 	Int MaidLevelProgressionAffectsMilkGen = StorageUtil.GetIntValue(none,"MME.MaidLevelProgressionAffectsMilkGen", missing = 0)
-	Int MaidLevel
+    ; Fixed production and paused travel still need the real level.
+    Int MaidLevel = MME_Storage.getMaidLevel(akActor)
 	Float LactacidFactor
 	
 	Bool IsMilkingArmor = false
@@ -662,14 +682,15 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			if Utility.RandomInt(0, 100) <= 25
 				if StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen") == 0
 					debug.Notification(MaidName + MMELocalization.Text("'s breasts has started lactating."))
-					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", 1/3/10)
+					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					AddMilkFx(akActor, 1)
 					AddLeak(akActor)
 				else
-					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", 1/3/10)
+					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					debug.Notification(MaidName + MMELocalization.Text("'s lactation has increased."))
-					MaidMilkGen = StorageUtil.GetFloatValue(akActor,"MME.MilkMaid.MilkGen")
+
 				endif
+                MaidMilkGen = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen")
 				if Utility.RandomInt(1, 100) <= MilkQC.BrestEnlargement_MultiBreast_Effect && BreastRows < 4
 					StorageUtil.SetFloatValue(akActor,"MME.MilkMaid.AdjustBreastRow", 1)							;add breast row on sleep
 				endif
@@ -703,8 +724,12 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	endif
 	
 	;cycle to generate milk, raise/lower generation
+    Float arousalRate = 1.0
+    If t > 0 && SLA
+        arousalRate = MMECoreFixes.Rate(SLA.GetActorArousal(akActor))
+    EndIf
 	If (FixedMilkGen || (akActor != PlayerREF && FixedMilkGen4Followers ))												;fixed milkproduction
-		MilkTick = 1.0 / 3 * BreastRows * (1 + SLA.GetActorArousal(akActor)/100) * MilkProdMod/100 * t
+		MilkTick = 1.0 / 3 * BreastRows * arousalRate * MilkProdMod/100 * t
 		If MMEFixedLactacid.IsEnabled()
 			Float beforeLactacid = LactacidCnt
 			Float fixedBonus = MMEFixedLactacid.BonusMilk(akActor, MilkTick, LactacidCnt, t)
@@ -724,20 +749,25 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 		endif
 	else																												;dynamic milk production
 		Int tmod1 = t
-		while tmod1 != 0
-			MaidLevel = MME_Storage.getMaidLevel(akActor)
+        Bool checkedPregnancy = False
+        Bool pregnantNow = False
+        While tmod1 > 0
+            MilkTickCycle = 0.0
+            If LactacidCnt <= 0 && !checkedPregnancy
+                pregnantNow = isPregnant(akActor)
+                checkedPregnancy = True
+            EndIf
 			LactacidFactor = ((LactacidCnt * LactacidCnt) / LactacidMod / PapyrusUtil.ClampInt(MaidLevel, 1, MaidLevel + 1))
 			
 			;raise/lower generation
 			if LactacidCnt > 0\
-			|| (isPregnant(akActor) && (MilkCnt + MilkTick < MilkMax))
-			;|| ((MaidMilkGen > 0 || isPregnant(akActor)) && (MilkCnt + MilkTick < MilkMax))							;has lactacid or pregnant and not full, increase milk generation
+			|| (pregnantNow && (MilkCnt + MilkTick < MilkMax))
 				if MaidLevelProgressionAffectsMilkGen == 0 || MaidLevel == 0
 					MaidMilkGen += MilkGenValue * BreastRows
 				else
 					MaidMilkGen += MilkGenValue * BreastRows * (MaidLevelProgressionAffectsMilkGen * MaidLevel)
 				endif
-			elseif isPregnant(akActor)																					;no lactacid, pregnant, full of milk
+			elseif pregnantNow																					;no lactacid, pregnant, full of milk
 				;do nothing
 			else																										;no lactacid, not pregnant, reduce milk generation
 				MaidMilkGen -= (MilkGenValue * BreastRows)/ (1 + MaidLevelProgressionAffectsMilkGen * MaidLevel)
@@ -749,7 +779,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			;generate milk
 			float LactacidCycle = 0
 			if MaidMilkGen > 0
-				MilkTickCycle = (BoobTick + MaidMilkGen)/3/10 * (1 + SLA.GetActorArousal(akActor)/100) * MilkProdMod/100;basic milkproduction formula
+				MilkTickCycle = (BoobTick + MaidMilkGen)/3/10 * arousalRate * MilkProdMod/100;basic milkproduction formula
 				LactacidCycle = PapyrusUtil.ClampFloat(MilkTickCycle * LactacidFactor, 0, LactacidCnt)					;calculate LactacidFactor bonus milkproduction
 				MilkTickCycle = MilkTickCycle + LactacidCycle															;basic+bonus
 				MilkTick += MilkTickCycle																				;final milk production
@@ -780,6 +810,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 		StorageUtil.AdjustFloatValue(akActor,"MME.MilkMaid.TimesMilked", MilkTick)
 		MaidLevelCheck(akActor)
 		MilkMax = MME_Storage.getMilkMaximum(akActor)
+        MaidLevel = MME_Storage.getMaidLevel(akActor)
 	EndIf
 
 	Paintick = MilkTick + MilkMax/10
@@ -877,8 +908,10 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	MME_Storage.setLactacidCurrent(akActor, LactacidCnt)
 	MME_Storage.setPainCurrent(akActor, PainCnt)
 	MME_Storage.setMilkCurrent(akActor, MilkCnt, BreastScaleLimit)
-
-    If skipped > 0
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Core] cycle | actor=" + akActor + " | hours=" + t + " | level=" + MaidLevel + " | gain=" + MilkTick + " | remaining fuel=" + LactacidCnt)
+    EndIf
+    If skipped > 0 && MMELog.IsDiagnosticEnabled()
         MMELog.MasterDiagnostic("[MME Fast Travel] Milk pass for " + MaidName + ". Before " + milkBeforeTravelPass + ", passive gain " + MilkTick + ", after " + MME_Storage.getMilkCurrent(akActor))
     EndIf
 	CurrentSize(akActor)
@@ -889,7 +922,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	endif
 	
 	;reset actor maid progression
-	if MaidMilkGen == 0 && MaidLevel == 0 && MilkCnt < 1
+	if MMECoreFixes.ResetProgress(MaidMilkGen, MaidLevel, MilkCnt)
 		StorageUtil.SetFloatValue(akActor,"MME.MilkMaid.TimesMilked", 0)
 	endif
 
@@ -1000,11 +1033,17 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 EndFunction
 
 Function AssignSlot(Actor akActor)
+    If !akActor || !MilkMaid || !MilkSlave || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+        Return
+    EndIf
 	If akActor == PlayerREF
 		if PlayerCantBeMilkmaid == true
 			return
 		endif
-		MILKmaid[0] = akActor
+        If MilkMaid[0] != None
+            Return
+        EndIf
+        MilkMaid[0] = akActor
 	Else
 		; Slot 0 is reserved for the player. Start at slot 1 and increment
 		; after reading so a 20-entry array never attempts index 20.
@@ -1029,7 +1068,10 @@ Function AssignSlot(Actor akActor)
 				Debug.notification(MMELocalization.Text("No more Milk Maid slots"))
 				return
 			Else
-				MILKmaid[t] = akActor
+                If MilkMaid[t] != None || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+                    Return
+                EndIf
+                MilkMaid[t] = akActor
 			Endif
 		EndIf
 	EndIf
@@ -1041,11 +1083,17 @@ Function AssignSlot(Actor akActor)
 EndFunction
 
 Function AssignSlotMaid(Actor akActor)
+    If !akActor || !MilkMaid || !MilkSlave || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+        Return
+    EndIf
 	If akActor == PlayerREF
 		if PlayerCantBeMilkmaid == true
 			return
 		endif
-		MILKmaid[0] = akActor
+        If MilkMaid[0] != None
+            Return
+        EndIf
+        MilkMaid[0] = akActor
 	Else
 		; Slot 0 is reserved for the player. Start at slot 1 and increment
 		; after reading so a 20-entry array never attempts index 20.
@@ -1070,7 +1118,10 @@ Function AssignSlotMaid(Actor akActor)
 				Debug.Notification(JsonUtil.GetStringValue("/MME/Strings", "assignslotnomaidsslots"))
 				return
 			Else
-				MILKmaid[t] = akActor
+                If MilkMaid[t] != None || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+                    Return
+                EndIf
+                MilkMaid[t] = akActor
 			Endif
 		EndIf
 	EndIf
@@ -1082,6 +1133,9 @@ Function AssignSlotMaid(Actor akActor)
 EndFunction
 
 Function AssignSlotSlave(Actor akActor, Int Level, Float Milk)
+    If !akActor || !MilkMaid || !MilkSlave || MilkMaid.Find(akActor) >= 0 || MilkSlave.Find(akActor) >= 0
+        Return
+    EndIf
 	If akActor == PlayerREF
 		String MaidName = akActor.GetLeveledActorBase().GetName()
 		Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotactorispc"), MaidName))
@@ -1101,41 +1155,67 @@ Function AssignSlotSlave(Actor akActor, Int Level, Float Milk)
 EndFunction
 
 Function AssignSlotSlaveToMaid(Actor akActor)
-	int i = MILKSlave.Find(akActor)
-	If i != -1
-		AssignSlot(akActor)
-		if akActor.isInFaction(MilkMaidFaction)
-			StorageUtil.SetIntValue(akActor,"MME.MilkMaid.IsSlave", 0)
-			akActor.RemoveFromFaction(MilkSlaveFaction)
-			MILKSlave[i] = none
-		endif
-	Else
-		String MaidName = akActor.GetLeveledActorBase().GetName()
-		Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotstm"), MaidName))
-		return
-	Endif
+    If !akActor || akActor == PlayerREF || !MilkSlave || MilkMaid.Length < 2
+        Return
+    EndIf
+    Int sourceSlot = MilkSlave.Find(akActor)
+    If sourceSlot < 0
+        Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotstm"), akActor.GetLeveledActorBase().GetName()))
+        Return
+    EndIf
+    Int freeSlot = MilkMaid.Find(None, 1)
+    Int occupied = 0
+    Int index = 1
+    While index < MilkMaid.Length
+        If MilkMaid[index]
+            occupied += 1
+        EndIf
+        index += 1
+    EndWhile
+    If freeSlot < 0 || occupied >= Milklvl0fix()
+        Debug.Notification(MMELocalization.Text("No more Milk Maid slots"))
+        Return
+    EndIf
+    If !MMECoreFixes.Move(MilkSlave, sourceSlot, MilkMaid, freeSlot, akActor)
+        MMECoreFixes.Fault("convert", akActor, "Maid slots changed or duplicate actor")
+        Return
+    EndIf
+    MME_Storage.initializeActor(akActor)
+    StorageUtil.SetIntValue(akActor, "MME.MilkMaid.IsSlave", 0)
+    akActor.AddToFaction(MilkMaidFaction)
+    akActor.RemoveFromFaction(MilkSlaveFaction)
+    Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotmaid"), akActor.GetLeveledActorBase().GetName()))
+    MMEExtRoleChanged(akActor, "maid", sourceSlot, freeSlot)
 EndFunction
 
 Function AssignSlotMaidToSlave(Actor akActor)
-	int i = MilkMaid.Find(akActor)
-	If i != -1
-		i = 1
-		i = MILKSlave.Find(none,1)
-		If i != -1
-			MILKSlave[i] = akActor
-		Else
-			Debug.Notification(JsonUtil.GetStringValue("/MME/Strings", "assignslotnoslaveslots"))
-			return
-		Endif
-		StorageUtil.SetIntValue(akActor,"MME.MilkMaid.IsSlave", 1)
-		akActor.AddToFaction(MilkSlaveFaction)
-		akActor.RemoveFromFaction(MilkMaidFaction)
-		MilkMaid[i] = none
-	Else
-		String MaidName = akActor.GetLeveledActorBase().GetName()
-		Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotmts"), MaidName))
-		return
-	Endif
+    If !akActor || akActor == PlayerREF || !MilkMaid || MilkSlave.Length < 2
+        Return
+    EndIf
+    Int sourceSlot = MilkMaid.Find(akActor)
+    If sourceSlot < 1
+        Debug.Notification(formatString(JsonUtil.GetStringValue("/MME/Strings", "assignslotmts"), akActor.GetLeveledActorBase().GetName()))
+        Return
+    EndIf
+    Int freeSlot = MilkSlave.Find(None, 1)
+    If freeSlot < 0
+        Debug.Notification(JsonUtil.GetStringValue("/MME/Strings", "assignslotnoslaveslots"))
+        Return
+    EndIf
+    If !MMECoreFixes.Move(MilkMaid, sourceSlot, MilkSlave, freeSlot, akActor)
+        MMECoreFixes.Fault("convert", akActor, "Slave slots changed or duplicate actor")
+        Return
+    EndIf
+    StorageUtil.SetIntValue(akActor, "MME.MilkMaid.IsSlave", 1)
+    akActor.AddToFaction(MilkSlaveFaction)
+    akActor.RemoveFromFaction(MilkMaidFaction)
+    MMEExtRoleChanged(akActor, "slave", sourceSlot, freeSlot)
+EndFunction
+
+Function MMEExtRoleChanged(Actor target, String role, Int previousSlot, Int newSlot)
+    MMECoreFixes.ClearFault("convert", target)
+    MMEActorPromptState.Refresh(target)
+    MMELog.MasterDiagnostic("[MME Core] changed role | actor=" + target + " | role=" + role + " | from=" + previousSlot + " | to=" + newSlot)
 EndFunction
 
 Function CurrentSize(Actor akActor)
@@ -1308,7 +1388,9 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 	;MilkingType == 1 bound/ disable player control
 	;MilkingType == 2 bound/ disable player control, do not enable after milking done
 	;MilkBarrel == container where milk should be stored after milking
-	
+    If !akActor || akActor.IsDead()
+        Return
+    EndIf
 	if akActor.HasSpell( BeingMilkedPassive )
 		;if MilkingType != 1						;prevents msg spam from aidrivenplayer bound milkpump, since its activates script endlessly,
 			Debug.notification(akActor.GetLeveledActorBase().GetName() + MMELocalization.Text(" already being milked, if something went wrong, remove Milking passive spell from Milk Maid debug menu"))
@@ -1521,9 +1603,15 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 			armorcheckloop += 1
 		endwhile
 		
-		while (akActor.GetSitState() < 3 && akActor.GetSitState() > 0)					;wait for actor to "sit" in furniture
-			Utility.Wait( 1.0 )
-		endwhile
+        If !MMECoreFixes.WaitForSeat(akActor, True)
+            If bControlsDisabled && akActor == PlayerREF
+                Game.EnablePlayerControls()
+                Game.SetPlayerAIDriven(False)
+            EndIf
+            akActor.SetUnconscious(False)
+            akActor.RemoveSpell(BeingMilkedPassive)
+            Return
+        EndIf
 		
 		If IsMilkingBlocked == false && SLSDBra == false
 			if (cuirass != None && (MMEFrameworkBackend.IsStrippable(cuirass) || MilkCuirass == cuirass)) || cuirass == None
@@ -2184,9 +2272,8 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 	;justincase
 	akActor.Setunconscious(false)
 	
-	while !akActor.GetSitState() == 0					;wait for actor to get off milking pump
-		Utility.Wait( 1.0 )
-	endwhile
+    ; Always finish cleanup, even if the pump never releases the actor.
+    MMECoreFixes.WaitForSeat(akActor, False)
 	
 	if IsMilkingBlocked == false
 		if Mode == 0
@@ -3325,6 +3412,9 @@ Function RemoveMilkFx2(Actor akActor)
 EndFunction
 
 Function MaidRemove(Actor akActor)
+    If !akActor
+        Return
+    EndIf
     MMEActorPromptState.Invalidate(akActor, "MME maid removal")
 		debug.notification(MMELocalization.Text("MilkModEconomy existing maid/slave ") + akActor.GetLeveledActorBase().GetName() + MMELocalization.Text("resetting"))
 	If akActor != None
@@ -3443,13 +3533,11 @@ Function MaidResetNodes(Actor akActor)
 EndFunction
 
 Function MCMMaidReset(int t, int i)
-	if t == 0
-		MaidRemove(MilkMaid[i])
-		MilkMaid[i] = None
-	else
-		MaidRemove(MilkSlave[i])
-		MilkSlave[i] = None
-	endif
+    If t == 0 && i >= 0 && i < MilkMaid.Length && MilkMaid[i]
+        SingleMaidReset(MilkMaid[i])
+    ElseIf t == 1 && i >= 0 && i < MilkSlave.Length && MilkSlave[i]
+        SingleMaidReset(MilkSlave[i])
+    EndIf
 EndFunction
 
 Function MCMMaidNiOReset()
@@ -3468,12 +3556,17 @@ Function MCMMaidNiOReset()
 EndFunction
 
 Function SingleMaidReset(Actor akActor)
-	if MilkMaid.find(akActor) > -1
-		MilkMaid[MilkMaid.find(akActor)] = None
-	endif
-	if MilkSlave.find(akActor) > -1
-		MilkSlave[MilkSlave.find(akActor)] = None
-	endif
+    If !akActor
+        Return
+    EndIf
+    Int maidSlot = MilkMaid.Find(akActor)
+    Int slaveSlot = MilkSlave.Find(akActor)
+    If maidSlot >= 0 && MilkMaid[maidSlot] == akActor
+        MilkMaid[maidSlot] = None
+    EndIf
+    If slaveSlot >= 0 && MilkSlave[slaveSlot] == akActor
+        MilkSlave[slaveSlot] = None
+    EndIf
 	MaidRemove(akActor)
 EndFunction
 
@@ -3481,8 +3574,9 @@ Function MaidReset()
 	MMELog.MasterDiagnostic("MilkModEconomy maid reset cycle")
 	int i = 0
 	while ( i < MilkMaid.Length )
-		MMELog.MasterDiagnostic("MilkModEconomy maid array reset " + i + " of " + MilkMaid.Length)
-		MaidRemove(MilkMaid[i])
+        If MilkMaid[i]
+            MaidRemove(MilkMaid[i])
+        EndIf
 		i += 1
 	endWhile
 	
@@ -3494,8 +3588,9 @@ Function SlaveReset()
 	MMELog.MasterDiagnostic("MilkModEconomy slave reset cycle")
 	int i = 0
 	while ( i < MilkSlave.Length )
-		MMELog.MasterDiagnostic("MilkModEconomy Slave array reset " + i + " of " + MilkSlave.Length)
-		MaidRemove(MilkSlave[i])
+        If MilkSlave[i]
+            MaidRemove(MilkSlave[i])
+        EndIf
 		i += 1
 	endWhile
 
@@ -3520,9 +3615,9 @@ bool Function VarSetup()
 	MMELog.MasterDiagnostic("MilkModEconomy variable setup/reset")
 	MilkLvlCap = 10
 	;reset progression
-	StorageUtil.SetIntValue(none,"MME.Progression.Level", 0)
-	StorageUtil.SetIntValue(none,"MME.Progression.TimesMilked", 0)
-	StorageUtil.SetIntValue(none,"MME.Progression.TimesMilkedAll", 0)
+	StorageUtil.SetFloatValue(none,"MME.Progression.Level", 0)
+	StorageUtil.SetFloatValue(none,"MME.Progression.TimesMilked", 0)
+	StorageUtil.SetFloatValue(none,"MME.Progression.TimesMilkedAll", 0)
 	StorageUtil.SetFloatValue(none,"MME.LactacidMod", 10)
 	StorageUtil.SetIntValue(none,"MME.MaidLevelProgressionAffectsMilkGen", 0)
 	

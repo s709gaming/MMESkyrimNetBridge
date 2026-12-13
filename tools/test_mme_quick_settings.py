@@ -12,7 +12,11 @@ restored = restored.replace('\n\tMMEExtSyncDifficulty()', '', 1)
 restored = restored.replace('\n\t\tMMEExtSyncDifficulty()', '', 1)
 restored = restored.replace('MMEExtDifficultyLabel())', 'Preset[PresetIndex])', 1)
 restored = restored.replace('\t\tIf index < 0 || index > 5\n\t\t\tReturn\n\t\tEndIf\n', '', 1)
-assert hashlib.sha256(restored.encode()).hexdigest() == '79f65ac8cf92da385ce91bb628856d9d96274217edf52879cf16a7f4535a84bb', 'Original MCM changed beyond the reviewed sync and item-fitting migration'
+assert 'roster[MaidIndex] != selected' in restored
+assert 'MaidIndex >= MaidlistA.Length' in restored
+assert 'baseRate + MaidMilkGen' in restored
+assert restored.count('MMECoreFixes.Rate(') == 2
+assert hashlib.sha256(restored.encode()).hexdigest() == 'a197724da6e4de928d56d8a8b44c41bd7ebf7fe3501bf40fa06b4b2cae7f5b52', 'Original MCM changed beyond the reviewed selection, preview, sync and item-fitting fixes'
 
 facade = unlocalize((ROOT / 'Source/Scripts/MMEOriginalSettings.psc').read_text())
 mcm = unlocalize((ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text())
@@ -36,4 +40,4 @@ assert "variants['MilkMCM'] = (ROOT / 'Source/MMECompatibilityOverrides/MilkMCM.
 build = unlocalize((ROOT / 'build-package.ps1').read_text())
 assert '$scriptNames += "MMEOriginalSettings"' in build
 assert {"MilkQUEST", "MilkMCM"} <= set(re.findall(r'"([^"\n]+)"', re.search(r'\$mmeCompatibilityOverrideNames = @\(([^\n]+)\)', build).group(1)))
-print('PASS: 14 mirrored controls; original MCM has reviewed sync/bonus-preview and instance-fitting migration changes; single authority, safe refresh boundaries and backend packaging wired')
+print('PASS: 14 mirrored controls, roster selection, production preview and backend packaging')

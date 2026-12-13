@@ -108,9 +108,15 @@ class FixedLactacidTests(unittest.TestCase):
         for args in ((None, 1, 1, 1), ("npc", -1, 1, 1), ("npc", 1, -1, 1), ("npc", 1, 1, -1)):
             self.assertEqual(Service().BonusMilk(*args), 0)
 
-    def test_dynamic_unchanged_and_fixed_gate(self):
+    def test_dynamic_production_and_fixed_gate(self):
         dynamic = QUEST.split(";dynamic milk production", 1)[1].split("\n\tEndIf", 1)[0]
-        self.assertEqual(hashlib.sha256(dynamic.encode()).hexdigest(), "c4bd21e070b403e3cdf885f44fda80d4c49f57fe1c253fe68974f5ff8665e1ef")
+        self.assertNotIn("MMEFixedLactacid.", dynamic)
+        self.assertIn("MilkTickCycle = 0.0", dynamic)
+        self.assertEqual(dynamic.count("isPregnant(akActor)"), 1)
+        self.assertIn("LactacidCnt -= MilkTickCycle", dynamic)
+        self.assertIn("MilkTick += MilkTickCycle", dynamic)
+        self.assertIn("While tmod1 > 0", dynamic)
+        self.assertEqual(hashlib.sha256(dynamic.encode()).hexdigest(), "d0f7ae21afc67903a476cbd20dd4c40fc24a431af0fa54af503f9b074cae45db")
         self.assertIn("FixedMilkGen || (akActor != PlayerREF && FixedMilkGen4Followers )", QUEST)
         self.assertIn("ElseIf LactacidDecayRate > 0", QUEST)
         self.assertIn("elseif LactacidDecayRate == 0\n\t\t\tLactacidCnt -= MilkTick", QUEST)
