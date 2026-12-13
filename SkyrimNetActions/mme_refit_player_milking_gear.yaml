@@ -1,6 +1,6 @@
 name: RefitPlayerMilkingGear
-label: Refit milking equipment
-description: "As a blacksmith, resize the player’s existing milking equipment when it no longer fits."
+label: Refit the player's milking gear
+description: "A skilled blacksmith can resize the player's milking gear on request if it no longer fits."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: RefitPlayerMilkingGear
@@ -8,7 +8,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The NPC offering this service"
+    description: "The blacksmith doing the refit."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

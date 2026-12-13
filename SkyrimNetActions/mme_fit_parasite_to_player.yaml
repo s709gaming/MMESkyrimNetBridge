@@ -1,6 +1,6 @@
 name: FitParasiteToPlayer
-label: Fit Parasite armor
-description: "As a court wizard, add a Parasite fitting to the clothes the player is wearing. Only on request."
+label: Add a parasite fitting to the player's clothes
+description: "On request, a court wizard can add a parasite fitting to what the player is wearing."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: FitParasiteToPlayer
@@ -8,7 +8,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The NPC offering this service"
+    description: "The court wizard doing the work."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

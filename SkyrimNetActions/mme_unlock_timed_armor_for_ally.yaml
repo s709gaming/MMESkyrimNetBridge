@@ -1,6 +1,6 @@
 name: UnlockTimedArmorForAlly
 label: Release timed lock for ally
-description: "As a blacksmith, alchemist or court wizard, release the timed lock for one named nearby ally on request. A locked suit may come off."
+description: "On request, a blacksmith, alchemist or court wizard can release one named nearby ally's timed lock. The armor may come off."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: UnlockTimedArmorForAlly
@@ -8,10 +8,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The NPC offering this service"
+    description: "The skilled vendor doing the work."
   - type: dynamic
     name: ally
-    description: "The named nearby follower or ally wearing the armor. Exclude the player and speaker."
+    description: "The named nearby ally wearing the armor. Exclude the player and speaker."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

@@ -1,6 +1,6 @@
 name: TakeOffSpecialArmorForAlly
 label: Take special armor off ally
-description: "As a blacksmith, alchemist or court wizard, take special armor off one named nearby ally on request. Keep fittings on the item."
+description: "On request, a blacksmith, alchemist or court wizard can take special armor off one named nearby ally. Fittings stay attached."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: TakeOffSpecialArmorForAlly
@@ -8,10 +8,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The NPC offering this service"
+    description: "The skilled vendor doing the work."
   - type: dynamic
     name: ally
-    description: "The named nearby follower or ally wearing the armor. Exclude the player and speaker."
+    description: "The named nearby ally wearing the armor. Exclude the player and speaker."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

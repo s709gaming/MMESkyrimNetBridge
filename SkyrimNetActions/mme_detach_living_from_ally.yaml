@@ -1,6 +1,6 @@
 name: DetachLivingFromAlly
-label: Remove Living fitting from ally
-description: "As a alchemist, remove only the Living fitting from one named nearby ally on request. Leave the clothes on. Unlock first if needed."
+label: Remove living fitting from ally
+description: "On request, an alchemist can remove one named nearby ally's living fitting. Unlock first if needed. Leave the clothes on."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: DetachLivingFromAlly
@@ -8,10 +8,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The NPC offering this service"
+    description: "The alchemist doing the work."
   - type: dynamic
     name: ally
-    description: "The named nearby follower or ally wearing the armor. Exclude the player and speaker."
+    description: "The named nearby ally wearing the armor. Exclude the player and speaker."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

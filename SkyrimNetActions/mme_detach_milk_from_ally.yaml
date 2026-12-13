@@ -1,6 +1,6 @@
 name: DetachMilkFromAlly
-label: Remove Milk fitting from ally
-description: "As a blacksmith, remove only the Milk fitting from one named nearby ally on request. Leave the clothes on. Unlock first if needed."
+label: Remove milking fitting from ally
+description: "On request, a blacksmith can remove one named nearby ally's milking fitting. Unlock first if needed. Leave the clothes on."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: DetachMilkFromAlly
@@ -8,10 +8,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The NPC offering this service"
+    description: "The blacksmith doing the work."
   - type: dynamic
     name: ally
-    description: "The named nearby follower or ally wearing the armor. Exclude the player and speaker."
+    description: "The named nearby ally wearing the armor. Exclude the player and speaker."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
