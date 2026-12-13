@@ -1,6 +1,6 @@
 name: FitParasiteToPlayer
 label: Add a parasite fitting to the player's clothes
-description: "Use when a skilled alchemist or mage agrees to bind a parasite to the player's current clothing now."
+description: "A skilled alchemist or mage agrees to bind a parasite to the player's worn outfit now. If bare, ask them to dress first."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController

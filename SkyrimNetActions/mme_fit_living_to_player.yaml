@@ -1,6 +1,6 @@
 name: FitLivingToPlayer
 label: Add a living fitting to the player's clothes
-description: "Use when a skilled alchemist or mage agrees to turn the clothing the player is wearing into living armor now."
+description: "A skilled alchemist or mage agrees to grow living armor on the player's worn outfit now. If bare, ask them to dress first."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController

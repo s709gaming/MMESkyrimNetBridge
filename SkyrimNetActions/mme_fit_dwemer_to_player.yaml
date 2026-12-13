@@ -1,6 +1,6 @@
 name: FitDwemerToPlayer
 label: Add a Dwemer fitting to the player's clothes
-description: "Use when someone familiar with Dwemer craftsmanship agrees to install a Dwemer milking mechanism on the player's current clothing now."
+description: "An artisan skilled in Dwemer craft agrees to fit a milking mechanism to the player's worn outfit now. If bare, ask them to dress first."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController

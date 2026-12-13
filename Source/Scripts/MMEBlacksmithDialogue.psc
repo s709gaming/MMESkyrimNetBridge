@@ -217,14 +217,7 @@ Bool Function ValidateParticipants(Actor blacksmith, Actor playerActor, MilkQUES
         || !blacksmith.IsInFaction(merchantFaction)
         Return False
     EndIf
-    ; Dialogue service is intentionally stricter than the compatibility helper:
-    ; require MME's live Maid faction and explicitly exclude its Slave faction.
-    If milkController.MilkMaidFaction == None || milkController.MilkSlaveFaction == None \
-        || !playerActor.IsInFaction(milkController.MilkMaidFaction) \
-        || playerActor.IsInFaction(milkController.MilkSlaveFaction)
-        Return False
-    EndIf
-    Return True
+    Return MMEVendorServices.CanUseFittings(playerActor, milkController)
 EndFunction
 
 Armor Function GetWornBodyArmor(Actor target)

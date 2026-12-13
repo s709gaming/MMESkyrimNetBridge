@@ -1,6 +1,6 @@
 name: FitMilkToPlayer
 label: Add a milking fitting to the player's clothes
-description: "Use when a skilled artisan agrees to add milking equipment to the player's current clothing now."
+description: "A skilled artisan agrees to add a milking fitting to the player's worn clothes or body armor now. If bare, ask them to dress first."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController

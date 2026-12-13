@@ -61,12 +61,7 @@ Bool Function ValidateParticipants(Actor mage, Actor playerActor, MilkQUEST milk
         || !mage.IsInFaction(courtWizardFaction) || !mage.IsInFaction(merchantFaction)
         Return False
     EndIf
-    If milkController.MilkMaidFaction == None || milkController.MilkSlaveFaction == None \
-        || !playerActor.IsInFaction(milkController.MilkMaidFaction) \
-        || playerActor.IsInFaction(milkController.MilkSlaveFaction)
-        Return False
-    EndIf
-    Return True
+    Return MMEVendorServices.CanUseFittings(playerActor, milkController)
 EndFunction
 
 Armor Function GetWornBodyArmor(Actor target) Global

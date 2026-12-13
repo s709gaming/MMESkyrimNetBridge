@@ -142,11 +142,11 @@ String Function ServiceFailure(Actor blacksmith, Actor playerActor, MilkQUEST mi
         Return "speaker lacks the skill to work on Dwemer gear"
     ElseIf !conversation && (!blacksmith.IsInFaction(blacksmithFaction) || !blacksmith.IsInFaction(merchantFaction))
         Return "speaker is not an eligible blacksmith merchant"
-    ElseIf milkController.MilkMaidFaction == None || milkController.MilkSlaveFaction == None
-        Alarm("MME Maid or Slave faction property unavailable")
+    ElseIf milkController.MilkSlaveFaction == None
+        Alarm("Milk Slave faction unavailable")
         Return "MME faction data unavailable"
-    ElseIf !playerActor.IsInFaction(milkController.MilkMaidFaction) || playerActor.IsInFaction(milkController.MilkSlaveFaction)
-        Return "player is not an eligible free Milk Maid"
+    ElseIf !MMEVendorServices.CanUseFittings(playerActor, milkController)
+        Return "fittings unavailable for Milk Slaves"
     EndIf
     Return ""
 EndFunction

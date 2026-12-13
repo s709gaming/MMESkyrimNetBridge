@@ -110,17 +110,16 @@ Function RunBlacksmithDialogueBus(Actor candidate, Bool openingObserved = False)
 
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     Actor playerActor = Game.GetPlayer()
-    If milkController == None || playerActor == None || milkController.MilkMaidFaction == None || milkController.MilkSlaveFaction == None
-        service.RecordBlacksmithDialogueBusStop(6, "MME controller/player/faction properties unavailable", True, False, False, False, writeTrace)
+    If milkController == None || playerActor == None
+        service.RecordBlacksmithDialogueBusStop(6, "player or MME unavailable", True, False, False, False, writeTrace)
         Return
     EndIf
-    service.RecordBlacksmithDialogueBusStop(6, "MME controller and faction properties PASS", False, False, False, False, writeTrace)
-
-    If !playerActor.IsInFaction(milkController.MilkMaidFaction)
-        service.RecordBlacksmithDialogueBusStop(7, "player is not in MME MilkMaidFaction", False, True, False, False, writeTrace)
+    service.RecordBlacksmithDialogueBusStop(6, "player and MME ready", False, False, False, False, writeTrace)
+    If milkController.MilkSlaveFaction == None
+        service.RecordBlacksmithDialogueBusStop(7, "Milk Slave faction unavailable", True, False, False, False, writeTrace)
         Return
     EndIf
-    service.RecordBlacksmithDialogueBusStop(7, "player Milk Maid PASS", False, False, False, False, writeTrace)
+    service.RecordBlacksmithDialogueBusStop(7, "wearer check available", False, False, False, False, writeTrace)
 
     If playerActor.IsInFaction(milkController.MilkSlaveFaction)
         service.RecordBlacksmithDialogueBusStop(8, "player is an MME Milk Slave", False, True, False, False, writeTrace)
@@ -250,17 +249,16 @@ Function RunAlchemistDialogueBus(Actor candidate, Bool openingObserved = False) 
 
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     Actor playerActor = Game.GetPlayer()
-    If milkController == None || playerActor == None || milkController.MilkMaidFaction == None || milkController.MilkSlaveFaction == None
-        service.RecordAlchemistDialogueBusStop(6, "MME controller/player/faction properties unavailable", True, False, False, False, writeTrace)
+    If milkController == None || playerActor == None
+        service.RecordAlchemistDialogueBusStop(6, "player or MME unavailable", True, False, False, False, writeTrace)
         Return
     EndIf
-    service.RecordAlchemistDialogueBusStop(6, "MME controller and faction properties PASS", False, False, False, False, writeTrace)
-
-    If !playerActor.IsInFaction(milkController.MilkMaidFaction)
-        service.RecordAlchemistDialogueBusStop(7, "player is not in MME MilkMaidFaction", False, True, False, False, writeTrace)
+    service.RecordAlchemistDialogueBusStop(6, "player and MME ready", False, False, False, False, writeTrace)
+    If milkController.MilkSlaveFaction == None
+        service.RecordAlchemistDialogueBusStop(7, "Milk Slave faction unavailable", True, False, False, False, writeTrace)
         Return
     EndIf
-    service.RecordAlchemistDialogueBusStop(7, "player Milk Maid PASS", False, False, False, False, writeTrace)
+    service.RecordAlchemistDialogueBusStop(7, "wearer check available", False, False, False, False, writeTrace)
 
     If playerActor.IsInFaction(milkController.MilkSlaveFaction)
         service.RecordAlchemistDialogueBusStop(8, "player is an MME Milk Slave", False, True, False, False, writeTrace)
@@ -390,17 +388,16 @@ Function RunMageDialogueBus(Actor candidate, Bool openingObserved = False) Globa
 
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     Actor playerActor = Game.GetPlayer()
-    If milkController == None || playerActor == None || milkController.MilkMaidFaction == None || milkController.MilkSlaveFaction == None
-        service.RecordMageDialogueBusStop(6, "MME controller/player/faction properties unavailable", True, False, False, False, writeTrace)
+    If milkController == None || playerActor == None
+        service.RecordMageDialogueBusStop(6, "player or MME unavailable", True, False, False, False, writeTrace)
         Return
     EndIf
-    service.RecordMageDialogueBusStop(6, "MME controller and faction properties PASS", False, False, False, False, writeTrace)
-
-    If !playerActor.IsInFaction(milkController.MilkMaidFaction)
-        service.RecordMageDialogueBusStop(7, "player is not in MME MilkMaidFaction", False, True, False, False, writeTrace)
+    service.RecordMageDialogueBusStop(6, "player and MME ready", False, False, False, False, writeTrace)
+    If milkController.MilkSlaveFaction == None
+        service.RecordMageDialogueBusStop(7, "Milk Slave faction unavailable", True, False, False, False, writeTrace)
         Return
     EndIf
-    service.RecordMageDialogueBusStop(7, "player Milk Maid PASS", False, False, False, False, writeTrace)
+    service.RecordMageDialogueBusStop(7, "wearer check available", False, False, False, False, writeTrace)
 
     If playerActor.IsInFaction(milkController.MilkSlaveFaction)
         service.RecordMageDialogueBusStop(8, "player is an MME Milk Slave", False, True, False, False, writeTrace)

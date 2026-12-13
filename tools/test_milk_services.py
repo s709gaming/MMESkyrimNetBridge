@@ -27,6 +27,67 @@ class Services(unittest.TestCase):
         self.assertFalse(can("refit", 0, False, True, True))
         self.assertTrue(can("refit", 0, True, False, False))
 
+    def test_worn_fittings_do_not_require_maid_status(self):
+        milk = NS(MilkMaidFaction="maid", MilkSlaveFaction="slave")
+        roles = set()
+        player = NS(IsInFaction=lambda faction: faction in roles)
+        env = dict(Skilled=lambda vendor,*args: vendor == "artisan",
+                   StorageUtil=NS(GetIntValue=lambda *args: 0),
+                   MMEDwemerArmor=NS(GetSequenceKey=lambda: "busy"))
+        for name,args in [("CanUseFittings","wearer,milk"), ("FreeMaid","wearer,milk"),
+                          ("Qualified","vendor,who,milk,armorClass")]:
+            exec(translate(name,args,script("MMEVendorServices")),env)
+        choices = []
+        env.update(Game=NS(GetPlayer=lambda:player), Armor=NS(GetMaskForSlot=lambda slot:slot),
+                   MMEVendorServices=NS(CanUseFittings=env["CanUseFittings"]),
+                   MMETimedArmorLock=NS(IsLocked=lambda actor:locked),
+                   MMEItemAttachments=NS(GetClassFast=lambda *args:0),
+                   MMEArmorScript=NS(ClassifyOriginalArmorInternal=lambda *args:0),
+                   MMECustomArmorRegistry=NS(ClassifyCustomArmor=lambda item:0),
+                   Choices=lambda *args:choices.append(args[1:]))
+        context = script("MMEArmorContext").replace("Armor worn =", "Actor worn =")
+        exec(translate("Describe","target,milk,name,maid",context),env)
+        for role in ("ordinary","maid","slave"):
+            roles.clear()
+            roles.add(role)
+            for kind in range(1,5):
+                self.assertEqual(env["Qualified"]("artisan",player,milk,kind), role != "slave")
+                self.assertFalse(env["Qualified"]("stranger",player,milk,kind))
+            self.assertEqual(env["FreeMaid"](player,milk), role == "maid")
+            for garment,locked in [("coat",False),(None,False),("coat",True)]:
+                player.GetWornForm = lambda slot: garment if slot == 32 else None
+                env["Describe"](player,milk,"Player",role=="maid")
+                allowed = bool(garment) and not locked and role != "slave"
+                self.assertEqual(choices[-1],(allowed,False,False,False))
+        for name in ("Blacksmith","DwemerBlacksmith","Mage","Alchemist"):
+            self.assertIn("MMEVendorServices.CanUseFittings(playerActor, milkController)",
+                          script("MME"+name+"Dialogue"))
+        for path in (ROOT/"SkyrimNetActions").glob("mme_fit_*.yaml"):
+            self.assertIn("dress first",path.read_text())
+        self.assertIn("dress first",(ROOT/"SkyrimNetActions/mmearmor.yaml").read_text())
+
+    def test_fitting_and_rewear_never_enroll_a_maid(self):
+        assigned = []
+        player = NS(GetLeveledActorBase=lambda:NS(GetSex=lambda:1))
+        milk = NS(AssignSlotMaid=assigned.append)
+        env = dict(Game=NS(GetPlayer=lambda:player), Quest=NS(GetQuest=lambda name:milk),
+                   ClassifyCustomArmor=lambda *args:intrinsic,
+                   MMEItemAttachments=NS(GetClass=lambda *args:kind),
+                   MMEArmorScript=NS(ClassifyOriginalArmor=lambda *args:0,IsMMEMilkMaid=lambda *args:False),
+                   MMETimedArmorLock=NS(GetItemTag=lambda actor:""),
+                   MMEExtensionsNative=NS(IsWornAttachmentFromTrap=lambda *args:False))
+        source = script("MMECustomArmorRegistry").split("Function ApplyEquipEffects(",1)[1]
+        source = "Function ApplyEquipEffects(" + source.split("    String armorName =",1)[0] + "EndFunction"
+        exec(translate("ApplyEquipEffects","wearer,equippedArmor,showEquip",source.replace("ActorBase wearerBase", "Actor wearerBase")),env)
+        intrinsic = 0
+        for kind in range(1,5):
+            for rewear in (False,True):
+                env["ApplyEquipEffects"](player,"coat",rewear)
+        self.assertEqual(assigned,[])
+        intrinsic = 2
+        env["ApplyEquipEffects"](player,"living suit",True)
+        self.assertEqual(assigned,[player])
+
     def test_worn_fitting_and_armor_styles(self):
         env = {"StringUtil": NS(Find=lambda text, word: text.find(word))}
         for fn,args in [("Fitting","kind"),("Style","kind,label,suit"),("Color","label")]:

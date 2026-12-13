@@ -105,13 +105,14 @@ String Function Describe(Actor target, MilkQUEST milk, String name, Bool maid) G
             kind = added
         ElseIf kind == 0
             If player
-                Choices(target, maid && MMEVendorServices.FreeMaid(target, milk) && !MMETimedArmorLock.IsLocked(target), False, False, False)
+                Bool available = MMEVendorServices.CanUseFittings(target, milk) && !MMETimedArmorLock.IsLocked(target)
+                Choices(target, available && target.GetWornForm(Armor.GetMaskForSlot(32)) == worn, False, False, False)
             EndIf
             Return ""
         EndIf
     EndIf
     Bool locked = MMETimedArmorLock.IsLocked(target) && MMETimedArmorLock.GetLockedArmor(target) == worn
-    Bool canService = maid && MMEVendorServices.FreeMaid(target, milk)
+    Bool canService = MMEVendorServices.CanUseFittings(target, milk)
     String styleKey
     String detail
     If added > 0
@@ -144,7 +145,7 @@ String Function Describe(Actor target, MilkQUEST milk, String name, Bool maid) G
             detail += " A timed lock holds it on. Releasing it can take the outfit off."
         EndIf
     EndIf
-    Bool resize = player && canService && (kind == 1 || kind == 4) && Tight(target, worn, added)
+    Bool resize = player && maid && (kind == 1 || kind == 4) && MMEVendorServices.FreeMaid(target, milk) && Tight(target, worn, added)
     If resize
         detail += " It has become too tight and needs resizing."
     EndIf

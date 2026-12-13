@@ -258,9 +258,13 @@ Function ApplyEquipEffects(Actor wearer, Armor equippedArmor, Bool showEquip) Gl
     If wearer == None || equippedArmor == None || milkController == None
         Return
     EndIf
-    Int armorClass = ClassifyForActor(wearer, equippedArmor, True)
-    If armorClass == 0
-        Return
+    Int armorClass = ClassifyCustomArmor(equippedArmor, True)
+    Bool fitted = armorClass == 0
+    If fitted
+        armorClass = MMEItemAttachments.GetClass(wearer, equippedArmor)
+        If armorClass == 0
+            Return
+        EndIf
     EndIf
     If MMEArmorScript.ClassifyOriginalArmor(milkController, equippedArmor) != 0
         Trace("equip ignored | original MME classification owns " + GetArmorName(equippedArmor))
@@ -276,6 +280,11 @@ Function ApplyEquipEffects(Actor wearer, Armor equippedArmor, Bool showEquip) Gl
     If !MMEArmorScript.IsMMEMilkMaid(wearer, milkController)
         If MMETimedArmorLock.GetItemTag(wearer) != "" || MMEExtensionsNative.IsWornAttachmentFromTrap(wearer, equippedArmor)
             Trace("trap presentation only | explicit trap conversion owns registration")
+            Return
+        EndIf
+        ; A fitting stays on the garment. Adding it or wearing it again never enrolls the wearer.
+        If fitted
+            Trace("fitting only | wearer is not a Milk Maid | actor=" + wearer)
             Return
         EndIf
         ; A registered armor is a base form, not a unique inventory instance.

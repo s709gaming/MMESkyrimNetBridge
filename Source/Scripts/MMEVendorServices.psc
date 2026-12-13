@@ -60,8 +60,14 @@ Bool Function Skilled(Actor speaker, String request, Int kindId, MilkQUEST milk)
     Return CanHelp(request, kindId, smith, specialist, experienced)
 EndFunction
 
+; Ordinary clothing can be fitted before the wearer becomes a Milk Maid.
+Bool Function CanUseFittings(Actor wearer, MilkQUEST milk) Global
+    Return wearer && milk && milk.MilkSlaveFaction && !wearer.IsInFaction(milk.MilkSlaveFaction)
+EndFunction
+
+; Resizing still depends on Milk Maid growth.
 Bool Function FreeMaid(Actor wearer, MilkQUEST milk) Global
-    Return wearer && milk && milk.MilkMaidFaction && milk.MilkSlaveFaction && wearer.IsInFaction(milk.MilkMaidFaction) && !wearer.IsInFaction(milk.MilkSlaveFaction)
+    Return CanUseFittings(wearer, milk) && milk.MilkMaidFaction && wearer.IsInFaction(milk.MilkMaidFaction)
 EndFunction
 
 ; SkyrimNet supplies the speaker. Only the named ally can receive help.
@@ -215,7 +221,7 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
         Int armorClass = Kind(parts[1])
         Bool adding = parts[0] == "add"
         If armorClass == 0 || (vendor && !Qualified(vendor, who, milk, armorClass))
-            Return "stage=blocked|reason=Check profession and Maid status"
+            Return "stage=blocked|reason=Check the artisan and wearer"
         EndIf
         If who.GetWornForm(Armor.GetMaskForSlot(32)) != item
             Return "stage=blocked|reason=Armor changed"
@@ -259,7 +265,7 @@ Bool Function Qualified(Actor vendor, Actor who, MilkQUEST milk, Int armorClass)
     If armorClass == 4 && StorageUtil.GetIntValue(who, MMEDwemerArmor.GetSequenceKey(), 0) == 1
         Return False
     EndIf
-    Return FreeMaid(who, milk) && Skilled(vendor, "fitting", armorClass, milk)
+    Return CanUseFittings(who, milk) && Skilled(vendor, "fitting", armorClass, milk)
 EndFunction
 
 ; Unlocking a fitted garment leaves it on. A request to take it off needs both steps.

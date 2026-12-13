@@ -1,7 +1,7 @@
 name: MMEArmor
 label: Special armor services
 customCategory: mmearmor
-description: "Use when agreeing to fit, detach, unlock, resize or take off gear now. Name the wearer and the job. Removing fittings includes their locks and leaves clothes on. Unlocking alone keeps fittings. Taking off clothes leaves fittings attached. If unclear, ask which part."
+description: "Name the wearer and the job. Only fit clothes or armor the player is wearing. If bare, ask them to dress first. Detaching frees the fitting and leaves clothes on. Unlocking alone keeps fittings. Taking off gear leaves fittings attached. Wait for confirmation before claiming success."
 enabled: true
 eligibilityRules:
   - conditions:

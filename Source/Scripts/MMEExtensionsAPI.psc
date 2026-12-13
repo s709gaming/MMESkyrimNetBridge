@@ -689,6 +689,7 @@ String Function TradeMilk(String tradeAction, Actor recipient = None) Global
     Return MMESupport.Dispatch("player", "milk_transaction", tradeAction)
 EndFunction
 
+; Fit the body gear worn by the player or a nearby ally. This does not make them a Milk Maid.
 ; Use add:milk or remove:milk. Other fittings are living, parasite and dwemer.
 ; Refit adjusts the size. lock:2 locks for two game days. Unlock opens the lock.
 ; Remove takes the outfit off, fittings and all. Use remove:milk to detach only the cups.
