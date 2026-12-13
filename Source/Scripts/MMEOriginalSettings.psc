@@ -116,9 +116,12 @@ Function DrawGeneral(SKI_ConfigBase menu) Global
 EndFunction
 
 Function DrawGeneralAt(SKI_ConfigBase menu, Int firstRow) Global
+    DrawGeneralColumns(menu, firstRow, firstRow)
+EndFunction
+
+Function DrawGeneralColumns(SKI_ConfigBase menu, Int firstRow, Int rightRow) Global
     menu.SetCursorPosition(firstRow * 2)
     MilkQUEST milk = Resolve()
-    menu.AddHeaderOption(MMELocalization.Text("MME Quick Settings"))
     If milk == None
         menu.AddTextOption(MMELocalization.Text("Original MME settings"), MMELocalization.Text("Unavailable"), 1)
         Return
@@ -139,7 +142,9 @@ Function DrawGeneralAt(SKI_ConfigBase menu, Int firstRow) Global
     menu.AddToggleOptionST("OGMilkFriend", MMELocalization.Text("Milk Friend Spell"), friendKnown, spellFlags)
     menu.AddMenuOptionST("OGLeveling", MMELocalization.Text("Leveling Speed"), DifficultyLabel(milk))
     menu.AddSliderOptionST("OGMastery", MMELocalization.Text("Milk Mastery (Maid Slots)"), Read(milk, "Mastery"), "{0}")
-    menu.SetCursorPosition(firstRow * 2 + 1)
+    menu.AddHeaderOption(MMELocalization.Text("Economy"))
+    menu.AddSliderOptionST("OGPrices", MMELocalization.Text("Milk Price Multiplier"), milk.MilkPriceMod, "x{0}")
+    menu.SetCursorPosition(rightRow * 2 + 1)
     menu.AddHeaderOption(MMELocalization.Text("Milking & Production"))
     menu.AddSliderOptionST("OGSpeed", MMELocalization.Text("Milking Speed"), milk.GushPct, MMELocalization.Text("{0}% per cycle"))
     menu.AddSliderOptionST("OGDuration", MMELocalization.Text("Milking Cycle Duration"), milk.Milking_Duration, MMELocalization.Text("{0} seconds"))
@@ -167,9 +172,7 @@ Function DrawGeneralAt(SKI_ConfigBase menu, Int firstRow) Global
     EndIf
     Failure("preferredMilkConditions", milk.MilkQC == None, "display preferred milk", None, "MilkQC unavailable")
     menu.AddToggleOptionST("OGPreferredMilk", MMELocalization.Text("Only Produce Preferred Milk Type"), preferredMilk, preferredMilkFlags)
-    menu.AddHeaderOption(MMELocalization.Text("Economy"))
-    menu.AddSliderOptionST("OGPrices", MMELocalization.Text("Milk Price Multiplier"), milk.MilkPriceMod, "x{0}")
-    ; Both columns finish before the existing General controls begin.
+    ; Leave the cursor below both columns for older callers.
     menu.SetCursorPosition((firstRow + 11) * 2)
 EndFunction
 

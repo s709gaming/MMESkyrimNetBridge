@@ -208,15 +208,14 @@ EndEvent
     s = replace_body(s, 'IsActorBusy', '    Return IsActorInScene(target) || MMEFrameworkBackend.IsReserved(target)')
     s = replace_body(s, 'Report', '    MMELog.MasterDiagnostic("[MME Extensions Backend] " + reportText)')
     variants['MMEOStimIntegration'] = s
-    variants['MMEAlertsSkyrimNet'] = replace_body(read('MMEAlertsSkyrimNet'), 'BreastfeedingPromptRole', '''    TracePromptCallback("BreastfeedingPromptRole", participant, "entry | backend=OStim")
-    If !IsExtensionsEnabled() || participant == None
-        Return PromptCallbackReturn("BreastfeedingPromptRole", participant, "", "Extensions disabled or missing actor")
+    variants['MMEAlertsSkyrimNet'] = replace_body(read('MMEAlertsSkyrimNet'), 'BreastfeedingPromptRole', '''    If !IsExtensionsEnabled() || participant == None
+        Return ""
     EndIf
     MMEDebug service = MMEGroupShoutController.ServiceForActor(participant)
     If service == None
-        Return PromptCallbackReturn("BreastfeedingPromptRole", participant, "", "OStim service unavailable")
+        Return ""
     EndIf
-    Return PromptCallbackReturn("BreastfeedingPromptRole", participant, service.GetOStimBreastfeedingRole(participant), "OStim service role result")''')
+    Return service.GetOStimBreastfeedingRole(participant)''')
     variants['MMEDiagnostics'] = replace_body(read('MMEDiagnostics'), 'GetSexLabStatus', '    Return "NOT USED (OStim-only)"')
     s = read('MMEElsieBreastfeeding')
     s = skip(s, 'IsTasteAnimation', 'False', {'sslThreadController':'Form'})

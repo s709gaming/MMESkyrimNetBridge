@@ -25,6 +25,7 @@ EndFunction
 
 ; Keep the current jump and all footstep settings when only the landing changes.
 Function RefreshLanding() Global
+    StorageUtil.UnsetIntValue(None, "MME.Movement.Config.Player.Session")
     If Utility.IsInMenuMode()
         Return
     EndIf
@@ -77,6 +78,106 @@ Int Function Route(Actor player, Float current, Float maximum) Global
         Return 5
     EndIf
     Return result
+EndFunction
+
+; Walking, running and sprinting keep their original save keys.
+Int Function DisplayRoute(Int row) Global
+    If row == 1
+        Return 4
+    ElseIf row == 2
+        Return 1
+    ElseIf row == 3
+        Return 2
+    ElseIf row == 4
+        Return 5
+    ElseIf row == 5
+        Return 3
+    ElseIf row >= 0 && row <= 8
+        Return row
+    EndIf
+    Return -1
+EndFunction
+
+; Catalog IDs are permanent. The first two families predate running.
+Int Function FamilySound(Int family, Int pace) Global
+    If pace < 0 || pace > 2 || family < 0 || family > 4
+        Return -1
+    ElseIf family == 0
+        Return 0
+    ElseIf family == 1
+        If pace == 2
+            Return 5
+        EndIf
+        Return 1 + pace
+    ElseIf family == 2
+        If pace == 2
+            Return 6
+        EndIf
+        Return 3 + pace
+    EndIf
+    Return 7 + (family - 3) * 3 + pace
+EndFunction
+
+; Mixed is a display value. Never store it over an individual choice.
+Int Function GroupSelection(Int tier) Global
+    If tier < 0 || tier > 2
+        Return -1
+    EndIf
+    Int start = tier * 3
+    Int walk = Selection(DisplayRoute(start))
+    Int family = 0
+    While family <= 4
+        If walk == FamilySound(family, 0)
+            If Selection(DisplayRoute(start + 1)) == FamilySound(family, 1) && Selection(DisplayRoute(start + 2)) == FamilySound(family, 2)
+                Return family
+            EndIf
+            Return -1
+        EndIf
+        family += 1
+    EndWhile
+    Return -1
+EndFunction
+
+Bool Function SetGroup(Int tier, Int family) Global
+    If tier < 0 || tier > 2 || family < 0 || family > 4
+        Return False
+    EndIf
+    String file = MMELog.GetSettingsFile()
+    Int[] prior = new Int[3]
+    Bool[] saved = new Bool[3]
+    Int pace = 0
+    While pace < 3
+        Int[] ids = MMEExtensionsNative.GetMovementSoundIDsForPace(pace)
+        If ids.Find(FamilySound(family, pace)) < 0
+            MMELog.Alarm("[MME Movement] Set All failed | missing sound for pace=" + pace + " | family=" + family)
+            Return False
+        EndIf
+        pace += 1
+    EndWhile
+    pace = 0
+    While pace < 3
+        String field = Key(DisplayRoute(tier * 3 + pace), "Selection")
+        saved[pace] = JsonUtil.HasIntValue(file, field)
+        prior[pace] = JsonUtil.GetIntValue(file, field)
+        JsonUtil.SetIntValue(file, field, FamilySound(family, pace))
+        pace += 1
+    EndWhile
+    If !JsonUtil.Save(file, False)
+        While pace > 0
+            pace -= 1
+            String restore = Key(DisplayRoute(tier * 3 + pace), "Selection")
+            If saved[pace]
+                JsonUtil.SetIntValue(file, restore, prior[pace])
+            Else
+                JsonUtil.UnsetIntValue(file, restore)
+            EndIf
+        EndWhile
+        MMELog.Alarm("[MME Movement] Set All failed | could not save Settings.json | tier=" + tier)
+        Return False
+    EndIf
+    Invalidate()
+    MMELog.MasterDiagnostic("[MME Movement] Set All saved | tier=" + tier + " | family=" + family)
+    Return True
 EndFunction
 
 Int Function DefaultSelection(Int route) Global
@@ -153,6 +254,17 @@ Sound Function Resolve(Int choice) Global
     Return MMEExtensionsNative.GetMovementSoundForm(choice)
 EndFunction
 
+Float Function LandingGain(Float volume, Float master) Global
+    If volume <= 0.0 || master <= 0.0
+        Return 0.0
+    EndIf
+    Float gain = volume * master / 20000.0
+    If gain > 1.0
+        Return 1.0
+    EndIf
+    Return gain
+EndFunction
+
 Float Function Gain(Int route, Bool sneaking) Global
     Return GainForActor(route, sneaking, False)
 EndFunction
@@ -217,7 +329,7 @@ Function Configure(Actor target, Int baseRoute, Bool npc) Global
             i += 1
         EndWhile
         If count == 10
-            gains[9] = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "reactionSoundVolume", 100.0) / 200.0
+            gains[9] = LandingGain(JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 175.0), JsonUtil.GetFloatValue("/MMEAlerts/Settings", "reactionSoundVolume", 100.0))
             sneakGains[9] = gains[9] * JsonUtil.GetFloatValue("/MMEAlerts/Settings", "movementSoundSneakVolume", 50.0) / 100.0
         EndIf
         StorageUtil.IntListCopy(None, cache + ".Choices", choices)

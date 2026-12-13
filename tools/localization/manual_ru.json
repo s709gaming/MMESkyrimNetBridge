@@ -1392,5 +1392,18 @@
   "Flop": "Хлопок",
   "Plop": "Плюх",
   "Moan Slap (Random)": "Шлепок со стоном (случайный)",
-  "Plays once when you land after a jump or fall. Only affects your character.": "Звучит один раз при приземлении после прыжка или падения. Только для вашего персонажа."
+  "Plays once when you land after a jump or fall. Only affects your character.": "Звучит один раз при приземлении после прыжка или падения. Только для вашего персонажа.",
+  "Fast Travel": "Быстрое перемещение",
+  "Walking Sound": "Звук ходьбы",
+  "Running Sound": "Звук бега",
+  "Sprinting Sound": "Звук спринта",
+  "Walking Volume": "Громкость ходьбы",
+  "Running Volume": "Громкость бега",
+  "Sprinting Volume": "Громкость спринта",
+  "Moan Slap": "Шлепок со стоном",
+  "Landing Volume": "Громкость приземления",
+  "Set All": "Задать всем",
+  "Mixed": "Разные",
+  "Choose one sound for walking, running and sprinting in this group. Mixed means the sounds differ. Volumes stay the same.": "Выберите звук ходьбы, бега и спринта для этой группы. «Разные» означает, что звуки отличаются. Громкость не меняется.",
+  "Adjust your landing sound without changing footsteps. Sound Volume and sneaking still affect it.": "Меняет громкость приземления отдельно от шагов. Общая громкость и скрытность по-прежнему влияют на звук."
 }

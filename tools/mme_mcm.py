@@ -47,6 +47,7 @@ NOTES = {
     "general.prices": "Multiply the normal price of milk.",
     "general.fasttravelmilkmode": "Affects travel only. Waiting and sleeping stay the same.",
     "armor.armorstripnarrationcooldown": "Enter seconds. The menu shows minutes.",
+    "body.landingvolume": "Player landing volume, 0–200% in steps of 5. Zero mutes landings. Master sound and sneak volume still apply.",
     "body.landingsound": "Plays once when you land after a jump or fall. Only affects your character.",
     "body.pollinginterval": "Shorter intervals check fullness more often.",
     "general.enablemmeextensions": "Use the menu to turn the mod on or off.",

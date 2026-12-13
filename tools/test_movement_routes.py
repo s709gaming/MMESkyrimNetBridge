@@ -35,6 +35,50 @@ class MovementRoutes(unittest.TestCase):
   self.settings={};self.ns={'JsonUtil':NS(GetFloatValue=lambda f,k,d:self.settings.get(k,d),GetIntValue=lambda f,k,d:self.settings.get(k,d))}
   src=SOURCE.replace('+ route +','+ str(route) +')
   for name,args in [('Key','route,suffix'),('Threshold',''),('BaseRoute','current,maximum'),('DefaultSelection','route'),('Route','player,current,maximum'),('Selection','route'),('GainForActor','route,sneaking,npc'),('Gain','route,sneaking')]:exec(translate(name,args,src),self.ns)
+ def test_all_families_across_tiers_and_rollback(self):
+  class Ids(list):
+   def Find(self,value): return self.index(value) if value in self else -1
+  catalog=json.loads((ROOT/'SKSE/Plugins/MMEExtensions/MovementSounds.json').read_text())['sounds']
+  ids={e['key']:e['id'] for e in catalog}
+  speeds=['slow','fast','faster']
+  native=NS(GetMovementSoundIDsForPace=lambda p:Ids([0]+[v for k,v in ids.items() if k.startswith(speeds[p]+'_')]))
+  saved=[]; alarms=[]
+  self.ns.update(MMEExtensionsNative=native,MMELog=NS(GetSettingsFile=lambda:'settings',MasterDiagnostic=lambda *a:None,Alarm=alarms.append),Invalidate=lambda:None)
+  self.ns['JsonUtil'].__dict__.update(HasIntValue=lambda f,k:k in self.settings,GetIntValue=lambda f,k,d=0:self.settings.get(k,d),
+   SetIntValue=lambda f,k,v:self.settings.update({k:v}),UnsetIntValue=lambda f,k:self.settings.pop(k,None),Save=lambda *a:saved.append(a) or True)
+  src=SOURCE.replace('new Bool[3]','new Int[3]').replace('+ pace +','+ str(pace) +').replace('+ family)', '+ str(family))').replace('+ tier +','+ str(tier) +').replace('+ tier)', '+ str(tier))')
+  for fn,args in [('FamilySound','family,pace'),('DisplayRoute','row'),('GroupSelection','tier'),('SetGroup','tier,family')]:exec(translate(fn,args,src),self.ns)
+  apply=self.ns['SetGroup']; read=self.ns['GroupSelection']
+  self.assertEqual([read(t) for t in range(3)],[2,1,4])
+  self.settings.update(movementSound4Volume=65,landingVolume=125)
+  for tier,routes in enumerate(((0,4,1),(2,5,3),(6,7,8))):
+   for family,stem in enumerate(('', 'slaps','flops','moan_slaps','plops')):
+    old=dict(self.settings)
+    self.assertTrue(apply(tier,family))
+    for pace,route in enumerate(routes):
+     old[f'movementSound{route}Selection']=ids[speeds[pace]+'_'+stem] if stem else 0
+    self.assertEqual(self.settings,old)
+    self.assertEqual(read(tier),family)
+   self.settings[f'movementSound{routes[1]}Selection']=0
+   self.assertEqual(read(tier),-1)
+  self.assertEqual(len(saved),15)
+  for bad in [(-1,2),(3,1),(1,-1),(2,5)]:self.assertFalse(apply(*bad))
+  del self.settings['movementSound4Selection']
+  before=dict(self.settings);self.ns['JsonUtil'].Save=lambda *a:False
+  self.assertFalse(apply(0,2));self.assertEqual(self.settings,before)
+  native.GetMovementSoundIDsForPace=lambda pace:Ids([0])
+  self.assertFalse(apply(0,3));self.assertEqual(self.settings,before)
+  self.assertEqual(len(alarms),2)
+ def test_landing_volume_and_tail(self):
+  exec(translate('LandingGain','volume,master',SOURCE),self.ns)
+  gain=self.ns['LandingGain']
+  self.assertEqual([gain(*v) for v in [(0,200),(200,0),(175,100),(200,200),(50,50)]],[0,0,.875,1,.125])
+  for clip in ('flop','plop'):
+   with wave.open(str(ROOT/'assets/sounds/Landing'/(clip+'.wav'))) as w:
+    a=array.array('h',w.readframes(w.getnframes()))
+    energy=[x*x for x in a]
+    self.assertLess(sum(energy[:2205]),.7*sum(energy))
+    self.assertGreater(sum(energy[2205:6615])/4410,1500**2)
  def test_fullness_and_motion_matrix(self):
   for milk,base in [(0,0),(49.99,0),(50,2),(100,6),(110,6)]:
    for run,sprint,sneak,offset in [(False,False,False,0),(True,False,False,4),(False,True,False,1),(True,True,True,0)]:

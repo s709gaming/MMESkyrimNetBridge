@@ -1608,5 +1608,18 @@
   "Flop": "扑打声",
   "Plop": "噗通声",
   "Moan Slap (Random)": "拍打声和呻吟声（随机）",
-  "Plays once when you land after a jump or fall. Only affects your character.": "跳跃或跌落后，落地时播放一次。仅对玩家角色生效。"
+  "Plays once when you land after a jump or fall. Only affects your character.": "跳跃或跌落后，落地时播放一次。仅对玩家角色生效。",
+  "Fast Travel": "快速旅行",
+  "Walking Sound": "行走音效",
+  "Running Sound": "跑步音效",
+  "Sprinting Sound": "冲刺音效",
+  "Walking Volume": "行走音量",
+  "Running Volume": "跑步音量",
+  "Sprinting Volume": "冲刺音量",
+  "Moan Slap": "呻吟拍打声",
+  "Landing Volume": "落地音量",
+  "Set All": "全部设置",
+  "Mixed": "混合",
+  "Choose one sound for walking, running and sprinting in this group. Mixed means the sounds differ. Volumes stay the same.": "统一设置本组行走、跑步和冲刺音效。「混合」表示音效不同。音量保持不变。",
+  "Adjust your landing sound without changing footsteps. Sound Volume and sneaking still affect it.": "单独调节落地音量，不影响脚步声。仍受总音量和潜行音量影响。"
 }

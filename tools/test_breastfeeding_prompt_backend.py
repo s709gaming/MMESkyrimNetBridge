@@ -54,6 +54,7 @@ class Tests(unittest.TestCase):
   ns=dict(TracePromptCallback=lambda *a:None,PromptCallbackReturn=lambda c,a,v,r:v,
    BreastfeedingPromptRole=lambda actor:roles.get(actor,''),ResolveActorName=lambda actor,fallback:fallback,
    MMENarrationText=NS(Text=lambda file,route,*args:calls.append((file,route,args[-1])) or route))
+  load('GuidanceForRole','participant,role',S,ns)
   load('BreastfeedingGuidanceText','participant',S,ns)
   for actor in (self.source,self.drinker):
    self.assertEqual('guidance',ns['BreastfeedingGuidanceText'](actor))

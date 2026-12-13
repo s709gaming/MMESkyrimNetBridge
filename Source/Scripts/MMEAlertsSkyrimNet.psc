@@ -403,7 +403,7 @@ String Function BuildDwemerEffectNarration(String actorName, Bool milkIncreased,
     Return MMENarrationText.Text("DwemerArmor", "build_dwemer_effect_narration_1", "actor", actorName, "content", content)
 EndFunction
 
-; Registers callbacks used by actor-specific MME prompt modules.
+; Refresh actor details read by SkyrimNet.
 Function RegisterPromptDecorator() Global
     ; Retained public entry point for existing save callers. No cache registration.
     MMEActorPromptState.Initialize()
@@ -446,21 +446,20 @@ Function ClearBreastfeedingPromptState(Actor participant, Int expectedThreadID =
 EndFunction
 
 String Function BreastfeedingPromptRole(Actor participant) Global
-    TracePromptCallback("BreastfeedingPromptRole", participant, "entry")
     If !IsExtensionsEnabled() || participant == None
-        Return PromptCallbackReturn("BreastfeedingPromptRole", participant, "", "Extensions disabled or missing actor")
+        Return ""
     EndIf
     MMEDebug service = MMEGroupShoutController.ServiceForActor(participant)
     If service != None
         String ostimRole = service.GetOStimBreastfeedingRole(participant)
         If ostimRole != ""
-            Return PromptCallbackReturn("BreastfeedingPromptRole", participant, ostimRole, "validated OStim scene")
+            Return ostimRole
         EndIf
     EndIf
     String role = StorageUtil.GetStringValue(participant, "MME.Extensions.SexLabBreastfeeding.Role", "")
     Int threadID = StorageUtil.GetIntValue(participant, "MME.Extensions.SexLabBreastfeeding.Thread", -1)
     If role == "" || threadID < 0
-        Return PromptCallbackReturn("BreastfeedingPromptRole", participant, "", "no active stored role or thread")
+        Return ""
     EndIf
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     sslThreadController thread = None
@@ -469,20 +468,20 @@ String Function BreastfeedingPromptRole(Actor participant) Global
     EndIf
     If thread == None || thread.tid != threadID
         ClearBreastfeedingPromptState(participant, threadID)
-        Return PromptCallbackReturn("BreastfeedingPromptRole", participant, "", "stored thread no longer valid; cleared")
+        Return ""
     EndIf
     ; Snapshot once. Comparing an Actor[] directly with None emits an invalid
     ; None-to-array cast in Papyrus; an unready array is not a terminal scene.
     Actor[] positions = thread.Positions
     If !(positions as Bool)
-        Return PromptCallbackReturn("BreastfeedingPromptRole", participant, "", "thread actors not ready")
+        Return ""
     EndIf
     If positions.Find(participant) < 0 || !milkController.SexLab.IsActorActive(participant)
         ClearBreastfeedingPromptState(participant, threadID)
-        Return PromptCallbackReturn("BreastfeedingPromptRole", participant, "", "stored scene no longer valid; cleared")
+        Return ""
     EndIf
     MMELog.Diagnostic("[MMEAlert SkyrimNet BF Prompt] prompt rendered | actor=" + ResolveActorName(participant, "unnamed actor") + " | role=" + role + " | thread=" + threadID)
-    Return PromptCallbackReturn("BreastfeedingPromptRole", participant, role, "validated active scene")
+    Return role
 EndFunction
 
 ; Check MME's current Maid list. A saved value can be out of date.
@@ -498,14 +497,13 @@ Bool Function IsRealMMEMilkmaid(Actor candidate) Global
 EndFunction
 
 String Function MilkmaidPromptDebug(Actor milkMaid) Global
-    TracePromptCallback("MilkmaidPromptDebug", milkMaid, "entry")
     If !IsExtensionsEnabled() || milkMaid == None || !IsRealMMEMilkmaid(milkMaid)
-        Return PromptCallbackReturn("MilkmaidPromptDebug", milkMaid, "", "Extensions disabled, missing actor, or actor not in MME registry")
+        Return ""
     EndIf
     If MMELog.IsDiagnosticEnabled()
         MMELog.Diagnostic("[MMEAlert SkyrimNet] Milkmaid lore rendered for " + ResolveActorName(milkMaid, "unnamed actor"))
     EndIf
-    Return PromptCallbackReturn("MilkmaidPromptDebug", milkMaid, "true", "eligible Milk Maid")
+    Return "true"
 EndFunction
 
 Function MarkRecentMilkDrinker(Actor drinker) Global
@@ -535,20 +533,19 @@ Function MarkRecentMilkDrinker(Actor drinker) Global
 EndFunction
 
 String Function RecentMilkDrinkerPrompt(Actor drinker) Global
-    TracePromptCallback("RecentMilkDrinkerPrompt", drinker, "entry")
     If !IsExtensionsEnabled() || drinker == None || !StorageUtil.HasFloatValue(drinker, "MME.Extensions.SkyrimNet.RecentMilkDrink")
-        Return PromptCallbackReturn("RecentMilkDrinkerPrompt", drinker, "", "Extensions disabled, missing actor, or no drink timestamp")
+        Return ""
     EndIf
     Float markedAt = StorageUtil.GetFloatValue(drinker, "MME.Extensions.SkyrimNet.RecentMilkDrink", -120.0)
     Float now = Utility.GetCurrentRealTime()
     If markedAt > now || now - markedAt > 90.0
         StorageUtil.UnsetFloatValue(drinker, "MME.Extensions.SkyrimNet.RecentMilkDrink")
-        Return PromptCallbackReturn("RecentMilkDrinkerPrompt", drinker, "", "timestamp expired or clock rolled back; cleared")
+        Return ""
     EndIf
     If MMELog.IsDiagnosticEnabled()
         MMELog.Diagnostic("[MMEAlert SkyrimNet] recent milk drinker lore rendered | actor=" + ResolveActorName(drinker, "unnamed actor"))
     EndIf
-    Return PromptCallbackReturn("RecentMilkDrinkerPrompt", drinker, "true", "recent drink eligible")
+    Return "true"
 EndFunction
 
 ; Global entry points let the established controller call SkyrimNet directly.
@@ -1910,49 +1907,29 @@ EndFunction
 
 ; Text-only decorators. Existing status/role functions remain unchanged.
 String Function MilkLoreText(Actor participant) Global
-    TracePromptCallback("MilkLoreText", participant, "entry")
     If participant == None || !IsExtensionsEnabled() || !IsAvailable()
-        Return PromptCallbackReturn("MilkLoreText", participant, "", "missing actor, Extensions disabled, or Skyrim.Net absent")
+        Return ""
     EndIf
     ; General lore is supplied by Skyrim.Net knowledge packs. Keep confirmed identity.
     String output = ""
     If IsRealMMEMilkmaid(participant)
         output = MMENarrationText.Text("Lore", "milkmaid_lore", "actor", ResolveActorName(participant, "The Milk Maid"))
     EndIf
-    Return PromptCallbackReturn("MilkLoreText", participant, output, "current lore composed")
+    Return output
 EndFunction
 
 String Function BreastfeedingGuidanceText(Actor participant) Global
-    TracePromptCallback("BreastfeedingGuidanceText", participant, "entry")
-    String role = BreastfeedingPromptRole(participant)
+    Return GuidanceForRole(participant, BreastfeedingPromptRole(participant))
+EndFunction
+
+; Use the same role for the label and its guidance, even if a scene ends mid-refresh.
+String Function GuidanceForRole(Actor participant, String role) Global
     If role != "source" && role != "drinker"
-        Return PromptCallbackReturn("BreastfeedingGuidanceText", participant, "", "no source or drinker role")
+        Return ""
     EndIf
     String guidance = MMENarrationText.Text("Breastfeeding", "guidance", "actor", ResolveActorName(participant, "The participant"), "role", role)
-    Return PromptCallbackReturn("BreastfeedingGuidanceText", participant, guidance, "current role-aware guidance composed")
+    Return guidance
 EndFunction
-
-; Focused callback boundaries: no polling, lore dump, notification or game-state write.
-Function TracePromptCallback(String callbackName, Actor target, String detail) Global
-    MMELog.MasterDiagnostic("[MME Prompt Callback] callback=" + callbackName + " | actor=" + target + " | " + detail)
-EndFunction
-
-String Function PromptCallbackReturn(String callbackName, Actor target, String value, String reason) Global
-    ; Preserve the exact existing callback result. Skyrim.Net owns decoding/caching.
-    If MMELog.IsDiagnosticEnabled()
-        String kind = "text"
-        If value == ""
-            kind = "empty"
-        ElseIf value == "true" || value == "false" || value == "source" || value == "drinker"
-            kind = "scalar:" + value
-        ElseIf StringUtil.Substring(value, 0, 1) == "{"
-            kind = "object-shaped text; not a parse validation"
-        EndIf
-        TracePromptCallback(callbackName, target, "return | reason=" + reason + " | PapyrusType=String | shape=" + kind + " | characters=" + StringUtil.GetLength(value))
-    EndIf
-    Return value
-EndFunction
-
 
 ; Save-compatible sink for older queued startup feedback. The persistent scene
 ; service now owns the request-bound player reaction; never request NPC speech.

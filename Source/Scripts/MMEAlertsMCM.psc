@@ -70,6 +70,7 @@ Int milkFullnessIdlesOption = -1
 Int movementPollingOption = -1
 Int movementNPCOption = -1
 Int movementNPCVolumeOption = -1
+Int[] movementGroupMenus
 Int[] movementSoundMenus
 Int[] movementSoundVolumes
 Int movementFlopThresholdOption = -1
@@ -687,7 +688,14 @@ Event OnVersionUpdate(Int newVersion)
 EndEvent
 
 ; Refreshes exact capitalization whenever SkyUI opens this menu.
+String promptSettingsAtOpen
+
+String Function PromptSettings()
+    Return (JsonUtil.GetIntValue(SettingsFile, "enableMMEExtensions", 1) as String) + "|" + JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", 1) + "|" + JsonUtil.GetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", 1) + "|" + JsonUtil.GetIntValue(SettingsFile, "enableNippleSoreness", 1) + "|" + JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1)
+EndFunction
+
 Event OnConfigOpen()
+    promptSettingsAtOpen = PromptSettings()
     MMELocalization.Initialize()
     ModName = "MME Extensions"
     SetPageNames()
@@ -1904,6 +1912,10 @@ Event OnPageReset(String page)
     movementSlapVolumeOption = -1
     movementSoundMenus = new Int[9]
     movementSoundVolumes = new Int[9]
+    movementGroupMenus = new Int[3]
+    movementGroupMenus[0] = -1
+    movementGroupMenus[1] = -1
+    movementGroupMenus[2] = -1
     Int movementReset = 0
     While movementReset < 9
         movementSoundMenus[movementReset] = -1
@@ -2182,6 +2194,10 @@ Event OnOptionHighlight(Int option)
     EndIf
     If (option == movementNPCOption || option == movementNPCVolumeOption) && option >= 0
         SetInfoText(MMELocalization.Text("Nearby Milk Maids use your movement and sneaking sounds. NPC volume scales those sounds again, up to 200% total."))
+        Return
+    EndIf
+    If MovementGroup(option) >= 0
+        SetInfoText(MMELocalization.Text("Choose one sound for walking, running and sprinting in this group. Mixed means the sounds differ. Volumes stay the same."))
         Return
     EndIf
     If MovementOptionRoute(option, True) >= 0 || MovementOptionRoute(option, False) >= 0 || (option == movementSneakVolumeOption && option >= 0)
@@ -3472,7 +3488,6 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableNearbyMilkArmorStatus", value)
         SetToggleOptionValue(option, value == 1)
-        PreferenceChanged("enableNearbyMilkArmorStatus")
     ElseIf option == playerMilkArmorEquipNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePlayerMilkArmorEquipNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerMilkArmorEquipNarration", value)
@@ -3487,7 +3502,6 @@ Event OnOptionSelect(Int option)
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", value)
         SetToggleOptionValue(option, value == 1)
-        PreferenceChanged("enableSkyrimNetMilkStatuses")
     ElseIf option == skyrimNetMilkDrinksOption
         ToggleMenuSwitch(option, "skyrimnet.enableSkyrimNetMilkDrinks")
         Return
@@ -3578,9 +3592,9 @@ Function PreferenceChanged(String field, Bool enabled = False)
         RefreshMovementSlapSettings()
     ElseIf field == "enableMovementSlap" || field == "enableMovementSoundPolling" || field == "enableMovementSoundNPC"
         RefreshMovementSlapSettings()
-    ElseIf field == "landingSound"
+    ElseIf field == "landingSound" || field == "landingVolume"
         MMEMovementSounds.RefreshLanding()
-    ElseIf field == "movementSoundNPCVolume" || field == "movementSoundSneakVolume" || field == "enableSkyrimNetMilkStatuses" || field == "enableNearbyMilkArmorStatus"
+    ElseIf field == "movementSoundNPCVolume" || field == "movementSoundSneakVolume"
         RefreshMovementSlapSettings()
     ElseIf field == "enableMilkCravings" || field == "milkCravingIntervalHours" || field == "milkCravingIntervalVariation"
         RefreshMilkCravingSchedule()
@@ -5224,29 +5238,35 @@ Function DrawBodyPage()
     AddHeaderOption(MMELocalization.Text("Below Threshold"))
     SetCursorPosition(81)
     AddHeaderOption(MMELocalization.Text("Threshold to Full"))
-    SetCursorPosition(94)
+    SetCursorPosition(96)
     AddHeaderOption(MMELocalization.Text("Full Capacity"))
+    SetCursorPosition(82)
+    movementGroupMenus[0] = AddMenuOption(MMELocalization.Text("Set All"), MovementGroupName(0), movementSoundFlags)
+    SetCursorPosition(83)
+    movementGroupMenus[1] = AddMenuOption(MMELocalization.Text("Set All"), MovementGroupName(1), movementSoundFlags)
+    SetCursorPosition(98)
+    movementGroupMenus[2] = AddMenuOption(MMELocalization.Text("Set All"), MovementGroupName(2), movementSoundFlags)
     Int[] movementPositions = new Int[9]
-    movementPositions[0] = 82
-    movementPositions[1] = 86
-    movementPositions[2] = 90
-    movementPositions[3] = 83
-    movementPositions[4] = 87
-    movementPositions[5] = 91
-    movementPositions[6] = 96
-    movementPositions[7] = 100
-    movementPositions[8] = 104
+    movementPositions[0] = 84
+    movementPositions[1] = 88
+    movementPositions[2] = 92
+    movementPositions[3] = 85
+    movementPositions[4] = 89
+    movementPositions[5] = 93
+    movementPositions[6] = 100
+    movementPositions[7] = 104
+    movementPositions[8] = 108
     movementSoundMenus = new Int[9]
     movementSoundVolumes = new Int[9]
     Int movementRoute = 0
     Int movementRow = 0
     While movementRow < 9
         SetCursorPosition(movementPositions[movementRow])
-        movementRoute = MovementDisplayRoute(movementRow)
+        movementRoute = MMEMovementSounds.DisplayRoute(movementRow)
         String routeLabel = MovementRouteLabel(movementRoute)
         movementSoundMenus[movementRoute] = AddMenuOption(routeLabel, MMEMovementSounds.Name(MMEMovementSounds.Selection(movementRoute)), movementSoundFlags)
         Float legacyVolume = JsonUtil.GetFloatValue(SettingsFile, "movementSlapVolume", 100.0)
-        movementSoundVolumes[movementRoute] = AddSliderOption(routeLabel + MMELocalization.Text(" Volume"), JsonUtil.GetFloatValue(SettingsFile, MMEMovementSounds.Key(movementRoute, "Volume"), legacyVolume), "{0}%", movementSoundFlags)
+        movementSoundVolumes[movementRoute] = AddSliderOption(MovementRouteLabel(movementRoute, True), JsonUtil.GetFloatValue(SettingsFile, MMEMovementSounds.Key(movementRoute, "Volume"), legacyVolume), "{0}%", movementSoundFlags)
         movementRow += 1
     EndWhile
     SetCursorPosition(75)
@@ -5254,6 +5274,8 @@ Function DrawBodyPage()
     SetCursorPosition(77)
     String[] landingChoices = LandingLabels()
     AddMenuOptionST("LandingSoundMenu", MMELocalization.Text("Landing Sound"), landingChoices[MMEMovementSounds.Landing()], movementSoundFlags)
+    SetCursorPosition(79)
+    AddSliderOptionST("LandingVolumeSlider", MMELocalization.Text("Landing Volume"), JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 175.0), "{0}%", movementSoundFlags)
     SetCursorPosition(76)
     movementSlapNotificationsOption = AddToggleOption(MMELocalization.Text("Movement Sound Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) == 1)
     Int movementNotificationFlags = movementSoundFlags
@@ -5263,7 +5285,7 @@ Function DrawBodyPage()
     SetCursorPosition(78)
     movementSlapNotificationCooldownOption = AddSliderOption(MMELocalization.Text("Notification Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "movementSlapNotificationCooldownHours", 8.0), MMELocalization.Text("{0} game hours"), movementNotificationFlags)
 
-    SetCursorPosition(108)
+    SetCursorPosition(97)
     AddHeaderOption(MMELocalization.Text("Reverse Milk Maid Leveling"))
     reverseDurationOption = AddSliderOption(MMELocalization.Text("Reverse Leveling Duration"), MMEReverseLevel.GetDuration(), MMELocalization.Text("{0} game hours"))
     reversePlayerLevelOption = AddSliderOption(MMELocalization.Text("Minimum Milk Maid Level"), MMEReverseLevel.GetRequiredLevel(), "{0}")
@@ -6069,11 +6091,12 @@ Function DrawTroubleshootPage()
 EndFunction
 
 Function DrawGeneralPage()
-    AddHeaderOption(MMELocalization.Text("Milk Production"))
-    String[] travelModes = TravelModes()
-    AddMenuOptionST("FastTravelMilk", MMELocalization.Text("Milk during fast travel"), travelModes[MMEFastTravelProduction.Mode()])
+    ; Keep the master switch first. It controls the entire mod.
     AddHeaderOption(MMELocalization.Text("MME Extensions"))
     masterEnableOption = AddToggleOption(MMELocalization.Text("Enable MME Extensions"), JsonUtil.GetIntValue(SettingsFile, "enableMMEExtensions", 1) == 1)
+    AddHeaderOption(MMELocalization.Text("Fast Travel"))
+    String[] travelModes = TravelModes()
+    AddMenuOptionST("FastTravelMilk", MMELocalization.Text("Milk during fast travel"), travelModes[MMEFastTravelProduction.Mode()])
     AddHeaderOption(MMELocalization.Text("Framework & Integration"))
     installedBackendOption = AddTextOption(MMELocalization.Text("Animation Framework"), InstalledBackendLabel(), OPTION_FLAG_DISABLED)
     Bool ostimAvailable = MMEOStimBreastfeeding.IsOStimDetected()
@@ -6105,7 +6128,7 @@ Function DrawGeneralPage()
     EndIf
     femaleVoiceOption = AddMenuOption(MMELocalization.Text("Female Reaction Voice"), voiceChoices[voiceIndex])
     volumeOption = AddSliderOption(MMELocalization.Text("Sound Volume"), JsonUtil.GetFloatValue(SettingsFile, "reactionSoundVolume", 100.0), "{0}%")
-    MMEOriginalSettings.DrawGeneralAt(Self, 10)
+    MMEOriginalSettings.DrawGeneralColumns(Self, 10, 8)
 EndFunction
 
 String Function InstalledBackendLabel()
@@ -6174,6 +6197,25 @@ String[] Function LandingLabels()
     EndWhile
     Return labels
 EndFunction
+
+State LandingVolumeSlider
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 175.0))
+        SetSliderDialogDefaultValue(175.0)
+        SetSliderDialogRange(0.0, 200.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        String result = MMEMenuCatalog.Request("body.landingVolume", "set", (value as Int) as String, "MCM")
+        If result == ((value as Int) as String)
+            PreferenceChanged("landingVolume")
+        EndIf
+        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 175.0), "{0}%")
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Adjust your landing sound without changing footsteps. Sound Volume and sneaking still affect it."))
+    EndEvent
+EndState
 
 State LandingSoundMenu
     Event OnMenuOpenST()
@@ -6252,8 +6294,10 @@ State LeakThreshold
 EndState
 
 Event OnConfigClose()
-    ; Publish final toggles after the paused menu closes, including master OFF.
-    MMEActorPromptState.Initialize()
+    ; Only changes to actor descriptions need a new nearby scan.
+    If promptSettingsAtOpen != PromptSettings()
+        MMEActorPromptState.Initialize()
+    EndIf
 EndEvent
 
 ; Movement options are page-local handles; never retain stale option IDs.
@@ -6278,31 +6322,59 @@ Int Function MovementOptionRoute(Int option, Bool menu)
     Return -1
 EndFunction
 
-Int Function MovementDisplayRoute(Int row)
-    If row == 1
-        Return 4
-    ElseIf row == 2
-        Return 1
-    ElseIf row == 3
-        Return 2
-    ElseIf row == 4
-        Return 5
-    ElseIf row == 5
-        Return 3
-    ElseIf row >= 6 && row <= 8
-        Return row
+String Function MovementRouteLabel(Int route, Bool volume = False)
+    Int pace = MMEMovementSounds.RoutePace(route)
+    If volume
+        If pace == 1
+            Return MMELocalization.Text("Running Volume")
+        ElseIf pace == 2
+            Return MMELocalization.Text("Sprinting Volume")
+        EndIf
+        Return MMELocalization.Text("Walking Volume")
     EndIf
-    Return 0
+    ; A complete caption keeps Papyrus from reusing the lowercase "running" job status.
+    If pace == 1
+        Return MMELocalization.Text("Running Sound")
+    ElseIf pace == 2
+        Return MMELocalization.Text("Sprinting Sound")
+    EndIf
+    Return MMELocalization.Text("Walking Sound")
 EndFunction
 
-String Function MovementRouteLabel(Int route)
-    Int pace = MMEMovementSounds.RoutePace(route)
-    If pace == 1
-        Return MMELocalization.Text("Running")
-    ElseIf pace == 2
-        Return MMELocalization.Text("Sprinting")
+String[] Function MovementFamilies()
+    String[] names = new String[5]
+    names[0] = MMELocalization.Text("Off")
+    names[1] = MMELocalization.Text("Slap")
+    names[2] = MMELocalization.Text("Flop")
+    names[3] = MMELocalization.Text("Moan Slap")
+    names[4] = MMELocalization.Text("Plop")
+    Return names
+EndFunction
+
+String Function MovementGroupName(Int tier)
+    Int family = MMEMovementSounds.GroupSelection(tier)
+    If family < 0
+        Return MMELocalization.Text("Mixed")
     EndIf
-    Return MMELocalization.Text("Walking")
+    String[] names = MovementFamilies()
+    Return names[family]
+EndFunction
+
+Int Function MovementGroup(Int option)
+    If option < 0 || !(movementGroupMenus as Bool)
+        Return -1
+    EndIf
+    Return movementGroupMenus.Find(option)
+EndFunction
+
+Function UpdateGroupLabel(Int route)
+    Int tier = 0
+    If route >= 6
+        tier = 2
+    ElseIf route == 2 || route == 3 || route == 5
+        tier = 1
+    EndIf
+    SetMenuOptionValue(movementGroupMenus[tier], MovementGroupName(tier))
 EndFunction
 
 String[] Function FemaleVoiceChoices()
@@ -6334,6 +6406,23 @@ Event OnOptionMenuOpen(Int option)
             voiceStart = 1
         EndIf
         SetMenuDialogStartIndex(voiceStart)
+        Return
+    EndIf
+    Int tier = MovementGroup(option)
+    If tier >= 0
+        Int family = MMEMovementSounds.GroupSelection(tier)
+        SetMenuDialogOptions(MovementFamilies())
+        Int defaultFamily = 2
+        If tier == 1
+            defaultFamily = 1
+        ElseIf tier == 2
+            defaultFamily = 4
+        EndIf
+        If family < 0
+            family = defaultFamily
+        EndIf
+        SetMenuDialogStartIndex(family)
+        SetMenuDialogDefaultIndex(defaultFamily)
         Return
     EndIf
     Int route = MovementOptionRoute(option, True)
@@ -6381,6 +6470,14 @@ Event OnOptionMenuAccept(Int option, Int index)
         EndIf
         Return
     EndIf
+    Int tier = MovementGroup(option)
+    If tier >= 0
+        If MMEMovementSounds.SetGroup(tier, index)
+            RefreshMovementSlapSettings()
+            ForcePageReset()
+        EndIf
+        Return
+    EndIf
     Int route = MovementOptionRoute(option, True)
     If route < 0 || index < 0
         Return
@@ -6394,6 +6491,7 @@ Event OnOptionMenuAccept(Int option, Int index)
     MMELog.MasterDiagnostic("[MME Movement MCM] selection accepted | actor=N/A | route=" + route + " | choice=" + soundID)
     JsonUtil.Save(SettingsFile, False)
     SetMenuOptionValue(option, MMEMovementSounds.Name(soundID))
+    UpdateGroupLabel(route)
     RefreshMovementSlapSettings()
 EndEvent
 

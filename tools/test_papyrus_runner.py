@@ -39,13 +39,18 @@ class PapyrusRunner(unittest.TestCase):
 
         # Use different totals to catch a missed or double-counted group.
         groups = ("soreness", "mimic", "targets", "rescue", "drink", "sounds", "travel", "core")
-        singles = ("patron", "feeding", "menu", "state", "action")
+        singles = ("patron", "feeding", "menu", "state", "action", "prompt")
         traces = []
 
         def group(name):
             return lambda: [1 + groups.index(name), int(name in failures)]
 
+        flags = {}
+        exec(translate("StatusFlags", "milkEnabled,armorEnabled",
+                       (SOURCE / "MMEActorPromptState.psc").read_text()), flags)
         env.update(
+            MMEActorPromptState=Service(StatusFlags=lambda *args: "" if "prompt" in failures
+                                        else flags["StatusFlags"](*args)),
             MMEDevQuickStart=Service(Enabled=lambda: True),
             MMELog=Service(MasterDiagnostic=traces.append),
             MMENippleSorenessTests=Service(RunSuite=group("soreness")),
@@ -69,7 +74,7 @@ class PapyrusRunner(unittest.TestCase):
             with self.subTest(failures=failures):
                 traces.clear()
                 count = len(failures)
-                expected = f"Regression tests: {41 - count} passed, {count} failed."
+                expected = f"Regression tests: {42 - count} passed, {count} failed."
                 self.assertEqual(run(), expected)
                 self.assertEqual(traces[-1], "[MME Regression] " + expected)
 

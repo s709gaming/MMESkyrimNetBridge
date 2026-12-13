@@ -140,9 +140,9 @@ def draw(text, cursor, occupied, variables=None):
             cursor = draw(function(MCM, 'DrawMilkLeakOptions'), cursor, occupied)
         elif 'MMEOriginalSettings.DrawBody(Self)' in line:
             cursor = draw(function(FACADE, 'DrawBody'), cursor, occupied)
-        elif 'MMEOriginalSettings.DrawGeneralAt(Self,' in line:
-            row = int(re.search(r'Self, (\d+)', line)[1])
-            cursor = draw(function(FACADE, 'DrawGeneralAt'), cursor, occupied, {'firstRow': row})
+        elif 'MMEOriginalSettings.DrawGeneralColumns(Self,' in line:
+            row, right = map(int, re.search(r'Self, (\d+), (\d+)', line).groups())
+            cursor = draw(function(FACADE, 'DrawGeneralColumns'), cursor, occupied, {'firstRow': row, 'rightRow': right})
         elif 'SetCursorPosition(' in line:
             expression = re.search(r'SetCursorPosition\((.*)\)', line)[1]
             assert re.fullmatch(r'[\w\s+*()\[\]]+', expression), expression
@@ -170,6 +170,10 @@ for page, text in builders.items():
                 occupied = slots
     else:
         draw(text, 0, occupied)
+    if page == 'DrawGeneralPage':
+        assert 'masterEnableOption' in occupied[2] and 'Fast Travel' in occupied[4]
+        assert 'MME Quick Settings' not in FACADE
+        assert set(occupied) == set(range(33))
     print(f'PASS: {page}: {len(occupied)} drawing slots; no overlap or buffer overflow')
 print(f'PASS: 10 pages, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
 

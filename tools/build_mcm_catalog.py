@@ -66,7 +66,7 @@ breastBounceVariationHours breastBounceMaximumDelaySeconds enableCapacityPolling
 enableMaidBodyScaling enableCustomMilkWeight milkWeightMultiplier enableCustomMilkSpeedDebuff
 milkSpeedMediumThreshold milkSpeedMediumPenalty milkSpeedHighThreshold milkSpeedHighPenalty
 enableMaidLevelSpeedScaling enableMovementSlap enableMovementSoundPolling enableMovementSoundNPC
-movementSoundNPCVolume movementSoundSneakVolume enableMovementSlapNotifications
+movementSoundNPCVolume movementSoundSneakVolume landingVolume enableMovementSlapNotifications
 movementSlapNotificationCooldownHours enableNippleSoreness sorenessNotifications sorenessMoans
 sorenessHourlyCap sorenessNippleLength sorenessRecoveryHours sorenessDelay sorenessRadius
 sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 enableMilkLeaks milkLeakThroughClothing
@@ -127,7 +127,9 @@ def slider(menu, line, field, number, default):
 
         handler, accept = branch("Open"), branch("Accept")
     setter = f'JsonUtil.Set{number}Value(SettingsFile, "{field}", value'
-    if setter not in accept and field not in {
+    if field == "landingVolume":
+        assert 'MMEMenuCatalog.Request("body.landingVolume", "set"' in accept
+    elif setter not in accept and field not in {
             "autoSelfMilkingPatronChance", "trapMilkFullnessBonusPercent",
             "sorenessRadius", "movementSoundSneakVolume", "armorStripHeavyMilk",
             "armorStripLightMilk", "armorStripClothingMilk"}:

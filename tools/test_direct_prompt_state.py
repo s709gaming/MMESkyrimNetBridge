@@ -58,12 +58,24 @@ class Publishing(unittest.TestCase):
   self.store=Store();self.present=True;self.enabled=1;self.maid=set();self.hits=[]
   self.player=type('Actor',(),{'IsDead':lambda a:False,'IsDisabled':lambda a:False})()
   self.ns={'StorageUtil':self.store,'Game':NS(GetModByName=lambda n:1 if self.present else 255),'JsonUtil':NS(GetIntValue=lambda *a:self.enabled),
-           'MMEAlertsSkyrimNet':NS(IsRealMMEMilkmaid=lambda a:a in self.maid,RecentMilkDrinkerPrompt=lambda a:'',MilkLoreText=lambda a:'edited lore',BreastfeedingPromptRole=lambda a:'',BreastfeedingGuidanceText=lambda a:''),
+           'MMEAlertsSkyrimNet':NS(IsRealMMEMilkmaid=lambda a:a in self.maid,RecentMilkDrinkerPrompt=lambda a:'',MilkLoreText=lambda a:'edited lore',BreastfeedingPromptRole=lambda a:'',GuidanceForRole=lambda a,r:''),
            'MMELog':NS(MasterDiagnostic=lambda *a:None),'GetActorState':lambda a:self.hits.append(a),'TrackRecent':lambda a:None}
   src=re.sub(r'(?m)^.*MMELog.MasterDiagnostic[^\n]*','',SOURCE).replace(' as Int','')
   body=src.split('Function Refresh(Actor target) Global',1)[1].split('EndFunction',1)[0].split('    String signature',1)[0]
   src=src[:src.index('Function Refresh(Actor target) Global')]+'Function Refresh(Actor target) Global'+body+'EndFunction'
   for name,args in [('RefreshConfig',''),('Invalidate','target,reason="test"'),('Refresh','target')]:exec(translate(name,args,src),self.ns)
+ def test_scene_ends_between_role_and_guidance(self):
+  calls=[]
+  def role(actor):
+   calls.append(actor)
+   return 'drinker' if len(calls)==1 else ''
+  self.ns['MMEAlertsSkyrimNet'].BreastfeedingPromptRole=role
+  self.ns['MMEAlertsSkyrimNet'].GuidanceForRole=lambda actor,r:r+' guidance' if r else ''
+  for expected in ('drinker',''):
+   self.ns['Refresh'](self.player)
+   self.assertEqual(self.store.GetStringValue(self.player,'MME.Prompt.Role'),expected)
+   self.assertEqual(self.store.GetStringValue(self.player,'MME.Prompt.Guidance'),expected+' guidance' if expected else '')
+  self.assertEqual(calls,[self.player,self.player])
  def test_optional_absent_and_disabled_fail_closed(self):
   self.present=False;self.ns['Refresh'](self.player)
   self.assertEqual(self.store.GetIntValue(self.player,'MME.Prompt.Ready'),0);self.assertEqual(self.hits,[])
@@ -77,7 +89,7 @@ class Publishing(unittest.TestCase):
  def test_older_refresh_cannot_erase_newer_committed_role(self):
   entered=[False];committed=[]
   self.ns['MMEAlertsSkyrimNet'].BreastfeedingPromptRole=lambda a:'source'
-  self.ns['MMEAlertsSkyrimNet'].BreastfeedingGuidanceText=lambda a:'feeder guidance'
+  self.ns['MMEAlertsSkyrimNet'].GuidanceForRole=lambda a,r:'feeder guidance'
   def overlap(actor):
    if not entered[0]:
     entered[0]=True
@@ -92,7 +104,7 @@ class Publishing(unittest.TestCase):
  def test_stale_locally_composed_role_cannot_overwrite_newer_role(self):
   entered=[False];role=['source']
   self.ns['MMEAlertsSkyrimNet'].BreastfeedingPromptRole=lambda a:role[0]
-  self.ns['MMEAlertsSkyrimNet'].BreastfeedingGuidanceText=lambda a:role[0]+' guidance'
+  self.ns['MMEAlertsSkyrimNet'].GuidanceForRole=lambda a,r:r+' guidance'
   def overlap(actor):
    if not entered[0]:
     entered[0]=True;role[0]='drinker';self.ns['Refresh'](actor)

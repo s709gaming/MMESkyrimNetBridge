@@ -43,6 +43,12 @@ String Function RunAll() Global
         failed += 1
         MMELog.MasterDiagnostic("[MME Regression] action and actor query checks failed")
     EndIf
+    total += 1
+    ; The offline parser also checks exact JSON case.
+    If MMEActorPromptState.StatusFlags(True, False) != "\"milkEnabled\": true,\"armorEnabled\": false" || MMEActorPromptState.StatusFlags(False, True) != "\"milkEnabled\": false,\"armorEnabled\": true"
+        failed += 1
+        MMELog.MasterDiagnostic("[MME Regression] actor status flags did not match the settings")
+    EndIf
     String result = "Regression tests: " + (total - failed) + " passed, " + failed + " failed."
     MMELog.MasterDiagnostic("[MME Regression] " + result)
     Return result
@@ -96,7 +102,19 @@ EndFunction
 
 Int[] Function RunSoundSuite() Global
     Int[] result = new Int[2]
-    result[0] = 17
+    result[0] = 21
+    If MMEMovementSounds.FamilySound(2, 2) != 6 || MMEMovementSounds.FamilySound(3, 1) != 8 || MMEMovementSounds.FamilySound(4, 0) != 10
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMovementSounds.DisplayRoute(1) != 4 || MMEMovementSounds.DisplayRoute(4) != 5 || MMEMovementSounds.DisplayRoute(7) != 7
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMovementSounds.LandingGain(175.0, 100.0) != 0.875 || MMEMovementSounds.LandingGain(200.0, 0.0) != 0.0
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMenuCatalog.Request("body.landingVolume", "get", "", "Regression") as Float != JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 175.0)
+        result[1] = result[1] + 1
+    EndIf
     If MMEMovementSounds.ValidLanding(-1) != 4 || MMEMovementSounds.ValidLanding(5) != 4
         result[1] = result[1] + 1
     EndIf

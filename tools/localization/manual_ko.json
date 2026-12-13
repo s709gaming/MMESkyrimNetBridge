@@ -891,5 +891,18 @@
   "Flop": "철썩",
   "Plop": "퐁",
   "Moan Slap (Random)": "신음과 찰싹 소리 (무작위)",
-  "Plays once when you land after a jump or fall. Only affects your character.": "점프하거나 떨어진 뒤 착지할 때 한 번 재생합니다. 플레이어에게만 적용됩니다."
+  "Plays once when you land after a jump or fall. Only affects your character.": "점프하거나 떨어진 뒤 착지할 때 한 번 재생합니다. 플레이어에게만 적용됩니다.",
+  "Fast Travel": "빠른 이동",
+  "Walking Sound": "걷기 소리",
+  "Running Sound": "달리기 소리",
+  "Sprinting Sound": "전력질주 소리",
+  "Walking Volume": "걷기 음량",
+  "Running Volume": "달리기 음량",
+  "Sprinting Volume": "전력질주 음량",
+  "Moan Slap": "신음과 찰싹 소리",
+  "Landing Volume": "착지 음량",
+  "Set All": "일괄 설정",
+  "Mixed": "혼합",
+  "Choose one sound for walking, running and sprinting in this group. Mixed means the sounds differ. Volumes stay the same.": "이 그룹의 걷기, 달리기, 전력질주 소리를 한 번에 설정합니다. 소리가 다르면 혼합으로 표시됩니다. 음량은 유지됩니다.",
+  "Adjust your landing sound without changing footsteps. Sound Volume and sneaking still affect it.": "발소리와 별도로 착지 음량을 조절합니다. 전체 음량과 은신 음량도 적용됩니다."
 }

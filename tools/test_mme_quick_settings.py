@@ -30,7 +30,7 @@ assert 'Debug.Trace(' not in facade and 'MMELog.MasterDiagnostic(' in facade
 assert 'MMEOriginalSettings.DrawBody(Self)' in mcm
 # The dashboard and original controls share a page. Its exact rows are checked by the layout suite.
 dashboard = mcm.split('AddHeaderOption("Milk Maid Dashboard")', 1)[1].split('EndFunction', 1)[0]
-assert re.search(r'MMEOriginalSettings\.DrawGeneralAt\(Self, \d+\)', dashboard)
+assert re.search(r'MMEOriginalSettings\.DrawGeneralColumns\(Self, \d+, \d+\)', dashboard)
 generator = unlocalize((ROOT / 'tools/generate_ostim_only.py').read_text())
 assert "variants['MilkMCM'] = (ROOT / 'Source/MMECompatibilityOverrides/MilkMCM.psc').read_text()" in generator
 build = unlocalize((ROOT / 'build-package.ps1').read_text())

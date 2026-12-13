@@ -2,24 +2,23 @@ Scriptname MMEActorPromptState Hidden
 
 ; Keep each character's details current on load and during existing checks. No extra timer is needed.
 String Function GetActorState(Actor target) Global
-    MMEAlertsSkyrimNet.TracePromptCallback("GetActorState", target, "entry")
     If target == None || target.IsDead() || target.IsDisabled()
-        Return MMEAlertsSkyrimNet.PromptCallbackReturn("GetActorState", target, "{\"enabled\":false}", "missing, dead, or disabled actor")
+        Return "{\"enabled\":false}"
     EndIf
     If !MMEAlertsSkyrimNet.IsExtensionsEnabled() || !MMEAlertsSkyrimNet.IsAvailable()
-        Return MMEAlertsSkyrimNet.PromptCallbackReturn("GetActorState", target, "{\"enabled\":false}", "Extensions disabled or Skyrim.Net absent")
+        Return "{\"enabled\":false}"
     EndIf
     If JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
-        Return MMEAlertsSkyrimNet.PromptCallbackReturn("GetActorState", target, "{\"enabled\":false}", "Skyrim.Net integration disabled")
+        Return "{\"enabled\":false}"
     EndIf
     Bool milkEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSkyrimNetMilkStatuses", 1) == 1
     Bool armorEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNearbyMilkArmorStatus", 1) == 1
     If !milkEnabled && !armorEnabled
-        Return MMEAlertsSkyrimNet.PromptCallbackReturn("GetActorState", target, "{\"enabled\":false}", "milk and armor status both disabled")
+        Return "{\"enabled\":false}"
     EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If milk == None || !MMEArmorScript.IsValidMilkMaid(target, milk)
-        Return MMEAlertsSkyrimNet.PromptCallbackReturn("GetActorState", target, "{\"enabled\":false}", "missing MilkQUEST or invalid Milk Maid")
+        Return "{\"enabled\":false}"
     EndIf
     String name = MMEAlertsSkyrimNet.ResolveActorName(target, "This Milk Maid")
     String armorText = ""
@@ -55,7 +54,7 @@ String Function GetActorState(Actor target) Global
             EndIf
         EndIf
     EndIf
-    String result = "{\"enabled\":true,\"milkEnabled\":" + BoolJson(milkEnabled) + ",\"armorEnabled\":" + BoolJson(armorEnabled) + ",\"name\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(name) + "\",\"armor\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(armorText) + "\",\"leak\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(leakText) + "\"}"
+    String result = "{\"enabled\":true," + StatusFlags(milkEnabled, armorEnabled) + ",\"name\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(name) + "\",\"armor\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(armorText) + "\",\"leak\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(leakText) + "\"}"
     StorageUtil.SetIntValue(target, "MME.Prompt.StateEnabled", 1)
     StorageUtil.SetIntValue(target, "MME.Prompt.MilkEnabled", milkEnabled as Int)
     StorageUtil.SetIntValue(target, "MME.Prompt.ArmorEnabled", armorEnabled as Int)
@@ -74,14 +73,19 @@ String Function GetActorState(Actor target) Global
     EndIf
     StorageUtil.SetStringValue(target, "MME.Prompt.Soreness", soreness)
     TraceSnapshot(target, result, milkEnabled)
-    Return MMEAlertsSkyrimNet.PromptCallbackReturn("GetActorState", target, result, "current actor state composed")
+    Return result
 EndFunction
 
-String Function BoolJson(Bool value) Global
-    If value
-        Return "true"
+; Papyrus can reuse "TRUE" for a standalone "true". Keep each flag with its key.
+String Function StatusFlags(Bool milkEnabled, Bool armorEnabled) Global
+    String flags = "\"milkEnabled\": false"
+    If milkEnabled
+        flags = "\"milkEnabled\": true"
     EndIf
-    Return "false"
+    If armorEnabled
+        Return flags + ",\"armorEnabled\": true"
+    EndIf
+    Return flags + ",\"armorEnabled\": false"
 EndFunction
 
 ; Unknown is not empty. Do not invoke original getters that initialize missing milkState.
@@ -309,8 +313,8 @@ Function RefreshOwned(Actor target) Global
         lore = MMEAlertsSkyrimNet.MilkLoreText(target)
     EndIf
     String role = MMEAlertsSkyrimNet.BreastfeedingPromptRole(target)
-    String guidance = MMEAlertsSkyrimNet.BreastfeedingGuidanceText(target)
-    String ignored = GetActorState(target)
+    String guidance = MMEAlertsSkyrimNet.GuidanceForRole(target, role)
+    String status = GetActorState(target)
     If requestEpoch != StorageUtil.GetIntValue(None, "MME.Prompt.Epoch", 0) || requestVersion != StorageUtil.GetIntValue(target, "MME.Prompt.Version", 0)
         MMELog.MasterDiagnostic("[MME Actor Prompt] stale refresh discarded | actor=" + target + " | version=" + requestVersion + " | epoch=" + requestEpoch + " | newer snapshot preserved")
         Return
@@ -327,7 +331,7 @@ Function RefreshOwned(Actor target) Global
     EndIf
     ; Commit last; readers suppress incomplete snapshots.
     StorageUtil.SetIntValue(target, "MME.Prompt.Ready", 1)
-    String signature = (maid as String) + "|" + role + "|" + lore + "|" + ignored
+    String signature = (maid as String) + "|" + role + "|" + lore + "|" + status
     If StorageUtil.GetStringValue(target, "MME.Prompt.Published", "") != signature
         StorageUtil.SetStringValue(target, "MME.Prompt.Published", signature)
         MMELog.MasterDiagnostic("[MME Actor Prompt] direct snapshot published | actor=" + target + " | maid=" + maid + " | role=" + role)

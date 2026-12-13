@@ -428,7 +428,9 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn('RegisterDecorator("mme_milkmaid_prompt_debug"', bridge)
 
         self.assertIn('Function RecentMilkDrinkerPrompt', bridge)
-        self.assertIn(', drinker, "true",', bridge)
+        recent = bridge.split("Function RecentMilkDrinkerPrompt(", 1)[1].split("EndFunction", 1)[0]
+        self.assertIn('Return "true"', recent)
+        self.assertIn('now - markedAt > 90.0', recent)
         self.assertIn('IsRealMMEMilkmaid(milkMaid)', bridge)
         self.assertNotIn('AddWorldKnowledge', bridge)
         self.assertNotIn('MilkmaidWorldKnowledge', controller)
