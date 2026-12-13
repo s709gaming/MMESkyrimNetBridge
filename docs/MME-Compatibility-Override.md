@@ -3,8 +3,8 @@
 ## Special Edition conversion
 
 Install the original Milk Mod Economy scripts and assets first. Enable the
-plugins you use, then install MME Extensions after them. On the compatibility
-page, leave **Milk Mod Economy — Special Edition conversion** checked for the
+plugins you use, then install MME Extensions after them. On the **MME Fixes and Compatibility**
+page, leave **SSE conversion (recommended)** checked for the
 original May 2022 English release with the June 2019 SE assets.
 
 - The installer supplies a matching copy of `MilkModNEW.esp` for your animation

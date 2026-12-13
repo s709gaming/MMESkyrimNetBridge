@@ -110,7 +110,9 @@ def check_archive(path):
             set(meshes) | {BASE + k for k in (MAIN, OSTIM, HF, PUMPS)})
         option = root.find(".//flag[@name='mmeSSE']/../..")
         assert option.find('typeDescriptor/dependencyType/defaultType').get('name') == 'NotUsable'
-        assert option in root.findall(".//group[@type='SelectAny']/plugins/plugin")
+        group = root.find(".//group[@name='Milk Mod Economy'][@type='SelectAny']")
+        assert group.findall("plugins/plugin") == [option]
+        assert option.find("typeDescriptor/dependencyType/patterns/pattern/type").get("name") == "Recommended"
         assert not any(f.get('source', '').startswith(BASE) for f in root.find('requiredInstallFiles'))
         assert root.find("requiredInstallFiles/folder[@source='Scripts']") is not None
         for source in (ROOT / 'Source/MMECompatibilityOverrides').glob('*.psc'):

@@ -167,12 +167,12 @@
         </group>
       </optionalFileGroups>
     </installStep>
-    <installStep name="Optional Mod Compatibility">
+    <installStep name="MME Fixes and Compatibility">
       <optionalFileGroups order="Explicit">
-        <group name="Compatibility Patches" type="SelectAny">
+        <group name="Milk Mod Economy" type="SelectAny">
           <plugins order="Explicit">
-            <plugin name="Milk Mod Economy — Special Edition conversion">
-              <description>Updates the original May 2022 English plugins and four models for Skyrim SE. Includes Hearthfire and Fancy Pumps only if active. Uncheck if you use a translated or customized MME plugin or another conversion. Core script fixes stay installed. Choose Replace when reinstalling.</description>
+            <plugin name="SSE conversion (recommended)">
+              <description>Keep checked for the original English MME (May 2022). Uncheck for translated, edited or already converted plugins. Core script fixes always install. This replaces MME plugins and models, including Hearthfire and Fancy Pumps when active. Choose Replace when reinstalling in MO2.</description>
               <files>
                 <folder source="fomod/choices/sse/main/meshes" destination="meshes" priority="50" />
               </files>
@@ -195,6 +195,10 @@
                 </dependencyType>
               </typeDescriptor>
             </plugin>
+          </plugins>
+        </group>
+        <group name="Compatibility Patches" type="SelectAny">
+          <plugins order="Explicit">
             <plugin name="Oninus Lactis milk leaking">
               <description>Adds visible leaks as milk maids fill up, including through clothing if enabled. Requires Oninus Lactis NG 2.1 assets. Choose Replace when removing this option.</description>
               <files>
