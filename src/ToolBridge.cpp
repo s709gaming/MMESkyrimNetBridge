@@ -21,40 +21,40 @@ using Text = std::string;
 using View = std::string_view;
 using Strings = std::vector<Text>;
 
-// The catalog is also the allowlist. A caller cannot choose a Papyrus function.
+// Only tools and inputs listed here can run. Keep the help in sync with mme_mcm.py.
 struct Tool {
     View name, arguments, description;
     bool confirm = false;
 };
 constexpr Tool tools[] = {
-    {"mme_troubleshoot", "actor=player", "Inspect one character. Check roster, milk, pain, soreness, movement, armor, trap and missing abilities before choosing a repair."},
-    {"mme_compare_actors", "actor other", "Compare two characters without changing either."},
-    {"mme_preview_change", "actor field value", "Preview mme_adjust_maid first. Use text for values. Check limits, possible lost milk and level effects."},
-    {"mme_adjust_maid", "actor field value", "Set level, progress, milk, percent, lactacid, pain, soreness (1 healthy to 4), generation, base, scale or mode (Manual or Auto). One registered Maid. Preview first.", true},
-    {"mme_recover", "actor action", "One actor. Use unlock, armor, refresh, exhaustion, relief, trap, or visuals. Player only: shout, forget, reverse, penalties. Inspect first. Check queued results again.", true},
-    {"mme_chest", "chest action", "Developer test. Use a nearby ordinary chest reference with transform, or an idle MME mimic reference with restore. Changes the save. Check loot.", true},
-    {"mme_settings_result", "ticket", "Read the latest settings job. While running, wait and check the same ticket. Never repeat the write after a timeout."},
-    {"mme_settings_preview", "mode items? slot=1", "Preview batch (key=value,key=value), defaults or capture (comma-separated keys or page), restore (slot 1-5), undo, or preset (quiet, gentle, standard). Compare current to proposed values. Check the ticket with mme_settings_result."},
-    {"mme_settings_apply", "mode items? slot=1", "Apply a reviewed settings preview. Capture replaces a save-local slot. Undo covers only the last group change. Shared settings affect other saves. Check the ticket with mme_settings_result. Inspect partial results.", true},
-    {"mme_status", "include_features=false include_cooldowns=false", "Inspect MME, frameworks, production and slots. Cooldowns are real seconds."},
-    {"mme_roster", "group=maids offset=0", "List maids, slaves or nearby. Nearby lists loaded Maids within 2000 units, excluding you. Use next as offset until -1."},
-    {"mme_actor_status", "actor=player detail=overview recipient? request_id?", "Choose overview, progress, production, effects or inventory. Recipient is for inventory only. Use request_id with actor alone for an action result."},
-    {"mme_check_action", "actor action", "Check create_maid or self_milk. A ready requestId reserves nothing."},
-    {"mme_request_action", "actor action request_id", "Use the checked actor and action. May prompt or change the save. Check mme_actor_status before retrying.", true},
-    {"mme_scene_check", "source drinker", "Check a Milk Maid and drinker. Ready gives a requestId for this pair and pose preference."},
-    {"mme_scene_start", "request_id", "Start the checked scene. Milk may transfer. Accepted means queued. Follow with mme_scene_status.", true},
-    {"mme_scene_status", "request_id", "Check the latest scene, pose and milk change. Completion alone cannot prove movement."},
-    {"mme_scene_diagnostics", "request_id", "Inspect pose files or sample both actors' clips during playback. A match cannot prove alignment."},
-    {"mme_scene_cancel", "request_id", "Stop only the matching scene. Transferred milk stays transferred.", true},
-    {"mme_list_settings", "page=quick search? offset=0", "Search all pages with quick or pick general, drinking, body, arousal, armor, effects, reactions, traps, original or skyrimnet. Use next as offset until -1."},
-    {"mme_get_setting", "key", "Read a listed key, choices, limits and whether it can change."},
-    {"mme_set_setting", "key value", "Save and verify. Send text without units. Original and General Production, Speed, Duration and Prices require a game save. Other settings can affect all saves.", true},
-    {"mme_diagnostics", "", "Check health without repairs. Leaves a trace if logging is enabled."},
-    {"mme_regression", "", "Run checks on a disposable save with Dev Quick Start already enabled.", true},
-    {"mme_bug_report", "", "Replace the local MME report with the entire Papyrus log. Review before sharing.", true},
-    {"mme_trap_status", "", "Inspect an active MME mimic or worm, release and blockers."},
-    {"mme_armor_status", "actor=player", "Check chest armor, protection and lock time in game days."},
-    {"mme_event_stats", "", "Summarize the last 1 MiB of Papyrus.0.log. Recorded activity may be old or incomplete. Use SkyLink stack_report for live stacks."}
+    {"mme_troubleshoot", "actor=player", "Start here for one character. Check milk, pain, soreness, movement, armor, traps and abilities."},
+    {"mme_compare_actors", "actor other", "Compare two characters' milk, soreness and armor."},
+    {"mme_preview_change", "actor field value", "Check mme_adjust_maid limits and possible milk loss. Nothing changes."},
+    {"mme_adjust_maid", "actor field value", "Run mme_preview_change first. Set one Maid's milk (units), percent (0-100), level, progress toward next level, lactacid, pain, soreness (1 recovered to 4), generation (dynamic production), base (capacity), scale (capacity per level) or mode (Manual/Auto).", true},
+    {"mme_recover", "actor action", "Check mme_troubleshoot first. Use unlock for timed locks, armor for removal (check mme_armor_status after 3 seconds), trap for escape, exhaustion to stop the pose, relief to cancel pending relief, visuals for appearance or refresh for capacity too (may lose milk). For the player only, shout grants Milk Chorus, forget removes it but keeps words, reverse ends reverse leveling, penalties updates movement and weight.", true},
+    {"mme_chest", "chest action", "Test save only. Use transform on a nearby closed chest or restore on the returned mimic ID. Check loot.", true},
+    {"mme_settings_result", "ticket", "Recheck this ticket until done, even after a timeout."},
+    {"mme_settings_preview", "mode items? slot=1", "Preview batch (key=value pairs), defaults or capture (keys or page), or preset (quiet/gentle/standard). Separate entries with commas. For restore or undo omit items. Check mme_settings_result."},
+    {"mme_settings_apply", "mode items? slot=1", "Resend preview inputs. Shared settings affect other saves. Capture replaces slot 1-5, restore loads it, undo reverses the last group change. Check mme_settings_result.", true},
+    {"mme_status", "include_features=false include_cooldowns=false", "Check MME, production and available Maid slots. Cooldowns use real seconds."},
+    {"mme_roster", "group=maids offset=0", "Find IDs in maids, slaves or nearby (other Milk Maids within 2000 game units)."},
+    {"mme_actor_status", "actor=player detail=overview recipient? request_id?", "Choose overview, progress, production, effects or inventory (optional drink recipient). For past actions send only actor and request_id."},
+    {"mme_check_action", "actor action", "Check create_maid or self_milk for a nearby adult without starting."},
+    {"mme_request_action", "actor action request_id", "Reuse actor, action and requestId from mme_check_action. Registration may prompt and change the save. Check mme_actor_status before retrying.", true},
+    {"mme_scene_check", "source drinker", "Check breastfeeding and pose without starting. The Milk Maid (source) feeds the drinker."},
+    {"mme_scene_start", "request_id", "Start with requestId from mme_scene_check. Accepted means queued. Follow milk transfer with mme_scene_status.", true},
+    {"mme_scene_status", "request_id", "Check pose, progress and milk transfer. Completion cannot prove movement."},
+    {"mme_scene_diagnostics", "request_id", "Check pose files or both characters' live animations. Matches cannot prove alignment."},
+    {"mme_scene_cancel", "request_id", "Stop this scene without undoing milk transfer.", true},
+    {"mme_list_settings", "page=quick search? offset=0", "Search all pages with quick or browse general, drinking, body, arousal, armor, effects, reactions, traps, original or skyrimnet."},
+    {"mme_get_setting", "key", "Check a setting's value, limits, choices and whether it can change."},
+    {"mme_set_setting", "key value", "Send text without units. Save the game for Original settings and General's Production, Speed, Duration or Prices. Others can affect all saves.", true},
+    {"mme_diagnostics", "", "Check MME without repairs. Logs only if enabled."},
+    {"mme_regression", "", "Run checks only on a disposable save with Dev Quick Start already enabled.", true},
+    {"mme_bug_report", "", "Replace the local report with the full Papyrus log. Review before sharing. Nothing is sent.", true},
+    {"mme_trap_status", "", "Check the current mimic or worm trap and what prevents escape."},
+    {"mme_armor_status", "actor=player", "Check chest armor, trap protection and lock time in game days."},
+    {"mme_event_stats", "", "Count recent MME events in the Papyrus log. For live scripts use SkyLink stack_report."}
 };
 
 Text lower(Text s) {
@@ -163,7 +163,7 @@ Json arguments(const Tool& tool, View input) {
     return args;
 }
 
-// Each triple is one call to the existing menu bridge. Only named operations can reach writes.
+// Each menu call needs a key, an action and a value.
 Strings plan(const Text& name, const Json& a) {
     Strings tasks;
     auto add = [&](Text key, Text op, Text value = "-") {
@@ -552,7 +552,7 @@ Json validate(const Text& name, View raw) {
 }
 }  // namespace
 
-// Accept ordinary decimal text only. Never let Papyrus coerce invalid input to zero.
+// Reject invalid numbers before the game can turn them into zero.
 bool SameValue(View left, View right) {
     if (lower(Text(left)) == lower(Text(right))) return true;
     const auto a = scalar(left), b = scalar(right);
@@ -584,9 +584,12 @@ Text Catalog() {
     for (auto& tool : tools)
         rows.push_back({{"name",tool.name},{"arguments",tool.arguments},{"confirm",tool.confirm},{"description",tool.description}});
     return dump({{"api",29},{"tools",rows},
-        {"use","Send all arguments as text except include flags, offset and confirm. Use MMEExtensionsAPI.RunTool(name, JSON text) on SkyLink. On SkyrimNet use MMESetting(ticket, name, run_tool, JSON text) and read the matching MMESettingReply. Use {} for no arguments. ? means optional, = gives the default. Actors are player or eight-digit hex reference IDs. Pass requestId as request_id."},
-        {"safety","For confirm tools, ask first and include boolean confirm=true. Never repeat a write after a timeout without checking. Unknown is not success."},
-        {"example",R"(RunTool("mme_actor_status", "{\"actor\":\"player\"}"))"}});
+        {"use","Load a save. Start with mme_troubleshoot for one character. Use player or an eight-digit hex reference ID from mme_roster. "
+                 "SkyLink calls MMEExtensionsAPI.RunTool(name, JSON text). SkyrimNet calls MMESetting(ticket, name, run_tool, JSON text) and reads the matching MMESettingReply. "
+                 "Use {} for no inputs. ? means optional, = gives the default. Send text except offset (number), include flags and confirm (true/false). "
+                 "Pass requestId as request_id. Use next as offset until -1."},
+        {"safety","Send confirm=true only for requested operations marked confirm. After timeouts, check before retrying."},
+        {"example",R"(RunTool("mme_troubleshoot", "{\"actor\":\"player\"}"))"}});
 }
 
 Strings Plan(Text name, View raw) {

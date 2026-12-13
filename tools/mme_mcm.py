@@ -1,4 +1,4 @@
-"""Optional developer tools for the MME menu. Choose one game connection at startup."""
+"""Inspect and adjust Milk Mod Economy through SkyLink or SkyrimNet."""
 import argparse
 import asyncio
 import json
@@ -6,7 +6,9 @@ import re
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+
+from pydantic import Field
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.sse import sse_client
@@ -433,13 +435,111 @@ def event_summary(path, logging_on):
     return report
 
 
+# These hints appear next to each input in the MCP client.
+IncludeCooldowns = Annotated[bool, Field(description="Show when SkyrimNet actions become available again.")]
+IncludeFeatures = Annotated[bool, Field(description="Show enabled add-ons and features.")]
+Character = Annotated[str, Field(description="Use player or the eight-digit NPC reference ID from mme_roster.")]
+RosterGroup = Annotated[
+    Literal["maids", "slaves", "nearby"],
+    Field(description="Choose a registered group or nearby Milk Maids."),
+]
+RosterOffset = Annotated[int, Field(description="Start at 0, then use next until it is empty.")]
+ActorDetail = Annotated[
+    Literal["overview", "inventory", "progress", "production", "effects"],
+    Field(description="Choose the information to show. Leave this out when checking an action."),
+]
+Recipient = Annotated[
+    str | None,
+    Field(description="For inventory only. Preview a drink for player or an NPC ID. Defaults to the owner."),
+]
+PastActionReceipt = Annotated[
+    str | None,
+    Field(description="Copy requestId from the action check or request for this character."),
+]
+ActionName = Annotated[
+    Literal["self_milk", "create_maid"],
+    Field(description="Use create_maid or self_milk for a nearby adult."),
+]
+ActionReceipt = Annotated[
+    str,
+    Field(description="Copy requestId from mme_check_action for this character and action."),
+]
+Feeder = Annotated[
+    str,
+    Field(description="Milk Maid who provides milk. Use player or an eight-digit NPC reference ID."),
+]
+Drinker = Annotated[str, Field(description="Character who drinks. Use player or an eight-digit NPC reference ID.")]
+SceneReceipt = Annotated[str, Field(description="Copy requestId from mme_scene_check for this pair.")]
+MenuPage = Annotated[
+    Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet", "original"],
+    Field(description="Choose original for Milk Mod Economy or quick to search all pages."),
+]
+Query = Annotated[
+    str,
+    Field(description="Words to find in the setting name or description, such as milk production."),
+]
+SettingKey = Annotated[str, Field(description="Copy the key from mme_list_settings.")]
+SettingValue = Annotated[
+    str,
+    Field(description="Send a choice or number from mme_get_setting as text without units, like On or 25."),
+]
+MaidField = Annotated[
+    str,
+    Field(description=(
+        "Set milk (units), percent (0-100% full), base (capacity), scale (capacity per level), "
+        "generation (dynamic production), level, progress toward next level, lactacid, pain, "
+        "soreness (1 recovered to 4) or mode (Manual or Auto)."
+    )),
+]
+MaidValue = Annotated[
+    str,
+    Field(description="Send text without units. Use 80 for 80% fullness or 1 to clear soreness."),
+]
+Confirm = Annotated[bool, Field(description="Set true only for a change the player requested.")]
+RepairAction = Annotated[
+    str,
+    Field(description=(
+        "Use unlock for a timed lock, armor for removal, trap for escape, exhaustion to end the "
+        "pose or relief to cancel pending relief. Use visuals for appearance or refresh for "
+        "capacity too (may lose milk). For the player only, shout grants Milk Chorus, forget "
+        "removes it but keeps words, reverse ends reverse leveling, penalties updates movement "
+        "and weight."
+    )),
+]
+ChestRef = Annotated[
+    str,
+    Field(description="Eight-digit hex ID of a nearby closed chest. For restore, use the returned mimic ID."),
+]
+ChestAction = Annotated[str, Field(description="Use transform for an eligible chest or restore for an idle mimic.")]
+SettingsTicket = Annotated[str, Field(description="Copy the ticket from mme_settings_preview or mme_settings_apply.")]
+SettingsMode = Annotated[
+    str,
+    Field(description=(
+        "Choose batch, defaults or preset. Use capture to overwrite a slot, restore to load it or "
+        "undo for the last group change."
+    )),
+]
+SettingsItems = Annotated[
+    str | None,
+    Field(description=(
+        "Use comma-separated key=value pairs for batch, a page or comma-separated keys for "
+        "defaults or capture, and quiet, gentle or standard for preset. Omit items for restore "
+        "and undo."
+    )),
+]
+SettingsSlot = Annotated[str, Field(description="Slot 1 to 5 as text. Used only by capture and restore.")]
+
+
 def build_server(server):
-    mcp = FastMCP("MME Settings")
+    mcp = FastMCP("MME Settings", instructions=(
+        "Load a save. Start with mme_troubleshoot for one character or mme_status for the mod. "
+        "Use mme_roster for NPC IDs. Only act on player requests. Check results before retrying."
+    ))
     lock = asyncio.Lock()
 
     @asynccontextmanager
     async def menu():
-        # SkyrimNet has one reply per quest. Keep a change and its readback together.
+        # Keep each change and its check together so another call cannot replace the reply.
         async with lock, asyncio.timeout(20):
             try:
                 async with connect(server) as request:
@@ -451,8 +551,10 @@ def build_server(server):
                 raise RuntimeError(str(reason)) from reason
 
     @mcp.tool(annotations=READ)
-    async def mme_status(include_cooldowns: bool = False, include_features: bool = False) -> dict[str, Any]:
-        """Check MME, installed frameworks, production and free NPC slots. Optionally include add-on and switch checks or SkyrimNet action cooldowns in real seconds."""
+    async def mme_status(
+        include_cooldowns: IncludeCooldowns = False, include_features: IncludeFeatures = False
+    ) -> dict[str, Any]:
+        """Check MME, add-ons, production and room for new Milk Maids. Cooldowns use real seconds."""
         async with menu() as request:
             result = health(fields(await request("-", "status")))
             if include_features:
@@ -463,13 +565,13 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_diagnostics() -> dict[str, Any]:
-        """Run a quick MME health check. Writes one MME trace only if Papyrus Logging is on. Makes no repairs."""
+        """Check MME without making repairs. Logs the check only when Papyrus logging is on."""
         async with menu() as request:
             return health(fields(await request("-", "check")))
 
     @mcp.tool(annotations=ACTION)
     async def mme_bug_report() -> dict[str, Any]:
-        """On request, export the full Papyrus log locally and return its path. Replaces the previous MME report. Enable logging and reproduce first. Review for private details before sharing. Nothing is sent."""
+        """Replace the local MME report with the full Papyrus log. Reproduce the problem with logging on first. Review before sharing. Nothing is sent."""
         try:
             async with menu() as request:
                 reply = await request("-", "bug_report", "export")
@@ -485,20 +587,20 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_trap_status() -> dict[str, Any]:
-        """Inspect the current MME mimic or worm, its actor, stage, release and blockers. Idle means no active encounter. Use mme_event_stats for past failures. Makes no repairs."""
+        """Check who is caught in an MME mimic or worm trap and what may prevent escape."""
         async with menu() as request:
             return fields(await request("-", "trap_status"))
 
     @mcp.tool(annotations=READ)
-    async def mme_armor_status(actor: str = "player") -> dict[str, Any]:
-        """Check chest armor recognition, timed lock in game days and protection from dungeon trap stripping. Use player or an eight-digit actor reference ID. No equipment changes."""
+    async def mme_armor_status(actor: Character = "player") -> dict[str, Any]:
+        """Check worn chest armor, trap protection and time left on a lock in game days."""
         key = reference(actor)
         async with menu() as request:
             return fields(await request(key, "armor_status"))
 
     @mcp.tool(annotations=READ)
     async def mme_event_stats() -> dict[str, Any]:
-        """Count logged MME stack frames, armor bursts and trap failures in the last 1 MiB of this PC's Skyrim SE Papyrus log. The log may be old or incomplete. For live script stacks use SkyLink stack_report."""
+        """Count MME script, armor and trap activity in the last 1 MiB of the Papyrus log. For live scripts use SkyLink stack_report."""
         async with menu() as request:
             logging_on = await request("logging.papyrus", "get")
         if logging_on.lower() not in ("on", "off"):
@@ -510,8 +612,8 @@ def build_server(server):
         return event_summary(path, logging_on.lower() == "on")
 
     @mcp.tool(annotations=READ)
-    async def mme_roster(group: Literal["maids", "slaves", "nearby"] = "maids", offset: int = 0) -> dict[str, Any]:
-        """List registered actors by reference ID. Nearby lists loaded Milk Maids within 2000 game units, excluding the player. Use next as offset."""
+    async def mme_roster(group: RosterGroup = "maids", offset: RosterOffset = 0) -> dict[str, Any]:
+        """Find character IDs. Nearby lists Milk Maids within 2000 game units, excluding you."""
         if offset < 0 or offset > 2_147_483_647:
             raise ValueError("Use zero or the next offset returned by mme_roster.")
         async with menu() as request:
@@ -522,10 +624,10 @@ def build_server(server):
                         actors=[dict(id=hex_id(k), name=v) for k, v in items.items()])
 
     @mcp.tool(annotations=READ)
-    async def mme_actor_status(actor: str = "player",
-                               detail: Literal["overview", "inventory", "progress", "production", "effects"] = "overview",
-                               recipient: str | None = None, request_id: str | None = None) -> dict[str, Any]:
-        """Inspect player or an eight-digit actor reference. Inventory previews a drink for the owner or recipient. Pass request_id alone with actor to check an action. Unknown never means success."""
+    async def mme_actor_status(
+        actor: Character = "player", detail: ActorDetail = "overview", recipient: Recipient = None, request_id: PastActionReceipt = None
+    ) -> dict[str, Any]:
+        """Read a character's stats. To check a past action, send only actor and request_id."""
         key = reference(actor)
         if recipient is not None and detail != "inventory":
             raise ValueError("Choose inventory to preview a drink for another actor.")
@@ -541,15 +643,16 @@ def build_server(server):
             return actor_report(await request(key, "actor"))
 
     @mcp.tool(annotations=READ)
-    async def mme_check_action(actor: str, action: Literal["self_milk", "create_maid"]) -> dict[str, Any]:
-        """Check a nearby adult actor without changing the game. Use player or an eight-digit reference. Ready gives a requestId for that actor and action. Checking does not reserve a slot."""
+    async def mme_check_action(actor: Character, action: ActionName) -> dict[str, Any]:
+        """Check eligibility for registration or self-milking. Nothing starts. A ready result reserves no space."""
         async with menu() as request:
             return outcome(await request(reference(actor), "action_check", action))
 
     @mcp.tool(annotations=ACTION)
-    async def mme_request_action(actor: str, action: Literal["self_milk", "create_maid"],
-                                 request_id: str) -> dict[str, Any]:
-        """Only on explicit request, start self-milking or normal Milk Maid registration. Use requestId from mme_check_action. Creation can change a save and may prompt in game. Check mme_actor_status with the same actor and request_id before any retry."""
+    async def mme_request_action(
+        actor: Character, action: ActionName, request_id: ActionReceipt
+    ) -> dict[str, Any]:
+        """Start the requested action. Registration may prompt and change the save. Check mme_actor_status before retrying."""
         key = reference(actor)
         token = receipt(request_id)
         async with menu() as request:
@@ -559,8 +662,8 @@ def build_server(server):
                 raise TimeoutError(f"Delivery uncertain. Check mme_actor_status for {actor} with request_id {token}.") from exc
 
     @mcp.tool(annotations=READ)
-    async def mme_scene_check(source: str, drinker: str) -> dict[str, Any]:
-        """Check breastfeeding without starting it. Give the Milk Maid first and the drinker second. Use player or eight-digit actor references. Ready returns a requestId for this pair, framework and preference."""
+    async def mme_scene_check(source: Feeder, drinker: Drinker) -> dict[str, Any]:
+        """Check breastfeeding eligibility and pose without starting a scene."""
         first, second = reference(source), reference(drinker)
         async with menu() as request:
             return scene_result(await request(first, "scene_check", second))
@@ -576,28 +679,28 @@ def build_server(server):
             raise TimeoutError(f"Delivery uncertain. Check mme_scene_status with {request_id} before retrying.") from exc
 
     @mcp.tool(annotations=ACTION)
-    async def mme_scene_start(request_id: str) -> dict[str, Any]:
-        """Only on explicit request, start breastfeeding with the pair from mme_scene_check. Milk can transfer. Accepted means waiting for startup. Follow with mme_scene_status using the same request_id."""
+    async def mme_scene_start(request_id: SceneReceipt) -> dict[str, Any]:
+        """Start the checked breastfeeding scene. Accepted means queued. Follow mme_scene_status for progress and milk transfer."""
         return await scene_request("scene_start", request_id)
 
     @mcp.tool(annotations=READ)
-    async def mme_scene_status(request_id: str) -> dict[str, Any]:
-        """Read the framework stage, selected pose and change in the feeder's milk. Completion alone cannot confirm movement. Use mme_scene_diagnostics during playback. Unknown means no matching record. Loading a save or starting another scene can replace the record."""
+    async def mme_scene_status(request_id: SceneReceipt) -> dict[str, Any]:
+        """Check scene progress, pose and milk transfer. Completion alone cannot confirm movement."""
         return await scene_request("scene_status", request_id)
 
     @mcp.tool(annotations=READ)
-    async def mme_scene_diagnostics(request_id: str) -> dict[str, Any]:
-        """Check a scene ID from mme_scene_check. Before starting, inspect the chosen pose's files. During playback, sample both actors' current clips. A match cannot confirm alignment. Use on demand."""
+    async def mme_scene_diagnostics(request_id: SceneReceipt) -> dict[str, Any]:
+        """Check pose files before starting or both characters' animations during playback. Matching files cannot confirm alignment."""
         return await scene_request("scene_diagnostics", request_id)
 
     @mcp.tool(annotations=ACTION)
-    async def mme_scene_cancel(request_id: str) -> dict[str, Any]:
-        """Only on explicit request, stop this tool's matching scene. Check status again if cancellation is pending. Milk already transferred is not restored."""
+    async def mme_scene_cancel(request_id: SceneReceipt) -> dict[str, Any]:
+        """Stop this scene. Milk already transferred stays with the recipient."""
         return await scene_request("scene_cancel", request_id)
 
     @mcp.tool(annotations=ACTION)
     async def mme_regression() -> dict[str, Any]:
-        """Use a disposable test save with Dev Quick Start already enabled. Run MME's in-game checks once and return pass and failure counts. This tool never enables Dev Quick Start or plays scenes."""
+        """Run MME checks on a disposable save with Dev Quick Start already enabled. Returns pass and failure counts."""
         async with menu() as request:
             text = await request("-", "regression")
         if text.startswith("stage="):
@@ -610,8 +713,8 @@ def build_server(server):
                 "failed": failed, "total": passed + failed}
 
     @mcp.tool(annotations=READ)
-    async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet", "original"] = "quick", search: str = "") -> list[dict[str, Any]]:
-        """Browse MCM controls. Search by words such as milk production across all pages, or narrow by page. Check live limits and optional add-ons with mme_get_setting."""
+    async def mme_list_settings(page: MenuPage = "quick", search: Query = "") -> list[dict[str, Any]]:
+        """Find menu settings. Use quick with search for all pages or alone for three shortcuts."""
         async with menu() as request:
             entries = []
             words = search.casefold().split()
@@ -635,66 +738,72 @@ def build_server(server):
             return results
 
     @mcp.tool(annotations=READ)
-    async def mme_get_setting(key: str) -> dict[str, Any]:
-        """Read one listed key. Check writable, allowed choices or current slider limits, step and unit before a change."""
+    async def mme_get_setting(key: SettingKey) -> dict[str, Any]:
+        """Check a setting's value, choices, limits and whether it can change."""
         async with menu() as request:
             return unpack(key, await request(setting_key(key), "describe"))
 
     @mcp.tool(annotations=WRITE)
-    async def mme_set_setting(key: str, value: str) -> dict[str, Any]:
-        """Change one MCM setting and verify it. Send a listed choice or number as text without units, such as "On" or "25". Save the game to keep original settings and General's Production, Speed, Duration or Prices. Other changes go to a shared settings file and can affect other saves even if you quit without saving. Reopen the menu to see changes."""
+    async def mme_set_setting(key: SettingKey, value: SettingValue) -> dict[str, Any]:
+        """Change one setting and verify it. Original settings and General's Production, Speed, Duration and Prices need a game save. Others can affect all saves."""
         async with menu() as request:
             return await save(request, key, value)
 
     async def support(name, **options):
-        # Keep validation, confirmation and recovery in the same game code as direct clients.
+        # The game checks permissions and values for both connections.
         args = {key: value for key, value in options.items() if value is not None}
         async with menu() as request:
             return json.loads(await request(name, "run_tool", json.dumps(args, separators=(",", ":"))))
 
     @mcp.tool(annotations=READ)
-    async def mme_troubleshoot(actor: str = "player") -> dict[str, Any]:
-        """Inspect one character. Check roster, milk, pain, soreness, movement, armor, trap and missing abilities before choosing a repair."""
+    async def mme_troubleshoot(actor: Character = "player") -> dict[str, Any]:
+        """Start here for one character. Check milk, pain, soreness, movement, armor, traps and abilities without making changes."""
         return await support("mme_troubleshoot", actor=actor)
 
     @mcp.tool(annotations=READ)
-    async def mme_compare_actors(actor: str, other: str) -> dict[str, Any]:
-        """Compare two characters without changing either."""
+    async def mme_compare_actors(actor: Character, other: Character) -> dict[str, Any]:
+        """Compare two characters' milk, soreness and armor."""
         return await support("mme_compare_actors", actor=actor, other=other)
 
     @mcp.tool(annotations=READ)
-    async def mme_preview_change(actor: str, field: str, value: str) -> dict[str, Any]:
-        """Preview mme_adjust_maid first. Use text for values. Check limits, possible lost milk and level effects."""
+    async def mme_preview_change(actor: Character, field: MaidField, value: MaidValue) -> dict[str, Any]:
+        """Check limits and possible milk loss before changing a Milk Maid. Nothing changes."""
         return await support("mme_preview_change", actor=actor, field=field, value=value)
 
     @mcp.tool(annotations=ACTION)
-    async def mme_adjust_maid(actor: str, field: str, value: str, confirm: bool) -> dict[str, Any]:
-        """Set level, progress, milk, percent, lactacid, pain, soreness (1 healthy to 4), generation, base, scale or mode (Manual or Auto). One registered Maid. Preview first."""
+    async def mme_adjust_maid(
+        actor: Character, field: MaidField, value: MaidValue, confirm: Confirm
+    ) -> dict[str, Any]:
+        """Set one value for a registered Milk Maid. Run mme_preview_change first."""
         return await support("mme_adjust_maid", actor=actor, field=field, value=value, confirm=confirm)
 
     @mcp.tool(annotations=ACTION)
-    async def mme_recover(actor: str, action: str, confirm: bool) -> dict[str, Any]:
-        """One actor. Use unlock, armor, refresh, exhaustion, relief, trap, or visuals. Player only: shout, forget, reverse, penalties. Inspect first. Check queued results again."""
+    async def mme_recover(actor: Character, action: RepairAction, confirm: Confirm) -> dict[str, Any]:
+        """Fix one issue after mme_troubleshoot. Check mme_armor_status three seconds after requesting removal."""
         return await support("mme_recover", actor=actor, action=action, confirm=confirm)
 
     @mcp.tool(annotations=ACTION)
-    async def mme_chest(chest: str, action: str, confirm: bool) -> dict[str, Any]:
-        """Developer test. Use a nearby ordinary chest reference with transform, or an idle MME mimic reference with restore. Changes the save. Check loot."""
+    async def mme_chest(chest: ChestRef, action: ChestAction, confirm: Confirm) -> dict[str, Any]:
+        """Turn a nearby chest into a mimic or restore it. Use a disposable save and check the loot."""
         return await support("mme_chest", chest=chest, action=action, confirm=confirm)
 
     @mcp.tool(annotations=READ)
-    async def mme_settings_result(ticket: str) -> dict[str, Any]:
-        """Read the latest settings job. While running, wait and check the same ticket. Never repeat the write after a timeout."""
+    async def mme_settings_result(ticket: SettingsTicket) -> dict[str, Any]:
+        """Check the same ticket until done. Never repeat a change just because it timed out."""
         return await support("mme_settings_result", ticket=ticket)
 
     @mcp.tool(annotations=READ)
-    async def mme_settings_preview(mode: str, items: str | None = None, slot: str = "1") -> dict[str, Any]:
-        """Preview batch (key=value,key=value), defaults or capture (comma-separated keys or page), restore (slot 1-5), undo, or preset (quiet, gentle, standard). Compare current to proposed values. Check the ticket with mme_settings_result."""
+    async def mme_settings_preview(
+        mode: SettingsMode, items: SettingsItems = None, slot: SettingsSlot = "1"
+    ) -> dict[str, Any]:
+        """Preview settings. Check the returned ticket with mme_settings_result."""
         return await support("mme_settings_preview", mode=mode, items=items, slot=slot)
 
     @mcp.tool(annotations=ACTION)
-    async def mme_settings_apply(mode: str, confirm: bool, items: str | None = None, slot: str = "1") -> dict[str, Any]:
-        """Apply a reviewed settings preview. Capture replaces a save-local slot. Undo covers only the last group change. Shared settings affect other saves. Check the ticket with mme_settings_result. Inspect partial results."""
+    async def mme_settings_apply(
+        mode: SettingsMode, confirm: Confirm, items: SettingsItems = None, slot: SettingsSlot = "1"
+    ) -> dict[str, Any]:
+        """Resend the preview's mode, items and slot. Shared changes affect other saves. Check mme_settings_result for partial changes."""
         return await support("mme_settings_apply", mode=mode, confirm=confirm, items=items, slot=slot)
 
     return mcp

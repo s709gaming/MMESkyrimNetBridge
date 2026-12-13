@@ -1,6 +1,19 @@
 # MME Extensions · AI and MCP start here
 
-**Ask your AI to read the MME tool catalog first.** Load a save and use one existing connection. No separate server or Python setup is needed.
+Load a save and use SkyLink or SkyrimNet. No extra server is needed.
+
+**Try asking your AI**
+
+“Read the MME catalog. Check why my character is sore. Explain what you find before changing anything.”
+
+## Where to start
+
+| Goal | First step |
+|---|---|
+| Check one character | Use `mme_troubleshoot`. Find NPC IDs with `mme_roster`. |
+| Adjust milk, level or soreness | Use `mme_preview_change` first. To clear soreness, set `soreness` to `1`. |
+| Fix stuck armor | Check `mme_armor_status`. In `mme_recover`, `unlock` ends a timed lock and `armor` requests removal. |
+| Change a menu setting | Find its key with `mme_list_settings`. Check limits with `mme_get_setting`. |
 
 ## SkyLink
 
@@ -32,10 +45,10 @@ Use `get_quest_property_value` until the reply starts with `901|`. Read the JSON
 
 To check the player, use the same quest call with `["902","mme_troubleshoot","run_tool","{}"]`. Wait for `902|`.
 
-## Help a player
+## Before changing anything
 
-1. Use `mme_troubleshoot` for the player or `mme_roster` to find the right NPC. Use the reference ID, never a slot or a name.
-2. Inspect the setting or preview the change. Explain who it affects, what could be lost and what needs a game save.
-3. Only send `"confirm":true` for requested changes. Read back the result. If a settings job returns a ticket, use `mme_settings_result` until it finishes. Never repeat a write after a timeout without checking the game.
+Check the target and warn about possible loss or effects on other saves. Send `"confirm":true` only when required and requested. Verify the result before retrying.
 
-See [examples and limits](Docs/SkyLink-MCM.md) and [Papyrus API](Docs/MMEExtensions-Modding-API.md).
+For groups of settings, check the ticket with `mme_settings_result`. To apply a preview, reuse its mode, items and slot.
+
+See [examples and limits](docs/SkyLink-MCM.md) and [Papyrus API](docs/MMEExtensions-Modding-API.md).

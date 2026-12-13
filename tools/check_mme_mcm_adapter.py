@@ -14,6 +14,26 @@ def result(**fields):
 
 
 class AdapterTests(unittest.IsolatedAsyncioTestCase):
+    async def test_help_is_visible_to_a_new_client(self):
+        tools = await menu.build_server(None).list_tools()
+        help_text = {}
+        for tool in tools:
+            self.assertTrue(tool.description.strip(), tool.name)
+            inputs = tool.inputSchema["properties"]
+            for name, info in inputs.items():
+                self.assertTrue(info.get("description", "").strip(), (tool.name, name))
+            help_text[tool.name] = " ".join([tool.description, *(i["description"] for i in inputs.values())])
+        for tool, words in {
+            "mme_preview_change": ("milk", "percent", "soreness", "1 recovered"),
+            "mme_adjust_maid": ("mme_preview_change", "base", "scale", "generation"),
+            "mme_recover": ("unlock", "armor", "lose milk", "Milk Chorus", "mme_armor_status"),
+            "mme_settings_preview": ("batch", "key=value", "restore", "undo", "mme_settings_result"),
+            "mme_settings_apply": ("mode", "items", "slot", "other saves"),
+            "mme_regression": ("disposable", "Dev Quick Start"),
+        }.items():
+            for word in words:
+                self.assertIn(word, help_text[tool], tool)
+
     def test_reference_and_escaped_names(self):
         for ref in ["FF00086E", "FE001900", "00000014"]:
             self.assertEqual(menu.hex_id(menu.reference(ref)), ref)

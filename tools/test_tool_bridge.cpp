@@ -37,6 +37,18 @@ int main(int argc, char** argv) {
     for (auto& t : catalog["tools"]) {
         const auto name = t["name"].get<std::string>();
         assert(names.insert(name).second);
+        const auto help = t["description"].get<std::string>();
+        assert(!help.empty());
+        auto has = [&](const char* word) { return help.find(word) != std::string::npos; };
+        if (name == "mme_adjust_maid") {
+            assert(has("percent") && has("1 recovered") && has("mme_preview_change"));
+        } else if (name == "mme_recover") {
+            assert(has("unlock") && has("armor") && has("lose milk"));
+        } else if (name == "mme_settings_preview") {
+            assert(has("key=value") && has("mme_settings_result"));
+        } else if (name == "mme_regression") {
+            assert(has("disposable") && has("Dev Quick Start"));
+        }
         if (t["confirm"] == true) reject(name,"{}");
     }
     assert(names.size() == 28);
