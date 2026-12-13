@@ -21,6 +21,9 @@
   - **Claim:** Claim your task in the local `TASK.md` before editing.
   - **Review:** Check recent commits and local changes affecting the task.
 - **Boundaries:** Edit `AGENTS.md` and `README.md` only when requested.
+- **Clarity:**
+  - **Style:** Keep wording clear, concise, and minimally technical.
+  - **Audience:** Write comments and tooltips for beginner modders.
 
 ## MME Compatibility
 
@@ -94,6 +97,10 @@
 ## Implementation
 
 - **Changes:** Make the agreed changes and follow the compatibility and diagnostics rules above.
+- **Useful Extras:**
+  - **Corrections:** Fix genuine errors encountered during implementation.
+  - **Efficiency:** Make worthwhile improvements within scope.
+  - **Wording:** Make minor wording improvements where helpful.
 
 ## Verification
 
@@ -115,7 +122,7 @@
 
 ## Install in MO2
 
-- **When:** Install only when asked to install the mod, run a full test, or test gameplay.
+- **When:** Install completed mod changes for human testing unless instructed otherwise.
 - **Profile:** Confirm that `VortexToMO2` is using `Default`. If `Default` is missing, stop and report it.
 - **Install:** Use a separate test mod. Check that it is enabled and has the correct file priority.
 
