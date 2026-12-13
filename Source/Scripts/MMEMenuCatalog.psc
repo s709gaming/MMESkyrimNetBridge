@@ -344,9 +344,9 @@ EndFunction
 
 String Function Page(String section) Global
     If section == "general"
-        String entries = "enableMMEExtensions~toggle~1~Enable MME Extensions|enableOStimBreastfeeding~switch~0~Use OStim Breastfeeding|enablePatronEncounters~switch~1~Allow Milk Maids to Find Patrons|maidRosterUiEnabled~switch~1~Enable Milk Maid Dashboard|enableReactionSounds~switch~1~Enable Sounds"
-        entries += "|reactionSoundVolume~float_slider~100.0~Sound Volume|femaleReactionVoice~enum~English~Female Reaction Voice|fastTravelMilkMode~enum~Self-milk during travel~Milk during fast travel|Production~original~100~Milk Production Rate|Speed~original~10~Milking Speed"
-        entries += "|Duration~original~5~Milking Cycle Duration|Prices~original~1~Milk Price Multiplier"
+        String entries = "enableMMEExtensions~toggle~1~Enable MME Extensions|enableOStimBreastfeeding~switch~0~Use OStim Breastfeeding|enablePatronEncounters~switch~1~Allow Milk Maids to Find Patrons|maidRosterUiEnabled~switch~1~Enable Milk Maid Dashboard|enableMCPNotifications~switch~1~MCP Notifications"
+        entries += "|enableReactionSounds~switch~1~Enable Sounds|reactionSoundVolume~float_slider~100.0~Sound Volume|femaleReactionVoice~enum~English~Female Reaction Voice|fastTravelMilkMode~enum~Self-milk during travel~Milk during fast travel|Production~original~100~Milk Production Rate"
+        entries += "|Speed~original~10~Milking Speed|Duration~original~5~Milking Cycle Duration|Prices~original~1~Milk Price Multiplier"
         Return entries
     ElseIf section == "drinking"
         String entries = "enableInnPalaceMilkDrinking~switch~1~Enable Inn and Palace Drinking|enableGuildTavernMilkDrinking~switch~1~Guild and Tavern Locations|enableJarlResidenceMilkDrinking~switch~1~Jarl Residences|enableTownMilkDrink~switch~1~Town Milk Drink|townMilkDrinkChance~int_slider~25~Town Drink Chance"
@@ -367,7 +367,7 @@ String Function Page(String section) Global
         entries += "|enableCapacityPolling~switch~1~Check Fullness Regularly|pollingInterval~float_slider~15.0~Fullness Check Interval|enableMaidBodyScaling~switch~0~Level-Based Body Scaling|enableCustomMilkWeight~switch~0~Milk Has Weight|milkWeightMultiplier~float_slider~1.0~Milk Weight Multiplier"
         entries += "|enableCustomMilkSpeedDebuff~switch~0~Custom Milk Speed Debuff|milkSpeedMediumThreshold~float_slider~50.0~Medium Milk Threshold|milkSpeedMediumPenalty~float_slider~3.0~Medium Speed Debuff|milkSpeedHighThreshold~float_slider~100.0~High Milk Threshold|milkSpeedHighPenalty~float_slider~10.0~High Speed Debuff"
         entries += "|enableMaidLevelSpeedScaling~switch~0~Milk Maid Level Speed Scaling|enableMovementSlap~switch~1~Movement Sounds|enableMovementSoundPolling~switch~1~Check for Missed Footsteps|enableMovementSoundNPC~switch~1~NPC Movement Sounds|movementSoundNPCVolume~float_slider~100.0~NPC Volume Multiplier"
-        entries += "|movementSoundSneakVolume~float_slider~50.0~Sneak Volume Multiplier|landingVolume~float_slider~300.0~Landing Volume|enableMovementSlapNotifications~switch~1~Movement Sound Notifications|movementSlapNotificationCooldownHours~float_slider~8.0~Notification Cooldown|enableNippleSoreness~switch~1~Track Nipple Soreness"
+        entries += "|movementSoundSneakVolume~float_slider~50.0~Sneak Volume Multiplier|landingVolume~float_slider~200.0~Landing Volume|enableMovementSlapNotifications~switch~1~Movement Sound Notifications|movementSlapNotificationCooldownHours~float_slider~8.0~Notification Cooldown|enableNippleSoreness~switch~1~Track Nipple Soreness"
         entries += "|sorenessNotifications~switch~1~Soreness Notifications|sorenessMoans~switch~1~Soreness Moans|sorenessHourlyCap~switch~1~One Maid per Game Hour|sorenessNippleLength~switch~0~Scale Nipple Length with Soreness|sorenessRecoveryHours~int_slider~1~Recovery Interval"
         entries += "|sorenessDelay~int_slider~5~Feedback Delay|sorenessRadius~int_slider~100~Soreness Radius|sorenessOpacity2~int_slider~25~Level 2 Redness|sorenessOpacity3~int_slider~50~Level 3 Redness|sorenessOpacity4~int_slider~75~Level 4 Redness"
         entries += "|enableMilkLeaks~switch~1~Enable Milk Leaking|milkLeakThroughClothing~switch~1~Leak Through Clothing|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold|landingSound~enum~Moan Slap (Random)~Landing Sound"

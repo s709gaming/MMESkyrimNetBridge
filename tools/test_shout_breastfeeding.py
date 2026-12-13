@@ -20,10 +20,10 @@ class Tests(unittest.TestCase):
     MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),
     MMEExtensionsAPI=NS(PublishBreastfeedingStage=lambda *a:self.events.append(a),PublishBreastfeedingAborted=lambda *a:self.events.append(a)),
     StopBFThread=lambda:self.stops.append(True),RequestWatchdog=lambda:self.ticks.append(True),TryShoutFeederReaction=lambda:None)
-  self.ns.update(Noop=lambda:None,BFTraceSexLabBoundary=lambda *a:None,ActiveSession=False,ActiveEndHandling=False)
+  self.ns.update(BFToolTicket='',BFToolReported=False,BFToolCancel=False,Noop=lambda:None,BFTraceSexLabBoundary=lambda *a:None,ActiveSession=False,ActiveEndHandling=False)
   source=re.sub(r'(?m)^([ \t]*)MMELog\.[^\n]+',r'\1Noop()',D).replace('"bf:" + BFRequest','"bf:" + str(BFRequest)')
   globals_=', '.join(k for k in self.ns if k.startswith('BF'))
-  for name,args in [('BFIsBusy',''),('BFTerminal','completed, reason'),('GetBreastfeedingRequestState','requestID'),('GetBreastfeedingRequestBackend','requestID'),('GetBreastfeedingRequestFailure','requestID'),('CancelBreastfeedingRequest','requestID'),('BFWatchdog','')]:
+  for name,args in [('BFIsBusy',''),('ReportToolScene',''),('BFTerminal','completed, reason'),('GetBreastfeedingRequestState','requestID'),('GetBreastfeedingRequestBackend','requestID'),('GetBreastfeedingRequestFailure','requestID'),('CancelBreastfeedingRequest','requestID'),('BFWatchdog','')]:
    py=translate(name,args,source).splitlines();py.insert(1,'    global '+globals_);exec('\n'.join(py),self.ns)
  def test_duplicate_terminal_is_at_most_once(self):
   self.ns['BFTerminal'](True,'done');self.ns['BFTerminal'](True,'duplicate')

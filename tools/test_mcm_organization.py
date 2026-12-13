@@ -173,7 +173,8 @@ for page, text in builders.items():
     if page == 'DrawGeneralPage':
         assert 'masterEnableOption' in occupied[2] and 'Fast Travel' in occupied[4]
         assert 'MME Quick Settings' not in FACADE
-        assert set(occupied) == set(range(33))
+        assert set(occupied) == set(range(34))
+        assert "MCP Notifications" in occupied[9]
     print(f'PASS: {page}: {len(occupied)} drawing slots; no overlap or buffer overflow')
 print(f'PASS: 10 pages, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
 

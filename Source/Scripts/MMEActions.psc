@@ -95,12 +95,12 @@ String Function Check(Actor target, String actionName) Global
     Return menu.CheckRequest(target, actionName)
 EndFunction
 
-String Function Submit(Actor target, String actionName, String ticket) Global
+String Function Submit(Actor target, String actionName, String ticket, Bool fromTool = False) Global
     MMEAlertsMCM menu = Host()
     If target == None || menu == None || ticket == "" || (actionName != "self_milk" && actionName != "create_maid")
         Return "stage=blocked|reason=Check the action and actor first"
     EndIf
-    Return menu.QueueRequest(target, actionName, ticket)
+    Return menu.QueueRequest(target, actionName, ticket, fromTool)
 EndFunction
 
 String Function Result(Actor target, String ticket) Global

@@ -588,6 +588,7 @@ Text Catalog() {
                  "SkyLink calls MMEExtensionsAPI.RunTool(name, JSON text). SkyrimNet calls MMESetting(ticket, name, run_tool, JSON text) and reads the matching MMESettingReply. "
                  "Use {} for no inputs. ? means optional, = gives the default. Send text except offset (number), include flags and confirm (true/false). "
                  "Pass requestId as request_id. Use next as offset until -1."},
+        {"notifications","MME shows action results in game unless MCP Notifications is off. Do not repeat them. Verify delayed results. Keep extra messages under 90 characters and use plain language."},
         {"safety","Send confirm=true only for requested operations marked confirm. After timeouts, check before retrying."},
         {"example",R"(RunTool("mme_troubleshoot", "{\"actor\":\"player\"}"))"}});
 }

@@ -16,6 +16,8 @@ String BFBackend = ""
 String BFFailure = ""
 String BFCaller = ""
 String BFToolTicket = ""
+Bool BFToolReported
+Bool BFToolCancel
 String BFToolMode = ""
 String BFSelectedPose = ""
 Bool BFOriginalVariant = False
@@ -1933,6 +1935,8 @@ Int Function RequestBreastfeeding(Actor milkSource, Actor drinker, String caller
     BFPlayerReplyAfterScene = False
     BFPlayerReplyExpiresAt = 0.0
     BFToolTicket = ""
+    BFToolReported = False
+    BFToolCancel = False
     BFSelectedPose = ""
     BFOriginalVariant = False
     BFRequest = BFSequence
@@ -2065,6 +2069,7 @@ String Function ToolSceneCheck(Actor milkSource, Actor drinker, Int epoch, Strin
     BFToolAcceptedAt = requestedAt
     BFToolMode = mode
     BFToolTicket = expected
+    ReportToolScene()
     Return ToolSceneResult(expected)
 EndFunction
 
@@ -2075,7 +2080,11 @@ String Function ToolSceneResult(String ticket, Bool cancel = False, Bool inspect
         Return "stage=unknown"
     EndIf
     If cancel && BFIsBusy() && !BFCancelled
-        CancelBreastfeedingRequest(owned)
+        BFToolCancel = True
+        If !CancelBreastfeedingRequest(owned)
+            BFToolCancel = False
+            MMEToolNotifications.Rejected("mme_scene_cancel")
+        EndIf
     EndIf
     String stage = GetBreastfeedingRequestState(owned)
     String pose = BFSelectedPose
@@ -2208,6 +2217,7 @@ Function BFStarted()
         selectedPose = "Original"
     EndIf
     BFSelectedPose = selectedPose
+    ReportToolScene()
     OnRequestStarted()
     If BFRequest != startedRequest || BFEpoch != startedEpoch || BFState != "started" || BFCancelled
         MMELog.MasterDiagnostic("[MME BF Lifecycle] request startup continuation discarded | request=" + startedRequest)
@@ -2240,6 +2250,23 @@ Function BFStarted()
     RequestWatchdog()
 EndFunction
 
+; Only the tool that owns this ticket gets a message. Rechecking status stays quiet.
+Function ReportToolScene()
+    If BFToolTicket == "" || BFState == "accepted" || BFEpoch != MMEExtensionsNative.GetMovementSlapSession()
+        Return
+    EndIf
+    If BFToolCancel
+        If BFState == "aborted" || BFState == "completed"
+            BFToolCancel = False
+            BFToolReported = True
+            MMEToolNotifications.SceneResult(True, BFState == "aborted" && BFCancelled)
+        EndIf
+    ElseIf !BFToolReported
+        BFToolReported = True
+        MMEToolNotifications.SceneResult(False, BFState == "started" || BFState == "completed")
+    EndIf
+EndFunction
+
 Function BFTerminal(Bool completed, String reason)
     If !BFIsBusy()
         Return
@@ -2258,6 +2285,7 @@ Function BFTerminal(Bool completed, String reason)
     If completed && !BFCancelled
         BFState = "completed"
         BFFailure = ""
+        ReportToolScene()
         MMEExtensionsAPI.PublishBreastfeedingStage("MMEExtensions_BreastfeedingCompleted", BFSource, BFDrinker, BFBackend, BFRequest)
     Else
         BFPlayerReplyState = 3
@@ -2267,6 +2295,7 @@ Function BFTerminal(Bool completed, String reason)
         BFAbortedThread = BFThread
         BFAbortedBackend = BFBackend
         BFAbortedAt = Utility.GetCurrentRealTime()
+        ReportToolScene()
         MMEExtensionsAPI.PublishBreastfeedingAborted(BFSource, BFDrinker, BFBackend, BFRequest, reason)
     EndIf
     MMEFullnessState.Block(fullnessSource, fullnessOwner, False)

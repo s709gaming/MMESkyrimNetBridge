@@ -173,7 +173,7 @@ $scriptNames += "MMEBreastfeedingShoutEffect"
 $scriptNames += @("MMEGroupShoutController", "MMEBreastfeedingSession", "MMEActorPreparation")
 $scriptNames += "MMEFastTravelProduction", "MMEFastTravelProductionTests", "MMECoreFixes", "MMECoreTests"
 $scriptNames += "MMEOriginalSettings"
-$scriptNames += @("MMEOriginalControls", "MMESupport", "MMESettingsGroup", "MMEMaidAdjustment")
+$scriptNames += @("MMEToolNotifications", "MMEOriginalControls", "MMESupport", "MMESettingsGroup", "MMEMaidAdjustment")
 $scriptNames += "MMELocalization"
 $scriptNames += "MMEMilkingSource"
 $scriptNames += "MMEPostMilking"
@@ -328,6 +328,8 @@ if ($ostimSceneData.actors.Count -ne 2 -or
 if ($LASTEXITCODE) { throw "Breastfeeding scene contracts failed" }
 & python -B (Join-Path $projectRoot "tools/test_public_api.py")
 if ($LASTEXITCODE) { throw "Public API or menu catalog regression" }
+& python -B (Join-Path $projectRoot "tools/test_tool_notifications.py")
+if ($LASTEXITCODE) { throw 'MCP notification checks failed' }
 & python -B (Join-Path $projectRoot "tools/test_mcm_settings.py")
 if ($LASTEXITCODE) { throw "MME settings interface regression" }
 & python -B (Join-Path $projectRoot "tools/test_feeding_pilot.py")

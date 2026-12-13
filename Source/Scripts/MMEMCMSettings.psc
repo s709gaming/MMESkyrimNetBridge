@@ -138,7 +138,7 @@ String Function Request(String settingKey, String operation, String value, Strin
     ElseIf operation == "action_check"
         Return MMEActions.Check(MMEActions.Resolve(settingKey), value)
     ElseIf operation == "self_milk" || operation == "create_maid"
-        Return MMEActions.Submit(MMEActions.Resolve(settingKey), operation, value)
+        Return MMEActions.Submit(MMEActions.Resolve(settingKey), operation, value, origin == "Tool" || origin == "SkyLink" || origin == "SkyrimNet")
     ElseIf operation == "action_result"
         Return MMEActions.Result(MMEActions.Resolve(settingKey), value)
     ElseIf operation == "inventory"

@@ -33,6 +33,8 @@ int main(int argc, char** argv) {
         return 0;
     }
     auto catalog = Json::parse(Catalog());
+    const auto notices = catalog.at("notifications").get<std::string>();
+    assert(notices.find("Do not repeat") != std::string::npos && notices.find("90 characters") != std::string::npos);
     std::set<std::string> names;
     for (auto& t : catalog["tools"]) {
         const auto name = t["name"].get<std::string>();

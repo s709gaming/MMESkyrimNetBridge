@@ -1,13 +1,25 @@
 Scriptname MMESkyLinkMCMTests Hidden
 
 ; Both tools and the menu share these checks. Never save a change in a player's game.
+String Function Rejection(String toolName) Global
+    ; Check confirmation without sending a real request to the player's screen.
+    String[] plan = MMEExtensionsNative.PlanTool(toolName, "{}")
+    If plan.Length == 1
+        Return plan[0]
+    EndIf
+    Return ""
+EndFunction
+
 Bool Function Check() Global
     ; Read both routes and verify rejection without performing any writes.
+    If !MMEToolNotifications.IsWrite("mme_set_setting") || MMEToolNotifications.IsWrite("mme_get_setting") || MMEToolNotifications.ShortNumber("200.000000") != "200"
+        Return False
+    EndIf
     String catalog = MMEExtensionsAPI.GetToolCatalog()
     If StringUtil.Find(catalog, "mme_event_stats") < 0 || MMESkyLinkMCM.Request("-", "tool_catalog", "-") != catalog
         Return False
     EndIf
-    String rejected = MMESkyLinkMCM.Request("mme_set_setting", "run_tool", "{}")
+    String rejected = Rejection("mme_set_setting")
     If StringUtil.Find(rejected, "confirm") < 0
         Return False
     EndIf
@@ -18,14 +30,14 @@ Bool Function Check() Global
     If !MMEExtensionsNative.ToolValueAllowed("0.003", "range|0.003|0.30|0.003|factor") || MMEExtensionsNative.ToolValueAllowed("0.004", "range|0.003|0.30|0.003|factor")
         Return False
     EndIf
-    If StringUtil.Find(MMEOriginalControls.Page(), "MilkPoll~original") < 0 || StringUtil.Find(MMEExtensionsAPI.RunTool("mme_adjust_maid", "{}"), "confirm") < 0
+    If StringUtil.Find(MMEOriginalControls.Page(), "MilkPoll~original") < 0 || StringUtil.Find(Rejection("mme_adjust_maid"), "confirm") < 0
         Return False
     EndIf
-    If StringUtil.Find(MMESkyLinkMCM.Request("mme_recover", "run_tool", "{}"), "confirm") < 0 || MMESettingsGroup.Preset("missing") != ""
+    If StringUtil.Find(Rejection("mme_recover"), "confirm") < 0 || MMESettingsGroup.Preset("missing") != ""
         Return False
     EndIf
     ; Never export a real report during regression checks.
-    If MMESkyLinkMCM.Request("-", "bug_report", "-") != "invalid"
+    If MMEMCMSettings.Request("-", "bug_report", "-", "Regression") != "invalid"
         Return False
     EndIf
     If MMESkyLinkMCM.Request("0", "armor_status", "-") != "status=unavailable|reason=missing_actor"
@@ -40,7 +52,7 @@ Bool Function Check() Global
     If MMESkyLinkMCM.Request("-", "list", "-") != "feeding.animation|logging.papyrus|traps.chestChance"
         Return False
     EndIf
-    If MMESkyLinkMCM.Request("", "set", "Original") != "unknown_key"
+    If MMEMCMSettings.Request("", "set", "Original", "Regression") != "unknown_key"
         Return False
     EndIf
     If !CheckSetting(0, "feeding.animation", "enum", "Random", MMEFeedingChoice.GetMode(), "unknown animation")
@@ -68,7 +80,7 @@ Bool Function CheckSetting(Int index, String settingKey, String kind, String fal
     If MMESkyLinkMCM.Request(settingKey, "help", "") == "" || MMESkyLinkMCM.Request(settingKey, "unexpected", "") != "unknown_operation"
         Return False
     EndIf
-    If MMESkyLinkMCM.Request(settingKey, "set", rejected) != "invalid"
+    If MMEMCMSettings.Request(settingKey, "set", rejected, "Regression") != "invalid"
         Return False
     EndIf
     Return MMESkyLinkMCM.Request(settingKey, "get", "") == current
@@ -84,7 +96,7 @@ Bool Function CheckPages() Global
     If MMEMenuCatalog.ValidTick("3601", limits) || MMEMenuCatalog.ValidTick("60.5", limits) || MMEMenuCatalog.ValidTick("60x", limits)
         Return False
     EndIf
-    If MMESkyLinkMCM.Request(sliderKey, "set", "61") != "invalid" || MMESkyLinkMCM.Request("general.femaleReactionVoice", "set", "3") != "invalid"
+    If MMEMCMSettings.Request(sliderKey, "set", "61", "Regression") != "invalid" || MMEMCMSettings.Request("general.femaleReactionVoice", "set", "3", "Regression") != "invalid"
         Return False
     EndIf
     If MMEExtensionsAPI.MenuSetting("body.enableCustomMilkWeight", "set", "2") != "invalid"

@@ -330,7 +330,7 @@ Function Configure(Actor target, Int baseRoute, Bool npc) Global
             i += 1
         EndWhile
         If count == 10
-            gains[9] = LandingGain(JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 300.0), JsonUtil.GetFloatValue("/MMEAlerts/Settings", "reactionSoundVolume", 100.0))
+            gains[9] = LandingGain(JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 200.0), JsonUtil.GetFloatValue("/MMEAlerts/Settings", "reactionSoundVolume", 100.0))
             sneakGains[9] = gains[9] * JsonUtil.GetFloatValue("/MMEAlerts/Settings", "movementSoundSneakVolume", 50.0) / 100.0
         EndIf
         StorageUtil.IntListCopy(None, cache + ".Choices", choices)

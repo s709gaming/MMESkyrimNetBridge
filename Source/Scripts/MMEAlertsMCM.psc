@@ -293,6 +293,7 @@ String[] actionNames
 String[] actionStages
 Int[] actionActors
 Int[] actionSessions
+Int[] actionFromTool
 Float[] actionTimes
 
 Event OnGameReload()
@@ -318,6 +319,7 @@ Function ResetActionRequests()
     actionStages = new String[8]
     actionActors = new Int[8]
     actionSessions = new Int[8]
+    actionFromTool = new Int[8]
     actionTimes = new Float[8]
     StorageUtil.UnsetIntValue(Self, "MME.Actions.Lock")
     RegisterForModEvent("MMEExtensions_RunAction", "OnRequestedAction")
@@ -441,17 +443,17 @@ String Function RequestResult(Actor target, String ticket)
     Return result
 EndFunction
 
-String Function QueueRequest(Actor target, String actionName, String ticket)
+String Function QueueRequest(Actor target, String actionName, String ticket, Bool fromTool = False)
     If StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", 1) != 1
         StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", -1)
         Return "stage=busy|reason=Check your request ID before retrying"
     EndIf
-    String result = ReserveRequest(target, actionName, ticket)
+    String result = ReserveRequest(target, actionName, ticket, fromTool)
     StorageUtil.AdjustIntValue(Self, "MME.Actions.Lock", -1)
     Return result
 EndFunction
 
-String Function ReserveRequest(Actor target, String actionName, String ticket)
+String Function ReserveRequest(Actor target, String actionName, String ticket, Bool fromTool = False)
     If actionEpoch <= 0 || target == None || ticket == "" || actionTickets.Length != 8 || (actionName != "self_milk" && actionName != "create_maid")
         Return "stage=unknown"
     EndIf
@@ -476,6 +478,8 @@ String Function ReserveRequest(Actor target, String actionName, String ticket)
     actionActors[slot] = target.GetFormID()
     actionTimes[slot] = Utility.GetCurrentRealTime()
     actionSessions[slot] = 0
+    Int showNotice = fromTool as Int
+    actionFromTool[slot] = showNotice
     actionStages[slot] = "queued"
     actionTickets[slot] = ticket
     Int handle = ModEvent.Create("MMEExtensions_RunAction")
@@ -490,6 +494,9 @@ String Function ReserveRequest(Actor target, String actionName, String ticket)
         EndIf
     EndIf
     actionStages[slot] = "failed|reason=Could not send the request"
+    If actionFromTool[slot] == 1
+        MMEToolNotifications.Action(actionName, target, "failed")
+    EndIf
     MMEMilkingSource.Alarm(target, "queue " + actionName, "Could not deliver the action event")
     Return RequestResult(target, ticket)
 EndFunction
@@ -546,6 +553,9 @@ Function FinishRequest(Int slot, Actor target, String ticket, String outcome)
         Return
     EndIf
     actionStages[slot] = outcome
+    If actionFromTool[slot] == 1
+        MMEToolNotifications.Action(actionNames[slot], target, outcome)
+    EndIf
     If MMELog.IsDiagnosticEnabled()
         MMELog.MasterDiagnostic("[MME Actions] " + ticket + " " + outcome)
     EndIf
@@ -623,6 +633,9 @@ Event OnSettingsRequest(String ticket)
     EndIf
     If ticket == groupTicket && groupSession == MMEExtensionsNative.GetMovementSlapSession()
         groupReply = result
+        If applyChange
+            MMEToolNotifications.Group(result)
+        EndIf
     EndIf
 EndEvent
 
@@ -645,6 +658,7 @@ Function MMESetting(Int requestId, String settingKey, String operation, String v
     EndIf
     String answer = MMEMCMSettings.Request(settingKey, operation, value, "SkyrimNet")
     MMESettingReply = requestId + "|" + answer
+    MMEToolNotifications.Direct(settingKey, operation, value, answer)
 EndFunction
 ; SkyUI uses this version to run settings migrations on existing saves.
 Int Function GetVersion()
@@ -5275,7 +5289,7 @@ Function DrawBodyPage()
     String[] landingChoices = LandingLabels()
     AddMenuOptionST("LandingSoundMenu", MMELocalization.Text("Landing Sound"), landingChoices[MMEMovementSounds.Landing()], movementSoundFlags)
     SetCursorPosition(79)
-    AddSliderOptionST("LandingVolumeSlider", MMELocalization.Text("Landing Volume"), JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 300.0), "{0}%", movementSoundFlags)
+    AddSliderOptionST("LandingVolumeSlider", MMELocalization.Text("Landing Volume"), JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 200.0), "{0}%", movementSoundFlags)
     SetCursorPosition(76)
     movementSlapNotificationsOption = AddToggleOption(MMELocalization.Text("Movement Sound Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) == 1)
     Int movementNotificationFlags = movementSoundFlags
@@ -6090,6 +6104,18 @@ Function DrawTroubleshootPage()
     EndIf
 EndFunction
 
+State MCPNotifications
+    Event OnSelectST()
+        String result = MMEMenuCatalog.Request("general.enableMCPNotifications", "flip", "", "MCM")
+        If result == "On" || result == "Off"
+            SetToggleOptionValueST(result == "On")
+        EndIf
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Show when MCP changes something or an action fails. Checks stay quiet."))
+    EndEvent
+EndState
+
 Function DrawGeneralPage()
     ; Keep the master switch first. It controls the entire mod.
     AddHeaderOption(MMELocalization.Text("MME Extensions"))
@@ -6111,7 +6137,7 @@ Function DrawGeneralPage()
     AddHeaderOption(MMELocalization.Text("Patron Encounters"))
     patronEncounterOption = AddToggleOption(MMELocalization.Text("Allow Milk Maids to Find Patrons"), JsonUtil.GetIntValue(SettingsFile, "enablePatronEncounters", 1) == 1)
     SetCursorPosition(1)
-    AddHeaderOption(MMELocalization.Text("Milk Maid Dashboard"))
+    AddHeaderOption(MMELocalization.Text("Dashboard & Notifications"))
     rosterEnabledOption = AddToggleOption(MMELocalization.Text("Enable Milk Maid Dashboard"), JsonUtil.GetIntValue(SettingsFile, "maidRosterUiEnabled", 1) == 1)
     Int rosterFlags = OPTION_FLAG_NONE
     If !RosterUiAvailable() || JsonUtil.GetIntValue(SettingsFile, "maidRosterUiEnabled", 1) != 1 || JsonUtil.GetIntValue(SettingsFile, "enableMMEExtensions", 1) != 1
@@ -6119,6 +6145,7 @@ Function DrawGeneralPage()
     EndIf
     rosterOpenOption = AddTextOption(MMELocalization.Text("Open Milk Maid Dashboard"), MMELocalization.Text("OPEN"), rosterFlags)
     rosterKeyOption = AddKeyMapOption(MMELocalization.Text("Milk Maid Dashboard Hotkey"), JsonUtil.GetIntValue(SettingsFile, "maidRosterHotkey", -1))
+    AddToggleOptionST("MCPNotifications", MMELocalization.Text("MCP Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableMCPNotifications", 1) == 1)
     AddHeaderOption(MMELocalization.Text("Sound Effects"))
     soundsOption = AddToggleOption(MMELocalization.Text("Enable Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableReactionSounds", 1) == 1)
     String[] voiceChoices = FemaleVoiceChoices()
@@ -6128,7 +6155,7 @@ Function DrawGeneralPage()
     EndIf
     femaleVoiceOption = AddMenuOption(MMELocalization.Text("Female Reaction Voice"), voiceChoices[voiceIndex])
     volumeOption = AddSliderOption(MMELocalization.Text("Sound Volume"), JsonUtil.GetFloatValue(SettingsFile, "reactionSoundVolume", 100.0), "{0}%")
-    MMEOriginalSettings.DrawGeneralColumns(Self, 10, 8)
+    MMEOriginalSettings.DrawGeneralColumns(Self, 10, 9)
 EndFunction
 
 String Function InstalledBackendLabel()
@@ -6190,6 +6217,8 @@ EndState
 
 String[] Function LandingLabels()
     String[] labels = StringUtil.Split(MMEMovementSounds.LandingOptions(), "|")
+    ; Keep the old option name for saved presets and tools.
+    labels[4] = "Moan Slap"
     Int i = 0
     While i < labels.Length
         labels[i] = MMELocalization.Text(labels[i])
@@ -6200,8 +6229,8 @@ EndFunction
 
 State LandingVolumeSlider
     Event OnSliderOpenST()
-        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 300.0))
-        SetSliderDialogDefaultValue(300.0)
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 200.0))
+        SetSliderDialogDefaultValue(200.0)
         SetSliderDialogRange(0.0, 300.0)
         SetSliderDialogInterval(5.0)
     EndEvent
@@ -6210,7 +6239,7 @@ State LandingVolumeSlider
         If result == ((value as Int) as String)
             PreferenceChanged("landingVolume")
         EndIf
-        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 300.0), "{0}%")
+        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 200.0), "{0}%")
     EndEvent
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Adjust your landing sound without changing footsteps. Sound Volume and sneaking still affect it."))

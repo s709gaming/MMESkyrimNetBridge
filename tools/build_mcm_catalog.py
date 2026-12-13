@@ -48,7 +48,7 @@ def inventory(menu):
 
 # New controls start read-only. Review their save and refresh handlers before adding a name.
 REVIEWED = set("""
-enableOStimBreastfeeding enablePatronEncounters maidRosterUiEnabled enableReactionSounds
+enableOStimBreastfeeding enableMCPNotifications enablePatronEncounters maidRosterUiEnabled enableReactionSounds
 reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
 enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance
 enableTownUniqueNPCPreference townUniqueNPCPreferenceChance innPalaceDrinkDelaySeconds

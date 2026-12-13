@@ -45,6 +45,11 @@ Use `get_quest_property_value` until the reply starts with `901|`. Read the JSON
 
 To check the player, use the same quest call with `["902","mme_troubleshoot","run_tool","{}"]`. Wait for `902|`.
 
+## In-game messages
+
+MME shows action results unless **General → MCP Notifications** is off. Checks and previews stay quiet.
+Wait for the final result. Do not repeat the popup. Keep any extra player messages under 90 characters and use plain language.
+
 ## Before changing anything
 
 Check the target and warn about possible loss or effects on other saves. Send `"confirm":true` only when required and requested. Verify the result before retrying.

@@ -112,7 +112,7 @@ Int[] Function RunSoundSuite() Global
     If MMEMovementSounds.LandingGain(300.0, 100.0) != 1.0 || MMEMovementSounds.LandingGain(150.0, 100.0) != 0.5 || MMEMovementSounds.LandingGain(200.0, 0.0) != 0.0
         result[1] = result[1] + 1
     EndIf
-    If MMEMenuCatalog.Request("body.landingVolume", "get", "", "Regression") as Float != JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 300.0)
+    If MMEMenuCatalog.Request("body.landingVolume", "get", "", "Regression") as Float != JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 200.0)
         result[1] = result[1] + 1
     EndIf
     If MMEMovementSounds.ValidLanding(-1) != 4 || MMEMovementSounds.ValidLanding(5) != 4

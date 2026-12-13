@@ -162,12 +162,13 @@ Function ResolveDueVerifications(Float now) Global
         ElseIf StorageUtil.GetFloatValue(target, GetPendingDeadlineKey(), 0.0) <= now
             Armor targetArmor = StorageUtil.GetFormValue(target, GetPendingArmorKey(), None) as Armor
             String source = StorageUtil.GetStringValue(target, "MMEExtensions.ArmorRemoval.PendingSource", "unknown")
-            If targetArmor == None || !target.IsEquipped(targetArmor)
+            Bool removed = targetArmor != None && !target.IsEquipped(targetArmor)
+            If targetArmor == None || removed
                 Trace("removal verified | actor=" + GetActorName(target) + " | armor=" + GetArmorName(targetArmor) + " | source=" + source)
             Else
                 Alarm("armor remains equipped after grace period | actor=" + GetActorName(target) + " | armor=" + GetArmorName(targetArmor) + " | source=" + source)
             EndIf
-            ClearVerification(target)
+            ClearVerification(target, removed)
         EndIf
         index -= 1
     EndWhile
@@ -176,18 +177,23 @@ EndFunction
 Function HandleArmorUnequipped(Actor target, Armor targetArmor) Global
     If target != None && targetArmor != None && StorageUtil.GetFormValue(target, GetPendingArmorKey(), None) == targetArmor
         Trace("native unequip confirmed | actor=" + GetActorName(target) + " | armor=" + GetArmorName(targetArmor))
-        ClearVerification(target)
+        ClearVerification(target, !target.IsEquipped(targetArmor))
     EndIf
 EndFunction
 
-Function ClearVerification(Actor target) Global
+Function ClearVerification(Actor target, Bool removed = False) Global
     If target == None
         Return
     EndIf
+    String sourceKey = "MMEExtensions.ArmorRemoval.PendingSource"
+    Bool requested = StorageUtil.GetStringValue(target, sourceKey, "") == "Requested recovery"
+    Bool claimed = StorageUtil.UnsetStringValue(target, sourceKey)
     StorageUtil.UnsetFormValue(target, GetPendingArmorKey())
     StorageUtil.UnsetFloatValue(target, GetPendingDeadlineKey())
-    StorageUtil.UnsetStringValue(target, "MMEExtensions.ArmorRemoval.PendingSource")
     StorageUtil.FormListRemove(None, GetPendingActorsKey(), target, True)
+    If requested && claimed
+        MMEToolNotifications.ArmorResult(target, removed)
+    EndIf
 EndFunction
 
 String Function GetActorName(Actor target) Global

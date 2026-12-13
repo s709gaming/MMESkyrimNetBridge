@@ -110,7 +110,7 @@ class RequestChecks(unittest.TestCase):
         source = source.replace("new String[8]", 'Tickets([""] * 8)')
         for name, params in (("Reload", ""), ("ResetActionRequests", ""), ("NextTicket", "target, actionName"),
                              ("RequestBusy", "slot"), ("CheckRequest", "target, actionName"),
-                             ("RequestResult", "target, ticket"), ("ReserveRequest", "target, actionName, ticket"),
+                             ("RequestResult", "target, ticket"), ("ReserveRequest", "target, actionName, ticket, fromTool=False"),
                              ("SessionResult", "target, expected")):
             code = translate(name, params, ACTIONS if name == "SessionResult" else source)
             # Papyrus converts numbers following a string to text.
@@ -119,7 +119,7 @@ class RequestChecks(unittest.TestCase):
                 code = code.replace(" + " + term, " + str(" + term + ")")
             if name in ("ResetActionRequests", "ReserveRequest"):
                 code = code.replace("\n", "\n    global actionEpoch, actionSerial, actionTickets, actionNames, "
-                                    "actionStages, actionActors, actionSessions, actionTimes\n", 1)
+                                    "actionStages, actionActors, actionSessions, actionTimes, actionFromTool\n", 1)
             exec(code, env)
         env["MMEActions"].Check = self.check = env["CheckRequest"]
         env["MMEActions"].SessionResult = env["SessionResult"]
@@ -133,6 +133,17 @@ class RequestChecks(unittest.TestCase):
         ticket = reply.split("requestId=")[1]
         self.assertTrue(self.reserve(actor, action, ticket).startswith("stage=queued|"))
         return ticket
+
+    def test_tool_notification_ownership_survives_a_duplicate_request(self):
+        first = self.submit(self.actor)
+        self.reserve(self.actor, "self_milk", first, True)
+        self.assertEqual(self.env["actionFromTool"][0], 0)
+        second = self.check(self.other, "self_milk").split("requestId=")[1]
+        self.reserve(self.other, "self_milk", second, True)
+        self.reserve(self.other, "self_milk", second, False)
+        self.assertEqual(self.env["actionFromTool"][1], 1)
+        self.env["ResetActionRequests"]()
+        self.assertEqual(self.env["actionFromTool"], [0] * 8)
 
     def test_duplicate_wrong_actor_wrong_action_and_master_logging(self):
         ticket = self.submit(self.actor)

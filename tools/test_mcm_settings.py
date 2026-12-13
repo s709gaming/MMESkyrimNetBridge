@@ -35,7 +35,9 @@ class MenuSettings(unittest.TestCase):
             calls.append(args)
             return args[1]
 
+        notices = []
         env = dict(MMEExtensionsNative=native, MMEMCMSettings=NS(Request=dispatch),
+                   MMEToolNotifications=NS(Rejected=notices.append, Result=lambda *args: notices.append(args)),
                    MMELog=NS(MasterDiagnostic=traces.append),
                    Utility=NS(CreateStringArray=lambda count: [""] * int(count)))
         exec(translate("RunTool", "toolName, arguments", script("MMEExtensionsAPI")), env)
@@ -44,6 +46,7 @@ class MenuSettings(unittest.TestCase):
             plan[:] = invalid
             self.assertIn("error", run("mme_set_setting", "{}"))
         self.assertEqual((calls, traces), ([], []))
+        self.assertEqual(notices, ["mme_set_setting"] * 4)
         plan[:] = ["logging.papyrus", "set", "On", "logging.papyrus", "get", "-"]
         self.assertEqual(run("mme_set_setting", "checked"), ["set", "get"])
         self.assertEqual(calls, [("logging.papyrus", "set", "On", "Tool"), ("logging.papyrus", "get", "-", "Tool")])

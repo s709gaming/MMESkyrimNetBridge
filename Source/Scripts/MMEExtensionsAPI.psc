@@ -22,8 +22,10 @@ EndFunction
 String Function RunTool(String toolName, String arguments = "{}") Global
     String[] calls = MMEExtensionsNative.PlanTool(toolName, arguments)
     If calls.Length == 1
+        MMEToolNotifications.Rejected(toolName)
         Return calls[0]
     ElseIf calls.Length < 3 || calls.Length > 39 || calls.Length % 3 != 0
+        MMEToolNotifications.Rejected(toolName)
         Return "{\"error\":\"Check that the MME scripts and DLL match.\"}"
     EndIf
     ; A confirmed write gets a single breadcrumb. Never log the arguments or reply.
@@ -38,7 +40,9 @@ String Function RunTool(String toolName, String arguments = "{}") Global
         replies[i] = MMEMCMSettings.Request(calls[offset], calls[offset + 1], calls[offset + 2], "Tool")
         i += 1
     EndWhile
-    Return MMEExtensionsNative.FinishTool(toolName, arguments, replies)
+    String answer = MMEExtensionsNative.FinishTool(toolName, arguments, replies)
+    MMEToolNotifications.Result(toolName, calls, replies[0], answer)
+    Return answer
 EndFunction
 
 ; Play an exhaustion pose without changing milk or applying effects. Use -1 for random, 0 for front or 1 for back.
