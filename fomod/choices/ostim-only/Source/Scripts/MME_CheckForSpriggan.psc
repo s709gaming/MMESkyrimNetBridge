@@ -78,7 +78,8 @@ Event OnObjectEquipped( Form akBaseObject, ObjectReference akReference)
 	endif
 EndEvent
 
-; End the living armor effect when the player removes the item.
+; Living, Spriggan, Mora and tentacle gear share this cleanup. A helper may
+; already be announcing the removal. Always end the effect either way.
 Event OnObjectUnequipped( Form akBaseObject, ObjectReference akReference )
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
 	Actor akActor = GetActorRef()
@@ -93,7 +94,7 @@ Event OnObjectUnequipped( Form akBaseObject, ObjectReference akReference )
 		|| StringUtil.Find(akArmorName, "Tentacle Armor" ) >= 0\
 		|| False\
 		|| False
-			if akActor == MilkQ.PlayerREf
+			if akActor == MilkQ.PlayerREf && !MMEArmorNotices.OwnsRemoval(akActor, akBaseObject)
 				Debug.Notification( "You are free from " + akArmorName )
 			endif
 			akActor.RemoveSpell( MilkQ.MilkForSprigganPassive )
@@ -102,7 +103,7 @@ Event OnObjectUnequipped( Form akBaseObject, ObjectReference akReference )
 			|| StringUtil.Find(akArmorName, "Milking Cuirass" ) >= 0\
 			|| StringUtil.Find(akArmorName, "Milker" ) >= 0\
 			|| False
-			if akActor == MilkQ.PlayerREf
+			if akActor == MilkQ.PlayerREf && !MMEArmorNotices.OwnsRemoval(akActor, akBaseObject)
 				Debug.Notification( "The milking cups detach from your breasts" )
 			endif
 		EndIf

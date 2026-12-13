@@ -64,8 +64,10 @@ Bool Function RescueNearbyCompanionsFromAnchor(Actor anchor, String source, Bool
         Return False
     EndIf
 
-    Int rescued = 0
-    String rescuedName = ""
+    ; Check the same living, tentacle or Dwemer piece each companion wore.
+    Actor[] companions
+    Form[] outfits
+    Int accepted = 0
     Int refs = currentCell.GetNumRefs(43)
     Int index = 0
     While index < refs
@@ -75,8 +77,9 @@ Bool Function RescueNearbyCompanionsFromAnchor(Actor anchor, String source, Bool
             If failure == ""
                 Armor targetArmor = GetRescuableArmor(candidate)
                 If RescueExactArmor(candidate, targetArmor, source)
-                    rescued += 1
-                    rescuedName = GetActorName(candidate)
+                    companions = PapyrusUtil.PushActor(companions, candidate)
+                    outfits = PapyrusUtil.PushForm(outfits, targetArmor)
+                    accepted += 1
                 EndIf
             Else
                 Trace("candidate skipped | actor=" + GetActorName(candidate) + " | reason=" + failure)
@@ -87,23 +90,46 @@ Bool Function RescueNearbyCompanionsFromAnchor(Actor anchor, String source, Bool
         index += 1
     EndWhile
 
-    If rescued == 1
+    ; Give delayed removals one shared grace period, even for a group.
+    Int rescued = 0
+    String rescuedName = ""
+    Bool waited = False
+    index = 0
+    While index < accepted && index < companions.Length && index < outfits.Length
+        Actor friend = companions[index]
+        If friend && outfits[index]
+            If !waited && friend.IsEquipped(outfits[index])
+                Utility.WaitMenuMode(MMEArmorRemoval.GetVerificationDelay())
+                waited = True
+            EndIf
+            If !friend.IsEquipped(outfits[index])
+                rescued += 1
+                rescuedName = GetActorName(friend)
+            EndIf
+        EndIf
+        index += 1
+    EndWhile
+    If rescued > 0 && rescued < accepted
+        Debug.Notification(MMENarrationText.Render(MMELocalization.Text("Freed {count} of {total} companions. Some clasps refuse to play along!"), "count", rescued as String, "total", accepted as String))
+    ElseIf rescued == 1
         If blacksmithMessages
-            Debug.Notification(MMEFlavorText.Text("rescue_blacksmith_single", "Help is on the way for " + rescuedName + " and that clingy armor.", None, "actor", rescuedName))
+            Debug.Notification(MMEFlavorText.Text("rescue_blacksmith_single", "The smith teases " + rescuedName + " out of that clingy armor. Quite the expert!", None, "actor", rescuedName))
         Else
-            Debug.Notification(MMEFlavorText.Text("rescue_direct_single", rescuedName + " is released from her overly affectionate armor.", None, "actor", rescuedName))
+            Debug.Notification(MMEFlavorText.Text("rescue_direct_single", rescuedName + " slips free of that wonderfully clingy armor!", None, "actor", rescuedName))
         EndIf
     ElseIf rescued > 1
         If blacksmithMessages
-            Debug.Notification(MMEFlavorText.Text("rescue_blacksmith_group", "Help is on the way for " + rescued + " companions in clingy armor.", None, "count", rescued as String))
+            Debug.Notification(MMEFlavorText.Text("rescue_blacksmith_group", "The smith frees " + rescued + " companions from their overly affectionate armor.", None, "count", rescued as String))
         Else
-            Debug.Notification(MMEFlavorText.Text("rescue_direct_group", rescued + " nearby companions are released from their overly affectionate armor.", None, "count", rescued as String))
+            Debug.Notification(MMEFlavorText.Text("rescue_direct_group", rescued + " companions slip free of their overly affectionate armor!", None, "count", rescued as String))
         EndIf
+    ElseIf accepted > 0
+        MMEArmorNotices.Blocked("still_worn")
     Else
         Debug.Notification(MMELocalization.Text("Nobody nearby still needs rescuing."))
     EndIf
-    Trace("service complete | source=" + source + " | anchor=" + GetActorName(anchor) + " | accepted=" + rescued)
-    Return rescued > 0
+    Trace("service complete | source=" + source + " | anchor=" + GetActorName(anchor) + " | accepted=" + accepted + " | removed=" + rescued)
+    Return accepted > 0
 EndFunction
 
 Int Function CountEligibleCompanions(Actor blacksmith, Bool traceSkips = True) Global

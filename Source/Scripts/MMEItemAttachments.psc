@@ -202,7 +202,7 @@ Bool Function FitItem(Actor wearer, Int armorClass, Bool adding, Bool playStory)
         Return False
     EndIf
     If adding && Identity(wearer, item) == identity
-        MMECustomArmorRegistry.HandleCustomArmorEquipped(wearer, item)
+        MMECustomArmorRegistry.ApplyEquipEffects(wearer, item, False)
         If !playStory
             Return True
         EndIf

@@ -3,7 +3,7 @@
     "entries": {
       "stringList.unequip_resisted": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Add quick flavor when locked armor resists a removal attempt."
+        "intent": "A lock resists removal. Keep this playful enough for living, tentacle or Dwemer armor."
       }
     }
   },

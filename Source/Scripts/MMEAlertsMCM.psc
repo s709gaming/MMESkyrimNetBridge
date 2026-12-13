@@ -2365,7 +2365,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Clears old artisan armor modifications left by earlier versions for troubleshooting. Keeps current individual-item upgrades, equipped armor, armor locks and Milk Maid progress."))
         Return
     ElseIf option == timedArmorReleaseOption
-        SetInfoText(MMELocalization.Text("Release your current timed armor lock and remove that chest piece."))
+        SetInfoText(MMELocalization.Text("Open the lock on your milking, living, tentacle or Dwemer gear. A whole suit comes off. Fitted clothing stays on."))
         Return
     ElseIf option == breastBounceNotificationOption
         SetInfoText(MMELocalization.Text("Shows occasional playful breast-bounce flavor for one nearby adult female Milk Maid."))
@@ -2383,7 +2383,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Maximum random real-time delay after a Milk Maid is selected. Default 30 seconds; range 0-60."))
         Return
     ElseIf option == timedNPCArmorReleaseOption
-        SetInfoText(MMELocalization.Text("Remove supported Living, Parasite or Dwemer armor from nearby allies and followers. They keep the armor in their inventory."))
+        SetInfoText(MMELocalization.Text("Help nearby allies out of living, tentacle parasite or Dwemer armor. They keep the outfit and its fittings."))
         Return
     ElseIf option == innPalaceMilkDrinkingOption
         SetInfoText(MMELocalization.Text("After you enter an inn or other enabled venue, one eligible NPC drinks HearthFires milk after a random delay."))

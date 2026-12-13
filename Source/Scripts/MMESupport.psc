@@ -126,7 +126,7 @@ String Function Recover(Actor who, String actionName) Global
         If !MMETimedArmorLock.IsLocked(who)
             Return "stage=unchanged|reason=No timed lock"
         EndIf
-        Bool released = MMEExtensionsAPI.ReleaseTimedArmor(who)
+        Bool released = MMETimedArmorLock.ReleaseQuiet(who, "Requested recovery")
         Return "stage=checked|verified=" + (released && !MMETimedArmorLock.IsLocked(who)) + info
     ElseIf actionName == "armor"
         If MMEArmorRemoval.RequestActorRemoval(who, "Requested recovery", True)

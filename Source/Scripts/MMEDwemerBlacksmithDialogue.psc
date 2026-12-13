@@ -77,8 +77,7 @@ Bool Function InstallForSpeaker(Actor blacksmith, Bool conversation) Global
         Trace("installation committed on captured garment; later outfit change skips presentation")
         Return True
     EndIf
-    MMECustomArmorRegistry.HandleCustomArmorEquipped(playerActor, wornArmor)
-    Debug.Notification(MMELocalization.Text("Dwemer milking attachment installed in ") + wornArmor.GetName())
+    MMECustomArmorRegistry.ApplyEquipEffects(playerActor, wornArmor, False)
     Bool introduced = False
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableRepeatOrdinaryArmorStories", 1) == 1
         introduced = MMEExtensionsAPI.TryRepeatArmorEquipStory(playerActor, wornArmor)
@@ -117,7 +116,6 @@ Bool Function RemoveForSpeaker(Actor blacksmith, Bool conversation) Global
         Reject("individual attachment removal skipped or failed; see instance diagnostics")
         Return False
     EndIf
-    Debug.Notification(MMELocalization.Text("Dwemer milking attachment removed from ") + wornArmor.GetName())
     Trace("removal complete | armor=" + wornArmor.GetName())
     Return True
 EndFunction
@@ -173,7 +171,6 @@ String Function GetActorName(Actor target) Global
 EndFunction
 
 Function Reject(String detail) Global
-    Debug.Notification(MMELocalization.Text("Armor state changed; no changes made"))
     Trace(detail)
 EndFunction
 

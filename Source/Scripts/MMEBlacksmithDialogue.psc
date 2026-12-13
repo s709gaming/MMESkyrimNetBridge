@@ -166,6 +166,7 @@ EndFunction
 
 Function CompleteVendorService(ObjectReference akSpeakerRef, String route, Bool succeeded)
     serviceSucceeded = succeeded
+    MMEArmorNotices.Dialogue(akSpeakerRef as Actor, route, succeeded)
     MMEDebug service = MMEDiagnostics.GetDebugService()
     If service != None
         service.HandleVendorServiceResult(akSpeakerRef as Actor, route, succeeded)

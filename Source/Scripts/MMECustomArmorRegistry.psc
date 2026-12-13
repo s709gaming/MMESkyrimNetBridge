@@ -249,6 +249,11 @@ EndFunction
 ; Reproduces MME_CheckForSpriggan only for JSON-only classifications. Original
 ; MME armor remains owned by MME and never enters this function.
 Function HandleCustomArmorEquipped(Actor wearer, Armor equippedArmor) Global
+    ApplyEquipEffects(wearer, equippedArmor, True)
+EndFunction
+
+; A fitting service has its own result. Keep the effects and any breast row warning.
+Function ApplyEquipEffects(Actor wearer, Armor equippedArmor, Bool showEquip) Global
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If wearer == None || equippedArmor == None || milkController == None
         Return
@@ -301,7 +306,7 @@ Function HandleCustomArmorEquipped(Actor wearer, Armor equippedArmor) Global
             MME_Storage.setLactacidCurrent(wearer, 1.0)
             Trace("Dwemer Lactacid raised to 1 | actor=" + MMEArmorScript.GetActorName(wearer))
         EndIf
-        If wearer == Game.GetPlayer()
+        If showEquip && wearer == Game.GetPlayer()
             Debug.Notification(MMEFlavorText.Text("custom_dwemer_equip", armorName + "'s kinky milking and teasing devices attach to your most intimate places", wearer, "armorName", armorName))
         EndIf
         Trace("Dwemer equip compatibility complete | dedicated system owns reactions")
@@ -311,7 +316,7 @@ Function HandleCustomArmorEquipped(Actor wearer, Armor equippedArmor) Global
             Debug.Notification(MMEFlavorText.Text("custom_rows_absorbed", armorName + " attaches to your breasts, absorbing your additional breast rows", wearer, "armorName", armorName))
             MME_Storage.setBreastRows(wearer, 1)
         EndIf
-        If wearer == Game.GetPlayer()
+        If showEquip && wearer == Game.GetPlayer()
             Debug.Notification(MMEFlavorText.Text("custom_living_equip", armorName + " attaches to your breasts", wearer, "armorName", armorName))
         EndIf
         If milkController.MilkForSprigganPassive != None
@@ -327,7 +332,7 @@ Function HandleCustomArmorEquipped(Actor wearer, Armor equippedArmor) Global
             MME_Storage.setLactacidCurrent(wearer, 1.0)
             Trace("Lactacid raised to 1 | actor=" + MMEArmorScript.GetActorName(wearer))
         EndIf
-    ElseIf wearer == Game.GetPlayer()
+    ElseIf showEquip && wearer == Game.GetPlayer()
         Debug.Notification(MMEFlavorText.Text("custom_cups_equip", "The milking cups attach to your breasts, ready to milk you", wearer))
     EndIf
     Trace("equip compatibility effects complete")
@@ -348,7 +353,7 @@ Function HandleCustomArmorUnequipped(Actor wearer, Armor unequippedArmor) Global
         Trace("Dwemer removal complete | no Living/Parasite cleanup applied")
         Return
     ElseIf armorClass == 2 || armorClass == 3
-        If wearer == Game.GetPlayer()
+        If wearer == Game.GetPlayer() && !MMEArmorNotices.OwnsRemoval(wearer, unequippedArmor)
             Debug.Notification(MMEFlavorText.Text("custom_living_remove", "You are free from " + GetArmorName(unequippedArmor), wearer, "armorName", GetArmorName(unequippedArmor)))
         EndIf
         If !HasWornLivingArmor(wearer, milkController) && milkController.MilkForSprigganPassive != None
@@ -357,7 +362,7 @@ Function HandleCustomArmorUnequipped(Actor wearer, Armor unequippedArmor) Global
         Else
             Trace("Living passive retained | another Living/Parasite armor remains worn")
         EndIf
-    ElseIf wearer == Game.GetPlayer()
+    ElseIf wearer == Game.GetPlayer() && !MMEArmorNotices.OwnsRemoval(wearer, unequippedArmor)
         Debug.Notification(MMEFlavorText.Text("custom_cups_remove", "The milking cups detach from your breasts", wearer))
     EndIf
     Trace("unequip compatibility cleanup complete")

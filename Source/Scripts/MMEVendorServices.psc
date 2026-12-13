@@ -69,6 +69,9 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
     Actor player = Game.GetPlayer()
     If !MMEAlertsController.IsExtensionsEnabled() || !Nearby(player) || !Nearby(vendor) || vendor == player || vendor == who || !who || ally == (who == player)
         MMELog.MasterDiagnostic("[MME Vendor] skipped " + request + " | check distance, speaker and target | speaker=" + vendor + " target=" + who)
+        If request != "sell_all" && MMEAlertsController.IsExtensionsEnabled()
+            MMEArmorNotices.Blocked("unknown")
+        EndIf
         Return "stage=blocked|reason=Check speaker and target"
     EndIf
     String result = ""
@@ -78,6 +81,7 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
     Else
         Armor previous = who.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
         Bool fitted = previous && MMEItemAttachments.GetClassFast(who, previous) > 0
+        Bool locked = MMETimedArmorLock.IsLocked(who)
         String tag = ""
         If request == "detach"
             String fitting = MMEArmorContext.Fitting(MMEItemAttachments.GetClass(who, previous))
@@ -97,16 +101,28 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
                 If fitted
                     request = "removed_fitted"
                 EndIf
+                MMEArmorNotices.Done(vendor, who, request)
                 MMEAlertsSkyrimNet.ShareService(vendor, who, request)
             Else
                 result = "stage=checked|verified=False|action=remove"
             EndIf
         EndIf
         If StringUtil.Find(result, "stage=blocked") == 0 || StringUtil.Find(result, "stage=unchanged") == 0 || StringUtil.Find(result, "verified=False") >= 0
-            MMEAlertsSkyrimNet.ShareService(vendor, who, Setback(result))
+            String reason = Setback(result)
+            ; A helper may free a lock before the fitting itself resists.
+            If tag != "" && locked && !MMETimedArmorLock.IsLocked(who) && MMEItemAttachments.Tag(who, previous) == tag
+                reason = "partial"
+            ElseIf request == "remove" && StringUtil.Find(result, "verified=False") >= 0
+                reason = "still_worn"
+            EndIf
+            MMEArmorNotices.Blocked(reason)
+            MMEAlertsSkyrimNet.ShareService(vendor, who, reason)
         EndIf
     EndIf
     If StringUtil.Find(result, "stage=checked|verified=True") == 0
+        If request != "sell_all"
+            MMEArmorNotices.Done(vendor, who, request)
+        EndIf
         MMEAlertsSkyrimNet.ShareService(vendor, who, request)
     EndIf
     MMELog.MasterDiagnostic("[MME Vendor] " + request + " target=" + who + " " + result)
@@ -125,6 +141,10 @@ String Function Setback(String result) Global
         Return "blocked_unlocked"
     ElseIf StringUtil.Find(result, "refit is due") >= 0
         Return "blocked_refit"
+    ElseIf StringUtil.Find(result, "Find someone familiar") >= 0
+        Return "unskilled"
+    ElseIf StringUtil.Find(result, "Already fitted") >= 0
+        Return "already"
     EndIf
     Return "blocked"
 EndFunction
@@ -159,14 +179,14 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
         If !MMETimedArmorLock.IsLocked(who)
             Return "stage=unchanged|reason=No timed lock"
         EndIf
-        ok = MMEExtensionsAPI.ReleaseTimedArmor(who) && !MMETimedArmorLock.IsLocked(who)
+        ok = MMETimedArmorLock.ReleaseQuiet(who, "Requested unlock") && !MMETimedArmorLock.IsLocked(who)
     ElseIf request == "remove"
         Return TakeOff(who, item, vendor)
     ElseIf request == "refit"
         If vendor && who == player && FreeMaid(who, milk) && MMEMilkingEquipmentRefit.IsFeatureEnabled() && MMEMilkingEquipmentRefit.NeedsRefit()
             ok = MMEMilkingEquipmentRefit.FinishRefit(player, milk, vendor)
         ElseIf !vendor && who == player && MMEMilkingEquipmentRefit.NeedsRefit()
-            ok = MMEMilkingEquipmentRefit.FinishRefit(player, milk, None)
+            ok = MMEMilkingEquipmentRefit.ApplyRefit(player, milk, None, False)
         ElseIf !vendor && MMEItemAttachments.NeedsRefit(who, item)
             ok = MMEItemAttachments.Refit(who, item)
         Else
@@ -182,7 +202,7 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
         If MMEItemAttachments.Has(who, item)
             ok = MMETimedArmorLock.TryLockItem(who, item, days as Float)
         ElseIf MMETimedArmorLock.IsRegisteredArmor(item)
-            ok = MMEExtensionsAPI.TryLockTimedArmor(who, item, days as Float)
+            ok = MMETimedArmorLock.TryLock(who, item, days as Float, "Requested lock")
         Else
             Return "stage=blocked|reason=Requires a fitting or registered trap armor"
         EndIf
@@ -211,6 +231,11 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
             MMELog.MasterDiagnostic("[MME Vendor] released matching fitting lock | target=" + who)
         EndIf
         If MMEItemAttachments.ServiceState(who, armorClass) != (2 - (adding as Int))
+            If MMETimedArmorLock.IsLocked(who)
+                Return "stage=blocked|reason=Unlock the garment first"
+            ElseIf adding && MMEItemAttachments.Has(who, item)
+                Return "stage=blocked|reason=Already fitted"
+            EndIf
             Return "stage=blocked|reason=Check fitting type, protection and timed lock"
         EndIf
         If tag != "" && tag != MMEExtensionsNative.GetDwemerAttachmentTag(who, item)

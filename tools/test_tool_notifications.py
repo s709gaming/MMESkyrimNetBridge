@@ -168,6 +168,50 @@ class Notices(unittest.TestCase):
         self.n.Rejected("mme_chest")
         self.assertFalse(self.messages)
 
+    def test_smith_waits_for_the_right_armor_and_only_reports_once(self):
+        env = self.env
+        source = (S/"MMEArmorRemoval.psc").read_text()
+        store = {"armor":"suit", "MME.Armor.Helper":"Adrianne",
+                 "MMEExtensions.ArmorRemoval.PendingSource":"Smith removal"}
+        def unset(who,key):
+            return store.pop(key,None) is not None
+        env.update(GetPendingActorsKey=lambda:"actors", GetPendingArmorKey=lambda:"armor",
+                   GetPendingDeadlineKey=lambda:"deadline",
+                   StorageUtil=NS(GetStringValue=lambda who,key,default:store.get(key,default),
+                                  GetFormValue=lambda who,key,default:store.get(key,default),
+                                  UnsetStringValue=unset,UnsetFormValue=unset,UnsetFloatValue=unset,
+                                  FormListRemove=lambda *a:None),
+                   MMEArmorNotices=NS(Done=lambda helper,target,action:self.messages.append((helper,action)),
+                                      Blocked=self.messages.append))
+        exec(translate("ClearVerification","target,removed",source),env)
+        exec(translate("HandleArmorUnequipped","target,targetArmor",source),env)
+        self.npc.IsEquipped=lambda item:True
+        env["HandleArmorUnequipped"](self.npc,"suit")
+        self.npc.IsEquipped=lambda item:False
+        env["HandleArmorUnequipped"](self.npc,"boots")
+        self.assertFalse(self.messages)
+        env["HandleArmorUnequipped"](self.npc,"suit")
+        env["ClearVerification"](self.npc,True)
+        self.assertEqual(self.messages,[("Adrianne","remove")])
+        self.assertFalse(store)
+        store.update({"MME.Armor.Helper":"Adrianne","MMEExtensions.ArmorRemoval.PendingSource":"Smith removal"})
+        env["ClearVerification"](self.npc,False)
+        self.assertEqual(self.messages[-1],"still_worn")
+        self.assertFalse(store)
+
+    def test_armor_changes_are_specific_and_respect_the_switch(self):
+        for tool,action,word in [('mme_armor_conversion','add:milk','added'),
+                                 ('mme_armor_conversion','remove:living','detached'),
+                                 ('mme_armor_service','unlock','released'),
+                                 ('mme_armor_service','refit','resized'),
+                                 ('mme_armor_service','lock:2','locked')]:
+            for enabled in (True,False):
+                self.enabled=enabled
+                self.n.Result(tool,["28","service_armor",action],"stage=checked",'{"verified":true}')
+                self.assertEqual(len(self.messages),int(enabled))
+                if enabled:
+                    self.assertIn(word,self.messages.pop())
+
     def test_examples_and_localized_templates(self):
         examples = re.findall(r"^; (MCP .+)$", CODE, re.M)
         self.assertEqual(len(examples), 5)

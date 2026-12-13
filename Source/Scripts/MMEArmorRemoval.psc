@@ -58,6 +58,8 @@ Int Function ReleaseNearbyNPCArmor(Float radius = 2000.0, String source = "Publi
     Return accepted
 EndFunction
 
+; Living, tentacle parasite and Dwemer armor only. The wearer keeps the item.
+; Taking a garment off leaves any fitting attached. A separate service detaches it.
 Bool Function RequestActorRemoval(Actor target, String source = "Internal", Bool requireSafety = True) Global
     String failure = GetActorRemovalFailure(target, requireSafety)
     If failure != ""
@@ -69,6 +71,7 @@ Bool Function RequestActorRemoval(Actor target, String source = "Internal", Bool
     If ownedLock
         MMETimedArmorLock.ReleaseQuiet(target, source)
     Else
+        MMEArmorNotices.ExpectRemoval(target, targetArmor)
         target.UnequipItem(targetArmor, False, True)
     EndIf
     QueueVerification(target, targetArmor, source)
@@ -122,7 +125,19 @@ Bool Function IsEligibleAlly(Actor candidate, Actor playerActor, Float radius) G
         && !candidate.IsHostileToActor(playerActor)
 EndFunction
 
+Function VerifyVendorRemoval(Actor target, Armor item, Actor speaker) Global
+    If !target.IsEquipped(item)
+        MMEArmorNotices.Done(speaker, target, "remove")
+        Return
+    EndIf
+    StorageUtil.SetFormValue(target, "MME.Armor.Helper", speaker)
+    QueueVerification(target, item, "Smith removal")
+EndFunction
+
 Function QueueVerification(Actor target, Armor targetArmor, String source) Global
+    If source != "Smith removal"
+        StorageUtil.UnsetFormValue(target, "MME.Armor.Helper")
+    EndIf
     StorageUtil.SetFormValue(target, GetPendingArmorKey(), targetArmor)
     StorageUtil.SetFloatValue(target, GetPendingDeadlineKey(), Utility.GetCurrentRealTime() + GetVerificationDelay())
     StorageUtil.SetStringValue(target, "MMEExtensions.ArmorRemoval.PendingSource", source)
@@ -176,8 +191,11 @@ EndFunction
 
 Function HandleArmorUnequipped(Actor target, Armor targetArmor) Global
     If target != None && targetArmor != None && StorageUtil.GetFormValue(target, GetPendingArmorKey(), None) == targetArmor
-        Trace("native unequip confirmed | actor=" + GetActorName(target) + " | armor=" + GetArmorName(targetArmor))
-        ClearVerification(target, !target.IsEquipped(targetArmor))
+        ; If Skyrim still shows it worn, let the scheduled check settle the result.
+        If !target.IsEquipped(targetArmor)
+            Trace("native unequip confirmed | actor=" + GetActorName(target) + " | armor=" + GetArmorName(targetArmor))
+            ClearVerification(target, True)
+        EndIf
     EndIf
 EndFunction
 
@@ -186,13 +204,28 @@ Function ClearVerification(Actor target, Bool removed = False) Global
         Return
     EndIf
     String sourceKey = "MMEExtensions.ArmorRemoval.PendingSource"
-    Bool requested = StorageUtil.GetStringValue(target, sourceKey, "") == "Requested recovery"
+    String source = StorageUtil.GetStringValue(target, sourceKey, "")
+    Bool requested = source == "Requested recovery"
     Bool claimed = StorageUtil.UnsetStringValue(target, sourceKey)
     StorageUtil.UnsetFormValue(target, GetPendingArmorKey())
     StorageUtil.UnsetFloatValue(target, GetPendingDeadlineKey())
     StorageUtil.FormListRemove(None, GetPendingActorsKey(), target, True)
-    If requested && claimed
+    If claimed && source == "Public API/Player Armor Removal"
+        If removed
+            Debug.Notification(MMEArmorNotices.ShortResult("remove"))
+        Else
+            MMEArmorNotices.Blocked("still_worn")
+        EndIf
+    ElseIf requested && claimed
         MMEToolNotifications.ArmorResult(target, removed)
+    ElseIf claimed && source == "Smith removal"
+        Actor helper = StorageUtil.GetFormValue(target, "MME.Armor.Helper", None) as Actor
+        StorageUtil.UnsetFormValue(target, "MME.Armor.Helper")
+        If removed && helper
+            MMEArmorNotices.Done(helper, target, "remove")
+        ElseIf !removed
+            MMEArmorNotices.Blocked("still_worn")
+        EndIf
     EndIf
 EndFunction
 

@@ -727,22 +727,22 @@
     "{actor} заперт в броне на {days} дней!"
   ],
   "Pools.FlavorNotifications.armor_released": [
-    "{actor} освобождается от брони."
+    "{actor} слышит щелчок открывшегося замка. Какой приятный звук!"
   ],
   "Pools.FlavorNotifications.parasite_satisfied": [
     "Броня {actor} удовлетворена и готова выпустить свой хорошо доенный кусок!"
   ],
   "Pools.FlavorNotifications.rescue_blacksmith_single": [
-    "Помощь уже рядом! {actor} скоро расстанется с прилипчивыми доспехами."
+    "Кузнец снимает липкую броню. {actor} на свободе!"
   ],
   "Pools.FlavorNotifications.rescue_direct_single": [
-    "{actor} освобождается от своей чрезмерно ласковой брони."
+    "{actor} выскальзывает из объятий назойливой брони!"
   ],
   "Pools.FlavorNotifications.rescue_blacksmith_group": [
-    "На помощь спутникам в прилипчивых доспехах уже спешат. Их число: {count}."
+    "Кузнец избавляет спутников от ласковой брони. Свободны: {count}."
   ],
   "Pools.FlavorNotifications.rescue_direct_group": [
-    "{count} ближайшие спутники освобождаются от своей чрезмерно ласковой брони."
+    "Спутники выскальзывают из объятий брони. Свободны: {count}!"
   ],
   "Pools.FlavorNotifications.venue_thirst": [
     "Кто-то поблизости, похоже, хочет выпить освежающего молока!"
@@ -785,6 +785,42 @@
   ],
   "Pools.FlavorNotifications.capacity_full_relief": [
     "Дыньки {actor} полны! Скоро она может поискать облегчения."
+  ],
+  "Pools.FlavorNotifications.service_add_milk": [
+    "{helper} подсовывает {owner} под одежду доильные чашки. Какие нежные руки!"
+  ],
+  "Pools.FlavorNotifications.service_remove_milk": [
+    "{helper} помогает {owner} снять чашки. Последний поцелуй!"
+  ],
+  "Pools.FlavorNotifications.service_add_living": [
+    "{helper} крепит {owner} живую насадку. Щупальца знают дорогу."
+  ],
+  "Pools.FlavorNotifications.service_remove_living": [
+    "{helper} помогает {owner} снять живую насадку. Она не спешит прощаться."
+  ],
+  "Pools.FlavorNotifications.service_add_parasite": [
+    "{helper} подселяет {owner} под одежду паразита. Ужин подан!"
+  ],
+  "Pools.FlavorNotifications.service_remove_parasite": [
+    "{helper} помогает {owner} снять паразита. Ещё глоточек напоследок!"
+  ],
+  "Pools.FlavorNotifications.service_add_dwemer": [
+    "{helper} ставит {owner} двемерскую насадку. Какой порочный гул!"
+  ],
+  "Pools.FlavorNotifications.service_remove_dwemer": [
+    "{helper} помогает {owner} снять двемерскую насадку. Уже скучаете по гулу?"
+  ],
+  "Pools.FlavorNotifications.service_refit": [
+    "{helper} подгоняет {owner} доильное снаряжение. Облегает где надо!"
+  ],
+  "Pools.FlavorNotifications.service_unlock": [
+    "{helper} открывает {owner} замок на броне. Какие ловкие пальцы!"
+  ],
+  "Pools.FlavorNotifications.service_remove": [
+    "{helper} помогает {owner} выскользнуть из коварной брони. Свобода!"
+  ],
+  "Pools.FlavorNotifications.service_removed_fitted": [
+    "{helper} помогает {owner} снять одежду вместе с насадкой. Какая забота!"
   ],
   "Pools.DungeonTraps.narration.mimic_begin": "Мимик наполовину проглотил {actor}, чтобы полакомиться молоком. {actor} в восторге и смеётся между вздохами.",
   "Pools.DungeonTraps.narration.mimic_begin_new": "Мимик наполовину проглотил {actor}. Его магия превратила её в доярку. Она блаженно улыбается.",

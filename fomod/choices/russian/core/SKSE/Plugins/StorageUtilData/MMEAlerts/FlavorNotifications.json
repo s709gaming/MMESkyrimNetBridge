@@ -23,15 +23,15 @@
       },
       "armor_lock_player": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Add flavor when the player becomes trapped in locked armor."
+        "intent": "Your milking, living, tentacle or Dwemer gear locks in place."
       },
       "armor_lock_npc": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Add flavor when another character becomes trapped in locked armor."
+        "intent": "Another character’s milking, living, tentacle or Dwemer gear locks in place."
       },
       "armor_released": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Announce that a timed armor lock has released."
+        "intent": "The lock opens. A fitted garment stays on. A whole suit may come off."
       },
       "parasite_satisfied": {
         "format": "Notification. Write a short message of up to 90 characters.",
@@ -39,19 +39,19 @@
       },
       "rescue_blacksmith_single": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Confirm a blacksmith freed one companion from armor."
+        "intent": "A smith helped one companion out of living, tentacle or Dwemer armor."
       },
       "rescue_direct_single": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Confirm one companion was freed from armor by the direct rescue route."
+        "intent": "One companion took off living, tentacle or Dwemer armor after a rescue."
       },
       "rescue_blacksmith_group": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Confirm a blacksmith freed several companions from armor."
+        "intent": "A smith helped several companions out of living, tentacle or Dwemer armor."
       },
       "rescue_direct_group": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Confirm several companions were freed from armor by the direct rescue route."
+        "intent": "Several companions took off living, tentacle or Dwemer armor after a rescue."
       },
       "venue_thirst": {
         "format": "Notification. Write a short message of up to 90 characters.",
@@ -83,11 +83,11 @@
       },
       "custom_living_remove": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Describe the player being freed from custom living or parasite armor."
+        "intent": "You took off a custom living or tentacle parasite outfit. A separate fitting may stay attached."
       },
       "custom_cups_remove": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "Describe custom milking cups detaching from the player's breasts."
+        "intent": "You took off clothing with milking cups. The cups stay with the clothing."
       },
       "new_maid_confirmation": {
         "format": "Notification. Write a short message of up to 90 characters.",
@@ -108,6 +108,54 @@
       "capacity_full_relief": {
         "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "Gently announce that a full NPC Milk Maid may seek relief. This is not proof that a patron was chosen or feeding started."
+      },
+      "service_add_milk": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "A helper slipped milking cups under the clothing."
+      },
+      "service_remove_milk": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The cups came off. The clothing stayed on."
+      },
+      "service_add_living": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "A living fitting took hold of the clothing."
+      },
+      "service_remove_living": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The living fitting came off. The clothing stayed on."
+      },
+      "service_add_parasite": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "A tentacle parasite was fitted to the clothing."
+      },
+      "service_remove_parasite": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The parasite came off. The clothing stayed on."
+      },
+      "service_add_dwemer": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "A helper fitted a Dwemer device inside the clothing."
+      },
+      "service_remove_dwemer": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The Dwemer device came off. The clothing stayed on."
+      },
+      "service_refit": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "A helper adjusted the fit of the milking gear."
+      },
+      "service_unlock": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The lock opened. Only describe the lock. A fitted garment stays on."
+      },
+      "service_remove": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "Living, tentacle or Dwemer armor came off. Use wording that suits all three."
+      },
+      "service_removed_fitted": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The garment came off with its fitting still attached."
       }
     }
   },
@@ -141,22 +189,22 @@
     "{actor} заперт в броне на {days} дней!"
   ],
   "armor_released": [
-    "{actor} освобождается от брони."
+    "{actor} слышит щелчок открывшегося замка. Какой приятный звук!"
   ],
   "parasite_satisfied": [
     "Броня {actor} удовлетворена и готова выпустить свой хорошо доенный кусок!"
   ],
   "rescue_blacksmith_single": [
-    "Помощь уже рядом! {actor} скоро расстанется с прилипчивыми доспехами."
+    "Кузнец снимает липкую броню. {actor} на свободе!"
   ],
   "rescue_direct_single": [
-    "{actor} освобождается от своей чрезмерно ласковой брони."
+    "{actor} выскальзывает из объятий назойливой брони!"
   ],
   "rescue_blacksmith_group": [
-    "На помощь спутникам в прилипчивых доспехах уже спешат. Их число: {count}."
+    "Кузнец избавляет спутников от ласковой брони. Свободны: {count}."
   ],
   "rescue_direct_group": [
-    "{count} ближайшие спутники освобождаются от своей чрезмерно ласковой брони."
+    "Спутники выскальзывают из объятий брони. Свободны: {count}!"
   ],
   "venue_thirst": [
     "Кто-то поблизости, похоже, хочет выпить освежающего молока!"
@@ -199,5 +247,41 @@
   ],
   "capacity_full_relief": [
     "Дыньки {actor} полны! Скоро она может поискать облегчения."
+  ],
+  "service_add_milk": [
+    "{helper} подсовывает {owner} под одежду доильные чашки. Какие нежные руки!"
+  ],
+  "service_remove_milk": [
+    "{helper} помогает {owner} снять чашки. Последний поцелуй!"
+  ],
+  "service_add_living": [
+    "{helper} крепит {owner} живую насадку. Щупальца знают дорогу."
+  ],
+  "service_remove_living": [
+    "{helper} помогает {owner} снять живую насадку. Она не спешит прощаться."
+  ],
+  "service_add_parasite": [
+    "{helper} подселяет {owner} под одежду паразита. Ужин подан!"
+  ],
+  "service_remove_parasite": [
+    "{helper} помогает {owner} снять паразита. Ещё глоточек напоследок!"
+  ],
+  "service_add_dwemer": [
+    "{helper} ставит {owner} двемерскую насадку. Какой порочный гул!"
+  ],
+  "service_remove_dwemer": [
+    "{helper} помогает {owner} снять двемерскую насадку. Уже скучаете по гулу?"
+  ],
+  "service_refit": [
+    "{helper} подгоняет {owner} доильное снаряжение. Облегает где надо!"
+  ],
+  "service_unlock": [
+    "{helper} открывает {owner} замок на броне. Какие ловкие пальцы!"
+  ],
+  "service_remove": [
+    "{helper} помогает {owner} выскользнуть из коварной брони. Свобода!"
+  ],
+  "service_removed_fitted": [
+    "{helper} помогает {owner} снять одежду вместе с насадкой. Какая забота!"
   ]
 }

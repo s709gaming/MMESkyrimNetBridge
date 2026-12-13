@@ -196,5 +196,125 @@
     "allowed": [
       "actor"
     ]
+  },
+  "service_add_milk": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_remove_milk": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_add_living": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_remove_living": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_add_parasite": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_remove_parasite": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_add_dwemer": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_remove_dwemer": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_refit": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_unlock": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_remove": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
+  },
+  "service_removed_fitted": {
+    "required": [
+      "helper",
+      "owner"
+    ],
+    "allowed": [
+      "helper",
+      "owner"
+    ]
   }
 }

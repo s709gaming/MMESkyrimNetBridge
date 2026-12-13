@@ -24,7 +24,7 @@ Assert-Contract ($service -match 'known ally outside opening scan' -and $service
 Assert-Contract ($service -match 'MMEArmorRemoval\.RequestActorRemoval') "blacksmith removal delegates to the shared asynchronous transaction"
 Assert-Contract ($lock -match 'Bool Function ReleaseQuiet' -and $lock -match 'ReleaseInternal\(target, source, False\)') "timed lock exposes a notification-free group release facade"
 Assert-Contract ($service -match 'MMELog\.MasterDiagnostic' -and $service -match 'MMELog\.Alarm') "master footprints and contradiction smoke alarms are present"
-Assert-Contract ($service.Contains('Nobody nearby still needs rescuing.') -and $service.Contains('companions in clingy armor.')) "service reports zero, one, and multi-companion outcomes"
+Assert-Contract ($service.Contains('Nobody nearby still needs rescuing.') -and $service.Contains('rescue_blacksmith_group') -and $service.Contains('rescue_direct_single') -and $service.Contains('!friend.IsEquipped(outfits[index])')) "service reports zero, one, and multi-companion outcomes"
 Assert-Contract ($service -match 'TryDebugRescueNearbyCompanions' -and $service -match 'RescueNearbyCompanionsFromAnchor\(playerActor, "MCM NPC Debug", False\)') "MCM debug route reuses the guarded nearby-companion transaction without requiring a vendor"
 Assert-Contract ($mcm -match 'AddTextOption\("Release Player Armor"[\s\S]*AddTextOption\("Release Nearby NPC Armor"' -and $mcm -match 'MMEFollowerArmorRescue\.TryDebugRescueNearbyCompanions\(\)') "NPC debug release appears directly below player release and delegates to the rescue service"
 Assert-Contract ($dialogueBuilder.Contains("0x05091D, 0x05091C, 0x05091E") -and $dialogueBuilder.Contains("0x051596")) "static merchant and profession checks"

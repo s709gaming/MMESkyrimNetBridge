@@ -97,6 +97,22 @@ Int[] Function RunVendorRescueSuite() Global
         result[0] = result[0] + 1
         armorClass += 1
     EndWhile
+    ; These requests leave different things on the wearer.
+    If MMEArmorNotices.Pool("unlock") != "service_unlock" || MMEArmorNotices.Pool("remove") != "service_remove" || MMEArmorNotices.Pool("removed_fitted") != "service_removed_fitted"
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] armor lock and removal messages overlap")
+    EndIf
+    result[0] = result[0] + 1
+    armorClass = 1
+    While armorClass <= 4
+        String fitting = MMEArmorContext.Fitting(armorClass)
+        If MMEArmorNotices.Pool("add:" + fitting) != "service_add_" + fitting || MMEArmorNotices.Pool("remove:" + fitting) != "service_remove_" + fitting
+            result[1] = result[1] + 1
+            MMELog.MasterDiagnostic("[MME Regression] fitting messages failed | " + fitting)
+        EndIf
+        result[0] = result[0] + 1
+        armorClass += 1
+    EndWhile
     Return result
 EndFunction
 

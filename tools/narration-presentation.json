@@ -2009,7 +2009,7 @@
       "feature": "Armor Locks",
       "order": 130,
       "title": "The Armor Won't Come Off",
-      "description": "Change the short message shown when locked armor resists an attempt to remove it.",
+      "description": "A lock resists removal. Keep this playful enough for living, tentacle or Dwemer armor.",
       "badge": "On-Screen Message",
       "shared": false,
       "note": "",
@@ -2337,8 +2337,8 @@
       "section": "messages",
       "feature": "Armor Locks",
       "order": 206,
-      "title": "Trapped in Armor — Your Character",
-      "description": "Change the message shown when your character becomes trapped in locked armor.",
+      "title": "Your Armor Locks",
+      "description": "Your milking, living, tentacle or Dwemer gear locks in place.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": false,
@@ -2353,8 +2353,8 @@
       "section": "messages",
       "feature": "Armor Locks",
       "order": 207,
-      "title": "Trapped in Armor — Another Character",
-      "description": "Change the message shown when another character becomes trapped in locked armor.",
+      "title": "Another Character’s Armor Locks",
+      "description": "Another character’s milking, living, tentacle or Dwemer gear locks in place.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": false,
@@ -2370,8 +2370,8 @@
       "section": "messages",
       "feature": "Armor Locks",
       "order": 208,
-      "title": "Released from Timed Armor",
-      "description": "Change the message shown when a timed armor lock is released.",
+      "title": "Timed Lock Opens",
+      "description": "The lock opens. A fitted garment stays on. A whole suit may come off.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": false,
@@ -2403,7 +2403,7 @@
       "feature": "Armor Locks",
       "order": 210,
       "title": "Blacksmith Frees One Companion",
-      "description": "Change the message confirming that a blacksmith freed one companion from armor.",
+      "description": "A smith helped one companion out of living, tentacle or Dwemer armor.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": true,
@@ -2419,7 +2419,7 @@
       "feature": "Armor Locks",
       "order": 211,
       "title": "One Companion Is Freed",
-      "description": "Change the message confirming that one companion was freed from armor, including rescues started from the MCM.",
+      "description": "One companion took off living, tentacle or Dwemer armor after a rescue.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": true,
@@ -2435,7 +2435,7 @@
       "feature": "Armor Locks",
       "order": 212,
       "title": "Blacksmith Frees Several Companions",
-      "description": "Change the message confirming that a blacksmith freed several companions from armor.",
+      "description": "A smith helped several companions out of living, tentacle or Dwemer armor.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": true,
@@ -2451,7 +2451,7 @@
       "feature": "Armor Locks",
       "order": 213,
       "title": "Several Companions Are Freed",
-      "description": "Change the message confirming that several companions were freed from armor, including rescues started from the MCM.",
+      "description": "Several companions took off living, tentacle or Dwemer armor after a rescue.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": true,
@@ -2575,8 +2575,8 @@
       "section": "messages",
       "feature": "Armor Reactions",
       "order": 221,
-      "title": "Custom Living or Parasite Armor Comes Off",
-      "description": "Change the short message shown when your character takes off custom living or parasite armor.",
+      "title": "Living or Parasite Armor Comes Off",
+      "description": "You took off a custom living or tentacle parasite outfit. A separate fitting may stay attached.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": true,
@@ -2592,7 +2592,7 @@
       "feature": "Armor Reactions",
       "order": 222,
       "title": "Custom Milking Cups Come Off",
-      "description": "Change the short message shown when your character takes off custom milking cups.",
+      "description": "You took off clothing with milking cups. The cups stay with the clothing.",
       "badge": "On-Screen Message",
       "shared": false,
       "minor": true,
@@ -3571,6 +3571,210 @@
         "garment": "Name of the worn item."
       },
       "formatBadge": "Actor status"
+    },
+    "Pools.FlavorNotifications.service_add_milk": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 300,
+      "title": "Milking Cups Added",
+      "description": "A helper slipped milking cups under the clothing.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_remove_milk": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 301,
+      "title": "Milking Cups Detached",
+      "description": "The cups came off. The clothing stayed on.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_add_living": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 302,
+      "title": "Living Fitting Added",
+      "description": "A living fitting took hold of the clothing.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_remove_living": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 303,
+      "title": "Living Fitting Detached",
+      "description": "The living fitting came off. The clothing stayed on.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_add_parasite": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 304,
+      "title": "Parasite Fitting Added",
+      "description": "A tentacle parasite was fitted to the clothing.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_remove_parasite": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 305,
+      "title": "Parasite Fitting Detached",
+      "description": "The parasite came off. The clothing stayed on.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_add_dwemer": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 306,
+      "title": "Dwemer Fitting Added",
+      "description": "A helper fitted a Dwemer device inside the clothing.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_remove_dwemer": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 307,
+      "title": "Dwemer Fitting Detached",
+      "description": "The Dwemer device came off. The clothing stayed on.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_refit": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 308,
+      "title": "Milking Gear Resized",
+      "description": "A helper adjusted the fit of the milking gear.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_unlock": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 309,
+      "title": "A Helper Opens the Lock",
+      "description": "The lock opened. Only describe the lock. A fitted garment stays on.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_remove": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 310,
+      "title": "Special Armor Removed",
+      "description": "Living, tentacle or Dwemer armor came off. Use wording that suits all three.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.service_removed_fitted": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 311,
+      "title": "Fitted Garment Taken Off",
+      "description": "The garment came off with its fitting still attached.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": false,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the person helping.",
+        "owner": "Whose clothes, such as your or Lydia’s."
+      },
+      "formatBadge": "Notification"
     }
   }
 }

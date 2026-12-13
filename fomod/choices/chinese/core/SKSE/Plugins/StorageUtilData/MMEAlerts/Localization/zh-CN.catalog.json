@@ -727,22 +727,22 @@
     "{actor} 被困在铠甲里 {days} 天了！"
   ],
   "Pools.FlavorNotifications.armor_released": [
-    "{actor}从装甲中释放出来。"
+    "{actor} 的甲锁咔嗒一声开了。多悦耳呀！"
   ],
   "Pools.FlavorNotifications.parasite_satisfied": [
     "{actor}的装甲很满意，愿意释放它的美味！"
   ],
   "Pools.FlavorNotifications.rescue_blacksmith_single": [
-    "救星来了！{actor}终于有望甩掉那身黏人的盔甲。"
+    "铁匠巧手一拨，{actor} 终于摆脱了缠人的盔甲！"
   ],
   "Pools.FlavorNotifications.rescue_direct_single": [
-    "{actor}从她过于深情的盔甲中释放出来。"
+    "{actor} 滑出了那副黏人盔甲的怀抱！"
   ],
   "Pools.FlavorNotifications.rescue_blacksmith_group": [
-    "救星来了！有{count}名同伴正等着甩掉黏人的盔甲。"
+    "铁匠帮 {count} 名同伴摆脱了过分热情的盔甲。"
   ],
   "Pools.FlavorNotifications.rescue_direct_group": [
-    "{count} 附近的同伴从他们过于亲密的盔甲中释放出来。"
+    "{count} 名同伴摆脱了过分热情的盔甲！"
   ],
   "Pools.FlavorNotifications.venue_thirst": [
     "附近有人看起来很渴想喝一杯清凉的牛奶！"
@@ -785,6 +785,42 @@
   ],
   "Pools.FlavorNotifications.capacity_full_relief": [
     "{actor}的蜜瓜已经满了！她可能很快就会寻求舒缓。"
+  ],
+  "Pools.FlavorNotifications.service_add_milk": [
+    "{helper}帮{owner}把挤奶罩杯滑入衣下。好一双体贴的手！"
+  ],
+  "Pools.FlavorNotifications.service_remove_milk": [
+    "{helper}帮{owner}把挤奶罩杯轻轻取下。最后再亲一下！"
+  ],
+  "Pools.FlavorNotifications.service_add_living": [
+    "{helper}帮{owner}把活体配件装在衣上。触须真熟门熟路。"
+  ],
+  "Pools.FlavorNotifications.service_remove_living": [
+    "{helper}帮{owner}把活体配件剥下来。它还恋恋不舍呢。"
+  ],
+  "Pools.FlavorNotifications.service_add_parasite": [
+    "{helper}帮{owner}把寄生体装进衣下。开饭啦！"
+  ],
+  "Pools.FlavorNotifications.service_remove_parasite": [
+    "{helper}帮{owner}把寄生体哄了下来。它还偷尝了最后一口。"
+  ],
+  "Pools.FlavorNotifications.service_add_dwemer": [
+    "{helper}帮{owner}把锻莫装置藏进衣下。这嗡嗡声可真坏！"
+  ],
+  "Pools.FlavorNotifications.service_remove_dwemer": [
+    "{helper}帮{owner}把锻莫配件拆下。已经开始想念那阵嗡鸣了？"
+  ],
+  "Pools.FlavorNotifications.service_refit": [
+    "{helper}帮{owner}把挤奶装备调好了。该紧的地方正好！"
+  ],
+  "Pools.FlavorNotifications.service_unlock": [
+    "{helper}帮{owner}把甲锁打开。好灵巧的手指！"
+  ],
+  "Pools.FlavorNotifications.service_remove": [
+    "{helper}帮{owner}把磨人的盔甲褪去。自由真甜美！"
+  ],
+  "Pools.FlavorNotifications.service_removed_fitted": [
+    "{helper}帮{owner}把衣物连同配件一起脱下。真是体贴！"
   ],
   "Pools.DungeonTraps.narration.mimic_begin": "拟态怪为了喝奶，把{actor}吞了一半。{actor}开心极了，喘息间笑个不停。",
   "Pools.DungeonTraps.narration.mimic_begin_new": "拟态怪把{actor}吞了一半，魔法让她变成了奶女。她一脸陶醉。",

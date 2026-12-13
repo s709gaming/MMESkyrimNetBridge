@@ -189,7 +189,7 @@ class Characters(unittest.TestCase):
             MMENippleSoreness=NS(Enabled=lambda: True, Level=lambda a: a.soreness, Observe=Mock(return_value=True)),
             MMEAnimationSafety=NS(GetStartBlockReason=lambda *_: ""),
             MMEForcedMilkDrink=NS(IsEligibleActor=lambda a: True),
-            MMETimedArmorLock=NS(IsLocked=lambda a: a.locked),
+            MMETimedArmorLock=NS(IsLocked=lambda a: a.locked, ReleaseQuiet=lambda a,source: not setattr(a, "locked", False)),
             MMEArmorRemoval=NS(RequestActorRemoval=Mock(return_value=True)), Refresh=Mock())
         load(self.env, "MMEMaidDetails", {"Key": "field"})
         self.env["MMEMaidDetails"] = NS(Key=self.env["Key"])

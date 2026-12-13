@@ -319,10 +319,13 @@ Bool Function TryLock(Actor target, Armor targetArmor, Float durationDays = -1.0
     If durationDays > shownDays
         shownDays += 1
     EndIf
-    If target == Game.GetPlayer()
-        Debug.Notification(MMEFlavorText.Text("armor_lock_player", "The armor magically wraps around you. Enjoy it for the next " + shownDays + " days!", target, "days", shownDays as String))
-    Else
-        Debug.Notification(MMEFlavorText.Text("armor_lock_npc", GetActorName(target) + " is trapped in the armor for " + shownDays + " days!", target, "actor", GetActorName(target), "days", shownDays as String))
+    ; Tool requests have their own confirmation and notification switch.
+    If source != "Requested lock"
+        If target == Game.GetPlayer()
+            Debug.Notification(MMEFlavorText.Text("armor_lock_player", "The armor magically wraps around you. Enjoy it for the next " + shownDays + " days!", target, "days", shownDays as String))
+        Else
+            Debug.Notification(MMEFlavorText.Text("armor_lock_npc", GetActorName(target) + " is trapped in the armor for " + shownDays + " days!", target, "actor", GetActorName(target), "days", shownDays as String))
+        EndIf
     EndIf
     Trace("lock complete | source=" + source + " | actor=" + GetActorName(target) + " | armor=" + targetArmor.GetName() + " | days=" + durationDays + " | deadline=" + deadline)
     Publish("MMEExtensions_TimedArmorLocked", target, targetArmor, durationDays, source)
@@ -434,6 +437,8 @@ Bool Function ReleaseInternal(Actor target, String source, Bool showNotification
         Return False
     EndIf
     Armor targetArmor = GetLockedArmor(target)
+    ; Milking, living, tentacle and Dwemer gear can lock. A whole suit comes off.
+    ; A fitted garment stays on with the fitting attached when the lock opens.
     Bool individualPiece = GetItemTag(target) != ""
     ClearState(target)
     If IsLocked(target)
@@ -441,13 +446,14 @@ Bool Function ReleaseInternal(Actor target, String source, Bool showNotification
     EndIf
     RefreshPlayerIndicator(target)
     If !individualPiece && targetArmor != None && target.IsEquipped(targetArmor)
+        MMEArmorNotices.ExpectRemoval(target, targetArmor)
         target.UnequipItem(targetArmor, False, True)
     EndIf
     ; UnequipItem is asynchronous. The native event can arrive several seconds
     ; later, so an immediate IsEquipped check is not a valid failure signal.
     ; Guarded service calls use MMEArmorRemoval's scheduled verification.
     If showNotification
-        Debug.Notification(MMEFlavorText.Text("armor_released", GetActorName(target) + " is released from the armor.", target, "actor", GetActorName(target)))
+        Debug.Notification(MMEFlavorText.Text("armor_released", "The lock on " + GetActorName(target) + "'s armor clicks open. Such a satisfying little sound!", target, "actor", GetActorName(target)))
     EndIf
     Trace("release complete | source=" + source + " | actor=" + GetActorName(target))
     Publish("MMEExtensions_TimedArmorReleased", target, targetArmor, 0.0, source)

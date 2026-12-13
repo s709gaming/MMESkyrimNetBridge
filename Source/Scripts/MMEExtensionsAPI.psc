@@ -197,7 +197,7 @@ Float Function GetTimedArmorDaysRemaining(Actor target) Global
     Return MMETimedArmorLock.GetDaysRemaining(target)
 EndFunction
 
-; Request removal of the player's Living, Parasite or Dwemer armor. True means accepted.
+; Request removal of the player's living, tentacle parasite or Dwemer armor. True means accepted.
 ; The controller checks later whether the armor came off.
 Bool Function ReleasePlayerSpecialArmor() Global
     Return MMEArmorRemoval.ReleasePlayerArmor("Public API/Player Armor Removal")
@@ -690,7 +690,8 @@ String Function TradeMilk(String tradeAction, Actor recipient = None) Global
 EndFunction
 
 ; Use add:milk or remove:milk. Other fittings are living, parasite and dwemer.
-; Use refit, lock:2 (game days), unlock or remove to take off the special armor.
+; Refit adjusts the size. lock:2 locks for two game days. Unlock opens the lock.
+; Remove takes the outfit off, fittings and all. Use remove:milk to detach only the cups.
 String Function ServiceArmor(Actor target, String request) Global
     If !target
         Return "invalid"

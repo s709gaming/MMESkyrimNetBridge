@@ -224,9 +224,19 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
     ElseIf tool == "mme_set_setting"
         Setting(calls[0], reply)
     ElseIf tool == "mme_armor_conversion"
-        Show(Fill(MMELocalization.Text("MCP changed a fitting for {actor}."), "{actor}", Person(MMEActions.Resolve(calls[0]))), True)
+        If StringUtil.Find(calls[2], "remove:") == 0
+            Show(Fill(MMELocalization.Text("MCP detached a fitting for {actor}. The outfit stayed on."), "{actor}", Person(MMEActions.Resolve(calls[0]))), True)
+        Else
+            Show(Fill(MMELocalization.Text("MCP added a fitting for {actor}."), "{actor}", Person(MMEActions.Resolve(calls[0]))), True)
+        EndIf
     ElseIf tool == "mme_armor_service"
-        Show(Fill(MMELocalization.Text("MCP updated armor for {actor}."), "{actor}", Person(MMEActions.Resolve(calls[0]))), True)
+        If calls[2] == "unlock"
+            Show(MMELocalization.Text("MCP released the armor lock."), True)
+        ElseIf calls[2] == "refit"
+            Show(MMELocalization.Text("MCP resized the milking gear."), True)
+        Else
+            Show(MMELocalization.Text("MCP locked the armor."), True)
+        EndIf
     ElseIf tool == "mme_milk_transaction" && calls[2] == "sell_all"
         Show(MMELocalization.Text("MCP sold your bottled milk."), True)
     ElseIf tool == "mme_milk_transaction" && calls[2] == "drink"

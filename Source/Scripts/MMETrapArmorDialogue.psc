@@ -25,14 +25,14 @@ Bool Function TryVendorRelease(Actor speaker) Global
     Armor lockedArmor = MMETimedArmorLock.GetLockedArmor(playerActor)
     Int armorClass = MMETimedArmorLock.GetRegisteredArmorClass(lockedArmor)
     Trace("release starting | speaker=" + GetActorName(speaker) + " | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
-    If !MMETimedArmorLock.Release(playerActor, "Vendor Assistance")
+    ; This dialogue is for whole living, tentacle or Dwemer suits.
+    If !MMETimedArmorLock.ReleaseQuiet(playerActor, "Vendor Assistance")
+        MMEArmorNotices.Blocked("blocked_lock")
         Alarm("vendor release failed | speaker=" + GetActorName(speaker) + " | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
         Return False
     EndIf
-    If MMETimedArmorLock.IsLocked(playerActor) || playerActor.IsEquipped(lockedArmor)
-        Alarm("vendor release returned success but armor state remains active | armor=" + lockedArmor.GetName())
-        Return False
-    EndIf
+    ; Skyrim may finish taking the suit off after the reply has ended.
+    MMEArmorRemoval.VerifyVendorRemoval(playerActor, lockedArmor, speaker)
     Trace("release complete | speaker=" + GetActorName(speaker) + " | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
     Return True
 EndFunction
