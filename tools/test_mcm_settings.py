@@ -40,7 +40,7 @@ class MenuSettings(unittest.TestCase):
                    Utility=NS(CreateStringArray=lambda count: [""] * int(count)))
         exec(translate("RunTool", "toolName, arguments", script("MMEExtensionsAPI")), env)
         run = env["RunTool"]
-        for invalid in ([], ["key", "operation"], ["x"] * 39, ['{"error":"confirm"}']):
+        for invalid in ([], ["key", "operation"], ["x"] * 42, ['{"error":"confirm"}']):
             plan[:] = invalid
             self.assertIn("error", run("mme_set_setting", "{}"))
         self.assertEqual((calls, traces), ([], []))
@@ -48,21 +48,55 @@ class MenuSettings(unittest.TestCase):
         self.assertEqual(run("mme_set_setting", "checked"), ["set", "get"])
         self.assertEqual(calls, [("logging.papyrus", "set", "On", "Tool"), ("logging.papyrus", "get", "-", "Tool")])
         self.assertEqual(len(traces), 1)
-        plan[:] = ["page", "page", "-"] * 12
-        self.assertEqual(len(run("mme_list_settings", "{}")), 12)
+        plan[:] = ["page", "page", "-"] * 13
+        self.assertEqual(len(run("mme_list_settings", "{}")), 13)
         self.assertEqual(len(traces), 1)
 
     def test_catalog_routes_share_the_public_api(self):
         from types import SimpleNamespace as NS
         from test_tentacle_tiers import translate
 
-        # Exercise the two new branches separately from the existing game handlers.
+        # Exercise the catalog, support and job routes without calling the game.
         code = script("MMEMCMSettings").split('    ElseIf operation == "bug_report"', 1)[0] + "    EndIf\nEndFunction"
-        env = dict(MMEExtensionsAPI=NS(GetToolCatalog=lambda: "catalog", RunTool=lambda name, args: (name, args)))
+        code = code.replace("MMEAlertsMCM coordinator =", "coordinator =")
+        jobs = []
+        host = NS(QueueSettings=lambda *args: jobs.append(args) or "queued", SettingsResult=lambda ticket: ticket)
+        env = dict(MMEExtensionsAPI=NS(GetToolCatalog=lambda: "catalog", RunTool=lambda name, args: (name, args)),
+                   MMEActions=NS(Host=lambda: host), MMESupport=NS(Dispatch=lambda *args: args),
+                   MMEOriginalControls=NS(Page=lambda: "original controls"))
         exec(translate("Request", "settingKey,operation,value,origin", code), env)
         for origin in ("SkyLink", "SkyrimNet"):
             self.assertEqual(env["Request"]("-", "tool_catalog", "-", origin), "catalog")
             self.assertEqual(env["Request"]("mme_status", "run_tool", "{}", origin), ("mme_status", "{}"))
+
+            self.assertEqual(env["Request"]("original", "page", "-", origin), "original controls")
+            for operation in ("preview_group", "apply_group", "group_result"):
+                self.assertEqual(env["Request"]("preset", operation, "1quiet", origin), "not_ready")
+            for operation in ("inspect_support", "preview_maid", "adjust_maid", "recover_actor", "test_chest"):
+                args = ("player", operation, "-")
+                self.assertEqual(env["Request"](*args, origin), "invalid")
+                self.assertEqual(env["Request"](*args, "Tool"), args)
+        self.assertEqual(jobs, [])
+        for operation in ("preview_group", "apply_group"):
+            self.assertEqual(env["Request"]("preset", operation, "1quiet", "Tool"), "queued")
+        self.assertEqual(jobs, [("preset", "1quiet", False), ("preset", "1quiet", True)])
+        self.assertEqual(env["Request"]("G42", "group_result", "-", "Tool"), "G42")
+        env["MMEActions"].Host = lambda: None
+        self.assertEqual(env["Request"]("preset", "apply_group", "1quiet", "Tool"), "not_ready")
+
+    def test_original_catalog_has_readers_writers_and_valid_preset_keys(self):
+        controls = script("MMEOriginalControls")
+        rows = re.findall(r'([a-zA-Z0-9_]+)~original~([^~"]+)~([^"|]+)', controls)
+        keys = [key for key, default, label in rows]
+        self.assertEqual(len(keys), 55)
+        self.assertEqual(len(set(key.lower() for key in keys)), len(keys))
+        for action in ("Read", "Apply"):
+            body = controls.split("Function " + action + "(", 1)[1].split("EndFunction")[0]
+            self.assertCountEqual(keys, re.findall(r'field == "([^"]+)"', body))
+        presets = script("MMESettingsGroup").split("EndFunction")[0]
+        used = re.findall(r'original[.]([a-zA-Z0-9_]+)=', presets)
+        self.assertTrue(used)
+        self.assertFalse(set(used) - set(keys))
 
     def test_report_uses_the_menu_export_once(self):
         from types import SimpleNamespace as NS

@@ -172,6 +172,7 @@ $scriptNames += "MMEBreastfeedingShoutEffect"
 $scriptNames += @("MMEGroupShoutController", "MMEBreastfeedingSession", "MMEActorPreparation")
 $scriptNames += "MMEFastTravelProduction", "MMEFastTravelProductionTests"
 $scriptNames += "MMEOriginalSettings"
+$scriptNames += @("MMEOriginalControls", "MMESupport", "MMESettingsGroup", "MMEMaidAdjustment")
 $scriptNames += "MMELocalization"
 $scriptNames += "MMEMilkingSource"
 $scriptNames += "MMEPostMilking"
@@ -881,6 +882,7 @@ foreach ($relativeAnimation in $arousalAnimationFiles) {
 # Ship the project overview. Keep the generically named LICENSE file out of the
 # game Data package because unrelated mods commonly use the same root filename.
 Copy-Item -LiteralPath (Join-Path $projectRoot "README.md") -Destination $stageDir
+Copy-Item -LiteralPath (Join-Path $projectRoot "MME-MCP-START-HERE.md") -Destination $stageDir
 $packageDocs = Join-Path $stageDir "Docs"
 New-Item -ItemType Directory -Force -Path $packageDocs | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs\MME-Compatibility-Override.md") -Destination $packageDocs
@@ -891,6 +893,7 @@ if (!(Test-Path -LiteralPath $apiDoc)) {
     throw "Required public API documentation is missing: $apiDoc"
 }
 Copy-Item -LiteralPath $apiDoc -Destination $packageDocs
+Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/SkyLink-MCM.md') -Destination $packageDocs
 $arousalAnimationDoc = Join-Path $projectRoot "docs\AROUSAL-ANIMATIONS.md"
 if (!(Test-Path -LiteralPath $arousalAnimationDoc)) {
     throw "Required arousal animation installation guide is missing: $arousalAnimationDoc"

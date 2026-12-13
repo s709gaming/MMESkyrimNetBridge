@@ -14,6 +14,16 @@ Bool Function Check() Global
     If StringUtil.Find(MMEExtensionsAPI.RunTool("mme_trap_status", "{}"), "stage") < 0
         Return False
     EndIf
+    ; Probe the support catalog without changing settings or actors.
+    If !MMEExtensionsNative.ToolValueAllowed("0.003", "range|0.003|0.30|0.003|factor") || MMEExtensionsNative.ToolValueAllowed("0.004", "range|0.003|0.30|0.003|factor")
+        Return False
+    EndIf
+    If StringUtil.Find(MMEOriginalControls.Page(), "MilkPoll~original") < 0 || StringUtil.Find(MMEExtensionsAPI.RunTool("mme_adjust_maid", "{}"), "confirm") < 0
+        Return False
+    EndIf
+    If StringUtil.Find(MMESkyLinkMCM.Request("mme_recover", "run_tool", "{}"), "confirm") < 0 || MMESettingsGroup.Preset("missing") != ""
+        Return False
+    EndIf
     ; Never export a real report during regression checks.
     If MMESkyLinkMCM.Request("-", "bug_report", "-") != "invalid"
         Return False

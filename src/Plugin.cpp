@@ -958,6 +958,16 @@ namespace
     RE::BSFixedString GetLocalizationLanguage(RE::StaticFunctionTag*) { return MME::Localization::Language().c_str(); }
     RE::BSFixedString GetLocalizationError(RE::StaticFunctionTag*) { return MME::Localization::Error().c_str(); }
 
+    bool SameToolValue(RE::StaticFunctionTag*, RE::BSFixedString left, RE::BSFixedString right)
+    {
+        return MME::Tools::SameValue(left.c_str(), right.c_str());
+    }
+
+    bool ToolValueAllowed(RE::StaticFunctionTag*, RE::BSFixedString value, RE::BSFixedString choices)
+    {
+        return MME::Tools::ValueAllowed(value.c_str(), choices.c_str());
+    }
+
     RE::BSFixedString ToolCatalog(RE::StaticFunctionTag*)
     {
         static const auto catalog = MME::Tools::Catalog();
@@ -1068,6 +1078,8 @@ namespace
         vm->RegisterFunction("GetNarrationEditorFailure", "MMEExtensionsNative", MME::NarrationEditor::Failure);
         vm->RegisterFunction("ReloadNarrationEditor", "MMEExtensionsNative", MME::NarrationEditor::Reload);
         vm->RegisterFunction("DescribeNarrationEditorReply", "MMEExtensionsNative", MME::NarrationEditor::Describe);
+        vm->RegisterFunction("SameToolValue", "MMEExtensionsNative", SameToolValue);
+        vm->RegisterFunction("ToolValueAllowed", "MMEExtensionsNative", ToolValueAllowed);
         vm->RegisterFunction("ToolCatalog", "MMEExtensionsNative", ToolCatalog);
         vm->RegisterFunction("PlanTool", "MMEExtensionsNative", PlanTool);
         vm->RegisterFunction("FinishTool", "MMEExtensionsNative", FinishTool);

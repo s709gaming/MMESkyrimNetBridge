@@ -101,3 +101,50 @@ Bool Property Plugin_DDI Auto
 MME_SlSD Property SLSD Auto
 Bool Property PainSystem Auto
 Bool Property PainKills Auto
+
+Int Property BreastScale Auto
+
+GlobalVariable Property MME_NPCComments Auto
+
+Function UpdateActors()
+EndFunction
+
+Bool Property MilkMsgs Auto
+
+Bool Property MilkCntMsgs Auto
+
+Bool Property MilkEMsgs Auto
+
+Float Property LactacidDecayRate Auto
+
+Bool Property FreeLactacid Auto
+
+Bool Property MilkAsMaidTimesMilked Auto
+
+Bool Property MilkingReq40PctMilk Auto
+
+Bool Property Feeding Auto
+
+Bool Property ForcedFeeding Auto
+
+Int Property Feeding_Duration Auto
+
+Int Property Feeding_Sound Auto
+
+Bool Property MilkingDrainsSP Auto
+
+Bool Property MilkingDrainsMP Auto
+
+Int Property ExhaustionSleepMod Auto
+
+Bool Property CuirassSellsMilk Auto
+
+Bool Property MilkLeakToggle Auto
+
+Bool Property MilkLeakTextures Auto
+
+Bool Property MilkLeakWearArm Auto
+
+Bool Property BreastUpScale Auto
+
+Float Property BreastCurve Auto

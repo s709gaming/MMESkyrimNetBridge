@@ -1,6 +1,8 @@
 Scriptname MMEExtensionsNative Hidden
 
 ; Use MMEExtensionsAPI.GetToolCatalog and RunTool from other mods.
+Bool Function SameToolValue(String left, String right) Global Native
+Bool Function ToolValueAllowed(String value, String choices) Global Native
 String Function ToolCatalog() Global Native
 String[] Function PlanTool(String toolName, String arguments) Global Native
 String Function FinishTool(String toolName, String arguments, String[] replies) Global Native

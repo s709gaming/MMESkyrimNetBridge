@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
         assert(names.insert(name).second);
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 19);
+    assert(names.size() == 28);
     std::ofstream("catalog.json") << catalog.dump(2);
     const auto empty = Json::object();
     const Json yes{{"confirm",true}};
@@ -104,11 +104,11 @@ int main(int argc, char** argv) {
     assert(run("mme_set_setting",setting,{"5","10"},"set")["verified"]==false);
     assert(run("mme_list_settings",{{"page","traps"},{"search","milk"}},
         {"foo~switch~0~Milk item|bar~switch~1~Ignored"},"page")["count"]==1);
-    assert(Plan("mme_list_settings",R"({"search":"milk"})").size()==36);
+    assert(Plan("mme_list_settings",R"({"search":"milk"})").size()==39);
     Strings pages(3, "enum|Random|Random|Pose|Random|Original|Shadowman");
-    pages.resize(12,"field~switch~1~Milk");
+    pages.resize(13,"field~switch~1~Milk");
     auto listed=run("mme_list_settings",{{"search","milk"}},pages,"describe");
-    assert(listed["count"]==9 && listed["next"]==-1);
+    assert(listed["count"]==10 && listed["next"]==-1);
     assert(Json::parse(Finish("mme_regression",yes.dump(),{"Regression tests: 0 passed, 0 failed."},{})).contains("error"));
     assert(Json::parse(Finish("mme_scene_status",Json{{"request_id",ticket}}.dump(),{"stage=accepted|requestId=different"},{})).contains("error"));
     std::ofstream("sample.log") << "[T] [MME Dungeon Trap] actor=X | kind=1 | failure=animation phase timeout | phase=3\n"
@@ -116,6 +116,33 @@ int main(int argc, char** argv) {
         "[T] [MME Extensions Armor] detected | actor=Private\n[T] [MME Extensions Armor] detected | actor=Private\n";
     auto stats=run("mme_event_stats",empty,{"On"},"get");
     assert(stats["phaseTimeouts"]==1 && stats["confirmedReleases"]==1 && stats["peakArmorDetectionsInOneSecond"]==2);
+    for (auto bad : {"NaN","inf","-0.02","0.045","0.03extra","3e-2",".","1.01"})
+        assert(!ValueAllowed(bad,"range|-0.01|1|0.01|rate"));
+    assert(ValueAllowed("-0.01","range|-0.01|1|0.01|rate"));
+    assert(ValueAllowed("0.003","range|0.003|0.30|0.003|factor"));
+    assert(ValueAllowed("0.060000","range|0.003|0.30|0.003|factor"));
+    assert(ValueAllowed("off","Off|On") && !ValueAllowed("1","Off|On"));
+    assert(!ValueAllowed("read_only","read_only"));
+    assert(run("mme_troubleshoot",empty,{"state=maid|id=20|soreness=2"},"inspect_support")["id"]=="00000014");
+    assert(run("mme_compare_actors",{{"actor","player"},{"other","FF001234"}},
+        {"state=maid|id=20","state=maid|id=-1"},"inspect_support")["other"]["id"]=="FFFFFFFF");
+    Json change{{"actor","player"},{"field","percent"},{"value","75"}};
+    run("mme_preview_change",change,{"stage=preview|before=20.0|requested=75"},"preview_maid");
+    reject("mme_adjust_maid",change.dump());
+    change["confirm"]=true;
+    run("mme_adjust_maid",change,{"stage=checked|verified=True|milkNow=4"},"adjust_maid");
+    run("mme_recover",{{"actor","player"},{"action","armor"},{"confirm",true}},{"stage=queued"},"recover_actor");
+    run("mme_chest",{{"chest","FF000010"},{"action","restore"},{"confirm",true}},{"id=42|verified=True"},"test_chest");
+    reject("mme_chest",R"({"chest":"player","action":"transform","confirm":true})");
+    run("mme_settings_preview",{{"mode","preset"},{"items","quiet"}},{"stage=preview|changes=3"},"preview_group");
+    run("mme_settings_apply",{{"mode","restore"},{"slot","2"},{"confirm",true}},{"stage=checked|verified=True"},"apply_group");
+    reject("mme_settings_apply",R"({"mode":"restore","slot":"0","confirm":true})");
+    reject("mme_settings_apply",R"({"mode":"batch","items":"x=1,,y=2","confirm":true})");
+    reject("mme_settings_apply",R"({"mode":"undo","items":"wrong","confirm":true})");
+    assert(SameValue("0.075","0.075000") && SameValue("75.000000","75") && SameValue("On","ON"));
+    assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
+    assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
+    run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
     assert(exercised==names);
-    std::cout << "PASS: all 19 operations, validation, confirmations and reply checks\n";
+    std::cout << "PASS: all 28 operations, validation, confirmations and reply checks\n";
 }

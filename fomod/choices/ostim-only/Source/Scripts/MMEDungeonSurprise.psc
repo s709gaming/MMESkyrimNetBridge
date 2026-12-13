@@ -674,6 +674,19 @@ Function ResumeStoryClock()
 EndFunction
 
 ; Read one stage without changing the timer, input or animation.
+; Recovery must belong to the selected actor and this exact encounter.
+Bool Function HoldsActor(Actor who)
+    Return who != None && Subject == who && Phase > 0 && StorageUtil.GetFormValue(None, "MMEExtensions.DungeonSurprise.Active") == Self
+EndFunction
+
+Bool Function RecoverFor(Actor who)
+    If Closing || !HoldsActor(who)
+        Return False
+    EndIf
+    Finish(False)
+    Return True
+EndFunction
+
 String Function TrapSnapshot()
     Int current = Phase
     Actor who = Subject

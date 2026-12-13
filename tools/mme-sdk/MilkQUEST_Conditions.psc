@@ -11,3 +11,20 @@ Bool Property Buffs Auto
 
 ; Original MME selection setting; compile-only declaration.
 Bool Property MME_SimpleMilkPotions = False Auto Conditional
+
+
+Bool Property ExhaustionDebuff Auto
+
+Bool Property Unmilked_DeBuffs_Skills Auto
+
+Bool Property Unmilked_DeBuffs_SPMP Auto
+
+Bool Property Unmilked_DeBuffs_SpeedStamina Auto
+
+Bool Property Milk_RaceEffect Auto
+
+Bool Property Milk_SkillsEffect Auto
+
+Bool Property Milk_LactacidEffect Auto
+
+Bool Property Milk_RNDEffect Auto

@@ -35,6 +35,23 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(rows[1]["writable"])
         self.assertFalse(menu.unpack("body.amount", "float|1.5|1.5|Speed|read_only")["writable"])
 
+    async def test_support_calls_the_same_dispatcher(self):
+        request = AsyncMock(return_value='{"stage":"blocked"}')
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with patch.object(menu, "connect", connect):
+            server = menu.build_server(None)
+            await server.call_tool("mme_adjust_maid", dict(actor="player", field="pain", value="0", confirm=False))
+            self.assertEqual(request.call_args.args[0:2], ("mme_adjust_maid", "run_tool"))
+            self.assertIn('"confirm":false', request.call_args.args[2])
+            await server.call_tool("mme_settings_preview", dict(mode="undo"))
+            self.assertNotIn("items", request.call_args.args[2])
+        data = menu.unpack("original.MilkGenValue", "original|0.075000|0.06|Growth|range|0.003|0.30|0.003|factor")
+        self.assertEqual((data["step"], data["current"]), (0.003, "0.075"))
+
     def test_live_rules_and_units(self):
         data = menu.unpack("general.Production", "original|100.000000|100|Production|range|0|200|10|%")
         self.assertEqual((data["minimum"], data["maximum"], data["step"], data["unit"]), (0, 200, 10, "%"))
@@ -321,6 +338,15 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         server = menu.build_server(None)
         tools = await server.list_tools()
         self.assertEqual({t.name: t.annotations.readOnlyHint for t in tools}, {
+            "mme_troubleshoot": True,
+            "mme_compare_actors": True,
+            "mme_preview_change": True,
+            "mme_adjust_maid": False,
+            "mme_recover": False,
+            "mme_chest": False,
+            "mme_settings_result": True,
+            "mme_settings_preview": True,
+            "mme_settings_apply": False,
             "mme_bug_report": False, "mme_event_stats": True, "mme_armor_status": True, "mme_trap_status": True,
             "mme_status": True, "mme_diagnostics": True, "mme_roster": True, "mme_actor_status": True,
             "mme_list_settings": True, "mme_get_setting": True, "mme_set_setting": False,

@@ -14,6 +14,7 @@
     <file source="MMEAlert.esp" destination="MMEAlert.esp" priority="0" />
     <file source="MMEAlert_DISTR.ini" destination="MMEAlert_DISTR.ini" priority="0" />
     <file source="README.md" destination="README.md" priority="0" />
+    <file source="MME-MCP-START-HERE.md" destination="MME-MCP-START-HERE.md" priority="0" />
   </requiredInstallFiles>
   <installSteps order="Explicit">
 

@@ -27,6 +27,15 @@ struct Tool {
     bool confirm = false;
 };
 constexpr Tool tools[] = {
+    {"mme_troubleshoot", "actor=player", "Inspect one character. Check roster, milk, pain, soreness, movement, armor, trap and missing abilities before choosing a repair."},
+    {"mme_compare_actors", "actor other", "Compare two characters without changing either."},
+    {"mme_preview_change", "actor field value", "Preview mme_adjust_maid first. Use text for values. Check limits, possible lost milk and level effects."},
+    {"mme_adjust_maid", "actor field value", "Set level, progress, milk, percent, lactacid, pain, soreness (1 healthy to 4), generation, base, scale or mode (Manual or Auto). One registered Maid. Preview first.", true},
+    {"mme_recover", "actor action", "One actor. Use unlock, armor, refresh, exhaustion, relief, trap, or visuals. Player only: shout, forget, reverse, penalties. Inspect first. Check queued results again.", true},
+    {"mme_chest", "chest action", "Developer test. Use a nearby ordinary chest reference with transform, or an idle MME mimic reference with restore. Changes the save. Check loot.", true},
+    {"mme_settings_result", "ticket", "Read the latest settings job. While running, wait and check the same ticket. Never repeat the write after a timeout."},
+    {"mme_settings_preview", "mode items? slot=1", "Preview batch (key=value,key=value), defaults or capture (comma-separated keys or page), restore (slot 1-5), undo, or preset (quiet, gentle, standard). Compare current to proposed values. Check the ticket with mme_settings_result."},
+    {"mme_settings_apply", "mode items? slot=1", "Apply a reviewed settings preview. Capture replaces a save-local slot. Undo covers only the last group change. Shared settings affect other saves. Check the ticket with mme_settings_result. Inspect partial results.", true},
     {"mme_status", "include_features=false include_cooldowns=false", "Inspect MME, frameworks, production and slots. Cooldowns are real seconds."},
     {"mme_roster", "group=maids offset=0", "List maids, slaves or nearby. Nearby lists loaded Maids within 2000 units, excluding you. Use next as offset until -1."},
     {"mme_actor_status", "actor=player detail=overview recipient? request_id?", "Choose overview, progress, production, effects or inventory. Recipient is for inventory only. Use request_id with actor alone for an action result."},
@@ -37,9 +46,9 @@ constexpr Tool tools[] = {
     {"mme_scene_status", "request_id", "Check the latest scene, pose and milk change. Completion alone cannot prove movement."},
     {"mme_scene_diagnostics", "request_id", "Inspect pose files or sample both actors' clips during playback. A match cannot prove alignment."},
     {"mme_scene_cancel", "request_id", "Stop only the matching scene. Transferred milk stays transferred.", true},
-    {"mme_list_settings", "page=quick search? offset=0", "Search all pages with quick or pick general, drinking, body, arousal, armor, effects, reactions, traps or skyrimnet. Use next as offset until -1."},
+    {"mme_list_settings", "page=quick search? offset=0", "Search all pages with quick or pick general, drinking, body, arousal, armor, effects, reactions, traps, original or skyrimnet. Use next as offset until -1."},
     {"mme_get_setting", "key", "Read a listed key, choices, limits and whether it can change."},
-    {"mme_set_setting", "key value", "Save and verify. Send text without units. General Production, Speed, Duration and Prices require a game save. Other settings can affect all saves.", true},
+    {"mme_set_setting", "key value", "Save and verify. Send text without units. Original and General Production, Speed, Duration and Prices require a game save. Other settings can affect all saves.", true},
     {"mme_diagnostics", "", "Check health without repairs. Leaves a trace if logging is enabled."},
     {"mme_regression", "", "Run checks on a disposable save with Dev Quick Start already enabled.", true},
     {"mme_bug_report", "", "Replace the local MME report with the entire Papyrus log. Review before sharing.", true},
@@ -145,7 +154,7 @@ Json arguments(const Tool& tool, View input) {
         else {
             require(v.is_string(), "Send text values, including slider numbers.");
             const auto& s = v.get_ref<const Text&>();
-            require((!s.empty() || key == "search") && s.size() <= 128 && s.find_first_of("|~") == Text::npos &&
+            require((!s.empty() || key == "search") && s.size() <= (key == "items" ? 1024u : 128u) && s.find_first_of("|~") == Text::npos &&
                 std::none_of(s.begin(), s.end(), [](unsigned char c) { return c < 32; }), "Invalid text argument.");
         }
     }
@@ -161,7 +170,35 @@ Strings plan(const Text& name, const Json& a) {
         tasks.insert(tasks.end(), {key, op, value});
     };
     const auto arg = [&](const char* key) { return a.at(key).get<Text>(); };
-    if (name == "mme_status") {
+    if (name == "mme_troubleshoot" || name == "mme_compare_actors") {
+        add(reference(arg("actor")), "inspect_support");
+        if (name == "mme_compare_actors") add(reference(arg("other")), "inspect_support");
+    } else if (name == "mme_preview_change" || name == "mme_adjust_maid") {
+        auto field = lower(arg("field"));
+        require(field.find(':') == Text::npos, "Choose one field.");
+        add(reference(arg("actor")), name == "mme_adjust_maid" ? "adjust_maid" : "preview_maid", field + ":" + arg("value"));
+    } else if (name == "mme_recover") {
+        add(reference(arg("actor")), "recover_actor", lower(arg("action")));
+    } else if (name == "mme_chest") {
+        require(arg("action") == "transform" || arg("action") == "restore", "Use transform or restore.");
+        require(lower(arg("chest")) != "player", "Use the chest reference.");
+        add(reference(arg("chest")), "test_chest", arg("action"));
+    } else if (name == "mme_settings_result") {
+        const auto ticket = lower(arg("ticket"));
+        require(ticket.size() <= 28 && ticket.starts_with('g') && ticket.find_first_not_of("g0123456789.-") == Text::npos,
+                "Copy the ticket from settings preview or apply.");
+        add(ticket, "group_result");
+    } else if (name == "mme_settings_preview" || name == "mme_settings_apply") {
+        const auto mode = lower(arg("mode"));
+        const auto slot = arg("slot");
+        require(slot.size() == 1 && slot[0] >= '1' && slot[0] <= '5', "Choose a slot from 1 to 5 as text.");
+        const bool saved = mode == "restore" || mode == "undo";
+        require(saved || mode == "capture" || mode == "batch" || mode == "preset" || mode == "defaults", "Unknown settings mode.");
+        require(saved != a.contains("items"), "Supply items except for restore or undo.");
+        const Text items = a.value("items", "-");
+        require(!items.starts_with(',') && !items.ends_with(',') && items.find(",,") == Text::npos, "Empty setting.");
+        add(mode, name == "mme_settings_apply" ? "apply_group" : "preview_group", slot + items);
+    } else if (name == "mme_status") {
         add("-", "status");
         if (a.at("include_features").get<bool>()) add("-", "features");
         if (a.at("include_cooldowns").get<bool>()) add("-", "cooldowns");
@@ -208,7 +245,7 @@ Strings plan(const Text& name, const Json& a) {
         if (page == "quick") {
             for (auto field : {"feeding.animation", "logging.papyrus", "traps.chestChance"}) add(field, "describe");
         }
-        for (auto section : {"general","drinking","body","arousal","armor","effects","reactions","traps","skyrimnet"})
+        for (auto section : {"general","drinking","body","arousal","armor","effects","reactions","traps","skyrimnet","original"})
             if (page == section || (page == "quick" && !a.value("search", "").empty())) add(section, "page");
         require(!tasks.empty(), "Unknown page. Use quick or a page from mme_list_settings.");
     } else if (name == "mme_get_setting" || name == "mme_set_setting") {
@@ -313,7 +350,7 @@ Json listSettings(const Json& args, const Strings& tasks, const Strings& replies
         }
     }
     return {{"settings",rows},{"count",matched},{"next",matched > offset + rows.size() ? Json(offset + rows.size()) : Json(-1)},
-            {"pages","quick general drinking body arousal armor effects reactions traps skyrimnet"}};
+            {"pages","quick general drinking body arousal armor effects reactions traps skyrimnet original"}};
 }
 
 using Counts = std::map<Text,int>;
@@ -411,9 +448,10 @@ Json formatReply(const Text& name, const Json& args, const Strings& tasks, const
     const Text& first = replies.front();
     for (const auto& reply : replies) {
         require(!reply.empty(), "Empty game reply. Check the game before retrying.");
-        if (name != "mme_bug_report" && (reply.starts_with("needs_") || reply == "not_ready" || reply == "invalid" ||
-            reply == "unknown_operation" || reply == "unknown_key" || reply == "save_failed" || reply == "read_only" ||
-            reply == "roster_unavailable")) return {{"error",reply}};
+        const Text code = lower(reply);
+        if (name != "mme_bug_report" && (code.starts_with("needs_") || code == "not_ready" || code == "invalid" ||
+            code == "unknown_operation" || code == "unknown_key" || code == "save_failed" || code == "read_only" ||
+            code == "roster_unavailable")) return {{"error",code}};
     }
     if (name == "mme_event_stats") {
         require(lower(first) == "on" || lower(first) == "off", "Unknown logging state.");
@@ -423,13 +461,11 @@ Json formatReply(const Text& name, const Json& args, const Strings& tasks, const
         if (first.starts_with("path=") && first.size() > 5) return {{"saved",true},{"path",first.substr(5)}};
         return {{"saved",false},{"error",first == "missing" ? "No Papyrus log. Enable Skyrim logging first." : "Export unconfirmed. Check the SKSE log."}};
     }
+    if (name == "mme_compare_actors") return {{"actor",fields(first)},{"other",fields(replies[1])}};
     if (name == "mme_list_settings") return listSettings(args,tasks,replies);
     if (name == "mme_get_setting") return setting(tasks[0],first);
     if (name == "mme_set_setting") {
-        auto same = [](const Text& left, const Text& right) {
-            return lower(left) == lower(right) || scalar(left) == scalar(right);
-        };
-        const bool verified = same(first,replies[1]) && same(first,tasks[2]);
+        const bool verified = SameValue(first,replies[1]) && SameValue(first,tasks[2]);
         return {{"key",tasks[0]},{"current",replies[1]},{"verified",verified}};
     }
     if (name == "mme_regression" && !first.starts_with("stage=")) {
@@ -516,12 +552,39 @@ Json validate(const Text& name, View raw) {
 }
 }  // namespace
 
+// Accept ordinary decimal text only. Never let Papyrus coerce invalid input to zero.
+bool SameValue(View left, View right) {
+    if (lower(Text(left)) == lower(Text(right))) return true;
+    const auto a = scalar(left), b = scalar(right);
+    return a.is_number() && b.is_number() && std::abs(a.get<double>()-b.get<double>()) < 0.0001;
+}
+
+bool ValueAllowed(View value, View choices) {
+    if (value.empty() || value.size() > 64 || choices.empty() || choices.size() > 512) return false;
+    auto parts = split(choices, '|');
+    if (parts.empty()) return false;
+    if (lower(parts[0]) != "range") {
+        if (parts[0] == "read_only" || parts[0].starts_with("needs_") || parts[0] == "not_ready") return false;
+        return std::any_of(parts.begin(), parts.end(), [&](auto& part) { return lower(part) == lower(Text(value)); });
+    }
+    if (parts.size() != 5 || value.size() > 16 || value.find_first_not_of("-.0123456789") != View::npos) return false;
+    auto decimal = [](View s, double& number) {
+        const auto r = std::from_chars(s.data(), s.data()+s.size(), number, std::chars_format::fixed);
+        return r.ec == std::errc{} && r.ptr == s.data()+s.size() && std::isfinite(number);
+    };
+    double n{}, lo{}, hi{}, step{};
+    if (!decimal(value,n) || !decimal(parts[1],lo) || !decimal(parts[2],hi) || !decimal(parts[3],step) ||
+        step <= 0 || n < lo || n > hi) return false;
+    const auto ticks = (n-lo)/step;
+    return std::abs(ticks-std::round(ticks)) < 0.00001;
+}
+
 Text Catalog() {
     Json rows = Json::array();
     for (auto& tool : tools)
         rows.push_back({{"name",tool.name},{"arguments",tool.arguments},{"confirm",tool.confirm},{"description",tool.description}});
-    return dump({{"api",28},{"tools",rows},
-        {"use","Use MMEExtensionsAPI.RunTool(name, JSON text) on SkyLink. On SkyrimNet use MMESetting(ticket, name, run_tool, JSON text) and read the matching MMESettingReply. Use {} for no arguments. ? means optional, = gives the default. Actors are player or eight-digit hex reference IDs. Pass requestId as request_id."},
+    return dump({{"api",29},{"tools",rows},
+        {"use","Send all arguments as text except include flags, offset and confirm. Use MMEExtensionsAPI.RunTool(name, JSON text) on SkyLink. On SkyrimNet use MMESetting(ticket, name, run_tool, JSON text) and read the matching MMESettingReply. Use {} for no arguments. ? means optional, = gives the default. Actors are player or eight-digit hex reference IDs. Pass requestId as request_id."},
         {"safety","For confirm tools, ask first and include boolean confirm=true. Never repeat a write after a timeout without checking. Unknown is not success."},
         {"example",R"(RunTool("mme_actor_status", "{\"actor\":\"player\"}"))"}});
 }

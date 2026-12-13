@@ -47,3 +47,21 @@ EndFunction
 Float Function getBreastNodeScale(Actor akActor) Global
     Return 0
 EndFunction
+
+Float Function getLactacidMaximum(Actor akActor) Global
+    Return 0.0
+EndFunction
+
+Float Function getMilkMaxBasevalue(Actor akActor) Global
+    Return 0.0
+EndFunction
+
+Float Function getMilkMaxScalefactor(Actor akActor) Global
+    Return 0.0
+EndFunction
+
+Function setMilkMaxBasevalue(Actor akActor, Float value) Global
+EndFunction
+
+Function setMilkMaxScalefactor(Actor akActor, Float value) Global
+EndFunction

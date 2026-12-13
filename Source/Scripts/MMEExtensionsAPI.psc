@@ -7,21 +7,23 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 28
+    Return 29
 EndFunction
 
-; Version 28. Read the available tools and their arguments without changing the game.
+; Version 29 adds settings groups, character adjustments and targeted recovery.
+; Read the catalog first. No other mod or AI connection is needed to call these functions.
 String Function GetToolCatalog() Global
     Return MMEExtensionsNative.ToolCatalog()
 EndFunction
 
+; Use RunTool("mme_troubleshoot", "{}") for a player check.
 ; Pass one JSON object as text. Use "{}" for no arguments.
 ; Only confirm changes the player requested. Check the result before trying again.
 String Function RunTool(String toolName, String arguments = "{}") Global
     String[] calls = MMEExtensionsNative.PlanTool(toolName, arguments)
     If calls.Length == 1
         Return calls[0]
-    ElseIf calls.Length < 3 || calls.Length > 36 || calls.Length % 3 != 0
+    ElseIf calls.Length < 3 || calls.Length > 39 || calls.Length % 3 != 0
         Return "{\"error\":\"Check that the MME scripts and DLL match.\"}"
     EndIf
     ; A confirmed write gets a single breadcrumb. Never log the arguments or reply.
@@ -148,7 +150,7 @@ Bool Function TryLockTimedArmor(Actor target, Armor targetArmor, Float durationD
     Return MMETimedArmorLock.TryLock(target, targetArmor, durationDays, "Public API")
 EndFunction
 
-; Unlock and remove the armor. Success sends MMEExtensions_TimedArmorReleased.
+; Try to lock the attachment worn in the body slot.
 Bool Function TryLockWornAttachment(Actor target, Float durationDays = -1.0) Global
     If target == None
         Return False

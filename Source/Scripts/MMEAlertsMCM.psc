@@ -303,6 +303,11 @@ Event OnGameReload()
 EndEvent
 
 Function ResetActionRequests()
+    StorageUtil.UnsetIntValue(Self, "MME.Tools.Queue")
+    groupTicket = ""
+    groupReply = ""
+    groupItems = ""
+    groupMode = ""
     Int previousEpoch = actionEpoch
     actionEpoch = 0
     UnregisterForModEvent("MME_MilkingDone")
@@ -555,10 +560,85 @@ Function FinishRequest(Int slot, Actor target, String ticket, String outcome)
     EndIf
 EndFunction
 
+String groupTicket
+String groupReply
+String groupMode
+String groupItems
+Bool groupApply
+Int groupSession
+
+; Large batches outlast some MCP calls. Keep one job and its result until the next request.
+String Function QueueSettings(String mode, String packed, Bool applyChange)
+    If StorageUtil.AdjustIntValue(Self, "MME.Tools.Queue", 1) != 1
+        Return "stage=busy"
+    EndIf
+    Int epoch = MMEExtensionsNative.GetMovementSlapSession()
+    If groupSession == epoch && groupTicket != "" && groupReply == ""
+        StorageUtil.UnsetIntValue(Self, "MME.Tools.Queue")
+        Return "stage=busy|reason=Finish the previous settings request first"
+    EndIf
+    RegisterForModEvent("MMEExtensions_SettingsRequest", "OnSettingsRequest")
+    Int handle = ModEvent.Create("MMEExtensions_SettingsRequest")
+    If handle == 0
+        StorageUtil.UnsetIntValue(Self, "MME.Tools.Queue")
+        Return "stage=blocked|reason=Cannot queue settings"
+    EndIf
+    String ticket = "g" + epoch + "." + Utility.RandomInt(1, 2000000000)
+    groupSession = epoch
+    groupReply = ""
+    groupMode = mode
+    groupItems = packed
+    groupApply = applyChange
+    groupTicket = ticket
+    ModEvent.PushString(handle, ticket)
+    Bool sent = ModEvent.Send(handle)
+    If !sent
+        groupReply = "stage=blocked|reason=Could not send settings request"
+    EndIf
+    StorageUtil.UnsetIntValue(Self, "MME.Tools.Queue")
+    If !sent
+        Return groupReply
+    EndIf
+    Return "stage=queued|ticket=" + ticket
+EndFunction
+
+Event OnSettingsRequest(String ticket)
+    If ticket == "" || ticket != groupTicket || groupReply != "" || groupSession != MMEExtensionsNative.GetMovementSlapSession()
+        Return
+    EndIf
+    String mode = groupMode
+    String packed = groupItems
+    Bool applyChange = groupApply
+    If mode == "" || ticket != groupTicket
+        Return
+    EndIf
+    groupMode = ""
+    groupItems = ""
+    String result
+    If applyChange
+        result = MMESupport.Dispatch(mode, "apply_group", packed)
+    Else
+        result = MMESettingsGroup.Run(mode, packed, False)
+    EndIf
+    If ticket == groupTicket && groupSession == MMEExtensionsNative.GetMovementSlapSession()
+        groupReply = result
+    EndIf
+EndEvent
+
+String Function SettingsResult(String ticket)
+    If ticket == "" || ticket != groupTicket || groupSession != MMEExtensionsNative.GetMovementSlapSession()
+        Return "stage=unknown|reason=Check the last ticket and loaded save"
+    EndIf
+    If groupReply == ""
+        Return "stage=running|ticket=" + ticket
+    EndIf
+    Return groupReply + "|ticket=" + ticket
+EndFunction
+
 String Property MMESettingReply Auto Hidden
 
 Function MMESetting(Int requestId, String settingKey, String operation, String value)
-{Use a fresh positive number. Ask for status, roster, actor, check or menu controls. Use - for unused text. Read MMESettingReply for number|answer.}
+{Use a fresh positive number. Start with MMESetting(1, "-", "tool_catalog", "-"). Use run_tool for listed MME tools. Use - for unused text. Read MMESettingReply for number|answer.}
     If requestId <= 0
         Return
     EndIf

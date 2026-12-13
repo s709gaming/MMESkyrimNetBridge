@@ -24,6 +24,7 @@ ERRORS = {
     "needs_shout": "The breastfeeding shout and MME Extensions must be available.",
     "needs_skyrimnet": "SkyrimNet must be running to register this action.",
     "read_only": "Use the in-game menu for this change.",
+    "needs_free_slots": "Keep enough slots for all registered Maids.",
     "roster_unavailable": "Wait for the original Milk Mod Economy quest to initialize.",
     "unknown_key": "Unknown MME setting. List the available settings first.",
     "unknown_operation": "This version of MME does not support that request.",
@@ -37,6 +38,7 @@ REQUIRES_ADDON = {
     "drinking.enableshoutbreastfeeding", "skyrimnet.enableselfmilkingaction",
 }
 NOTES = {
+    "original.breastscalelimit": "Enabling this can remove excess milk across the roster.",
     "general.production": "100% is normal. Zero stops production.",
     "general.speed": "Share of milk removed per milking cycle.",
     "general.duration": "Time each milking cycle takes.",
@@ -73,7 +75,9 @@ async def skyrimnet(session, key, operation, value):
     await call(session, "execute_quest_function", **QUEST, function_name="MMESetting",
                arguments=[token, key, operation, value])
     delays = (0.08, 0.15, 0.3, 0.6, 1.2)
-    if operation in ("regression", "bug_report"):
+    if operation == "run_tool":
+        delays += (0.5,) * 24
+    elif operation in ("regression", "bug_report"):
         delays += (1.5, 2.0, 2.0, 2.0, 2.0)
     elif operation.startswith("scene_") or operation in ("action_check", "create_maid", "self_milk", "inventory"):
         delays += (1.5, 2.0)
@@ -118,11 +122,13 @@ async def connect(server):
 
 
 def numeric(value):
-    return re.fullmatch(r"-?\d+(?:\.0+)?", value) is not None
+    return re.fullmatch(r"-?\d+(?:\.\d+)?", value) is not None
 
 
 def normalized(value):
-    return value.split(".", 1)[0] if numeric(value) else value.casefold()
+    if numeric(value) and "." in value:
+        return value.rstrip("0").rstrip(".")
+    return value.casefold()
 
 
 def unpack(key, description):
@@ -132,6 +138,8 @@ def unpack(key, description):
         raise ValueError("Incomplete setting information. Check the installed MME version.")
     rule = choices[0].casefold()
     details = dict(key=key, description=help_text, type=kind.casefold(), writable=rule not in ERRORS)
+    if kind.casefold() == "original":
+        details["scope"] = "current save"
     if note := NOTES.get(key.casefold()):
         details["note"] = note
     if rule in ERRORS:
@@ -139,7 +147,7 @@ def unpack(key, description):
         choices = []
     elif rule == "range":
         _, minimum, maximum, step, unit = choices
-        details.update(minimum=int(minimum), maximum=int(maximum), step=int(step), unit=unit,
+        details.update(minimum=float(minimum), maximum=float(maximum), step=float(step), unit=unit,
                        scope="current save" if kind.casefold() == "original" else "settings file")
         choices = []
 
@@ -602,7 +610,7 @@ def build_server(server):
                 "failed": failed, "total": passed + failed}
 
     @mcp.tool(annotations=READ)
-    async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet"] = "quick", search: str = "") -> list[dict[str, Any]]:
+    async def mme_list_settings(page: Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet", "original"] = "quick", search: str = "") -> list[dict[str, Any]]:
         """Browse MCM controls. Search by words such as milk production across all pages, or narrow by page. Check live limits and optional add-ons with mme_get_setting."""
         async with menu() as request:
             entries = []
@@ -634,9 +642,60 @@ def build_server(server):
 
     @mcp.tool(annotations=WRITE)
     async def mme_set_setting(key: str, value: str) -> dict[str, Any]:
-        """Change one MCM setting and verify it. Send a listed choice or number as text without units, such as "On" or "25". Save the game to keep General's Production, Speed, Duration or Prices. Other changes go to a shared settings file and can affect other saves even if you quit without saving. Reopen the menu to see changes."""
+        """Change one MCM setting and verify it. Send a listed choice or number as text without units, such as "On" or "25". Save the game to keep original settings and General's Production, Speed, Duration or Prices. Other changes go to a shared settings file and can affect other saves even if you quit without saving. Reopen the menu to see changes."""
         async with menu() as request:
             return await save(request, key, value)
+
+    async def support(name, **options):
+        # Keep validation, confirmation and recovery in the same game code as direct clients.
+        args = {key: value for key, value in options.items() if value is not None}
+        async with menu() as request:
+            return json.loads(await request(name, "run_tool", json.dumps(args, separators=(",", ":"))))
+
+    @mcp.tool(annotations=READ)
+    async def mme_troubleshoot(actor: str = "player") -> dict[str, Any]:
+        """Inspect one character. Check roster, milk, pain, soreness, movement, armor, trap and missing abilities before choosing a repair."""
+        return await support("mme_troubleshoot", actor=actor)
+
+    @mcp.tool(annotations=READ)
+    async def mme_compare_actors(actor: str, other: str) -> dict[str, Any]:
+        """Compare two characters without changing either."""
+        return await support("mme_compare_actors", actor=actor, other=other)
+
+    @mcp.tool(annotations=READ)
+    async def mme_preview_change(actor: str, field: str, value: str) -> dict[str, Any]:
+        """Preview mme_adjust_maid first. Use text for values. Check limits, possible lost milk and level effects."""
+        return await support("mme_preview_change", actor=actor, field=field, value=value)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_adjust_maid(actor: str, field: str, value: str, confirm: bool) -> dict[str, Any]:
+        """Set level, progress, milk, percent, lactacid, pain, soreness (1 healthy to 4), generation, base, scale or mode (Manual or Auto). One registered Maid. Preview first."""
+        return await support("mme_adjust_maid", actor=actor, field=field, value=value, confirm=confirm)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_recover(actor: str, action: str, confirm: bool) -> dict[str, Any]:
+        """One actor. Use unlock, armor, refresh, exhaustion, relief, trap, or visuals. Player only: shout, forget, reverse, penalties. Inspect first. Check queued results again."""
+        return await support("mme_recover", actor=actor, action=action, confirm=confirm)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_chest(chest: str, action: str, confirm: bool) -> dict[str, Any]:
+        """Developer test. Use a nearby ordinary chest reference with transform, or an idle MME mimic reference with restore. Changes the save. Check loot."""
+        return await support("mme_chest", chest=chest, action=action, confirm=confirm)
+
+    @mcp.tool(annotations=READ)
+    async def mme_settings_result(ticket: str) -> dict[str, Any]:
+        """Read the latest settings job. While running, wait and check the same ticket. Never repeat the write after a timeout."""
+        return await support("mme_settings_result", ticket=ticket)
+
+    @mcp.tool(annotations=READ)
+    async def mme_settings_preview(mode: str, items: str | None = None, slot: str = "1") -> dict[str, Any]:
+        """Preview batch (key=value,key=value), defaults or capture (comma-separated keys or page), restore (slot 1-5), undo, or preset (quiet, gentle, standard). Compare current to proposed values. Check the ticket with mme_settings_result."""
+        return await support("mme_settings_preview", mode=mode, items=items, slot=slot)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_settings_apply(mode: str, confirm: bool, items: str | None = None, slot: str = "1") -> dict[str, Any]:
+        """Apply a reviewed settings preview. Capture replaces a save-local slot. Undo covers only the last group change. Shared settings affect other saves. Check the ticket with mme_settings_result. Inspect partial results."""
+        return await support("mme_settings_apply", mode=mode, confirm=confirm, items=items, slot=slot)
 
     return mcp
 

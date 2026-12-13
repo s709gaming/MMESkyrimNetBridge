@@ -13,7 +13,7 @@ to a location outside Skyrim. The installer skips it.
 - **AI clients** can use either connection below directly, or launch the
   optional `mme_mcm.py` tool set. Use one route at a time.
 
-## Use the 19 operations without another MCP server
+## Use the 28 operations without another MCP server
 
 Install the matching MME Extensions DLL and scripts together. Start the game,
 load a save and use either existing connection. No Python setup is needed.
@@ -65,6 +65,55 @@ A blocked, unknown or unverified response does not mean success.
 
 The built-in event summary reports log age in seconds. It never exports the
 log. Only `mme_bug_report` writes a report. A report may contain private details.
+
+## Help one character
+
+Start with `mme_troubleshoot`. Use `mme_compare_actors` with `actor` and `other` to compare two people. Look for missing registration, a stopped production interval, a timed armor lock or an animation that is already running. An empty block reason means that check found no obstacle.
+
+To set one registered Maid to 75% full, call `mme_preview_change` first.
+
+```json
+{"actor":"player","field":"percent","value":"75"}
+```
+
+Read the limits and current value. After the player agrees, send the same arguments to `mme_adjust_maid` with `"confirm":true`. Check `verified` and the new amount. Use the actor's eight-digit reference ID for an NPC.
+
+| Field | What changes |
+| --- | --- |
+| `milk`, `percent` | Stored milk in units or as a percentage of capacity. No bottles are awarded. |
+| `level`, `progress` | This Maid's level or progress toward the next one. Mastery is separate. A level change can require an equipment refit. |
+| `base`, `scale` | Base capacity or growth per level. Check the predicted capacity and `mayLoseMilk` before changing either. |
+| `generation`, `lactacid` | Dynamic production factor or stored Lactacid. Fixed production ignores the dynamic factor. |
+| `pain`, `soreness` | Original MME pain starts at zero. Extensions soreness runs from 1 (recovered) to 4. Changing the tier restarts recovery. |
+| `mode` | Manual or Auto. An old save may still show Off. |
+
+Use `mme_recover` with one actor and a requested action. Check the actor again afterward.
+
+- `armor` requests removal of supported Living, Parasite or Dwemer armor. Check `mme_armor_status` after three seconds. `unlock` releases a timed bond. Individual pieces can stay worn.
+- `exhaustion`, `relief` and `trap` stop the matching MME pose, pending relief or current encounter. For breastfeeding, use the existing scene ticket instead. Other mods keep control of their own animations.
+- `visuals` refreshes body and soreness effects. `refresh` also recalculates capacity and can reduce excess milk if limits apply.
+- Player only. `penalties` recalculates MME movement and weight effects. `reverse` ends reverse leveling. `shout` grants Milk Chorus and all three words. `forget` removes the shout and its prior drinking marker. Words stay unlocked. Drinking milk can teach it again.
+
+For disposable tests, `mme_chest` takes an eligible nearby chest reference and `transform`. Pass the returned mimic ID with `restore` after the encounter. Placement history can remain. Check the original loot. External placement mods control their own chests.
+
+## Preview, save and restore settings
+
+Send the same arguments to `mme_settings_preview` and, with permission, `mme_settings_apply`. Only the latter needs `"confirm":true`. Each returns a ticket. Call `mme_settings_result` with that ticket and wait while the stage is `running`. Finish one job before starting the next. A reload invalidates tickets.
+
+| Mode | Example arguments |
+| --- | --- |
+| Compare with defaults or reset | `{"mode":"defaults","items":"original.MilkMsgs,original.PainKills"}` |
+| Capture current values in save-local slot 1–5 | `{"mode":"capture","items":"original","slot":"2"}` |
+| Compare with or restore a slot | `{"mode":"restore","slot":"2"}` |
+| Change several values | `{"mode":"batch","items":"general.Production=150,original.MilkEMsgs=Off"}` |
+| Use a preset | `{"mode":"preset","items":"quiet"}` |
+| Review or undo the most recent group change | `{"mode":"undo"}` |
+
+Use a page name or comma-separated keys for capture and defaults. Leave spaces out around commas and equals signs. A group can contain up to 96 keys. Use individual changes for volume units and milk limits. If an optional control is unavailable, use a smaller list. Preview again after changing prerequisites.
+
+**Quiet** reduces original notifications, stories and NPC comments and silences reaction sounds. **Gentle** disables pain damage, stamina and magicka drain and the fullness requirement. **Standard** resets the four General production, speed, duration and price sliders.
+
+A batch checks values before writing and stops on failure. Inspect any partial result before using undo. Restoring preferences cannot restore lost milk, already played events or inventory. Save the game to retain snapshot slots. Shared file settings affect other saves even if you quit without saving.
 
 ## Find out what is happening
 
@@ -205,7 +254,7 @@ checks skip the file scan and cannot replay earlier samples.
 ## Menu pages
 
 Use `quick`, `general`, `drinking`, `body`, `arousal`, `armor`, `effects`,
-`reactions`, `traps` or `skyrimnet`. Troubleshoot's logging switch is in
+`reactions`, `traps`, `original` or `skyrimnet`. Troubleshoot's logging switch is in
 `quick`. For example, read `body.enableCapacityNotifications` before changing
 it. A saved preference can still be present when a required plugin is missing.
 
@@ -220,7 +269,7 @@ it. A saved preference can still be present when a required plugin is missing.
 4. Check `mme_status` for the new production rate. To undo the change,
    set the old value. A default may differ from what the player chose.
 
-API 27 lists 261 controls including the three quick choices. Up to 260 accept
+API 29 lists 316 controls including the three quick choices. Up to 315 accept
 changes. The master mod switch stays in SkyUI because turning it off can remove
 active effects. Missing add-ons can block other switches. If `writable` is
 false, read `reason`. A saved preference can still depend on a parent switch.
@@ -235,11 +284,11 @@ false, read `reason`. A saved preference can still depend on a parent switch.
 
 Send numbers as text without units. A slider must land on an allowed step.
 General's Production, Speed, Duration and Prices use the original MME quest.
-Save the game to keep those four changes. The other preferences use the
+Save the game to keep those four and the original page. The other preferences use the
 settings file and can affect other saves. Closing without saving does not
 undo file changes.
 
-Use SkyUI for key bindings, repairs, progression, spell grants, body morphs,
+Use SkyUI for key bindings, full roster resets,
 individual movement sounds, trap mix shares and other controls outside this list.
 The tools do not press menu buttons.
 
@@ -262,7 +311,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-To register nineteen individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
+To register 28 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.

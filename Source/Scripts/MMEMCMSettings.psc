@@ -99,6 +99,23 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return MMEExtensionsAPI.GetToolCatalog()
     ElseIf operation == "run_tool"
         Return MMEExtensionsAPI.RunTool(settingKey, value)
+    ElseIf operation == "page" && settingKey == "original"
+        Return MMEOriginalControls.Page()
+    ElseIf operation == "apply_group" || operation == "preview_group" || operation == "group_result"
+        MMEAlertsMCM coordinator = MMEActions.Host()
+        If coordinator == None || origin != "Tool"
+            Return "not_ready"
+        ElseIf operation == "group_result"
+            Return coordinator.SettingsResult(settingKey)
+        EndIf
+        Return coordinator.QueueSettings(settingKey, value, operation == "apply_group")
+    ElseIf operation == "inspect_support" || operation == "preview_maid" || operation == "adjust_maid" || operation == "recover_actor" || operation == "test_chest"
+        If origin != "Tool"
+            Return "invalid"
+        EndIf
+        Return MMESupport.Dispatch(settingKey, operation, value)
+    ElseIf StringUtil.Find(settingKey, "original.") == 0 && (operation == "get" || operation == "describe" || operation == "set" || operation == "choices" || operation == "type" || operation == "default" || operation == "help")
+        Return MMEOriginalControls.Request(settingKey, operation, value)
     ElseIf operation == "bug_report"
         If value != "export"
             Return "invalid"
@@ -145,7 +162,7 @@ String Function Request(String settingKey, String operation, String value, Strin
         EndIf
         Return MMEState.Roster(settingKey, start)
     ElseIf operation == "pages"
-        Return MMEMenuCatalog.Pages()
+        Return MMEMenuCatalog.Pages() + "|original"
     ElseIf operation == "page"
         Return MMEMenuCatalog.Page(settingKey)
     ElseIf operation == "list"
