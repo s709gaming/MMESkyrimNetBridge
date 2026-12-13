@@ -1041,11 +1041,16 @@ if (Test-Path -LiteralPath $seqPath) {
     Write-Warning "MMEAlert.seq is missing. Generate it in xEdit before testing the startup quest."
 }
 
-# Replace the previous archive with the newly staged package.
+# Keep developer files in the ZIP only. No installer option copies them into Data.
+$developerFiles = Join-Path $projectRoot 'tools/stage_developer_files.py'
+& python -B $developerFiles --stage $stageDir
+if ($LASTEXITCODE) { throw 'Developer file staging failed' }
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $candidateReport = "$zipPath.json"
 try {
     Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+    & python -B $developerFiles --verify $zipPath
+    if ($LASTEXITCODE) { throw 'Developer file isolation check failed' }
     & python -B (Join-Path $projectRoot 'tools/test_tentacle_package.py') $zipPath
     if ($LASTEXITCODE) { throw 'Tentacle package regression failed' }
     & python -B (Join-Path $projectRoot 'tools/verify_vendor_rescue_archive.py') $zipPath

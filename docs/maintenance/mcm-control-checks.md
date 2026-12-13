@@ -62,7 +62,7 @@ extension. The repeat read batch added no Papyrus lines at all.
 
 - Run `tools/build_mcm_catalog.py --check`, `tools/test_public_api.py` and
   `tools/test_mcm_settings.py`. Check the shared callbacks and generated limits.
-- Run `tools/check_mme_mcm_adapter.py` with the developer kit requirements.
+- Run `tools/check_mme_mcm_adapter.py` with Developer/requirements.txt.
   Exercise all seven named tools with each connection. Check search,
   requirements, step errors, readback and the response to a lost reply.
 - In a test game, run the menu regression suite, then repeat the two live

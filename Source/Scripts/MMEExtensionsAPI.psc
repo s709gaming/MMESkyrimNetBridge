@@ -1,8 +1,11 @@
 Scriptname MMEExtensionsAPI Hidden
 
-; Other mods can call these functions to use MME Extensions. Names containing OStim require OStim.
+; Call these functions through MMEExtensionsAPI. Names containing OStim require OStim.
+; Example: Float amount = MMEExtensionsAPI.GetMilkAmount(Game.GetPlayer())
+; Compile against Developer/CompilerOnly from the ZIP. Keep that folder outside Skyrim.
 ; For delayed requests, listen for the completion event before assuming the action finished.
 
+; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
     Return 27
 EndFunction
@@ -14,10 +17,12 @@ Int Function StartExhaustion(Actor target, Float duration = 10.0, Int pose = -1,
     Return MMEExhaustion.Start(target, duration, pose, callerOwner)
 EndFunction
 
+; Stop the pose using the number returned by StartExhaustion.
 Bool Function CancelExhaustion(Actor target, Int request) Global
     Return MMEExhaustion.Cancel(target, request)
 EndFunction
 
+; Check whether MME is handling this actor's exhaustion pose.
 Bool Function IsExhaustionActive(Actor target) Global
     Return MMEExhaustion.IsActive(target)
 EndFunction
@@ -88,10 +93,12 @@ Bool Function TryRepeatArmorEquipStory(Actor target, Armor equippedArmor) Global
     Return MMEArmorIntroduction.TryRepeatIntroduction(target, equippedArmor, "Public API/Repeat Armor Equip Story")
 EndFunction
 
+; Check whether this actor has seen this armor introduction.
 Bool Function HasSeenArmorIntroduction(Actor target, Int armorClass) Global
     Return MMEArmorIntroduction.HasSeen(target, armorClass)
 EndFunction
 
+; Allow this actor to see this armor introduction again.
 Bool Function ResetArmorIntroduction(Actor target, Int armorClass) Global
     Return MMEArmorIntroduction.Reset(target, armorClass)
 EndFunction
@@ -101,6 +108,7 @@ Bool Function RegisterTimedArmor(String pluginName, Int localFormID, Int armorCl
     Return MMETimedArmorLock.RegisterArmor(pluginName, localFormID, armorClass)
 EndFunction
 
+; Remove a registration using the same plugin and local form ID.
 Bool Function UnregisterTimedArmor(String pluginName, Int localFormID) Global
     Return MMETimedArmorLock.UnregisterArmor(pluginName, localFormID)
 EndFunction
@@ -124,14 +132,17 @@ Bool Function ReleaseTimedArmor(Actor target) Global
     Return MMETimedArmorLock.Release(target, "Public API")
 EndFunction
 
+; Check for an active timed armor lock.
 Bool Function IsTimedArmorLocked(Actor target) Global
     Return MMETimedArmorLock.IsLocked(target)
 EndFunction
 
+; Find the locked armor. Check for None before using it.
 Armor Function GetTimedLockedArmor(Actor target) Global
     Return MMETimedArmorLock.GetLockedArmor(target)
 EndFunction
 
+; Read the time left on the lock in game days.
 Float Function GetTimedArmorDaysRemaining(Actor target) Global
     Return MMETimedArmorLock.GetDaysRemaining(target)
 EndFunction
@@ -154,18 +165,22 @@ Int Function GetArmorClass(Armor targetArmor) Global
     Return MMEArmorScript.ClassifyArmor(milkController, targetArmor, "Public API")
 EndFunction
 
+; Check for custom milk armor registration.
 Bool Function IsCustomMilkArmor(Armor targetArmor) Global
     Return MMECustomArmorRegistry.ClassifyCustomArmor(targetArmor) == 1
 EndFunction
 
+; Check for custom Living armor registration.
 Bool Function IsCustomLivingArmor(Armor targetArmor) Global
     Return MMECustomArmorRegistry.ClassifyCustomArmor(targetArmor) == 2
 EndFunction
 
+; Check for custom Parasite armor registration.
 Bool Function IsCustomParasiteArmor(Armor targetArmor) Global
     Return MMECustomArmorRegistry.ClassifyCustomArmor(targetArmor) == 3
 EndFunction
 
+; Check for custom Dwemer armor registration.
 Bool Function IsCustomDwemerArmor(Armor targetArmor) Global
     Return MMECustomArmorRegistry.ClassifyCustomArmor(targetArmor) == 4
 EndFunction
@@ -186,6 +201,7 @@ Bool Function RegisterCustomArmorName(String armorName, Int armorClass) Global
     Return MMECustomArmorRegistry.RegisterArmorName(armorName, armorClass)
 EndFunction
 
+; Remove a name rule using the registered name and armor class.
 Bool Function UnregisterCustomArmorName(String armorName, Int armorClass) Global
     Return MMECustomArmorRegistry.UnregisterArmorName(armorName, armorClass)
 EndFunction
@@ -199,10 +215,12 @@ Bool Function InstallDwemerAttachment(Armor targetArmor) Global
     Return MMECustomArmorRegistry.RegisterArtisanDwemerArmor(targetArmor)
 EndFunction
 
+; Remove the Dwemer attachment from this armor.
 Bool Function RemoveDwemerAttachment(Armor targetArmor) Global
     Return MMECustomArmorRegistry.UnregisterArtisanDwemerArmor(targetArmor)
 EndFunction
 
+; Check the armor itself. Use HasWornDwemerAttachment to check an actor.
 Bool Function HasDwemerAttachment(Armor targetArmor) Global
     Return MMECustomArmorRegistry.IsArtisanDwemerArmor(targetArmor)
 EndFunction
@@ -291,6 +309,7 @@ EndFunction
 
 ; Internal helpers send events with arguments in a fixed order. Other mods should listen for these events.
 
+; Report a scene stage without starting a scene.
 Bool Function PublishBreastfeedingStage(String eventName, Actor milkSource, Actor drinker, String backend, Int requestID) Global
     Int handle = ModEvent.Create(eventName)
     If handle == 0
@@ -303,6 +322,7 @@ Bool Function PublishBreastfeedingStage(String eventName, Actor milkSource, Acto
     Return ModEvent.Send(handle)
 EndFunction
 
+; Report why a scene stopped. This alone cannot cancel it.
 Bool Function PublishBreastfeedingAborted(Actor milkSource, Actor drinker, String backend, Int requestID, String reason) Global
     Int handle = ModEvent.Create("MMEExtensions_BreastfeedingAborted")
     If handle == 0
@@ -316,6 +336,7 @@ Bool Function PublishBreastfeedingAborted(Actor milkSource, Actor drinker, Strin
     Return ModEvent.Send(handle)
 EndFunction
 
+; Report a finished drink. The caller handles the drink and its effects.
 Bool Function PublishForcedMilkDrinkCompleted(Actor drinker, Form milkItem, Int drinkKind) Global
     Int handle = ModEvent.Create("MMEExtensions_ForcedMilkDrinkCompleted")
     If handle == 0
@@ -327,6 +348,7 @@ Bool Function PublishForcedMilkDrinkCompleted(Actor drinker, Form milkItem, Int 
     Return ModEvent.Send(handle)
 EndFunction
 
+; Report a handoff after the caller gives the item to the drinker.
 Bool Function PublishAvailableMilkGiven(Actor giver, Actor drinker, Form milkItem, Bool fallbackSupplied) Global
     Int handle = ModEvent.Create("MMEExtensions_AvailableMilkGiven")
     If handle == 0
@@ -390,6 +412,7 @@ Int Function RequestBreastfeeding(Actor milkSource, Actor drinker) Global
     Return service.RequestBreastfeeding(milkSource, drinker)
 EndFunction
 
+; Follow a scene using the number returned by RequestBreastfeeding.
 String Function GetBreastfeedingRequestState(Int requestID) Global
     MMEDebug service = MMEGroupShoutController.ServiceForRequest(requestID)
     If service == None
@@ -398,6 +421,7 @@ String Function GetBreastfeedingRequestState(Int requestID) Global
     Return service.GetBreastfeedingRequestState(requestID)
 EndFunction
 
+; Read the chosen framework. An empty answer means unavailable.
 String Function GetBreastfeedingRequestBackend(Int requestID) Global
     MMEDebug service = MMEGroupShoutController.ServiceForRequest(requestID)
     If service == None
@@ -406,6 +430,7 @@ String Function GetBreastfeedingRequestBackend(Int requestID) Global
     Return service.GetBreastfeedingRequestBackend(requestID)
 EndFunction
 
+; Read the reason a scene request failed.
 String Function GetBreastfeedingRequestFailure(Int requestID) Global
     MMEDebug service = MMEGroupShoutController.ServiceForRequest(requestID)
     If service == None
@@ -414,6 +439,7 @@ String Function GetBreastfeedingRequestFailure(Int requestID) Global
     Return service.GetBreastfeedingRequestFailure(requestID)
 EndFunction
 
+; Ask MME to stop the scene matching this request number.
 Bool Function CancelBreastfeedingRequest(Int requestID) Global
     MMEDebug service = MMEGroupShoutController.ServiceForRequest(requestID)
     Return service != None && service.CancelBreastfeedingRequest(requestID)
@@ -425,14 +451,17 @@ Int Function GetMilkFullnessState(Actor target) Global
     Return MMEExtensionsNative.GetMilkFullnessState(target)
 EndFunction
 
+; Read the last recorded fullness percentage. A value of -1 means unknown.
 Float Function GetMilkFullnessPercent(Actor target) Global
     Return MMEExtensionsNative.GetMilkFullnessPercent(target)
 EndFunction
 
+; Check for a fullness reading. Check its age separately.
 Bool Function IsMilkFullnessStateValid(Actor target) Global
     Return GetMilkFullnessState(target) >= 0
 EndFunction
 
+; Read the sample age in seconds. A value of -1 means unknown.
 Float Function GetMilkFullnessAgeSeconds(Actor target) Global
     Return MMEExtensionsNative.GetMilkFullnessAgeSeconds(target)
 EndFunction
@@ -447,6 +476,7 @@ String Function GetSystemStatus() Global
     Return MMEState.Status()
 EndFunction
 
+; Inspect one actor's registration and milk status.
 String Function GetActorStatus(Actor target) Global
     Return MMEState.Inspect(target)
 EndFunction
@@ -456,6 +486,7 @@ Actor[] Function GetMilkMaids() Global
     Return MMEState.Members(MMEState.Milk())
 EndFunction
 
+; Count registered Milk Maids. A value of -1 means the roster is unavailable.
 Int Function GetMilkMaidCount() Global
     MilkQUEST controller = MMEState.Milk()
     If controller == None || controller.MilkMaid.Length == 0
@@ -473,6 +504,7 @@ Float Function GetMilkAmount(Actor target) Global
     Return -1.0
 EndFunction
 
+; Read milk capacity. A value of -1 means unavailable.
 Float Function GetMilkCapacity(Actor target) Global
     If MMEState.CanRead(target)
         Return MMEState.Capacity(target)
@@ -480,6 +512,7 @@ Float Function GetMilkCapacity(Actor target) Global
     Return -1.0
 EndFunction
 
+; Read the Milk Maid's level. A value of -1 means unavailable.
 Int Function GetMilkMaidLevel(Actor target) Global
     If MMEState.CanRead(target)
         Return StorageUtil.GetFloatValue(target, "MME.MilkMaid.Level", -1.0) as Int
@@ -488,6 +521,8 @@ Int Function GetMilkMaidLevel(Actor target) Global
 EndFunction
 
 ; Version 26. Describe a setting before changing it. Sliders report their limits, step and unit.
+; Example: MMEExtensionsAPI.MenuSetting("traps.chestChance", "describe")
+; Use get to read and set to change. File settings can affect other saves.
 String Function MenuSetting(String settingKey, String operation, String value = "") Global
     Return MMEMCMSettings.Request(settingKey, operation, value, "Papyrus")
 EndFunction
@@ -497,18 +532,22 @@ String Function GetActionBlockReason(Actor target, String actionName) Global
     Return MMEActions.BlockReason(target, actionName)
 EndFunction
 
+; Check what prevents this actor from becoming a Milk Maid.
 String Function GetMilkMaidCreationBlockReason(Actor target) Global
     Return MMEActions.BlockReason(target, "create_maid")
 EndFunction
 
+; Check self_milk or create_maid. A ready reply includes a requestId for RequestAction.
 String Function CheckAction(Actor target, String actionName) Global
     Return MMEActions.Check(target, actionName)
 EndFunction
 
+; Pass the same actor, action and requestId from CheckAction. Check the result before retrying.
 String Function RequestAction(Actor target, String actionName, String requestId) Global
     Return MMEActions.Submit(target, actionName, requestId)
 EndFunction
 
+; Look up the original actor and requestId. Only completed confirms success.
 String Function GetActionResult(Actor target, String requestId) Global
     Return MMEActions.Result(target, requestId)
 EndFunction
@@ -518,14 +557,17 @@ Int Function GetMilkMaidSlotsAvailable() Global
     Return MMEGameInfo.OpenSlots(MMEState.Milk())
 EndFunction
 
+; List loaded Milk Maids near the player, excluding the player. Use a radius above 0 and up to 4096 game units.
 Actor[] Function GetNearbyMilkMaids(Float radius = 2000.0) Global
     Return MMEGameInfo.Nearby(radius)
 EndFunction
 
+; Check this Milk Maid's level and progress.
 String Function GetMilkMaidProgress(Actor target) Global
     Return MMEGameInfo.Progress(target, MMEState.Milk())
 EndFunction
 
+; Check what affects this actor's milk production.
 String Function GetMilkProductionStatus(Actor target) Global
     Return MMEGameInfo.Production(target, MMEState.Milk())
 EndFunction
@@ -538,14 +580,17 @@ String Function GetMilkInventory(Actor owner, Actor recipient = None) Global
     Return MMEGameInfo.Inventory(owner, recipient)
 EndFunction
 
+; Read remaining SkyrimNet action cooldowns in real seconds.
 String Function GetMilkCooldowns() Global
     Return MMEGameInfo.Cooldowns()
 EndFunction
 
+; Check the milk effects currently active on this actor.
 String Function GetActiveMilkEffects(Actor target) Global
     Return MMEGameInfo.Effects(target)
 EndFunction
 
+; Check which optional features are installed and enabled.
 String Function GetFeatureAvailability() Global
     Return MMEGameInfo.Features()
 EndFunction

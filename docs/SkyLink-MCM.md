@@ -2,10 +2,11 @@
 
 ## Which files do I need?
 
-Players need only the full MME Extensions installer. The developer kit is
-separate. Keep it outside the game.
+Players install normally. Mod authors can extract the Developer folder from the same ZIP
+to a location outside Skyrim. The installer skips it.
 
-- **Papyrus authors** can add `compiler-only` to their import path. Compile
+- **Papyrus authors** add `Developer/CompilerOnly` and your own source folder
+  to the compiler import path. For the sample, use `Developer` as the source folder. Compile
   `MMEStatusExample.psc` or your own script. Never compile or install the
   declaration file itself. The game uses the implementation from MME Extensions.
   See [the public API](MMEExtensions-Modding-API.md) for signatures and examples.
@@ -110,7 +111,7 @@ Start unchanged. Use Papyrus Logging for extra detail.
 
 ### Did the animation play?
 
-Use the matching player ZIP and developer kit. Call `mme_scene_diagnostics`
+Use the adapter from the same ZIP as the installed mod. Call `mme_scene_diagnostics`
 with the same `request_id` as the other scene tools. Both SkyLink and SkyrimNet
 check the files Skyrim can see. No folder paths or extra setup are needed.
 

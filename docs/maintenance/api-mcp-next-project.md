@@ -56,4 +56,4 @@ The existing breastfeeding and patron APIs already separate a request from its r
 2. In disposable profiles, try a valid maid, no milk, a missing actor, dead or unloaded targets, combat, restraints, duplicate roster entries and full slots. Check normal creation acceptance and decline. Verify no unintended registration, missing item or extra bottle.
 3. Start on SkyLink and read on SkyrimNet, then reverse. Test a late reply, duplicate IDs, two callers and an unrelated milking session. Each accepted request should trigger at most one gameplay action.
 4. With master logging off, repeat 120 checks. Require no new diagnostics, changed preferences, actor edits or lingering work. With logging on, trace request, actor, decision and result. Rate-limit genuine failure alarms. Add no background scans.
-5. Test optional frameworks present and absent, including OStim-only and SexLab/P+ variants. Check the release archive, developer kit and existing seven tools again before shipping.
+5. Test optional frameworks present and absent, including OStim-only and SexLab/P+ variants. Check the release archive, Developer folder and MCP tools again before shipping.

@@ -1,6 +1,6 @@
 Scriptname MMEStatusExample Hidden
 
-; Compile this example with compiler-only on your import path.
+; Compile this example with CompilerOnly on your import path.
 ; Call it only when MME Extensions is installed.
 String Function Describe(Actor who) Global
     If MMEExtensionsAPI.GetAPIVersion() < 25
