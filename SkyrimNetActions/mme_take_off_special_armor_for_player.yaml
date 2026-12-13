@@ -1,6 +1,6 @@
 name: TakeOffSpecialArmorForPlayer
 label: Take special armor off player
-description: "Use when someone with relevant skill or experience agrees to help the player out of special armor now. Fittings stay attached."
+description: "Only when the player asks to take off the entire outfit. Leave fittings attached. Never choose for removing a fitting, even if the helper says take it off."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -20,5 +20,9 @@ eligibilityRules:
         arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MME.Prompt.Special"]
+        comparisonOperator: "=="
+        expectedValue: 1
     logicalOperator: "AND"
     required: true

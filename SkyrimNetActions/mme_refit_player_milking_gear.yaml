@@ -1,6 +1,6 @@
 name: RefitPlayerMilkingGear
 label: Refit the player's milking gear
-description: "Use when a skilled artisan agrees to resize the player's existing milking gear now because it no longer fits."
+description: "Only resize the player's gear if it is too tight and they want to keep it. Never use to remove a fitting."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -20,5 +20,9 @@ eligibilityRules:
         arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MME.Prompt.CanRefit"]
+        comparisonOperator: "=="
+        expectedValue: 1
     logicalOperator: "AND"
     required: true

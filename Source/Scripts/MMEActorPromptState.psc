@@ -13,31 +13,28 @@ String Function GetActorState(Actor target) Global
     EndIf
     Bool milkEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSkyrimNetMilkStatuses", 1) == 1
     Bool armorEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNearbyMilkArmorStatus", 1) == 1
+    If !armorEnabled && target == Game.GetPlayer()
+        MMEArmorContext.Choices(target, False, False, False, False)
+    EndIf
     If !milkEnabled && !armorEnabled
         Return "{\"enabled\":false}"
     EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    If milk == None || !MMEArmorScript.IsValidMilkMaid(target, milk)
+    If !milk
         Return "{\"enabled\":false}"
     EndIf
-    String name = MMEAlertsSkyrimNet.ResolveActorName(target, "This Milk Maid")
+    Bool maid = MMEArmorScript.IsValidMilkMaid(target, milk)
+    milkEnabled = milkEnabled && maid
+    If !maid && (!armorEnabled || (target != Game.GetPlayer() && !MMEFollowerArmorRescue.IsKnownAlly(target)) || !MMEForcedMilkDrink.IsEligibleActor(target))
+        Return "{\"enabled\":false}"
+    EndIf
+    String name = MMEAlertsSkyrimNet.ResolveActorName(target, "The wearer")
     String armorText = ""
     If armorEnabled
-        Armor worn = target.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
-        Int armorClass = MMEArmorScript.ClassifyArmorQuiet(milk, worn, target)
-        If armorClass == 1
-            armorText = name + " wears milking equipment, promising sweet relief for her treasured bounty."
-        ElseIf armorClass == 2
-            armorText = name + "'s living attire offers a pulsing embrace and deliciously intimate temptation."
-        ElseIf armorClass == 3
-            armorText = name + "'s clinging living growths promise intimate teasing in exchange for her milky bounty."
-        ElseIf armorClass == 4
-            If MMECustomArmorRegistry.GetDwemerPresentationProfile(worn) == "deviousSuit"
-                armorText = name + "'s Dwemer suit promises wicked vibrations in exchange for her creamy bounty."
-            Else
-                armorText = name + "'s Dwemer attachment promises wicked vibrations in exchange for her creamy bounty."
-            EndIf
-        EndIf
+        armorText = MMEArmorContext.Describe(target, milk, name, maid)
+    EndIf
+    If !maid && armorText == ""
+        Return "{\"enabled\":false}"
     EndIf
     String leakText = ""
     If milkEnabled
@@ -59,7 +56,7 @@ String Function GetActorState(Actor target) Global
     StorageUtil.SetIntValue(target, "MME.Prompt.MilkEnabled", milkEnabled as Int)
     StorageUtil.SetIntValue(target, "MME.Prompt.ArmorEnabled", armorEnabled as Int)
     StorageUtil.SetStringValue(target, "MME.Prompt.Name", name)
-    StorageUtil.SetStringValue(target, "MME.Prompt.Armor", armorText)
+    StorageUtil.SetStringValue(target, "MME.Prompt.PendingArmor", armorText)
     StorageUtil.SetStringValue(target, "MME.Prompt.Leak", leakText)
     String soreness = ""
     If milkEnabled && MMENippleSoreness.Enabled()
@@ -174,6 +171,10 @@ Function Invalidate(Actor target, String reason = "state changed") Global
         StorageUtil.SetStringValue(target, "MME.Prompt.Guidance", "")
         StorageUtil.UnsetStringValue(target, "MME.Prompt.Lore")
         StorageUtil.UnsetStringValue(target, "MME.Prompt.Armor")
+        StorageUtil.UnsetStringValue(target, "MME.Prompt.PendingArmor")
+        If target == Game.GetPlayer()
+            MMEArmorContext.Choices(target, False, False, False, False)
+        EndIf
         StorageUtil.UnsetStringValue(target, "MME.Prompt.Leak")
         StorageUtil.UnsetStringValue(target, "MME.Prompt.Name")
         StorageUtil.UnsetStringValue(target, "MME.Prompt.Published")
@@ -344,6 +345,12 @@ Function RefreshOwned(Actor target) Global
     StorageUtil.SetStringValue(target, "MME.Prompt.Lore", lore)
     StorageUtil.SetStringValue(target, "MME.Prompt.Role", role)
     StorageUtil.SetStringValue(target, "MME.Prompt.Guidance", guidance)
+    ; Keep the last confirmed outfit visible during routine refreshes.
+    If StorageUtil.GetIntValue(target, "MME.Prompt.StateEnabled", 0) == 1
+        StorageUtil.SetStringValue(target, "MME.Prompt.Armor", StorageUtil.GetStringValue(target, "MME.Prompt.PendingArmor", ""))
+    Else
+        StorageUtil.UnsetStringValue(target, "MME.Prompt.Armor")
+    EndIf
     StorageUtil.SetIntValue(target, "MME.Prompt.Epoch", requestEpoch)
     If requestEpoch != StorageUtil.GetIntValue(None, "MME.Prompt.Epoch", 0) || requestVersion != StorageUtil.GetIntValue(target, "MME.Prompt.Version", 0)
         MMELog.MasterDiagnostic("[MME Actor Prompt] refresh commit superseded | actor=" + target + " | version=" + requestVersion)

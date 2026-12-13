@@ -1,7 +1,7 @@
 name: MMEArmor
 label: Special armor services
 customCategory: mmearmor
-description: "Choose when the speaker agrees to fit, refit, unlock or remove special armor for the player or a named ally now. Skip questions, refusals and future promises."
+description: "Use when agreeing to fit, detach, unlock, resize or take off gear now. Name the wearer and the job. Removing fittings includes their locks and leaves clothes on. Unlocking alone keeps fittings. Taking off clothes leaves fittings attached. If unclear, ask which part."
 enabled: true
 eligibilityRules:
   - conditions:

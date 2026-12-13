@@ -1,6 +1,6 @@
 name: UnlockTimedArmorForPlayer
 label: Release timed lock for player
-description: "Use when someone agrees to release the lock on the player's milking, living, parasite or Dwemer armor. An experienced Milk Maid may know the trick. The armor may come off."
+description: "Only release the lock on the player's milking, living, parasite or Dwemer armor. An experienced Milk Maid may know the trick. Leave fittings attached. A whole suit may come off."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -20,5 +20,9 @@ eligibilityRules:
         arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MMEExtensions.TimedArmor.Locked"]
+        comparisonOperator: "=="
+        expectedValue: 1
     logicalOperator: "AND"
     required: true

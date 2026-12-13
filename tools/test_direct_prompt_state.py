@@ -10,10 +10,15 @@ class Store(Memory):
  SetStringValue=Memory.SetFloatValue
  UnsetStringValue=Memory.UnsetFloatValue
  def FormListClear(self,a,k):self.lists[a,k]=[]
+def choices(store):
+ ns={'StorageUtil':store}
+ source=(R/'Source/Scripts/MMEArmorContext.psc').read_text().replace(' as Int','')
+ exec(translate('Choices','player,canFit,canDetach,special,resize',source),ns)
+ return NS(Choices=ns['Choices'])
 class Expiry(unittest.TestCase):
  def setUp(self):
   self.store=Store();self.now=100.0
-  self.ns={'StorageUtil':self.store,'Utility':NS(GetCurrentRealTime=lambda:self.now),'MMELog':NS(MasterDiagnostic=lambda *a:None)}
+  self.ns={'StorageUtil':self.store, 'Game':NS(GetPlayer=lambda:'player'),'MMEArmorContext':choices(self.store),'Utility':NS(GetCurrentRealTime=lambda:self.now),'MMELog':NS(MasterDiagnostic=lambda *a:None)}
   src=re.sub(r'(?m)^.*MMELog.MasterDiagnostic[^\n]*','',SOURCE)
   for name,args in [('NextExpiry',''),('TrackRecent','target'),('ExpireRecent',''),('Invalidate','target,reason="test"')]:exec(translate(name,args,src),self.ns)
  def mark(self,a,time):
@@ -38,7 +43,10 @@ class Expiry(unittest.TestCase):
  def test_invalidation_drops_ready_and_actor_text(self):
   self.store.SetIntValue('player','MME.Prompt.Ready',1);self.store.SetStringValue('player','MME.Prompt.Lore','old')
   self.store.SetStringValue('npc','MME.Prompt.Lore','other')
+  self.ns['MMEArmorContext'].Choices('player',False,True,True,True)
   self.ns['Invalidate']('player');self.assertEqual(self.store.GetIntValue('player','MME.Prompt.Ready'),0)
+  for key in ['CanDetach','CanFit','Special','CanRefit']:
+   self.assertEqual(self.store.GetIntValue('player','MME.Prompt.'+key,-1),0)
   self.assertFalse(('player','MME.Prompt.Lore') in self.store.values)
   self.assertEqual(self.store.GetStringValue('npc','MME.Prompt.Lore'),'other')
  def test_lifecycle_and_no_cache_dependency(self):
@@ -57,7 +65,7 @@ class Publishing(unittest.TestCase):
  def setUp(self):
   self.store=Store();self.present=True;self.enabled=1;self.maid=set();self.hits=[]
   self.player=type('Actor',(),{'IsDead':lambda a:False,'IsDisabled':lambda a:False})()
-  self.ns={'StorageUtil':self.store,'Game':NS(GetModByName=lambda n:1 if self.present else 255),'JsonUtil':NS(GetIntValue=lambda *a:self.enabled),
+  self.ns={'StorageUtil':self.store,'MMEArmorContext':choices(self.store),'Game':NS(GetPlayer=lambda:self.player,GetModByName=lambda n:1 if self.present else 255),'JsonUtil':NS(GetIntValue=lambda *a:self.enabled),
            'MMEAlertsSkyrimNet':NS(IsRealMMEMilkmaid=lambda a:a in self.maid,RecentMilkDrinkerPrompt=lambda a:'',MilkLoreText=lambda a:'edited lore',BreastfeedingPromptRole=lambda a:'',GuidanceForRole=lambda a,r:''),
            'MMELog':NS(MasterDiagnostic=lambda *a:None),'GetActorState':lambda a:self.hits.append(a),'TrackRecent':lambda a:None}
   src=re.sub(r'(?m)^.*MMELog.MasterDiagnostic[^\n]*','',SOURCE).replace(' as Int','')
@@ -88,6 +96,19 @@ class Publishing(unittest.TestCase):
   self.assertEqual(self.store.GetIntValue(self.player,'MME.Prompt.Ready'),0);self.assertEqual(self.hits,[])
   self.present=True;self.enabled=0;self.ns['Refresh'](self.player)
   self.assertEqual(self.store.GetIntValue(None,'MME.Prompt.Enabled'),0);self.assertEqual(self.hits,[])
+ def test_gear_survives_refresh_but_clears_when_no_longer_worn(self):
+  key='MME.Prompt.Armor'
+  self.store.SetStringValue(self.player,key,'Old coat')
+  def describe(actor):
+   self.assertEqual(self.store.GetStringValue(actor,key),'Old coat')
+   self.store.SetIntValue(actor,'MME.Prompt.StateEnabled',1)
+   self.store.SetStringValue(actor,'MME.Prompt.PendingArmor','New coat')
+  self.ns['GetActorState']=describe
+  self.ns['Refresh'](self.player)
+  self.assertEqual(self.store.GetStringValue(self.player,key),'New coat')
+  self.ns['GetActorState']=lambda actor:None
+  self.ns['Refresh'](self.player)
+  self.assertEqual(self.store.GetStringValue(self.player,key,''),'')
  def test_load_during_publication_invalidates(self):
   self.store.SetIntValue(None,'MME.Prompt.Epoch',9)
   self.ns['GetActorState']=lambda a:self.store.SetIntValue(None,'MME.Prompt.Epoch',10)

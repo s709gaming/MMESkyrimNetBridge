@@ -2,9 +2,10 @@
 {% if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "target" %}
 {% if exists("actorUUID") %}
 {% if actorUUID != null %}
-{# Current-epoch Ready below establishes actor identity, including in template previews. #}
+{# Only use details from this save. #}
 {% if papyrus_util("GetIntValue", "none", "MME.Prompt.Enabled", 0) == 1 %}
-{% if papyrus_util("GetIntValue", actorUUID, "MME.Prompt.Ready", 0) == 1 and papyrus_util("GetIntValue", actorUUID, "MME.Prompt.Epoch", -1) == papyrus_util("GetIntValue", "none", "MME.Prompt.Epoch", 0) %}
+{% if papyrus_util("GetIntValue", actorUUID, "MME.Prompt.Epoch", -1) == papyrus_util("GetIntValue", "none", "MME.Prompt.Epoch", 0) %}
+{% if papyrus_util("GetIntValue", actorUUID, "MME.Prompt.Ready", 0) == 1 %}
 {% set is_milkmaid = papyrus_util("GetIntValue", actorUUID, "MME.Prompt.IsMaid", 0) %}
 {% set is_recent_milk_drinker = papyrus_util("GetIntValue", actorUUID, "MME.Prompt.Recent", 0) %}
 {% if is_milkmaid == 1 or is_recent_milk_drinker == 1 %}
@@ -32,15 +33,19 @@
 {% endif %}
 {% endif %}
 {% endif %}
+{% endif %}
+{% endif %}
+{% endif %}
+{# Armor can be worn by an ally who is not a Maid. Keep the last confirmed outfit during refresh. #}
 {% if papyrus_util("GetIntValue", actorUUID, "MME.Prompt.ArmorEnabled", 0) == 1 %}
-{{ papyrus_util("GetStringValue", actorUUID, "MME.Prompt.Armor", "") }}
+{% set gear = papyrus_util("GetStringValue", actorUUID, "MME.Prompt.Armor", "") %}
+{% if gear != "" %}
+{{ gear }}
+Use your own words about the part named. If you agree to work now, use MMEArmor in this reply. Describe success only after the work is confirmed.
 {% endif %}
 {% endif %}
 {% endif %}
 {% endif %}
 {% endif %}
-
 {% endif %}
-{% endif %}
-
 {% endif %}

@@ -18,13 +18,28 @@ class Contracts(unittest.TestCase):
  def test_read_only_framework_boundaries(self):
   s=read('Source/Scripts/MMEActorPromptState.psc')
   for token in ['RegisterForUpdate','AddSpell','ForceRef','SetActorValue','DirectNarration','getMilkMaximum(','getMilkCurrent(']:self.assertNotIn(token,s)
-  for token in ['MMEArmorScript.IsValidMilkMaid(target, milk)','ClassifyArmorQuiet(milk, worn, target)','GetDwemerPresentationProfile(worn)','MMEMilkLeakAPI.Manager() == None','MMEMilkLeakAPI.GetLeakSource(target)']:self.assertIn(token,s)
+  s+=read('Source/Scripts/MMEArmorContext.psc')
+  for token in ['MMEArmorScript.IsValidMilkMaid(target, milk)','ClassifyOriginalArmorInternal(milk, worn, "actor prompt", target, True)','ClassifyCustomArmor(worn)','GetDwemerPresentationProfile(worn)','MMEMilkLeakAPI.Manager() == None','MMEMilkLeakAPI.GetLeakSource(target)']:self.assertIn(token,s)
   self.assertNotRegex(s,r'StorageUtil\.(?:Set|Unset|Adjust)\w+Value\([^\n]*"MME\.MilkMaid\.')
   self.assertIn('MMELog.MasterDiagnostic',s);self.assertIn('MMELog.Alarm',s);self.assertNotIn('Debug.Notification',s)
+ def test_ally_gear_never_grants_milk_status(self):
+  source=fn(read('Source/Scripts/MMEActorPromptState.psc'),'GetActorState')
+  self.assertIn('milkEnabled = milkEnabled && maid',source)
+  self.assertIn('!MMEForcedMilkDrink.IsEligibleActor(target)',source)
+  self.assertIn('!MMEFollowerArmorRescue.IsKnownAlly(target)',source)
+  armor=read('Source/Scripts/MMEArmorContext.psc')
+  for write in ['.GetClass(','.ClassifyForActor(','.ClassifyArmorQuiet(','.Request(','.NeedsRefit()']:
+   self.assertNotIn(write,armor)
+  self.assertIn('If !maid && armorText == ""',source)
+  prompt=read('SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt')
+  self.assertEqual(prompt.count('{% if '),prompt.count('{% endif %}'))
+  self.assertIn('MME.Prompt.ArmorEnabled',prompt.split('Armor can be worn by an ally')[1])
  def test_two_part_equipped_only_language(self):
   source=fn(read('Source/Scripts/MMEActorPromptState.psc'),'GetActorState')
   armor=source.split('    String armorText = ""',1)[1].split('    String leakText',1)[0]
-  for text in ['milking equipment','living attire','clinging living growths','Dwemer suit','Dwemer attachment']:
+  self.assertIn('MMEArmorContext.Describe(target, milk, name, maid)',armor)
+  armor=read('Source/Scripts/MMEArmorContext.psc')
+  for text in ['GetClassFast', 'armor_', 'Fitting(added)', 'claws', 'coils', 'suit', 'GetLockedArmor']:
    self.assertIn(text,armor)
   for text in ['Item:','ordinary or unrecognized','No body armor','savors','delights','Currently milking']:
    self.assertNotIn(text,armor)

@@ -71,21 +71,39 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
         MMELog.MasterDiagnostic("[MME Vendor] skipped " + request + " | check distance, speaker and target | speaker=" + vendor + " target=" + who)
         Return "stage=blocked|reason=Check speaker and target"
     EndIf
-    String result
+    String result = ""
     MMELog.MasterDiagnostic("[MME Vendor] start " + request + " speaker=" + vendor + " target=" + who)
     If request == "sell_all" && !ally
         result = MMEMilkTrade.Trade(True, vendor)
     Else
-        Armor previous
-        If request == "remove"
-            previous = who.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
+        Armor previous = who.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
+        Bool fitted = previous && MMEItemAttachments.GetClassFast(who, previous) > 0
+        String tag = ""
+        If request == "detach"
+            String fitting = MMEArmorContext.Fitting(MMEItemAttachments.GetClass(who, previous))
+            tag = MMEExtensionsNative.GetDwemerAttachmentTag(who, previous)
+            If fitting == "" || tag == ""
+                result = "stage=blocked|reason=No separate fitting"
+            Else
+                request = "remove:" + fitting
+            EndIf
         EndIf
-        result = ArmorRequest(who, request, vendor)
+        If result == ""
+            result = CheckedRequest(who, request, vendor, previous, tag)
+        EndIf
         If previous && StringUtil.Find(result, "stage=queued") == 0
             Utility.Wait(MMEArmorRemoval.GetVerificationDelay())
             If !who.IsEquipped(previous)
+                If fitted
+                    request = "removed_fitted"
+                EndIf
                 MMEAlertsSkyrimNet.ShareService(vendor, who, request)
+            Else
+                result = "stage=checked|verified=False|action=remove"
             EndIf
+        EndIf
+        If StringUtil.Find(result, "stage=blocked") == 0 || StringUtil.Find(result, "stage=unchanged") == 0 || StringUtil.Find(result, "verified=False") >= 0
+            MMEAlertsSkyrimNet.ShareService(vendor, who, Setback(result))
         EndIf
     EndIf
     If StringUtil.Find(result, "stage=checked|verified=True") == 0
@@ -96,7 +114,26 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
     Return result
 EndFunction
 
+String Function Setback(String result) Global
+    If StringUtil.Find(result, "No separate fitting") >= 0
+        Return "blocked_whole"
+    ElseIf StringUtil.Find(result, "Unlock the garment first") >= 0
+        Return "blocked_lock"
+    ElseIf StringUtil.Find(result, "animation") >= 0
+        Return "blocked_busy"
+    ElseIf StringUtil.Find(result, "No timed lock") >= 0
+        Return "blocked_unlocked"
+    ElseIf StringUtil.Find(result, "refit is due") >= 0
+        Return "blocked_refit"
+    EndIf
+    Return "blocked"
+EndFunction
+
 String Function ArmorRequest(Actor who, String request, Actor vendor) Global
+    Return CheckedRequest(who, request, vendor, None, "")
+EndFunction
+
+String Function CheckedRequest(Actor who, String request, Actor vendor, Armor previous, String tag) Global
     Actor player = Game.GetPlayer()
     MilkQUEST milk = MMEState.Milk()
     If !milk || !milk.IsRunning() || !MMEAlertsController.IsExtensionsEnabled() || MMEAlertsController.IsDhlpSuspended() || !Nearby(who)
@@ -110,6 +147,9 @@ String Function ArmorRequest(Actor who, String request, Actor vendor) Global
         Return "stage=blocked|reason=" + MMEState.Label(block)
     EndIf
     Armor item = who.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
+    If vendor && previous && previous != item
+        Return "stage=blocked|reason=Armor changed"
+    EndIf
     String info = "|id=" + who.GetFormID() + "|action=" + request
     Bool ok = False
     If vendor && (request == "unlock" || request == "remove" || request == "refit") && !Skilled(vendor, request, 0, milk)
@@ -157,8 +197,24 @@ String Function ArmorRequest(Actor who, String request, Actor vendor) Global
         If armorClass == 0 || (vendor && !Qualified(vendor, who, milk, armorClass))
             Return "stage=blocked|reason=Check profession and Maid status"
         EndIf
+        If who.GetWornForm(Armor.GetMaskForSlot(32)) != item
+            Return "stage=blocked|reason=Armor changed"
+        EndIf
+        ; Only agreed fitting work can release a lock on that same fitted copy.
+        If tag != "" && MMETimedArmorLock.IsLocked(who)
+            If !vendor || adding || !Skilled(vendor, "unlock", 0, milk) || MMETimedArmorLock.GetLockedArmor(who) != item || MMETimedArmorLock.GetItemTag(who) != tag
+                Return "stage=blocked|reason=Unlock the garment first"
+            EndIf
+            If MMEItemAttachments.Tag(who, item) != tag || !MMETimedArmorLock.ReleaseQuiet(who, "Fitting removal")
+                Return "stage=blocked|reason=Unlock the garment first"
+            EndIf
+            MMELog.MasterDiagnostic("[MME Vendor] released matching fitting lock | target=" + who)
+        EndIf
         If MMEItemAttachments.ServiceState(who, armorClass) != (2 - (adding as Int))
             Return "stage=blocked|reason=Check fitting type, protection and timed lock"
+        EndIf
+        If tag != "" && tag != MMEExtensionsNative.GetDwemerAttachmentTag(who, item)
+            Return "stage=blocked|reason=Fitting changed"
         EndIf
         If vendor && armorClass == 4 && who == player
             If adding

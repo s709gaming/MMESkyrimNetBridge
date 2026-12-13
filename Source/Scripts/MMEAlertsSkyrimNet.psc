@@ -2037,6 +2037,20 @@ Function ShareService(Actor speaker, Actor wearer, String request) Global
         text = helper + " bought all the bottled milk " + client + " offered and paid in full."
     ElseIf request == "unlock"
         text = helper + " released the lock on " + client + "'s armor."
+    ElseIf request == "removed_fitted"
+        text = helper + " helped " + client + " take the garment off. The fitting is still attached to it."
+    ElseIf request == "blocked_whole"
+        text = client + " has no separate fitting to detach. No clothing was removed."
+    ElseIf request == "blocked_lock"
+        text = client + "'s garment must be unlocked before its fitting can be removed."
+    ElseIf request == "blocked_busy"
+        text = client + " was busy. The armor work had to wait."
+    ElseIf request == "blocked_unlocked"
+        text = helper + " found no timed lock to release."
+    ElseIf request == "blocked_refit"
+        text = helper + " could not resize the gear. No refit took place."
+    ElseIf request == "blocked"
+        text = helper + " could not confirm the armor work for " + client + ". Check before trying again."
     ElseIf request == "remove"
         text = helper + " helped " + client + " out of their armor."
     ElseIf request == "refit"
@@ -2053,7 +2067,7 @@ Function ShareService(Actor speaker, Actor wearer, String request) Global
         If parts[0] == "add"
             text = helper + " added a " + fitting + " fitting to " + client + "'s clothing."
         Else
-            text = helper + " removed the " + fitting + " fitting from " + client + "'s clothing."
+            text = helper + " removed the " + fitting + " fitting from " + client + "'s clothing. The garment stayed on."
         EndIf
     EndIf
     Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_service_" + wearer.GetFormID() + "_" + speaker.GetFormID(), "mme_service", text, "{}", 120000, speaker, wearer)

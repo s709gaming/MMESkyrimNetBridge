@@ -10,6 +10,13 @@ Int[] Function Run() Global
     Check(results, MMEVendorServices.CanHelp("fitting", 2, False, True, False) && MMEVendorServices.CanHelp("fitting", 3, False, True, False), "alchemy or magic covers both fittings")
     Check(results, MMEVendorServices.CanHelp("unlock", 0, False, False, True) && !MMEVendorServices.CanHelp("fitting", 1, False, False, True), "experience helps with locks only")
     Check(results, !MMEVendorServices.CanHelp("remove", 0, False, False, False) && MMEVendorServices.CanHelp("refit", 0, True, False, False), "qualified help for armor")
+    Check(results, MMEArmorContext.Fitting(0) == "" && MMEArmorContext.Fitting(5) == "", "no invented fitting")
+    Check(results, MMEArmorContext.Fitting(1) == "milk" && MMEArmorContext.Fitting(4) == "dwemer", "mechanical fittings")
+    Check(results, MMEArmorContext.Fitting(2) == "living" && MMEArmorContext.Fitting(3) == "parasite", "living fittings")
+    Check(results, MMEArmorContext.Style(2, "C5Kev's Living Armor Cuirass Green Slime", False) == "claws", "living cuirass")
+    Check(results, MMEArmorContext.Style(3, "C5Kev's Tentacle Parasite Cuirass Mashed Meat", False) == "coils", "tentacle parasite")
+    Check(results, MMEArmorContext.Style(4, "", True) == "suit" && MMEArmorContext.Style(4, "", False) == "dwemer", "restraints only on the suit")
+    Check(results, MMEVendorServices.Setback("stage=blocked|reason=Unlock the garment first") == "blocked_lock", "preserve lock")
     Actor target = Game.GetPlayer()
     Actor[] maids = new Actor[20]
     Actor[] slaves = new Actor[100]

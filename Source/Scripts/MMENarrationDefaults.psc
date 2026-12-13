@@ -92,7 +92,7 @@ Int Function RouteCount(String fileKey) Global
         Return 3
     EndIf
     If fileKey == "ActorStatus"
-        Return 8
+        Return 21
     EndIf
     Return 0
 EndFunction
@@ -394,6 +394,45 @@ String Function RouteKey(String fileKey, Int index) Global
     EndIf
     If fileKey == "ActorStatus" && index == 7
         Return "soreness_4"
+    EndIf
+    If fileKey == "ActorStatus" && index == 8
+        Return "armor_milk"
+    EndIf
+    If fileKey == "ActorStatus" && index == 9
+        Return "armor_living"
+    EndIf
+    If fileKey == "ActorStatus" && index == 10
+        Return "armor_parasite"
+    EndIf
+    If fileKey == "ActorStatus" && index == 11
+        Return "armor_claws"
+    EndIf
+    If fileKey == "ActorStatus" && index == 12
+        Return "armor_coils"
+    EndIf
+    If fileKey == "ActorStatus" && index == 13
+        Return "armor_bikini"
+    EndIf
+    If fileKey == "ActorStatus" && index == 14
+        Return "armor_onepiece"
+    EndIf
+    If fileKey == "ActorStatus" && index == 15
+        Return "armor_suit"
+    EndIf
+    If fileKey == "ActorStatus" && index == 16
+        Return "armor_dwemer"
+    EndIf
+    If fileKey == "ActorStatus" && index == 17
+        Return "armor_added_milk"
+    EndIf
+    If fileKey == "ActorStatus" && index == 18
+        Return "armor_added_living"
+    EndIf
+    If fileKey == "ActorStatus" && index == 19
+        Return "armor_added_parasite"
+    EndIf
+    If fileKey == "ActorStatus" && index == 20
+        Return "armor_added_dwemer"
     EndIf
     Return ""
 EndFunction
@@ -759,6 +798,45 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
     If fileKey == "ActorStatus" && routeKey == "soreness_4"
         Return MMELocalization.Text("{actor}'s nipples feel very sore, yet the sweet ache makes her grin.")
     EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_milk"
+        Return MMELocalization.Text("{actor} wears a milking cuirass with built-in cups and tubing.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_living"
+        Return MMELocalization.Text("Living armor clings to {actor} like a second skin.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_parasite"
+        Return MMELocalization.Text("A parasite has wrapped itself around {actor} as armor.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_claws"
+        Return MMELocalization.Text("Glossy, claw-like tendrils curl around {actor}'s chest and hips, leaving much of the skin bare.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_coils"
+        Return MMELocalization.Text("Smooth tentacles wind around {actor}'s chest, waist and thighs in loose coils.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_bikini"
+        Return MMELocalization.Text("{actor} wears a priestess outfit of Hermaeus Mora. Dark tendrils curl around the torso and fan out above the shoulders.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_onepiece"
+        Return MMELocalization.Text("{actor} wears a priestess garment of Hermaeus Mora. Dark tendrils frame narrow panels of cloth and dangling rings.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_suit"
+        Return MMELocalization.Text("A Dwemer suit binds {actor}'s wrists behind the back and folds the legs up. Brass limbs carry the wearer. Crystals glow along the restraints.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_dwemer"
+        Return MMELocalization.Text("{actor} wears Dwemer milking gear.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_milk"
+        Return MMELocalization.Text("{actor} wears {garment} with a removable milking apparatus.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_living"
+        Return MMELocalization.Text("A living growth curls through the fabric of {actor}'s {garment}.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_parasite"
+        Return MMELocalization.Text("Parasitic tendrils wind through the seams of {actor}'s {garment}.")
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_dwemer"
+        Return MMELocalization.Text("A faint hum comes from a Dwemer mechanism fitted to {actor}'s {garment}.")
+    EndIf
     Return ""
 EndFunction
 
@@ -1081,6 +1159,45 @@ String Function Tokens(String fileKey, String routeKey) Global
     EndIf
     If fileKey == "ActorStatus" && routeKey == "soreness_4"
         Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_milk"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_living"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_parasite"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_claws"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_coils"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_bikini"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_onepiece"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_suit"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_dwemer"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_milk"
+        Return "|actor|garment|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_living"
+        Return "|actor|garment|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_parasite"
+        Return "|actor|garment|"
+    EndIf
+    If fileKey == "ActorStatus" && routeKey == "armor_added_dwemer"
+        Return "|actor|garment|"
     EndIf
     Return ""
 EndFunction

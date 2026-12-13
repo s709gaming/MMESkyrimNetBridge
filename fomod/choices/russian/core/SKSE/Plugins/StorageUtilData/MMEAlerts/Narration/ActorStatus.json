@@ -62,6 +62,97 @@
         "format": "Narration. Third-person present state for the named adult Milk Maid."
       },
       "template": "{actor}'s nipples feel very sore, yet the sweet ache makes her grin."
+    },
+    "armor_milk": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the milking cuirass when worn."
+      },
+      "template": "На {actor} надет доильный кирасный доспех со встроенными чашками и трубками."
+    },
+    "armor_living": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the living armor when worn."
+      },
+      "template": "Живая броня облегает тело {actor} как вторая кожа."
+    },
+    "armor_parasite": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the parasite armor when worn."
+      },
+      "template": "Паразит обвился вокруг тела {actor}, образуя доспех."
+    },
+    "armor_claws": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the c5kev living armor when worn."
+      },
+      "template": "Блестящие отростки в форме когтей обвивают грудь и бёдра {actor}, оставляя большую часть тела открытой."
+    },
+    "armor_coils": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the c5kev tentacle parasite when worn."
+      },
+      "template": "Гладкие щупальца свободными кольцами обвивают грудь, талию и бёдра {actor}."
+    },
+    "armor_bikini": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the mora priestess bikini when worn."
+      },
+      "template": "На {actor} наряд жрицы Хермеуса Моры. Тёмные щупальца обвивают тело и расходятся веером над плечами."
+    },
+    "armor_onepiece": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the mora priestess one-piece when worn."
+      },
+      "template": "На {actor} одеяние жрицы Хермеуса Моры. Тёмные щупальца обрамляют узкие полосы ткани и свисающие кольца."
+    },
+    "armor_suit": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the dwarven devious cuirass when worn."
+      },
+      "template": "Двемерский костюм сковывает запястья {actor} за спиной и подгибает ноги. Вместо них движутся латунные конечности. На оковах светятся кристаллы."
+    },
+    "armor_dwemer": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the other dwemer gear when worn."
+      },
+      "template": "На {actor} двемерское доильное снаряжение."
+    },
+    "armor_added_milk": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the milking fitting when worn."
+      },
+      "template": "На {actor} надето снаряжение «{garment}» со съёмным доильным аппаратом."
+    },
+    "armor_added_living": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the living fitting when worn."
+      },
+      "template": "На одежде {actor} («{garment}») сквозь ткань прорастает живой нарост."
+    },
+    "armor_added_parasite": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the parasite fitting when worn."
+      },
+      "template": "Щупальца паразита вьются вдоль швов одежды {actor} («{garment}»)."
+    },
+    "armor_added_dwemer": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the dwemer fitting when worn."
+      },
+      "template": "На одежде {actor} («{garment}») тихо гудит двемерский механизм."
     }
   }
 }

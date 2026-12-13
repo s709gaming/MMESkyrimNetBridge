@@ -3372,6 +3372,205 @@
         "actor": "Affected character’s name."
       },
       "formatBadge": "Notification"
+    },
+    "ActorStatus.armor_milk": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 20,
+      "title": "Milking cuirass",
+      "description": "Describe the milking cuirass when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_living": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 21,
+      "title": "Living armor",
+      "description": "Describe the living armor when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_parasite": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 22,
+      "title": "Parasite armor",
+      "description": "Describe the parasite armor when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_claws": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 23,
+      "title": "C5Kev living armor",
+      "description": "Describe the c5kev living armor when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_coils": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 24,
+      "title": "C5Kev tentacle parasite",
+      "description": "Describe the c5kev tentacle parasite when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_bikini": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 25,
+      "title": "Mora priestess bikini",
+      "description": "Describe the mora priestess bikini when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_onepiece": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 26,
+      "title": "Mora priestess one-piece",
+      "description": "Describe the mora priestess one-piece when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_suit": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 27,
+      "title": "Dwarven Devious Cuirass",
+      "description": "Describe the dwarven devious cuirass when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_dwemer": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 28,
+      "title": "Other Dwemer gear",
+      "description": "Describe the other dwemer gear when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_added_milk": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 29,
+      "title": "Milking fitting",
+      "description": "Describe the milking fitting when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name.",
+        "garment": "Name of the worn item."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_added_living": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 30,
+      "title": "Living fitting",
+      "description": "Describe the living fitting when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name.",
+        "garment": "Name of the worn item."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_added_parasite": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 31,
+      "title": "Parasite fitting",
+      "description": "Describe the parasite fitting when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name.",
+        "garment": "Name of the worn item."
+      },
+      "formatBadge": "Actor status"
+    },
+    "ActorStatus.armor_added_dwemer": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milk Maid Status",
+      "order": 32,
+      "title": "Dwemer fitting",
+      "description": "Describe the dwemer fitting when worn.",
+      "badge": "Status Flavor",
+      "shared": false,
+      "note": "Describe appearance only. MME adds the current lock and fitting details.",
+      "tokenHelp": {
+        "actor": "Wearer's name.",
+        "garment": "Name of the worn item."
+      },
+      "formatBadge": "Actor status"
     }
   }
 }

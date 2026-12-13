@@ -13,7 +13,7 @@
   ],
   "nsfw": true,
   "icon": "droplets",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "min_skyrimnet_version": "0.25.0",
   "mods": [
     {
@@ -119,7 +119,7 @@
         ]
       },
       {
-        "file": "actions/detachmilkfromplayer.yaml",
+        "file": "actions/detachfittingfromplayer.yaml",
         "source_mods": [
           {
             "name": "MME Extensions",
@@ -128,7 +128,7 @@
         ]
       },
       {
-        "file": "actions/detachmilkfromally.yaml",
+        "file": "actions/detachfittingfromally.yaml",
         "source_mods": [
           {
             "name": "MME Extensions",
@@ -146,24 +146,6 @@
         ]
       },
       {
-        "file": "actions/detachlivingfromplayer.yaml",
-        "source_mods": [
-          {
-            "name": "MME Extensions",
-            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
-          }
-        ]
-      },
-      {
-        "file": "actions/detachlivingfromally.yaml",
-        "source_mods": [
-          {
-            "name": "MME Extensions",
-            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
-          }
-        ]
-      },
-      {
         "file": "actions/fitparasitetoplayer.yaml",
         "source_mods": [
           {
@@ -173,43 +155,7 @@
         ]
       },
       {
-        "file": "actions/detachparasitefromplayer.yaml",
-        "source_mods": [
-          {
-            "name": "MME Extensions",
-            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
-          }
-        ]
-      },
-      {
-        "file": "actions/detachparasitefromally.yaml",
-        "source_mods": [
-          {
-            "name": "MME Extensions",
-            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
-          }
-        ]
-      },
-      {
         "file": "actions/fitdwemertoplayer.yaml",
-        "source_mods": [
-          {
-            "name": "MME Extensions",
-            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
-          }
-        ]
-      },
-      {
-        "file": "actions/detachdwemerfromplayer.yaml",
-        "source_mods": [
-          {
-            "name": "MME Extensions",
-            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
-          }
-        ]
-      },
-      {
-        "file": "actions/detachdwemerfromally.yaml",
         "source_mods": [
           {
             "name": "MME Extensions",

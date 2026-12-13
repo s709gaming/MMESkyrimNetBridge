@@ -65,7 +65,9 @@ int main(int argc,char** argv){
    guidance="Edited guidance.";has(render(),guidance);
    std::cout<<"PASS: direct breastfeeding render without Papyrus callbacks; roles/cleanup, missing/null, settings, generation and edited guidance\n";return 0;
   }
-  ready=false;lacks(render(),"## Milk Maid Status");ready=true;
+  ready=false;lacks(render(),"## Milk Maid Status");has(render(),"Wearing living armor.");
+  actorEpoch=1;lacks(render(),"Wearing living armor.");actorEpoch=2;
+  actor["context"]["armor"]="";lacks(render(),"MMEArmor");reset(1);ready=true;
   actorEpoch=1;lacks(render(),"## Milk Maid Status");actorEpoch=2;
   globalEnabled=false;lacks(render(),"## Milk Maid Status");globalEnabled=true;
   maid=false;recent=true;has(render(),"Milk Maid lore.");lacks(render(),"## Milk Maid Status");recent=false;lacks(render(),"Milk Maid lore.");maid=true;

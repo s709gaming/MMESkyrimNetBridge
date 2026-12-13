@@ -62,6 +62,97 @@
         "format": "Narration. Third-person present state for the named adult Milk Maid."
       },
       "template": "{actor}'s nipples feel very sore, yet the sweet ache makes her grin."
+    },
+    "armor_milk": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the milking cuirass when worn."
+      },
+      "template": "{actor} wears a milking cuirass with built-in cups and tubing."
+    },
+    "armor_living": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the living armor when worn."
+      },
+      "template": "Living armor clings to {actor} like a second skin."
+    },
+    "armor_parasite": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the parasite armor when worn."
+      },
+      "template": "A parasite has wrapped itself around {actor} as armor."
+    },
+    "armor_claws": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the c5kev living armor when worn."
+      },
+      "template": "Glossy, claw-like tendrils curl around {actor}'s chest and hips, leaving much of the skin bare."
+    },
+    "armor_coils": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the c5kev tentacle parasite when worn."
+      },
+      "template": "Smooth tentacles wind around {actor}'s chest, waist and thighs in loose coils."
+    },
+    "armor_bikini": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the mora priestess bikini when worn."
+      },
+      "template": "{actor} wears a priestess outfit of Hermaeus Mora. Dark tendrils curl around the torso and fan out above the shoulders."
+    },
+    "armor_onepiece": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the mora priestess one-piece when worn."
+      },
+      "template": "{actor} wears a priestess garment of Hermaeus Mora. Dark tendrils frame narrow panels of cloth and dangling rings."
+    },
+    "armor_suit": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the dwarven devious cuirass when worn."
+      },
+      "template": "A Dwemer suit binds {actor}'s wrists behind the back and folds the legs up. Brass limbs carry the wearer. Crystals glow along the restraints."
+    },
+    "armor_dwemer": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the other dwemer gear when worn."
+      },
+      "template": "{actor} wears Dwemer milking gear."
+    },
+    "armor_added_milk": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the milking fitting when worn."
+      },
+      "template": "{actor} wears {garment} with a removable milking apparatus."
+    },
+    "armor_added_living": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the living fitting when worn."
+      },
+      "template": "A living growth curls through the fabric of {actor}'s {garment}."
+    },
+    "armor_added_parasite": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the parasite fitting when worn."
+      },
+      "template": "Parasitic tendrils wind through the seams of {actor}'s {garment}."
+    },
+    "armor_added_dwemer": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the dwemer fitting when worn."
+      },
+      "template": "A faint hum comes from a Dwemer mechanism fitted to {actor}'s {garment}."
     }
   }
 }

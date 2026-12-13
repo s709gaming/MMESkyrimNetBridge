@@ -1,6 +1,6 @@
 name: TakeOffSpecialArmorForAlly
 label: Take special armor off ally
-description: "Use when someone with relevant skill or experience agrees to help one named nearby ally out of special armor now. Fittings stay attached."
+description: "Only when one named nearby ally asks to take off the entire outfit. Leave fittings attached. Never choose for removing a fitting, even if the helper says take it off."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController

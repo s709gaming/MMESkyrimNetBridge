@@ -27,6 +27,79 @@ class Services(unittest.TestCase):
         self.assertFalse(can("refit", 0, False, True, True))
         self.assertTrue(can("refit", 0, True, False, False))
 
+    def test_worn_fitting_and_armor_styles(self):
+        env = {"StringUtil": NS(Find=lambda text, word: text.find(word))}
+        for fn,args in [("Fitting","kind"),("Style","kind,label,suit"),("Color","label")]:
+            exec(translate(fn,args,script("MMEArmorContext")),env)
+        self.assertEqual([env["Fitting"](i) for i in range(6)], ["","milk","living","parasite","dwemer",""])
+        for variant,color in [("Green Slime","green"),("Mashed Meat","crimson"),("Magma Misery","orange")]:
+            for kind,label,style in [(2,"Living Armor","claws"),(3,"Tentacle Parasite","coils")]:
+                name = "C5Kev's " + label + " Cuirass " + variant
+                self.assertEqual(env["Style"](kind,name,False),style)
+                self.assertIn(color,env["Color"](name))
+        for name,style in [("Bikini","bikini"),("1-Pc","onepiece")]:
+            self.assertEqual(env["Style"](2,"C5Kev's Herme Mora Cuirass "+name,False),style)
+        self.assertEqual(env["Style"](4,"Other suit",False),"dwemer")
+        self.assertEqual(env["Style"](4,"Dwarven Devious Cuirass",True),"suit")
+        self.assertEqual(env["Color"]("Unknown"),"")
+
+    def test_detach_is_separate_from_undressing(self):
+        actions = ROOT / "SkyrimNetActions"
+        self.assertEqual({p.stem for p in actions.glob("mme_detach*")},
+                         {"mme_detach_fitting_from_player","mme_detach_fitting_from_ally"})
+        service = script("MMEVendorServices")
+        branch = service.split('If request == "detach"')[1].split('If result == ""')[0]
+        for check in ["GetClass(who, previous)", "No separate fitting", 'request = "remove:" + fitting']:
+            self.assertIn(check,branch)
+        for forbidden in ["TakeOff(", "UnequipItem(", "ReleaseQuiet("]:
+            self.assertNotIn(forbidden,branch)
+        for role in ("player", "ally"):
+            self.assertIn("leave them on", (actions/f"mme_detach_fitting_from_{role}.yaml").read_text())
+            self.assertIn("entire outfit", (actions/f"mme_take_off_special_armor_for_{role}.yaml").read_text())
+
+    def test_player_choices_match_the_worn_item(self):
+        context = script("MMEArmorContext")
+        for action, flag in [("fit_milk_to","CanFit"), ("fit_dwemer_to","CanFit"),
+                             ("fit_living_to","CanFit"), ("fit_parasite_to","CanFit"),
+                             ("take_off_special_armor_for","Special"), ("detach_fitting_from","CanDetach"),
+                             ("refit","CanRefit"), ("unlock_timed_armor_for","Locked")]:
+            filename = "mme_refit_player_milking_gear" if action == "refit" else "mme_" + action + "_player"
+            yaml = (ROOT/"SkyrimNetActions"/(filename + ".yaml")).read_text()
+            key = "MMEExtensions.TimedArmor.Locked" if flag == "Locked" else "MME.Prompt." + flag
+            self.assertIn('["GetIntValue", "player", "' + key + '"]', yaml)
+            self.assertIn(key, script("MMETimedArmorLock") if flag == "Locked" else context)
+        self.assertIn("canService && added > 0",context)
+        self.assertIn('tag != "" && StorageUtil.GetStringValue(target, "MMEExtensions.TimedArmor.ItemTag", "") == tag',context)
+        service = script("MMEVendorServices").split("String Function CheckedRequest")[1].split("EndFunction")[0]
+        release = service.index('MMETimedArmorLock.ReleaseQuiet(who, "Fitting removal")')
+        for guard in ['!Qualified(vendor, who, milk', 'tag != "" && MMETimedArmorLock.IsLocked(who)',
+                      '!Skilled(vendor, "unlock"', 'MMETimedArmorLock.GetLockedArmor(who) != item',
+                      'MMETimedArmorLock.GetItemTag(who) != tag', 'MMEItemAttachments.Tag(who, item) != tag']:
+            self.assertIn(guard,service[:release])
+        self.assertIn('MMEItemAttachments.ServiceState',service[release:])
+        self.assertIn('tag != MMEExtensionsNative.GetDwemerAttachmentTag(who, item)',script("MMEVendorServices"))
+
+    def test_fitting_lock_only_releases_for_the_same_piece(self):
+        source = script("MMEVendorServices")
+        start = source.index('If tag != "" && MMETimedArmorLock.IsLocked(who)')
+        guard = source[start:source.index("If MMEItemAttachments.ServiceState", start)]
+        calls = []
+        lock = NS(IsLocked=lambda a: True, GetLockedArmor=lambda a: "coat",
+                  GetItemTag=lambda a: "7", ReleaseQuiet=lambda a,why: calls.append(a) or True)
+        env = dict(MMETimedArmorLock=lock, MMEItemAttachments=NS(Tag=lambda a,i:"7"),
+                   MMELog=NS(MasterDiagnostic=lambda s:None),
+                   Skilled=lambda helper,*args:helper=="artisan", who="wearer", milk=True)
+        block = "Function CheckLock()\n" + guard + "Return True\nEndFunction"
+        exec(translate("CheckLock","vendor,adding,item,tag",block),env)
+        check = env["CheckLock"]
+        for args in [(None,False,"coat","7"),("artisan",True,"coat","7"),("untrained",False,"coat","7"),
+                     ("artisan",False,"dress","7"),("artisan",False,"coat","6")]:
+            self.assertIn("stage=blocked",check(*args))
+        self.assertIs(check("artisan",False,"coat",""),True)  # No request to release a lock.
+        self.assertEqual(calls,[])
+        self.assertIs(check("artisan",False,"coat","7"),True)
+        self.assertEqual(calls,["wearer"])
+
     def test_dialogue_stays_in_character(self):
         for path in (ROOT/"SkyrimNetActions").glob("*.yaml"):
             body = path.read_text()
@@ -126,7 +199,7 @@ class Services(unittest.TestCase):
             callback = controller.split(f"Function {name}({args})")[1].split("EndFunction")[0]
             self.assertIn("Speak(vendor, ally," if ally else "Speak(vendor, Game.GetPlayer(),", callback)
             self.assertEqual(", True)" in callback, ally)
-        self.assertEqual(count, 18)
+        self.assertEqual(count, 12)
         service = script("MMEVendorServices")
         self.assertIn("IsKnownAlly(who)", service)
         self.assertNotIn("RescueNearbyCompanions", service)

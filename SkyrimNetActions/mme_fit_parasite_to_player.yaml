@@ -20,5 +20,9 @@ eligibilityRules:
         arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MME.Prompt.CanFit"]
+        comparisonOperator: "=="
+        expectedValue: 1
     logicalOperator: "AND"
     required: true

@@ -1,15 +1,18 @@
-name: DetachMilkFromPlayer
-label: Remove milking fitting from player
-description: "Use when a skilled artisan agrees to remove the milking fitting from the player's clothing now. Leave the garment on. Unlock it first if needed."
+name: DetachFittingFromAlly
+label: Detach fitting from ally
+description: "Remove the added device, parasite or growth from one named nearby ally's clothes and leave them on. This includes releasing its own lock if needed. An artisan handles machinery. A mage or alchemist handles growths."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
-executionFunctionName: DetachMilkFromPlayer
+executionFunctionName: DetachFittingFromAlly
 defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
     description: "The person who has agreed to help."
+  - type: dynamic
+    name: ally
+    description: "The named nearby ally wearing the armor. Exclude the player and speaker."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

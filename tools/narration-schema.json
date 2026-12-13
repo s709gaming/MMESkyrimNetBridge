@@ -493,6 +493,75 @@
       "tokens": [
         "actor"
       ]
+    },
+    "armor_milk": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_living": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_parasite": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_claws": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_coils": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_bikini": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_onepiece": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_suit": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_dwemer": {
+      "tokens": [
+        "actor"
+      ]
+    },
+    "armor_added_milk": {
+      "tokens": [
+        "actor",
+        "garment"
+      ]
+    },
+    "armor_added_living": {
+      "tokens": [
+        "actor",
+        "garment"
+      ]
+    },
+    "armor_added_parasite": {
+      "tokens": [
+        "actor",
+        "garment"
+      ]
+    },
+    "armor_added_dwemer": {
+      "tokens": [
+        "actor",
+        "garment"
+      ]
     }
   }
 }

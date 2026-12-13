@@ -28,6 +28,10 @@ String Function Request(Actor wearer, Armor item, Int operation, String expected
         result = MMEExtensionsNative.GetDwemerAttachmentResult(requestID, True)
     EndIf
     MMELog.MasterDiagnostic("[MME Item Attachments] result/cleanup | request=" + requestID + " | actor=" + wearer + " | " + result)
+    ; A fitting can change without a new equip event.
+    If (operation == 1 || operation == 2 || operation == 3 || operation == 8) && StringUtil.Find(result, "ok|") == 0
+        MMEArmorContext.Changed(wearer)
+    EndIf
     If StringUtil.Find(result, "error|") == 0
         Int generation = MMEExtensionsNative.GetMovementSlapSession()
         If StorageUtil.GetIntValue(wearer, "MME.DwemerInstance.Alarm", -1) != generation

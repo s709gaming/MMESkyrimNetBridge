@@ -407,6 +407,16 @@ Function FitMilkToPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:milk")
 EndFunction
 
+; SkyrimNet asks for the fitting. Read its type from the actual garment.
+Function DetachFittingFromPlayer(Actor vendor)
+    MMEVendorServices.Speak(vendor, Game.GetPlayer(), "detach")
+EndFunction
+
+Function DetachFittingFromAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "detach", True)
+EndFunction
+
+; Keep the older type-specific calls for existing integrations.
 Function DetachMilkFromPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove:milk")
 EndFunction
@@ -1521,7 +1531,6 @@ Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm,
         MMEArmorScript.ReportArmor(diagnostic, "equip rejected: plugin missing")
         Return
     EndIf
-    MMEActorPromptState.Refresh(wearer)
     Armor equippedArmor = Game.GetFormFromFile(localArmorForm as Int, pluginName) as Armor
     If equippedArmor == None
         MMEArmorScript.ReportArmor(diagnostic, "armor resolve failed | " + pluginName + ":" + (localArmorForm as Int))
@@ -1548,6 +1557,7 @@ Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm,
         ; first introductions when repeat trap stories are disabled.
         MMEChestArmorTrap.ClearTrapEquip(wearer, "initial story claimed")
     EndIf
+    MMEActorPromptState.Refresh(wearer)
     ; Ordinary NPC gear has no reaction. Keep the outfit and lock updates above.
     If armorClass == 0 && milkController != None && !chestTrapEquip && !alreadyTimedLocked && !initialLock && wearer != Game.GetPlayer()
         If diagnostic

@@ -126,4 +126,17 @@ ActorStatus.json
   soreness_2: {actor}
   soreness_3: {actor}
   soreness_4: {actor}
+  armor_milk: {actor}
+  armor_living: {actor}
+  armor_parasite: {actor}
+  armor_claws: {actor}
+  armor_coils: {actor}
+  armor_bikini: {actor}
+  armor_onepiece: {actor}
+  armor_suit: {actor}
+  armor_dwemer: {actor}
+  armor_added_milk: {actor}, {garment}
+  armor_added_living: {actor}, {garment}
+  armor_added_parasite: {actor}, {garment}
+  armor_added_dwemer: {actor}, {garment}
 

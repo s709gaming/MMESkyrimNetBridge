@@ -76,7 +76,7 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  window.requestEditorClose();assert(window.closed,'close works before first roster payload');window.closed=false;
  let escapePrevented=false;handlers.keydown({key:'Escape',preventDefault:()=>escapePrevented=true});assert(escapePrevented&&window.closed);window.closed=false;
  window.editorSessionChanged('4');elements['lore-tab'].listeners.click();await settle();
- assert.equal(elements['editor-list'].children.length,81);assert(downloadChunks>1,'catalog downloads in chunks');assert(elements['roster-panel'].hidden);
+ assert.equal(elements['editor-list'].children.length,94);assert(downloadChunks>1,'catalog downloads in chunks');assert(elements['roster-panel'].hidden);
  assert.equal(elements['editor-list'].children[0].attributes['data-entry-id'],'Lore.milk_lore','Shared lore leads');
  assert.equal(elements['editor-list'].children[1].attributes['data-entry-id'],'Lore.shared_guidance');
  assert(!elements['editor-list'].children.some(c=>c.attributes['data-entry-id']==='Fullness.nearby_status_summary'),'internal assembly is hidden');
@@ -115,7 +115,14 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  window.editorSessionChanged('5');assert(elements['editor-save'].disabled);assert(elements['editor-changes'].textContent.includes('1 unsaved'));
  await settle();assert(!elements['editor-save'].disabled,'visible editor reconciles session without requiring a tab click and preserves drafts');
  const v=window.mmeDashboard.validation;
- for(const row of meta.filter(m=>m.id.startsWith('ActorStatus.')&&!m.id.startsWith('ActorStatus.soreness_'))){assert(row.allowEmpty);assert.equal(v(row,''),'');assert.equal(v(row,'   '),'');assert.equal(v(row,'A modest bounty.'),'');assert(v(row,'{actor} invents a placeholder.'));}
+ for(const row of meta.filter(m=>['ActorStatus.empty','ActorStatus.below_half','ActorStatus.half_to_full','ActorStatus.full'].includes(m.id))){assert(row.allowEmpty);assert.equal(v(row,''),'');assert.equal(v(row,'   '),'');assert.equal(v(row,'A modest bounty.'),'');assert(v(row,'{actor} invents a placeholder.'));}
+ const gear=meta.filter(m=>m.id.startsWith('ActorStatus.armor_'));
+ assert.equal(gear.length,13);
+ for(const row of gear){
+  assert(!row.allowEmpty && v(row,''),row.id);
+  assert(v(row,'Missing wearer.'),row.id);
+  assert.equal(Boolean(v(row,'{actor} wears gear.')),row.id.startsWith('ActorStatus.armor_added_'),row.id);
+ }
  assert(v(meta.find(m=>m.id==='Lore.shared_guidance'),''),'ordinary instructions still reject blank');
  for(const row of meta.filter(m=>m.presentation.visible))assert.equal(v(row,row.default),'','visible defaults validate: '+row.id);
  assert.equal(v({family:'AI narration',poolOnly:false,required:['actor'],allowed:['actor']},'{ActorName} speaks.'),'');
@@ -213,5 +220,5 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
   descendants(flavor,'button').find(b=>b.textContent==='Reset this entry').listeners.click();elements['editor-save'].listeners.click();await settle();assert(!Object.hasOwn(saved,id));
  }
  console.log('PASS: pencil rename/cancel, staged saves, literal Unicode title, translation exclusion, search and reset');
- console.log('PASS: actual dashboard JS: 81 AI/87 normal/104 expanded message entries, minor filtering/drafts/reset, lore-first order, shared badges, persistence, atomic save and session recovery.');
+ console.log('PASS: actual dashboard JS: 94 AI/87 normal/104 expanded message entries, minor filtering/drafts/reset, lore-first order, shared badges, persistence, atomic save and session recovery.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

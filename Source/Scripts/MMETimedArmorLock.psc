@@ -619,6 +619,7 @@ Function RefreshScheduling() Global
 EndFunction
 
 Bool Function Publish(String eventName, Actor target, Armor targetArmor, Float days, String source) Global
+    MMEArmorContext.Changed(target)
     Int handle = ModEvent.Create(eventName)
     If handle == 0
         Return False

@@ -69,6 +69,7 @@ Function Reconcile(String source = "unspecified") Global
 
     If currentLevel > previousLevel
         StorageUtil.SetIntValue(playerActor, NeedsRefitKey(), 1)
+        MMEArmorContext.Changed(playerActor)
         Trace("refit armed | previous=" + previousLevel + " | current=" + currentLevel + " | fitted=" + fittedLevel + " | source=" + source)
     ElseIf currentLevel < previousLevel && currentLevel <= fittedLevel
         StorageUtil.UnsetIntValue(playerActor, NeedsRefitKey())
@@ -187,6 +188,7 @@ Bool Function FinishRefit(Actor playerActor, MilkQUEST milkController, Actor bla
         Return False
     EndIf
     Debug.Notification(MMEFlavorText.Text("refit_complete", "Your milking equipment now fits again", playerActor))
+    MMEArmorContext.Changed(playerActor)
     Trace("refit complete | level=" + currentLevel + " | context=" + refitContext + " | armor=" + GetArmorName(wornArmor) + " | blacksmith=" + MMEForcedMilkDrink.GetActorName(blacksmith))
     Return True
 EndFunction

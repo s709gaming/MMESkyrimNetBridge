@@ -1,6 +1,6 @@
 name: UnlockTimedArmorForAlly
 label: Release timed lock for ally
-description: "Use when someone agrees to release the lock on one named nearby ally's milking, living, parasite or Dwemer armor. An experienced Milk Maid may know the trick. The armor may come off."
+description: "Only release the lock on one named nearby ally's milking, living, parasite or Dwemer armor. An experienced Milk Maid may know the trick. Leave fittings attached. A whole suit may come off."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController

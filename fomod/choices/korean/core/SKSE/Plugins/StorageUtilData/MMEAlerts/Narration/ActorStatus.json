@@ -62,6 +62,97 @@
         "format": "Narration. Third-person present state for the named adult Milk Maid."
       },
       "template": "{actor}'s nipples feel very sore, yet the sweet ache makes her grin."
+    },
+    "armor_milk": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the milking cuirass when worn."
+      },
+      "template": "{actor}의 착유 흉갑에는 흡입 컵과 관이 달려 있다."
+    },
+    "armor_living": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the living armor when worn."
+      },
+      "template": "살아 있는 갑옷이 {actor}의 몸에 피부처럼 달라붙어 있다."
+    },
+    "armor_parasite": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the parasite armor when worn."
+      },
+      "template": "기생체가 {actor}의 몸을 감싸 갑옷을 이루고 있다."
+    },
+    "armor_claws": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the c5kev living armor when worn."
+      },
+      "template": "윤기 나는 발톱 모양의 촉수가 {actor}의 가슴과 골반을 감싸고 피부가 넓게 드러나 있다."
+    },
+    "armor_coils": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the c5kev tentacle parasite when worn."
+      },
+      "template": "매끈한 촉수가 {actor}의 가슴과 허리, 허벅지를 느슨하게 휘감고 있다."
+    },
+    "armor_bikini": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the mora priestess bikini when worn."
+      },
+      "template": "{actor}의 옷은 헤르메우스 모라의 여사제 복장이다. 검은 촉수가 몸을 감싸고 어깨 위로 부채처럼 펼쳐진다."
+    },
+    "armor_onepiece": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the mora priestess one-piece when worn."
+      },
+      "template": "{actor}의 옷은 헤르메우스 모라의 여사제 복장이다. 검은 촉수가 가느다란 천과 늘어진 고리를 감싼다."
+    },
+    "armor_suit": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the dwarven devious cuirass when worn."
+      },
+      "template": "드웨머 장비가 {actor}의 두 손목을 등 뒤로 묶고 다리를 뒤로 접은 채 고정한다. 황동 기계 팔다리가 대신 움직이고 구속구의 수정이 빛난다."
+    },
+    "armor_dwemer": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the other dwemer gear when worn."
+      },
+      "template": "{actor}의 몸에 드웨머 착유 장비가 채워져 있다."
+    },
+    "armor_added_milk": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the milking fitting when worn."
+      },
+      "template": "{actor}의 {garment}에 분리할 수 있는 착유기가 달려 있다."
+    },
+    "armor_added_living": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the living fitting when worn."
+      },
+      "template": "{actor}의 {garment}에 살아 있는 조직이 천을 뚫고 자라났다."
+    },
+    "armor_added_parasite": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the parasite fitting when worn."
+      },
+      "template": "{actor}의 {garment} 솔기를 따라 기생체의 촉수가 감겨 있다."
+    },
+    "armor_added_dwemer": {
+      "_authoring": {
+        "format": "Narration. Brief third-person description.",
+        "intent": "Describe the dwemer fitting when worn."
+      },
+      "template": "{actor}의 {garment}에 달린 드웨머 장치에서 희미한 진동음이 난다."
     }
   }
 }

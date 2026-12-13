@@ -162,7 +162,7 @@ $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrap
 
 $scriptNames += "MMEItemAttachments", "MMEArmorTrapPool", "MMEChestAttachmentTrap"
 $scriptNames += "MMEDevQuickStart"
-$scriptNames += "MMEArmorNames"
+$scriptNames += "MMEArmorNames", "MMEArmorContext"
 $scriptNames += "MMEFullnessState"
 $scriptNames += "MMEMovementSounds"
 $scriptNames += "MMEMovementSoundPlayback"
@@ -751,17 +751,11 @@ $skyrimNetActions = @(
     (Join-Path $projectRoot "SkyrimNetActions\mme_make_target_new_milkmaid.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_buy_all_milk_from_player.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_fit_milk_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_milk_from_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_milk_from_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_fitting_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_fitting_from_ally.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_fit_living_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_living_from_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_living_from_ally.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_fit_parasite_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_parasite_from_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_parasite_from_ally.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_fit_dwemer_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_dwemer_from_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_dwemer_from_ally.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_refit_player_milking_gear.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_unlock_timed_armor_for_player.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_take_off_special_armor_for_player.yaml"),
