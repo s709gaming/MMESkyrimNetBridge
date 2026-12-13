@@ -106,6 +106,12 @@ Int[] Function RunVendorRescueSuite() Global
     armorClass = 1
     While armorClass <= 4
         String fitting = MMEArmorContext.Fitting(armorClass)
+        Bool artisan = armorClass == 1 || armorClass == 4
+        If MMEVendorServices.Kind(fitting) != armorClass || !MMEVendorServices.CanHelp("fitting", armorClass, artisan, !artisan, False) || MMEVendorServices.CanHelp("fitting", armorClass, !artisan, artisan, True)
+            result[1] = result[1] + 1
+            MMELog.MasterDiagnostic("[MME Regression] wrong fitting or artisan | " + fitting)
+        EndIf
+        result[0] = result[0] + 1
         If MMEArmorNotices.Pool("add:" + fitting) != "service_add_" + fitting || MMEArmorNotices.Pool("remove:" + fitting) != "service_remove_" + fitting
             result[1] = result[1] + 1
             MMELog.MasterDiagnostic("[MME Regression] fitting messages failed | " + fitting)

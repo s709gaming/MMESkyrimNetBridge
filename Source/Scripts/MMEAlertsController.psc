@@ -446,6 +446,10 @@ Function FitMilkToPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:milk")
 EndFunction
 
+Function FitMilkToAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "add:milk", True)
+EndFunction
+
 ; SkyrimNet asks for the fitting. Read its type from the actual garment.
 Function DetachFittingFromPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "detach")
@@ -468,6 +472,10 @@ Function FitLivingToPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:living")
 EndFunction
 
+Function FitLivingToAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "add:living", True)
+EndFunction
+
 Function DetachLivingFromPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove:living")
 EndFunction
@@ -480,6 +488,10 @@ Function FitParasiteToPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:parasite")
 EndFunction
 
+Function FitParasiteToAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "add:parasite", True)
+EndFunction
+
 Function DetachParasiteFromPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "remove:parasite")
 EndFunction
@@ -490,6 +502,10 @@ EndFunction
 
 Function FitDwemerToPlayer(Actor vendor)
     MMEVendorServices.Speak(vendor, Game.GetPlayer(), "add:dwemer")
+EndFunction
+
+Function FitDwemerToAlly(Actor vendor, Actor ally)
+    MMEVendorServices.Speak(vendor, ally, "add:dwemer", True)
 EndFunction
 
 Function DetachDwemerFromPlayer(Actor vendor)

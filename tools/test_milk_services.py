@@ -5,7 +5,7 @@ import math
 import re
 import unittest
 
-from test_support_controls import environment, load, PapyrusArray
+from test_support_controls import environment, load, PapyrusArray, add
 from test_mcm_settings import script
 from test_tentacle_tiers import translate
 
@@ -65,6 +65,91 @@ class Services(unittest.TestCase):
         for path in (ROOT/"SkyrimNetActions").glob("mme_fit_*.yaml"):
             self.assertIn("dress first",path.read_text())
         self.assertIn("dress first",(ROOT/"SkyrimNetActions/mmearmor.yaml").read_text())
+
+    def test_ally_actions_from_speaker_to_verified_result(self):
+        def person(name):
+            return NS(name=name, GetFormID=lambda:53, GetWornForm=lambda slot:coat if slot==32 else None,
+                      IsInFaction=lambda faction:False)
+        player, vendor, ally = map(person, ("Player", "Adrianne", "Lydia"))
+        actors = [player, vendor, ally]
+        coat, locked, friendly, available = "coat", False, True, True
+        notices, events, writes, traces = [], [], [], []
+        def fit(who, item, kind, adding, story):
+            writes.append((who,item,kind,adding,story))
+            return True
+        milk = NS(IsRunning=lambda:True, MilkSlaveFaction="slave")
+        env = dict(add=add, Game=NS(GetPlayer=lambda:player), MMEState=NS(Milk=lambda:milk),
+            MMEAlertsController=NS(IsExtensionsEnabled=lambda:True,IsDhlpSuspended=lambda:False),
+            MMEExtensionsNative=NS(GetNearbyActors=lambda radius:actors),
+            MMEAlertsSkyrimNet=NS(ResolveActorName=lambda actor,fallback:actor.name,
+                                  ShareService=lambda *args:events.append(args)),
+            MMEArmorNotices=NS(Done=lambda *args:notices.append(args),Blocked=lambda why:None),
+            MMELog=NS(MasterDiagnostic=traces.append), MMEOriginalSettings=NS(Failure=lambda *args:None),
+            Nearby=lambda actor:actor!=ally or available,
+            MMEFollowerArmorRescue=NS(IsKnownAlly=lambda a:friendly,IsNearbyAlly=lambda a,v:friendly),
+            MMEAnimationSafety=NS(GetStartBlockReason=lambda *a:""),
+            Armor=NS(GetMaskForSlot=lambda n:n), MMETimedArmorLock=NS(IsLocked=lambda a:locked),
+            StringUtil=NS(Split=lambda t,d:t.split(d),Find=lambda t,pat:t.find(pat)),
+            MMEItemAttachments=NS(ServiceState=lambda a,k:3 if locked else 1,FitWornItem=fit,
+                GetClassFast=lambda *a:0,GetClass=lambda a,i:writes[-1][2] if confirmed else 0),
+            StorageUtil=NS(GetIntValue=lambda *a:0),MMEDwemerArmor=NS(GetSequenceKey=lambda:"busy"))
+        load(env,"MMEVendorServices",dict(Kind="fitting",CanUseFittings="wearer,milk",
+             Qualified="vendor,who,milk,armorClass",CheckedRequest="who,request,vendor,previous,tag",
+             HasUniqueNearbyName="wearer",Setback="result",Speak="vendor,who,request,ally=False",
+             CanHelp="request,kindId,smith,specialist,experienced"))
+        env["Skilled"] = lambda v,r,k,m:env["CanHelp"](r,k,smith,not smith,False)
+        env["MMEVendorServices"] = NS(**env)
+        load(env,"MMEArmorContext",dict(AllyOutfit="target,milk,name,worn"))
+        def describe():
+            return env["AllyOutfit"](ally,milk,ally.name,coat)
+        self.assertIn("Ask",describe())
+        confirmed = True
+        for number,kind in enumerate(("milk","living","parasite","dwemer"),1):
+            path = ROOT/"SkyrimNetActions"/f"mme_fit_{kind}_to_ally.yaml"
+            body = path.read_text()
+            self.assertIn("wearer agrees",body)
+            self.assertIn("Ask if unclear",body)
+            self.assertNotIn("MME.Prompt.CanFit",body)
+            action = re.search(r"executionFunctionName: (\w+)",body)[1]
+            load(env,"MMEAlertsController",{action:"vendor,ally"})
+            smith = number in (1,4)
+            env[action](vendor,ally)
+            self.assertEqual(writes,[(ally,"coat",number,True,True)])
+            self.assertEqual(notices,[(vendor,ally,"add:"+kind)])
+            self.assertEqual(events,notices)
+            writes.clear()
+            notices.clear()
+            events.clear()
+            smith = not smith
+            env[action](vendor,ally)
+            self.assertFalse(writes or notices)
+            events.clear()
+        smith = True
+        call = env["FitMilkToAlly"]
+        for target in (None, player, vendor, person("Away")):
+            call(vendor,target)
+        actors.append(person("Lydia"))
+        call(vendor,ally)
+        self.assertEqual(events[-1],(vendor,ally,"unclear_wearer"))
+        actors.pop()
+        ally.name = ""
+        call(vendor,ally)
+        ally.name = "Lydia"
+        coat = None
+        self.assertIn("needs clothes",describe())
+        call(vendor,ally)
+        self.assertEqual(events[-1],(vendor,ally,"needs_clothes"))
+        coat = "coat"
+        for friendly,available,locked in ((False,True,False),(True,False,False),(True,True,True)):
+            self.assertEqual("",describe())
+            call(vendor,ally)
+        self.assertFalse(writes or notices)
+        self.assertTrue(any("clearly named" in line for line in traces))
+        locked = confirmed = False
+        call(vendor,ally)
+        self.assertEqual(len(writes),1)
+        self.assertFalse(notices)
+        self.assertEqual(events[-1],(vendor,ally,"blocked"))
 
     def test_fitting_and_rewear_request_player_conversion_only(self):
         assigned = []
@@ -277,11 +362,11 @@ class Services(unittest.TestCase):
             callback = controller.split(f"Function {name}({args})")[1].split("EndFunction")[0]
             self.assertIn("Speak(vendor, ally," if ally else "Speak(vendor, Game.GetPlayer(),", callback)
             self.assertEqual(", True)" in callback, ally)
-        self.assertEqual(count, 12)
+        self.assertEqual(count, 16)
         service = script("MMEVendorServices")
         self.assertIn("IsKnownAlly(who)", service)
         self.assertNotIn("RescueNearbyCompanions", service)
-        self.assertIn("FitItem(who, armorClass, adding, vendor != None)", service)
+        self.assertIn("FitWornItem(who, item, armorClass, adding, vendor != None)", service)
 
 
 if __name__ == "__main__":

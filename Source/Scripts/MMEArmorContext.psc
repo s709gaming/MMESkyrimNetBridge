@@ -82,6 +82,20 @@ Bool Function Tight(Actor target, Armor worn, Int added) Global
     Return fitted >= 0 && MME_Storage.getMaidLevel(target) > fitted
 EndFunction
 
+; Describe the outfit only. The wearer still needs to agree to the work.
+String Function AllyOutfit(Actor target, MilkQUEST milk, String name, Armor worn) Global
+    If !MMEFollowerArmorRescue.IsKnownAlly(target) || !MMEVendorServices.CanUseFittings(target, milk) || !MMEVendorServices.Nearby(target)
+        Return ""
+    EndIf
+    If !worn
+        Return name + " needs clothes or body armor before a fitting."
+    EndIf
+    If MMETimedArmorLock.IsLocked(target) || target.GetWornForm(Armor.GetMaskForSlot(32)) != worn
+        Return ""
+    EndIf
+    Return name + " wears an ordinary outfit. Ask before adding a fitting."
+EndFunction
+
 ; Read the worn copy, even when two pieces share a name.
 String Function Describe(Actor target, MilkQUEST milk, String name, Bool maid) Global
     Armor worn = target.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
@@ -89,6 +103,8 @@ String Function Describe(Actor target, MilkQUEST milk, String name, Bool maid) G
     If !worn
         If player
             Choices(target, False, False, False, False)
+        Else
+            Return AllyOutfit(target, milk, name, None)
         EndIf
         Return ""
     EndIf
@@ -107,6 +123,8 @@ String Function Describe(Actor target, MilkQUEST milk, String name, Bool maid) G
             If player
                 Bool available = MMEVendorServices.CanUseFittings(target, milk) && !MMETimedArmorLock.IsLocked(target)
                 Choices(target, available && target.GetWornForm(Armor.GetMaskForSlot(32)) == worn, False, False, False)
+            Else
+                Return AllyOutfit(target, milk, name, worn)
             EndIf
             Return ""
         EndIf

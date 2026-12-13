@@ -1,7 +1,7 @@
 name: MMEArmor
 label: Special armor services
 customCategory: mmearmor
-description: "Name the wearer and the job. Only fit clothes or armor the player is wearing. If bare, ask them to dress first. A new fitting can make the player a Milk Maid. Detaching releases the fitting and its lock, leaving clothes on. Unlocking alone keeps fittings. Taking off gear leaves fittings attached. Wait for confirmation before claiming success."
+description: "Fit only clothes or body armor worn by the player or one named nearby adult ally. Ask if the wearer or job is unclear. Only the wearer can agree to a fitting. If bare, ask them to dress first. Only the player may become a Milk Maid this way. Detaching releases the fitting and its lock, leaving clothes on. Unlocking alone keeps fittings. Taking off gear leaves fittings attached. Wait for confirmation before claiming success."
 enabled: true
 eligibilityRules:
   - conditions:

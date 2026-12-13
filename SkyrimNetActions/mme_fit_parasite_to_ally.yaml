@@ -1,0 +1,27 @@
+name: FitParasiteToAlly
+label: Add a parasite to an ally's outfit
+description: "A skilled alchemist or mage agrees to bind a parasite to one named nearby ally's worn outfit once the wearer agrees. If bare, ask them to dress first."
+customCategory: mmearmor
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: FitParasiteToAlly
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: vendor
+    description: "The person who has agreed to help."
+  - type: dynamic
+    name: ally
+    description: "The named adult ally who agreed. Never the player or speaker. Ask if unclear."
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

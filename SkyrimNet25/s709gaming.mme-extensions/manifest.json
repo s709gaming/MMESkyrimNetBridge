@@ -119,6 +119,15 @@
         ]
       },
       {
+        "file": "actions/fitmilktoally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
         "file": "actions/detachfittingfromplayer.yaml",
         "source_mods": [
           {
@@ -146,6 +155,15 @@
         ]
       },
       {
+        "file": "actions/fitlivingtoally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
         "file": "actions/fitparasitetoplayer.yaml",
         "source_mods": [
           {
@@ -155,7 +173,25 @@
         ]
       },
       {
+        "file": "actions/fitparasitetoally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
         "file": "actions/fitdwemertoplayer.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/fitdwemertoally.yaml",
         "source_mods": [
           {
             "name": "MME Extensions",

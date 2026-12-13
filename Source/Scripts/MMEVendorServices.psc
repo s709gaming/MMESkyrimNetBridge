@@ -70,6 +70,27 @@ Bool Function FreeMaid(Actor wearer, MilkQUEST milk) Global
     Return CanUseFittings(wearer, milk) && milk.MilkMaidFaction && wearer.IsInFaction(milk.MilkMaidFaction)
 EndFunction
 
+; Check names once per fitting. Never pick between two nearby people with the same name.
+Bool Function HasUniqueNearbyName(Actor wearer) Global
+    String name = MMEAlertsSkyrimNet.ResolveActorName(wearer, "")
+    If name == ""
+        Return False
+    EndIf
+    Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(2000.0)
+    Bool found = False
+    Int i = 0
+    While i < nearbyActors.Length
+        Actor other = nearbyActors[i]
+        If other == wearer
+            found = True
+        ElseIf other && MMEAlertsSkyrimNet.ResolveActorName(other, "") == name
+            Return False
+        EndIf
+        i += 1
+    EndWhile
+    Return found
+EndFunction
+
 ; SkyrimNet supplies the speaker. Only the named ally can receive help.
 String Function Speak(Actor vendor, Actor who, String request, Bool ally = False) Global
     Actor player = Game.GetPlayer()
@@ -89,7 +110,9 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
         Bool fitted = previous && MMEItemAttachments.GetClassFast(who, previous) > 0
         Bool locked = MMETimedArmorLock.IsLocked(who)
         String tag = ""
-        If request == "detach"
+        If ally && StringUtil.Find(request, "add:") == 0 && !HasUniqueNearbyName(who)
+            result = "stage=blocked|reason=Choose one clearly named ally nearby"
+        ElseIf request == "detach"
             String fitting = MMEArmorContext.Fitting(MMEItemAttachments.GetClass(who, previous))
             tag = MMEExtensionsNative.GetDwemerAttachmentTag(who, previous)
             If fitting == "" || tag == ""
@@ -137,7 +160,11 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
 EndFunction
 
 String Function Setback(String result) Global
-    If StringUtil.Find(result, "No separate fitting") >= 0
+    If StringUtil.Find(result, "clearly named ally") >= 0
+        Return "unclear_wearer"
+    ElseIf StringUtil.Find(result, "Equip body armor or clothing first") >= 0
+        Return "needs_clothes"
+    ElseIf StringUtil.Find(result, "No separate fitting") >= 0
         Return "blocked_whole"
     ElseIf StringUtil.Find(result, "Unlock the garment first") >= 0
         Return "blocked_lock"
@@ -173,7 +200,7 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
         Return "stage=blocked|reason=" + MMEState.Label(block)
     EndIf
     Armor item = who.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
-    If vendor && previous && previous != item
+    If vendor && previous != item && (previous || StringUtil.Find(request, "add:") == 0)
         Return "stage=blocked|reason=Armor changed"
     EndIf
     String info = "|id=" + who.GetFormID() + "|action=" + request
@@ -254,7 +281,7 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
                 ok = MMEDwemerBlacksmithDialogue.RemoveForSpeaker(vendor, True)
             EndIf
         Else
-            ok = MMEItemAttachments.FitItem(who, armorClass, adding, vendor != None)
+            ok = MMEItemAttachments.FitWornItem(who, item, armorClass, adding, vendor != None)
         EndIf
         ok = ok && who.GetWornForm(Armor.GetMaskForSlot(32)) == item && MMEItemAttachments.GetClass(who, item) == (armorClass * (adding as Int))
     EndIf

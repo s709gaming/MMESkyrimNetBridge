@@ -184,17 +184,24 @@ EndFunction
 
 ; Dialogue keeps its story. A tool can finish without waiting for a popup.
 Bool Function FitItem(Actor wearer, Int armorClass, Bool adding, Bool playStory) Global
+    If !wearer
+        Return False
+    EndIf
+    Return FitWornItem(wearer, wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor, armorClass, adding, playStory)
+EndFunction
+
+; Keep the agreed garment through the final check, even if the wearer changes clothes.
+Bool Function FitWornItem(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory) Global
     Int expected = 2
     If adding
         expected = 1
     EndIf
-    If wearer == None || ServiceState(wearer, armorClass) != expected
+    If !wearer || !item || ServiceState(wearer, armorClass) != expected || wearer.GetWornForm(Armor.GetMaskForSlot(32)) != item
         MMELog.MasterDiagnostic("[MME Item Attachments] service skip | target unavailable/protected or class changed")
         Return False
     EndIf
-    Armor item = wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
     String identity = Capture(wearer, item)
-    If ServiceState(wearer, armorClass) != expected
+    If ServiceState(wearer, armorClass) != expected || wearer.GetWornForm(Armor.GetMaskForSlot(32)) != item
         MMELog.MasterDiagnostic("[MME Item Attachments] commit skipped | actor state changed during capture")
         Return False
     EndIf

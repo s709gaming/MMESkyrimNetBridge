@@ -41,7 +41,7 @@
 {% set gear = papyrus_util("GetStringValue", actorUUID, "MME.Prompt.Armor", "") %}
 {% if gear != "" %}
 {{ gear }}
-Use your own words about the part named. If you agree to work now, use MMEArmor in this reply. Describe success only after the work is confirmed.
+Discuss armor only when relevant. Use your own words. If you and the wearer agree to armor work now, use MMEArmor in this reply. Wait for confirmation before claiming success.
 {% endif %}
 {% endif %}
 {% endif %}

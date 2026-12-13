@@ -34,7 +34,7 @@ def add(left, right):
 
 def load(env, owner, signatures):
     source = script(owner)
-    source = re.sub(r"(?m)^(\s*)(MMEDungeonSurprise|MMEReverseLevel|Shout) ", r"\1", source)
+    source = re.sub(r"(?m)^(\s*)(MMEDungeonSurprise|MMEReverseLevel|Shout|Armor) ", r"\1", source)
     source = re.sub(r" as (MMEDungeonSurprise|Shout)\b", "", source)
     source = re.sub(r'(\w+(?:\[i\])?|\(value == "Auto"\)) as Int', r'int(\1)', source)
     source = source.replace("Float amount = value as Float", "Float amount = number(value)")
