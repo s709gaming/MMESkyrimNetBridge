@@ -22,14 +22,14 @@ class Tests(unittest.TestCase):
    result=2 if state['dirty'] else 0;state.update(busy=False,dirty=False);return result
   ns=dict(MMEExtensionsNative=NS(BeginActorPromptRefresh=begin,EndActorPromptRefresh=end),QueueRefreshRetry=lambda a:retry.append(a))
   def compose(actor):
-   owned.append(actor);ns['Refresh'](actor)
-  ns['RefreshOwned']=compose;load('Refresh','target',A,ns)
-  ns['Refresh']('actor')
+   owned.append(actor);ns['RefreshCurrent'](actor)
+  ns['RefreshOwned']=compose;load('RefreshCurrent','target',A,ns)
+  ns['RefreshCurrent']('actor')
   self.assertEqual(['actor','actor'],owned);self.assertEqual(['actor'],retry);self.assertFalse(state['busy'])
  def test_stale_native_release_does_not_schedule_new_load_work(self):
   composed=[];retry=[]
   ns=dict(MMEExtensionsNative=NS(BeginActorPromptRefresh=lambda a:1,EndActorPromptRefresh=lambda *a:-1),RefreshOwned=lambda a:composed.append(a),QueueRefreshRetry=lambda a:retry.append(a))
-  load('Refresh','target',A,ns);ns['Refresh']('actor');self.assertEqual(['actor'],composed);self.assertEqual([],retry)
+  load('RefreshCurrent','target',A,ns);ns['RefreshCurrent']('actor');self.assertEqual(['actor'],composed);self.assertEqual([],retry)
  def test_preview_has_no_item_resolution_and_checks_cached_types(self):
   native=[0];protected=[False];locked=[False]
   def classify(*a):self.assertIsNone(a[-1]);return 0

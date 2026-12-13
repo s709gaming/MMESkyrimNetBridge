@@ -137,36 +137,41 @@ Bool Function EvaluateArmorStrippingForActor(Actor target, Float effectiveMilk, 
         Return False
     EndIf
     If !IsValidMilkMaid(target, milkController)
-        ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | actor is not a valid Milk Maid")
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | actor is not a valid Milk Maid")
+        EndIf
         Return False
     EndIf
 
     Int bodyMask = Armor.GetMaskForSlot(32)
     Armor slotArmor = target.GetWornForm(bodyMask) as Armor
     If slotArmor == None
-        ReportArmorStrip(diagnostic, sourceLabel + " slot=32 | armor=<none> | decision=BLOCKED")
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " slot=32 | armor=<none> | decision=BLOCKED")
+        EndIf
         Return False
     EndIf
     If MMETimedArmorLock.IsLocked(target) && MMETimedArmorLock.GetLockedArmor(target) == slotArmor
-        ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | protection=active timed armor bond")
-        MMELog.MasterDiagnostic("[MME Extensions Timed Armor] armor stripping bypassed | actor=" + GetActorName(target) + " | armor=" + GetArmorName(slotArmor))
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | timed lock | armor=" + slotArmor)
+        EndIf
         Return False
     EndIf
     Int armorCategory = GetArmorStripCategory(slotArmor)
     String armorKind = GetArmorStripCategoryLabel(armorCategory)
-    ReportArmorStrip(diagnostic, sourceLabel + " slot=32 | armor=" + GetArmorName(slotArmor) + " | type=" + armorKind)
     If !IsArmorStripCategoryEnabled(armorCategory)
-        ReportArmorStrip(diagnostic, sourceLabel + " type=" + armorKind + " | decision=BLOCKED | category toggle disabled")
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " type=" + armorKind + " | decision=BLOCKED | category toggle disabled")
+        EndIf
         Return False
     EndIf
     String protectionReason = ""
     Bool refitProtectionBypassed = False
     If IsStripAllArmorEnabled()
-        ; Temporary override: bypass MME armor protection classification. The
-        ; reason is still resolved so diagnostics can prove what was ignored.
+        ; Keep the lookup because it can refresh the worn item's label.
         String bypassedProtection = GetMMEArmorProtectionReason(milkController, slotArmor, sourceLabel, target)
-        If bypassedProtection != "" && diagnostic
-            MMELog.Diagnostic("[MMEAlert Armor Stripping] " + sourceLabel + " override=Strip All Armor | actor=" + GetActorName(target) + " | armor=" + GetArmorName(slotArmor) + " | formID=" + slotArmor.GetFormID() + " | MME protection ignored=" + bypassedProtection)
+        If diagnostic && bypassedProtection != ""
+            MMELog.Diagnostic("[MMEAlert Armor Stripping] " + sourceLabel + " override=Strip All Armor | armor=" + slotArmor + " | ignored=" + bypassedProtection)
         EndIf
     ElseIf MMEMilkingEquipmentRefit.ShouldBypassMilkingEquipmentProtection(target, slotArmor, milkController)
         ; A player whose personal Maid Level outgrew ordinary registered
@@ -174,23 +179,28 @@ Bool Function EvaluateArmorStrippingForActor(Actor target, Float effectiveMilk, 
         ; normal fullness thresholds. Timed locks were rejected above; DD and
         ; SexLab protections remain authoritative below.
         refitProtectionBypassed = True
-        MMELog.MasterDiagnostic("[MME Extensions Milking Refit] stripping uses ordinary " + armorKind + " rules | armor=" + GetArmorName(slotArmor) + " | source=" + sourceLabel)
+        If diagnostic
+            MMELog.MasterDiagnostic("[MME Extensions Milking Refit] stripping uses ordinary " + armorKind + " rules | armor=" + GetArmorName(slotArmor) + " | source=" + sourceLabel)
+        EndIf
     Else
         protectionReason = GetMMEArmorProtectionReason(milkController, slotArmor, sourceLabel, target)
     EndIf
     If protectionReason != ""
-        ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | protection=" + protectionReason)
         If diagnostic
-            MMELog.Diagnostic("[MMEAlert Armor Stripping] " + sourceLabel + " actor=" + GetActorName(target) + " | armor=" + GetArmorName(slotArmor) + " | formID=" + slotArmor.GetFormID() + " | protection=" + protectionReason)
+            ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | armor=" + slotArmor + " | protection=" + protectionReason)
         EndIf
         Return False
     EndIf
     If MMEAlertsController.IsDeviousDevicesAvailable() && milkController.DDi != None && milkController.DDi.IsMilkingBlocked_Suit(target)
-        ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | protection=DD/special armor")
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | protection=DD/special armor")
+        EndIf
         Return False
     EndIf
     If !IsStripSafeByFramework(milkController, slotArmor)
-        ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | protection=SexLab no-strip")
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | protection=SexLab no-strip")
+        EndIf
         Return False
     EndIf
 
@@ -200,16 +210,19 @@ Bool Function EvaluateArmorStrippingForActor(Actor target, Float effectiveMilk, 
     ; 100% when MME stores more milk than the current maximum.
     Float maximum = MME_Storage.getMilkMaximum(target)
     If maximum <= 0.0
-        ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | milk maximum unavailable")
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " decision=BLOCKED | milk maximum unavailable")
+        EndIf
         Return False
     EndIf
     Float fullnessPct = (effectiveMilk / maximum) * 100.0
     Float flatThreshold = GetFlatMilkThresholdForCategory(armorCategory)
     Bool fullnessPassed = fullnessPct >= threshold
     Bool flatPassed = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableFlatMilkStripping", 0) == 1 && effectiveMilk > flatThreshold
-    ReportArmorStrip(diagnostic, sourceLabel + " actor=PLAYER | category=" + armorKind + " | milk=" + effectiveMilk + " | flatThreshold=" + flatThreshold + " | flatPassed=" + flatPassed + " | fullnessPassed=" + fullnessPassed)
     If !fullnessPassed && !flatPassed
-        ReportArmorStrip(diagnostic, sourceLabel + " type=" + armorKind + " | fullness=" + fullnessPct + "% | threshold=" + threshold + "% | decision=KEEP")
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " decision=KEEP | armor=" + slotArmor + " | fullness=" + fullnessPct + "% | threshold=" + threshold + "% | milk=" + effectiveMilk + " | flat threshold=" + flatThreshold)
+        EndIf
         Return False
     EndIf
     If flatPassed && !fullnessPassed
@@ -218,13 +231,16 @@ Bool Function EvaluateArmorStrippingForActor(Actor target, Float effectiveMilk, 
 
     ; Strip, then verify Skyrim actually changed slot 32. A successful Papyrus
     ; call is not proof: quests or equipment systems may re-equip immediately.
-    ReportArmorStrip(diagnostic, sourceLabel + " type=" + armorKind + " | fullness=" + fullnessPct + "% | threshold=" + threshold + "% | decision=STRIP")
     target.UnequipItem(slotArmor)
     If target.GetWornForm(bodyMask) == slotArmor
-        ReportArmorStrip(diagnostic, sourceLabel + " result=BLOCKED | engine retained " + armorKind)
+        If diagnostic
+            ReportArmorStrip(diagnostic, sourceLabel + " result=BLOCKED | engine retained " + armorKind)
+        EndIf
         Return False
     EndIf
-    ReportArmorStrip(diagnostic, sourceLabel + " result=STRIPPED | " + armorKind + " | fullness=" + fullnessPct + "% | percentThreshold=" + threshold + "% | flatPassed=" + flatPassed)
+    If diagnostic
+        ReportArmorStrip(diagnostic, sourceLabel + " result=STRIPPED | " + armorKind + " | fullness=" + fullnessPct + "% | percentThreshold=" + threshold + "% | flatPassed=" + flatPassed)
+    EndIf
     ; Only a verified removal may trigger the optional post-strip reactions.
     HandleSuccessfulArmorStrip(target, slotArmor, fullnessPct, threshold, sourceLabel, refitProtectionBypassed)
     Return True
@@ -313,11 +329,12 @@ Function ReportArmorStripReaction(Bool diagnostic, String logChannel, String rep
     MMELog.Diagnostic(logChannel + " | " + reportText)
 EndFunction
 
-; Gated strip reporter. Both the log line and the HUD notification respect the
-; single Armor Stripping diagnostic toggle so the polling route stays quiet
-; when diagnostics are disabled.
+; Skip repeated checks that leave the same armor in place.
 Function ReportArmorStrip(Bool showNotification, String reportText) Global
     If !showNotification
+        Return
+    EndIf
+    If StringUtil.Find(reportText, "poll") == 0 && StringUtil.Find(reportText, "result=") < 0 && !ArmorTraceDue("MME.Trace.Strip", reportText)
         Return
     EndIf
     MMELog.Diagnostic("[MMEAlert Armor Stripping] " + reportText)
@@ -459,12 +476,7 @@ String Function GetMMEProtectedArmorReason(MilkQUEST milkController, Armor slotA
     Return ResolveArmorProtectionReason(milkController, slotArmor, source, wearer, False)
 EndFunction
 
-; Single implementation behind both protection entry points. The final flag
-; gates only the removable MilkingEquipment result; every stronger protection
-; uses the exact same classifier and precedence as the stripping path.
-; Every array lookup happens exactly once here, and the
-; exact same local variables drive both the forensic log and the decision, so
-; the evidence can never disagree with the code path that actually ran.
+; Check each registry once. A removable fitting counts only when requested.
 String Function ResolveArmorProtectionReason(MilkQUEST milkController, Armor slotArmor, String source, Actor wearer, Bool includeMilkingEquipment) Global
     If milkController == None || slotArmor == None
         Return "invalid MME/armor state"
@@ -539,11 +551,27 @@ Int Function FindArmorNameSafe(String armorName, String[] entries) Global
 EndFunction
 
 Function ReportArmorLookupForensics(MilkQUEST milkController, Armor slotArmor, String source, Actor wearer, String armorName, Int milkingIndex, Int basicIndex, Int parasiteIndex, String decision) Global
-    MMELog.Diagnostic("[MME Extensions Armor Lookup] " + source + " | actor=" + wearer + " | armor=" + slotArmor + " | result=" + decision)
+    String detail = source + " | actor=" + wearer + " | armor=" + slotArmor + " | result=" + decision
+    ; Polling and injections alternate. Neither should hide a real equip event.
+    If source == "poll" || source == "injection"
+        If !ArmorTraceDue("MME.Trace.Lookup." + source, detail)
+            Return
+        EndIf
+    EndIf
+    MMELog.Diagnostic("[MME Extensions Armor Lookup] " + detail)
 EndFunction
 
-; Logs one MME string array plus the exact Find() result used for the decision.
-; Dumps every entry so stale/duplicate array data is visible in one block.
+; Keep only the last check for each log. Repeat it after a minute or when the clock resets.
+Bool Function ArmorTraceDue(String traceKey, String detail) Global
+    Float now = Utility.GetCurrentRealTime()
+    Float last = StorageUtil.GetFloatValue(None, traceKey + ".Time", -1.0)
+    If last >= 0.0 && last <= now && now - last < 60.0 && StorageUtil.GetStringValue(None, traceKey, "") == detail
+        Return False
+    EndIf
+    StorageUtil.SetStringValue(None, traceKey, detail)
+    StorageUtil.SetFloatValue(None, traceKey + ".Time", now)
+    Return True
+EndFunction
 
 ; Pass MilkQUEST so each lookup reads its own list. Passing the array directly can return None.
 Int Function FindMilkingEquipmentNameDirect(MilkQUEST milkController, String armorName) Global

@@ -3455,6 +3455,7 @@ Event OnOptionSelect(Int option)
     ElseIf option == pairedMilkingActionOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingAction", 1)
         JsonUtil.SetIntValue(SettingsFile, "enablePairedMilkingAction", value)
+        PreferenceChanged("enablePairedMilkingAction")
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == giveMilkActionOption
@@ -3655,7 +3656,11 @@ EndEvent
 ; The menu and remote tools save these switches in the same place.
 ; Run the same gameplay changes after a menu click or a saved remote preference.
 Function PreferenceChanged(String field, Bool enabled = False)
-    If field == "enableOStimBreastfeeding"
+    If field == "breastfeedingActionCooldown" || field == "enablePairedMilkingAction"
+        If Game.GetModByName("SkyrimNet.esp") != 255
+            MMESkyrimNetVoiceControls.RefreshFeedingAction()
+        EndIf
+    ElseIf field == "enableOStimBreastfeeding"
         MMEAlertsController controller = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
         If controller != None
             controller.RefreshOStimDialogueAvailability()
@@ -4752,6 +4757,7 @@ Event OnOptionSliderAccept(Int option, Float value)
         SetSliderOptionValue(option, value, "{0}%")
     ElseIf option == breastfeedingActionCooldownOption
         JsonUtil.SetFloatValue(SettingsFile, "breastfeedingActionCooldown", value)
+        PreferenceChanged("breastfeedingActionCooldown")
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} seconds")
     ElseIf option == giveMilkActionCooldownOption

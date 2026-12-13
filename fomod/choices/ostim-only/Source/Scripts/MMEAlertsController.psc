@@ -85,6 +85,7 @@ Float NextDebugUpdate = 0.0
 Float NextThoughtDebugUpdate = 0.0
 Float NextArmorCheck = 0.0
 Float NextArmorReminder = 0.0
+Float NextFeedingAction = 0.0
 Int ArmorReminderRetries = 0
 Float NextOStimBreastfeedingWatchdog = 0.0
 Float NextSexLabFallbackCheck = 0.0
@@ -149,6 +150,7 @@ Function InitializeController(Bool reportStatus = False)
     EndIf
     MMELocalization.Initialize()
     MMENarrationText.ReloadAll()
+    RefreshFeedingAction(False)
     MMEOriginalSettings.EnsurePreferredMilkDefault()
     MMETentacleTiers.Recover()
     UnregisterForModEvent("MMEExtensions_MaidBodyTrace")
@@ -201,7 +203,7 @@ Function InitializeController(Bool reportStatus = False)
     ; plugin is absent. Their internal guards remain defense in depth, but this
     ; outer boundary keeps the non-Skyrim.Net startup path completely isolated.
     If Game.GetModByName("SkyrimNet.esp") != 255
-        MMEAlertsSkyrimNet.RegisterPromptDecorator()
+        ; ReloadAll already refreshed nearby characters.
         UnregisterForModEvent("MMEExtensions_NarrationEditorResult")
         RegisterForModEvent("MMEExtensions_NarrationEditorResult", "OnPromptLoreEdited")
         MMESkyrimNetVoiceControls.RegisterSelfMilkingAction()
@@ -487,19 +489,35 @@ Function MakeTargetNewMilkMaid(Actor target)
     MMENewMilkMaid.MakeTargetNewMilkMaid(target)
 EndFunction
 
-Function StartBreastfeedingMilkShare(Actor milkSource, Actor target)
-    MMELog.Diagnostic("[MMEAlert SkyrimNet BF] dedicated action selected | semantic intent=speaker offers breast to target | speaker/source=" + milkSource + " | target/drinker=" + target)
-    MMESkyrimNetVoiceControls.StartBreastfeedingMilkShare(milkSource, target, "speaker/source=" + MMEOStimBreastfeeding.GetActorName(milkSource) + " | target/drinker=" + MMEOStimBreastfeeding.GetActorName(target))
+; Both directions share one cooldown. Recheck at dispatch in case a request was already queued.
+Function RefreshFeedingAction(Bool reschedule = True)
+    NextFeedingAction = 0.0
+    Bool ready = IsExtensionsEnabled() && Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingAction", 1) == 1
+    If ready
+        Float remaining = MMESkyrimNetVoiceControls.GetBreastfeedingActionCooldownRemaining()
+        If remaining > 0.0
+            NextFeedingAction = Utility.GetCurrentRealTime() + remaining
+            ready = False
+        EndIf
+    EndIf
+    StorageUtil.SetIntValue(Game.GetPlayer(), "MME.Prompt.FeedingReady", ready as Int)
+    If reschedule && NextFeedingAction > 0.0
+        ScheduleNextUpdate()
+    EndIf
 EndFunction
 
-; The speaker drinks from the selected character. Pass the pair to the shared scene in feeding order.
+Function StartBreastfeedingMilkShare(Actor milkSource, Actor target)
+    MMESkyrimNetVoiceControls.StartBreastfeedingMilkShare(milkSource, target, "speaker feeds target")
+EndFunction
+
 Function StartBreastfeedingDrinkFromTarget(Actor drinker, Actor milkSource)
-    MMELog.Diagnostic("[MMEAlert SkyrimNet BF] dedicated action selected | semantic intent=speaker drinks from target | speaker/drinker=" + drinker + " | target/source=" + milkSource)
-    MMESkyrimNetVoiceControls.StartBreastfeedingMilkShare(milkSource, drinker, "speaker/drinker=" + MMEOStimBreastfeeding.GetActorName(drinker) + " | target/source=" + MMEOStimBreastfeeding.GetActorName(milkSource))
+    MMESkyrimNetVoiceControls.StartBreastfeedingMilkShare(milkSource, drinker, "speaker drinks from target")
 EndFunction
 
 ; Stops scheduled work and event subscriptions without removing saved state.
 Function DisableController()
+    NextFeedingAction = 0.0
+    StorageUtil.SetIntValue(Game.GetPlayer(), "MME.Prompt.FeedingReady", 0)
     MMEExhaustion.Recover()
     MMEDungeonTrapEquipment.Recover()
     MMEItemAttachments.Observe(MMEExtensionsNative.GetNearbyActors(2000.0))
@@ -1746,6 +1764,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
     EndIf
     If reason == "load"
         ; Existing saves do not reliably rerun quest/effect initialization.
+        RefreshFeedingAction(False)
         MMEAutoRelief.Recover()
         RegisterForModEvent("MMEExtensions_AutoPatronOutcome", "OnAutoPatronOutcome")
         RegisterForModEvent("MMEExtensions_BreastfeedingStarted", "OnAutomaticBreastfeedingStarted")
@@ -1783,7 +1802,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         RegisterForModEvent("MMEExtensions_MaidBodyComplete", "OnMaidBodyComplete")
         MMEMaidBodyScaling.ReconcileAll("save loaded", True)
         RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
-    MMEMovementSounds.MigrateFullRoutes()
+        MMEMovementSounds.MigrateFullRoutes()
         MMETimedArmorLock.RecoverAfterLoad()
         MMEExhaustion.Recover()
         MMEDungeonTrapEquipment.Recover()
@@ -2262,6 +2281,15 @@ Function ScheduleNextUpdate()
             delay = candidate
         EndIf
     EndIf
+    If NextFeedingAction > 0.0
+        candidate = NextFeedingAction - now
+        If candidate < 0.01
+            candidate = 0.01
+        EndIf
+        If delay <= 0.0 || candidate < delay
+            delay = candidate
+        EndIf
+    EndIf
     Float promptExpiry = MMEActorPromptState.NextExpiry()
     If promptExpiry > 0.0
         candidate = promptExpiry - now
@@ -2314,11 +2342,14 @@ Event OnUpdate()
     MMEAutoRelief.Tick()
     MMEExhaustion.Tick()
     MMEDungeonTrapEquipment.TickRetries()
+    If NextFeedingAction > 0.0 && Utility.GetCurrentRealTime() >= NextFeedingAction
+        RefreshFeedingAction(False)
+    EndIf
     MMEActorPromptState.ExpireRecent()
     MMEActorPromptState.DrainRefreshRetries()
     If !IsExtensionsEnabled()
         MMEFullnessState.Reset()
-    StopMovementSlap("Extensions disabled")
+        StopMovementSlap("Extensions disabled")
         MMEMovementSoundPlayback.Reset("Extensions disabled during update")
         NextMovementSlapUpdate = 0.0
     EndIf
@@ -2574,8 +2605,6 @@ EndFunction
 Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReactions = True, Bool runRapidThought = False, Bool processArousalEffects = False)
     ; Check loaded characters within NearbyRange in the current cell. Recheck membership before using milk values.
     ; Keep publishSkyrimNet for older callers. Prompts read their own data.
-    Actor[] reactionActors = new Actor[128]
-    Int[] reactionKinds = new Int[128]
     Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(NearbyRange)
     MMETentacleTiers.Observe(nearbyActors)
     MMEMilkLeakAPI.Observe(nearbyActors)
@@ -2595,6 +2624,8 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         Return
     EndIf
 
+    Actor[] reactionActors = new Actor[128]
+    Int[] reactionKinds = new Int[128]
     ; ProcessActor checks each Milk Maid's capacity. SkyrimNet reads status when it builds a prompt.
     Actor halfFullNarrationActor = None
     Actor fullNarrationActor = None

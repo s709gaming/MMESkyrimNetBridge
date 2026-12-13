@@ -32,6 +32,17 @@ class Shared(unittest.TestCase):
   for category in range(1,5):
    self.assertTrue(self.ns['Install'](self.actor,'armor','ticket',category));self.assertEqual(self.native.calls[-1][2:],(1,'ticket',True,4,category))
    self.assertTrue(self.ns['Remove'](self.actor,'armor','ticket',category));self.assertEqual(self.native.calls[-1][-1],category)
+ def test_only_label_changes_need_a_second_lookup(self):
+  reads=[]
+  self.native.category=2
+  self.native.GetWornItemAttachmentClass=lambda *args:reads.append(args) or self.native.category
+  self.native.DwemerLabelNeedsUpdate=lambda *args:False
+  self.assertEqual(self.ns['GetClass'](self.actor,'armor'),2)
+  self.assertEqual(len(reads),1)
+  self.native.DwemerLabelNeedsUpdate=lambda *args:True
+  self.ns['Request']=lambda *args:setattr(self.native,'category',0)
+  self.assertEqual(self.ns['GetClass'](self.actor,'armor'),0)
+  self.assertEqual(len(reads),3)
  def test_class_specific_service_menu(self):
   for category in range(1,5):
    self.native.category=category;self.assertEqual(self.ns['ServiceState'](self.actor,category),2);self.assertEqual(self.ns['ServiceState'](self.actor,category%4+1),3)

@@ -659,7 +659,9 @@ Int Function NarrateArmorEquip(Actor wearer, Armor equippedArmor) Global
     Else
         MMEArmorScript.ReportArmor(diagnostic, "equip narration failed | actor=" + actorName + " | role=" + role + " | type=" + narrationType + " | result=" + result)
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Armor equip narration result " + result + " | " + role + " | " + narrationType + " | cooldown " + cooldown + " | " + content)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] Armor equip narration result " + result + " | " + role + " | " + narrationType + " | cooldown " + cooldown)
+    EndIf
     Return result
 EndFunction
 
@@ -738,7 +740,9 @@ Int Function NarrateArmorStrip(Actor wearer, Armor strippedArmor, String sourceL
     Else
         ReportArmorStripNarration(diagnostic, "Armor Strip Narration: REJECTED [" + result + "]")
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Armor strip DirectNarration result " + result + " | " + content)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] Armor strip DirectNarration result " + result)
+    EndIf
     Return result
 EndFunction
 
@@ -835,7 +839,9 @@ Function NarrateMilkFull(Actor milkMaid) Global
             MMELog.Diagnostic("Milk Full Narration: rejected [" + result + "]")
         EndIf
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Milk Full DirectNarration result " + result + " | cooldown " + cooldown + " | " + content)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] Milk Full DirectNarration result " + result + " | cooldown " + cooldown)
+    EndIf
 EndFunction
 
 ; Makes at most one token-using narration request for a completed scan's half-full crossings.
@@ -905,7 +911,9 @@ Function NarrateMilkHalfFull(Actor milkMaid) Global
     ElseIf diagnostic
         MMELog.Diagnostic("Half-Full Narration: rejected [" + result + "]")
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Half-Full DirectNarration result " + result + " | cooldown " + cooldown + " | " + content)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] Half-Full DirectNarration result " + result + " | cooldown " + cooldown)
+    EndIf
 EndFunction
 
 ; Requests one actor-specific narration after a verified adult NPC milk drink.
@@ -1046,9 +1054,6 @@ Function NarrateNPCMilkDrink(Actor drinker, Bool dialogueDrink = False, String r
     ElseIf diagnosticTest
         route = "troubleshoot"
     EndIf
-    If diagnostic
-        MMELog.Diagnostic("NPC Drink Narration: " + route + " drink detected | " + actorName)
-    EndIf
     If JsonUtil.GetIntValue(settingsFile, "enableNPCDrinkNarration", 1) != 1
         If diagnostic
             MMELog.Diagnostic("NPC Drink Narration: skipped - narration disabled")
@@ -1106,18 +1111,14 @@ Function NarrateNPCMilkDrink(Actor drinker, Bool dialogueDrink = False, String r
             JsonUtil.SetFloatValue(settingsFile, "lastNPCDrinkNarrationRealTime", now)
             JsonUtil.Save(settingsFile, False)
         EndIf
-        If diagnostic
-            MMELog.Diagnostic("NPC Drink Narration: accepted [0] | cooldown " + (cooldown as Int) + "s")
-        EndIf
         ReportNPCDrinkNarrationTest(diagnosticTest, "05 SKYRIM.NET ACCEPTED [0] | route=" + route + " | actor=" + actorName)
     Else
         MMELog.Alarm("[MME Extensions Drink Narration] FAILURE: Skyrim.Net rejected NPC drink narration [" + result + "] for " + actorName)
-        If diagnostic
-            MMELog.Diagnostic("NPC Drink Narration: rejected [" + result + "]")
-        EndIf
         ReportNPCDrinkNarrationTest(diagnosticTest, "05 SKYRIM.NET REJECTED [" + result + "] | route=" + route + " | actor=" + actorName)
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] NPC drink DirectNarration result " + result + " | route=" + route + " | " + actorName + " | " + content)
+    If diagnostic && result == 0
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] NPC drink accepted | route=" + route + " | actor=" + actorName + " | cooldown=" + (cooldown as Int) + "s")
+    EndIf
 EndFunction
 
 Function ReportNPCDrinkNarrationTest(Bool diagnosticTest, String reportText) Global
@@ -1138,9 +1139,6 @@ Function NarratePlayerMilkDrink(Actor drinker, Form drinkItem, String renderedRe
     EndIf
     String settingsFile = "/MMEAlerts/Settings"
     Bool diagnostic = MMELog.IsDiagnosticEnabled()
-    If diagnostic
-        MMELog.Diagnostic("Player Drink Narration: drink detected")
-    EndIf
     If JsonUtil.GetIntValue(settingsFile, "enablePlayerDrinkNarration", 0) != 1
         If diagnostic
             MMELog.Diagnostic("Player Drink Narration: skipped - narration disabled")
@@ -1201,13 +1199,12 @@ Function NarratePlayerMilkDrink(Actor drinker, Form drinkItem, String renderedRe
     If result == 0
         JsonUtil.SetFloatValue(settingsFile, "lastPlayerDrinkNarrationRealTime", now)
         JsonUtil.Save(settingsFile, False)
-        If diagnostic
-            MMELog.Diagnostic("Player Drink Narration: accepted [0] | cooldown " + (cooldown as Int) + "s")
-        EndIf
-    ElseIf diagnostic
-        MMELog.Diagnostic("Player Drink Narration: rejected [" + result + "]")
+    Else
+        MMELog.Alarm("[MME Extensions Drink Narration] SkyrimNet rejected player drink | result=" + result)
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Player drink DirectNarration result " + result + " | " + content)
+    If diagnostic && result == 0
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] Player drink accepted | cooldown=" + (cooldown as Int) + "s")
+    EndIf
 EndFunction
 
 ; Requests one narration after the controller confirms a new Milk Maid transition.
@@ -1305,7 +1302,9 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
     ElseIf diagnostic
         MMELog.Diagnostic("New Milk Maid Narration: rejected [" + result + "]")
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] New Milk Maid DirectNarration result " + result + " | speaker=" + actorName + " | listener=" + ResolveActorName(listener, "everyone nearby") + " | " + content)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] New Milk Maid DirectNarration result " + result + " | speaker=" + actorName + " | listener=" + ResolveActorName(listener, "everyone nearby"))
+    EndIf
 EndFunction
 
 ; Dedicated no-cooldown narration for the forced animated conversion API.
@@ -1562,7 +1561,9 @@ Function NarrateMilkMaidThought(Actor milkMaid, Bool halfPlus, Int armorClass, S
     ElseIf diagnostic
         MMELog.Diagnostic("Thoughts narration: rejected [" + result + "]")
     EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Milk Maid Thought DirectNarration result " + result + " | target=" + actorName + " | " + content)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] Milk Maid Thought DirectNarration result " + result + " | target=" + actorName)
+    EndIf
 EndFunction
 
 ; The game-time DD Thought schedule is the cooldown. Every successful rendered
@@ -1658,17 +1659,12 @@ Function SendMilkmaidCreated(Actor milkMaid) Global
     EndIf
     String content = RenderMessage(template, actorName)
     EnsureMilkmaidCreatedSchema(diagnostic)
-    String actorUuid = SkyrimNetApi.GetEntityUUID(milkMaid)
-    If actorUuid == ""
-        actorUuid = "<empty>"
-    EndIf
     String eventData = MMELocalization.Text("{\"content\":\"") + EscapeJsonString(content) + "\"}"
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Calling persistent milkmaid_created | actor " + actorName + " | UUID " + actorUuid + " | " + eventData)
     Int result = SkyrimNetApi.RegisterEvent("milkmaid_created", eventData, milkMaid, None)
     If result != 0
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected milkmaid_created for " + actorName + " (code " + result + ")")
-    Else
-        MMELog.Diagnostic("[MMEAlert SkyrimNet] Sent persistent milkmaid_created event: " + content)
+    ElseIf diagnostic
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] milkmaid_created | actor=" + actorName)
     EndIf
 EndFunction
 
@@ -1766,8 +1762,8 @@ Function SendMilkDrink(Actor drinker, Form drinkItem) Global
     Int result = SkyrimNetApi.RegisterShortLivedEvent("milk_drink_player", "milk_drink", content, "{}", ttlMs, drinker, None)
     If result != 0
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected milk drink event for " + actorName + " (code " + result + ")")
-    Else
-        MMELog.Diagnostic("[MMEAlert SkyrimNet] Sent 90-second milk drink event: " + content)
+    ElseIf diagnostic
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] milk_drink | actor=" + actorName + " | ttl ms=" + ttlMs)
     EndIf
 EndFunction
 
@@ -1817,16 +1813,11 @@ Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
 
     String content = RenderMessage(template, actorName)
     Int ttlMs = JsonUtil.GetIntValue(settingsFile, "milkingTtlMs", 60000)
-    String actorUuid = SkyrimNetApi.GetEntityUUID(milkMaid)
-    If actorUuid == ""
-        actorUuid = "<empty>"
-    EndIf
-    MMELog.Diagnostic("[MMEAlert SkyrimNet] Calling " + eventType + " | actor " + actorName + " | UUID " + actorUuid + " | TTL " + ttlMs + " | " + content)
     Int result = SkyrimNetApi.RegisterShortLivedEvent(eventId, eventType, content, "{}", ttlMs, milkMaid, None)
     If result != 0
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected " + messageKey + " for " + actorName + " (code " + result + ")")
-    Else
-        MMELog.Diagnostic("[MMEAlert SkyrimNet] Sent 60-second " + eventType + " event: " + content)
+    ElseIf diagnostic
+        MMELog.Diagnostic("[MMEAlert SkyrimNet] " + eventType + " | actor=" + actorName + " | ttl ms=" + ttlMs)
     EndIf
 EndFunction
 

@@ -10,7 +10,9 @@ String Function Request(Actor wearer, Armor item, Int operation, String expected
     EndIf
     Bool diagnostic = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
     Int requestID = MMEExtensionsNative.QueueItemAttachment(wearer, item, operation, expected, diagnostic, fittedLevel, armorClass)
-    MMELog.MasterDiagnostic("[MME Item Attachments] entry | request=" + requestID + " | actor=" + wearer + " | armor=" + item + " | operation=" + operation)
+    If diagnostic
+        MMELog.MasterDiagnostic("[MME Item Attachments] entry | request=" + requestID + " | actor=" + wearer + " | armor=" + item + " | operation=" + operation)
+    EndIf
     If requestID <= 0
         Return "error|native request unavailable"
     EndIf
@@ -27,7 +29,9 @@ String Function Request(Actor wearer, Armor item, Int operation, String expected
         ; Cancellation atomically returns a completed commit, or removes the queued request.
         result = MMEExtensionsNative.GetDwemerAttachmentResult(requestID, True)
     EndIf
-    MMELog.MasterDiagnostic("[MME Item Attachments] result/cleanup | request=" + requestID + " | actor=" + wearer + " | " + result)
+    If diagnostic
+        MMELog.MasterDiagnostic("[MME Item Attachments] result/cleanup | request=" + requestID + " | actor=" + wearer + " | " + result)
+    EndIf
     ; A fitting can change without a new equip event.
     If (operation == 1 || operation == 2 || operation == 3 || operation == 8) && StringUtil.Find(result, "ok|") == 0
         MMEArmorContext.Changed(wearer)
@@ -64,8 +68,10 @@ Int Function GetClass(Actor wearer, Armor item) Global
     Int armorClass = MMEExtensionsNative.GetWornItemAttachmentClass(wearer, item)
     If armorClass > 0 && MMEExtensionsNative.DwemerLabelNeedsUpdate(wearer, item)
         Request(wearer, item, 4, Identity(wearer, item), 0, armorClass)
+        ; The worn item can change while the label is being updated.
+        Return MMEExtensionsNative.GetWornItemAttachmentClass(wearer, item)
     EndIf
-    Return MMEExtensionsNative.GetWornItemAttachmentClass(wearer, item)
+    Return armorClass
 EndFunction
 
 ; Cached non-latent lookup for original MME production/milking loops.

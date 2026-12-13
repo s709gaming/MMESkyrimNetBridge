@@ -104,7 +104,7 @@ Int Function GetFullnessState(Actor target) Global
     If milkState < 0
         If StorageUtil.GetIntValue(target, "MME.Prompt.InvalidMilkReported", 0) == 0
             StorageUtil.SetIntValue(target, "MME.Prompt.InvalidMilkReported", 1)
-            MMELog.Alarm("[MME Actor Prompt] SMOKE ALARM | operation=read milk milkState | actor=" + target + " | invalid stored current/max=" + current + "/" + maximum)
+            MMELog.Alarm("[MME Actor Prompt] SMOKE ALARM | operation=check fullness | actor=" + target + " | invalid stored current/max=" + current + "/" + maximum)
         EndIf
     ElseIf StorageUtil.GetIntValue(target, "MME.Prompt.InvalidMilkReported", 0) == 1
         StorageUtil.UnsetIntValue(target, "MME.Prompt.InvalidMilkReported")
@@ -129,7 +129,8 @@ Int Function ClassifyFullness(Float current, Float maximum) Global
 EndFunction
 
 Function TraceSnapshot(Actor target, String result, Bool milkEnabled) Global
-    ; Only owned diagnostic keys are written, never MME/framework milkState.
+    ; Keep the result argument for older saves. Only compare the milk values here.
+    ; Invalid milk values still need an alarm when tracing is off.
     Int milkState = -1
     If milkEnabled
         milkState = GetFullnessState(target)
@@ -137,13 +138,13 @@ Function TraceSnapshot(Actor target, String result, Bool milkEnabled) Global
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) != 1
         Return
     EndIf
-    String signature = result
-    If milkEnabled
-        signature += " | milk=" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0) + "/" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", -1.0) + " | milkState=" + milkState
+    If !milkEnabled
+        Return
     EndIf
+    String signature = " | milk=" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0) + "/" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", -1.0) + " | milkState=" + milkState
     If StorageUtil.GetStringValue(target, "MME.Prompt.LastDiagnostic", "") != signature
         StorageUtil.SetStringValue(target, "MME.Prompt.LastDiagnostic", signature)
-        MMELog.MasterDiagnostic("[MME Actor Prompt] actor snapshot | actor=" + target + " | " + signature)
+        MMELog.MasterDiagnostic("[MME Actor Prompt] actor snapshot | actor=" + target + signature)
     EndIf
 EndFunction
 
@@ -184,7 +185,9 @@ EndFunction
 
 Function RefreshConfig() Global
     Bool enabled = Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) == 1 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) == 1
-    StorageUtil.SetIntValue(None, "MME.Prompt.Enabled", enabled as Int)
+    If StorageUtil.GetIntValue(None, "MME.Prompt.Enabled", -1) != (enabled as Int)
+        StorageUtil.SetIntValue(None, "MME.Prompt.Enabled", enabled as Int)
+    EndIf
 EndFunction
 
 ; Editor/load/reload boundary only. Store all tiers so live fullness selects matching flavor.
@@ -210,8 +213,12 @@ Function Initialize() Global
     RefreshFullnessFlavors()
     MMELog.MasterDiagnostic("[MME Actor Prompt] direct transport initialized | old snapshots invalidated; no Papyrus decorators")
     If StorageUtil.GetIntValue(None, "MME.Prompt.Enabled", 0) == 1
-        Observe(MMEExtensionsNative.GetNearbyActors(2000.0))
-        Refresh(Game.GetPlayer())
+        ; The nearby list starts with the player unless the game is still loading.
+        Actor[] nearby = MMEExtensionsNative.GetNearbyActors(2000.0)
+        Observe(nearby)
+        If nearby.Length == 0
+            Refresh(Game.GetPlayer())
+        EndIf
     EndIf
 EndFunction
 
@@ -222,21 +229,25 @@ Function Observe(Actor[] nearby) Global
         started = Utility.GetCurrentRealTime()
     EndIf
     RefreshConfig()
+    Bool enabled = StorageUtil.GetIntValue(None, "MME.Prompt.Enabled", 0) == 1
     ; Clear actors that left the observed set instead of retaining stale equipment.
     Int old = StorageUtil.FormListCount(None, "MME.Prompt.Observed")
     While old > 0
         old -= 1
         Actor previous = StorageUtil.FormListGet(None, "MME.Prompt.Observed", old) as Actor
-        If previous != None && nearby.Find(previous) < 0
+        If previous != None && (!enabled || nearby.Find(previous) < 0)
             Invalidate(previous, "left observed area")
         EndIf
     EndWhile
     StorageUtil.FormListClear(None, "MME.Prompt.Observed")
+    If !enabled
+        Return
+    EndIf
     Int index = 0
     While index < nearby.Length
         Actor target = nearby[index]
         If target != None
-            Refresh(target)
+            RefreshCurrent(target)
             StorageUtil.FormListAdd(None, "MME.Prompt.Observed", target, False)
         EndIf
         index += 1
@@ -253,9 +264,14 @@ Function Refresh(Actor target) Global
     If target == None
         Return
     EndIf
+    RefreshConfig()
+    RefreshCurrent(target)
+EndFunction
+
+; Nearby scans read the settings once. Individual changes still read them on demand.
+Function RefreshCurrent(Actor target) Global
     Int token = MMEExtensionsNative.BeginActorPromptRefresh(target)
     If token == 0
-        MMELog.MasterDiagnostic("[MME Actor Prompt] overlapping refresh coalesced | actor=" + target)
         Return
     ElseIf token < 0
         MMELog.MasterDiagnostic("[MME Actor Prompt] refresh deferred | native owner capacity unavailable | actor=" + target)
@@ -309,7 +325,6 @@ Function RefreshOwned(Actor target) Global
         StorageUtil.SetIntValue(target, "MME.Prompt.Ready", 0)
         Return
     EndIf
-    RefreshConfig()
     If StorageUtil.GetIntValue(None, "MME.Prompt.Enabled", 0) != 1
         Invalidate(target, "integration disabled")
         Return
@@ -358,6 +373,9 @@ Function RefreshOwned(Actor target) Global
     EndIf
     ; Commit last; readers suppress incomplete snapshots.
     StorageUtil.SetIntValue(target, "MME.Prompt.Ready", 1)
+    If !MMELog.IsDiagnosticEnabled()
+        Return
+    EndIf
     String signature = (maid as String) + "|" + role + "|" + lore + "|" + status
     If StorageUtil.GetStringValue(target, "MME.Prompt.Published", "") != signature
         StorageUtil.SetStringValue(target, "MME.Prompt.Published", signature)

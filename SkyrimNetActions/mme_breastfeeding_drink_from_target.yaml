@@ -1,6 +1,6 @@
 name: StartBreastfeedingDrinkFromTarget
 label: Drink from target's breast
-description: "Use when the speaker and another adult agree to breastfeed now. The speaker drinks directly from the other person. Skip bottles and plans for later."
+description: "Use when the speaker and another adult agree to breastfeed now. The speaker drinks directly from the other person. Skip bottles, future plans and reactions to a finished feeding."
 customCategory: mmemilk
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -13,4 +13,11 @@ parameterMapping:
   - type: dynamic
     name: milkSource
     description: "The nearby character who supplies the milk"
-eligibilityRules: []
+eligibilityRules:
+  - conditions:
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MME.Prompt.FeedingReady"]
+        comparisonOperator: "=="
+        expectedValue: 1
+    logicalOperator: "AND"
+    required: true

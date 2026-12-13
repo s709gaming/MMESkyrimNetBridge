@@ -101,7 +101,10 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('MMESkyrimNetVoiceControls.MarkBreastfeedingActionCooldown()', completion)
         self.assertIn('GetBreastfeedingActionCooldownRemaining()', action)
         self.assertIn('post-scene action cooldown active', action)
-        self.assertEqual(action.count('MarkBreastfeedingActionCooldown()'), 2)
+        self.assertEqual(action.count('MarkBreastfeedingActionCooldown()'), 1)
+        self.assertIn('If started\n        MarkBreastfeedingActionCooldown()', action)
+        for start in ('service.StartBreastfeeding(', 'service.StartSexLabBreastfeeding('):
+            self.assertLess(action.index('started = ' + start), action.index('If started'))
         self.assertIn('breastfeedingActionCooldown", 45.0', remaining)
         self.assertIn('lastBreastfeedingActionRealTime', remaining)
         self.assertIn('lastBreastfeedingActionRealTime', marker)
@@ -406,7 +409,11 @@ class ServiceTests(unittest.TestCase):
     def test_non_skyrim_net_startup_is_isolated_and_dialogue_alarm_is_error_only(self):
         controller = (ROOT / 'Source/Scripts/MMEAlertsController.psc').read_text()
         guard = controller.split('If Game.GetModByName("SkyrimNet.esp") != 255', 1)[1].split('EndIf', 1)[0]
-        self.assertIn('MMEAlertsSkyrimNet.RegisterPromptDecorator()', guard)
+        init = controller.split('Function InitializeController(', 1)[1].split('EndFunction', 1)[0]
+        self.assertEqual(init.count('MMENarrationText.ReloadAll()'), 1)
+        reload = (ROOT / 'Source/Scripts/MMENarrationText.psc').read_text().split('Function ReloadAll(', 1)[1].split('EndFunction', 1)[0]
+        self.assertIn('MMEActorPromptState.Initialize()', reload)
+        self.assertNotIn('MMEAlertsSkyrimNet.RegisterPromptDecorator()', init)
         self.assertIn('MMESkyrimNetVoiceControls.RegisterSelfMilkingAction()', guard)
         self.assertIn('CheckOpeningDialogueHealth(Game.GetDialogueTarget() as Actor)', controller)
         self.assertIn('ElseIf !milkController.MilkQC.MME_DialogueMilking', controller)

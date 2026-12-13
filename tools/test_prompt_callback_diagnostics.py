@@ -50,6 +50,38 @@ class Contracts(unittest.TestCase):
   self.assertIn('MMELog.Alarm("[MME Actor Prompt] SMOKE ALARM',STATE)
   self.assertEqual(STATE.count('BreastfeedingPromptRole(target)'),1)
   self.assertIn('GuidanceForRole(target, role)',STATE)
+ def test_repeated_armor_checks_only_log_changes_or_a_reminder(self):
+  from test_direct_prompt_state import Store
+  from types import SimpleNamespace as NS
+  for path in ['Source/Scripts','fomod/choices/ostim-only/Source/Scripts']:
+   clock=[10.0]
+   ns=dict(StorageUtil=Store(),Utility=NS(GetCurrentRealTime=lambda:clock[0]))
+   script=(R/path/'MMEArmorScript.psc').read_text()
+   exec(translate('ArmorTraceDue','traceKey,detail',script),ns)
+   due=ns['ArmorTraceDue']
+   self.assertTrue(due('lookup','player coat unsupported'))
+   self.assertIn('ArmorTraceDue("MME.Trace.Lookup." + source, detail)',script)
+   self.assertTrue(due('poll','player coat fitted'))
+   self.assertFalse(due('lookup','player coat unsupported'))
+   self.assertTrue(due('strip','player coat unsupported'))
+   self.assertTrue(due('lookup','player coat fitted'))
+   clock[0]=69.99
+   self.assertFalse(due('lookup','player coat fitted'))
+   clock[0]=70
+   self.assertTrue(due('lookup','player coat fitted'))
+   clock[0]=1
+   self.assertTrue(due('lookup','player coat fitted'))
+ def test_diagnostics_stay_out_of_routine_work(self):
+  publish=STATE.split('Function RefreshOwned(',1)[1].split('EndFunction',1)[0]
+  gate=publish.index('If !MMELog.IsDiagnosticEnabled()')
+  self.assertLess(publish.index('"MME.Prompt.Ready", 1'),gate)
+  self.assertLess(gate,publish.index('String signature ='))
+  snapshot=STATE.split('Function TraceSnapshot(',1)[1].split('EndFunction',1)[0]
+  self.assertLess(snapshot.index('GetFullnessState(target)'),snapshot.index('enablePapyrusTrace'))
+  for path in ['Source/Scripts','fomod/choices/ostim-only/Source/Scripts']:
+   net=(R/path/'MMEAlertsSkyrimNet.psc').read_text()
+   self.assertNotIn('SkyrimNetApi.GetEntityUUID(',net)
+   self.assertNotRegex(net,r'MMELog\.Diagnostic\(.*\+ (content|eventData)\)')
  def test_mcm_only_refreshes_prompt_changes(self):
   menu=(R/'Source/Scripts/MMEAlertsMCM.psc').read_text()
   self.assertIn('promptSettingsAtOpen = PromptSettings()',menu)

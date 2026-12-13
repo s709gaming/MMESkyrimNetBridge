@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 import re,unittest
 from test_tentacle_tiers import translate,Memory
 R=Path(__file__).resolve().parents[1]
-SOURCE=(R/'Source/Scripts/MMEActorPromptState.psc').read_text().replace('Function Refresh(Actor target) Global','Function RefreshWrapper(Actor target) Global').replace('Function RefreshOwned(Actor target) Global','Function Refresh(Actor target) Global')
+SOURCE=(R/'Source/Scripts/MMEActorPromptState.psc').read_text()
 class Store(Memory):
  GetStringValue=Memory.GetFloatValue
  SetStringValue=Memory.SetFloatValue
@@ -69,9 +69,24 @@ class Publishing(unittest.TestCase):
            'MMEAlertsSkyrimNet':NS(IsRealMMEMilkmaid=lambda a:a in self.maid,RecentMilkDrinkerPrompt=lambda a:'',MilkLoreText=lambda a:'edited lore',BreastfeedingPromptRole=lambda a:'',GuidanceForRole=lambda a,r:''),
            'MMELog':NS(MasterDiagnostic=lambda *a:None),'GetActorState':lambda a:self.hits.append(a),'TrackRecent':lambda a:None}
   src=re.sub(r'(?m)^.*MMELog.MasterDiagnostic[^\n]*','',SOURCE).replace(' as Int','')
-  body=src.split('Function Refresh(Actor target) Global',1)[1].split('EndFunction',1)[0].split('    String signature',1)[0]
-  src=src[:src.index('Function Refresh(Actor target) Global')]+'Function Refresh(Actor target) Global'+body+'EndFunction'
-  for name,args in [('RefreshConfig',''),('Invalidate','target,reason="test"'),('Refresh','target')]:exec(translate(name,args,src),self.ns)
+  # Exercise both standalone settings reads and the actual writer. The native gate is tested separately.
+  src=src.split('    String signature = (maid as String)',1)[0]+'EndFunction'
+  self.ns['MMELog'].IsDiagnosticEnabled=lambda:False
+  for name,args in [('RefreshConfig',''),('Invalidate','target,reason="test"'),('RefreshOwned','target'),('Refresh','target')]:exec(translate(name,args,src),self.ns)
+  self.ns['RefreshCurrent']=self.ns['RefreshOwned']
+ def test_batch_reads_config_once_and_skips_disabled_actors(self):
+  actors=[self.player,object()]
+  seen=[];reads=[]
+  store=self.store
+  store.FormListAdd=lambda a,k,v,dup:seen.append(v)
+  self.ns.update(RefreshConfig=lambda:reads.append(True),RefreshCurrent=lambda a:self.hits.append(a))
+  exec(translate('Observe','nearby',SOURCE),self.ns)
+  for enabled in (0,1):
+   store.SetIntValue(None,'MME.Prompt.Enabled',enabled)
+   self.ns['Observe'](actors)
+   self.assertEqual(self.hits,actors if enabled else [])
+  self.assertEqual(len(reads),2)
+  self.assertEqual(seen,actors)
  def test_drinking_does_not_grant_maid_lore(self):
   bridge=self.ns['MMEAlertsSkyrimNet']
   bridge.RecentMilkDrinkerPrompt=lambda a:'true'

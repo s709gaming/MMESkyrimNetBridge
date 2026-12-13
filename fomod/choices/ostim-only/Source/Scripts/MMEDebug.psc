@@ -1073,6 +1073,8 @@ Bool Function CompleteBreastfeedingDrink(Actor milkSource, Actor drinker, String
     MMESkyrimNetVoiceControls.MarkBreastfeedingActionCooldown()
     Bool conversionRoute = semanticIntent == "CreateMilkMaid" || semanticIntent == "CreateMilkMaidSexLab"
     If !conversionRoute && !shoutRoute
+        ; Give SkyrimNet the outcome after the player has seen the original reaction.
+        renderedReaction = "The feeding is over. This was the final reaction. " + renderedReaction
         If drinker == Game.GetPlayer()
             MMEAlertsSkyrimNet.NarratePlayerMilkDrink(drinker, basicMilk, renderedReaction)
         Else

@@ -1,6 +1,6 @@
 name: StartBreastfeedingMilkShare
 label: Breastfeeding milk share
-description: "Use when the speaker agrees to breastfeed another willing adult now. The speaker feeds the other person directly. Skip bottles and plans for later."
+description: "Use when the speaker agrees to breastfeed another willing adult now. The speaker feeds the other person directly. Skip bottles, future plans and reactions to a finished feeding."
 customCategory: mmemilk
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -13,4 +13,11 @@ parameterMapping:
   - type: dynamic
     name: target
     description: "The nearby character who drinks from the speaker"
-eligibilityRules: []
+eligibilityRules:
+  - conditions:
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MME.Prompt.FeedingReady"]
+        comparisonOperator: "=="
+        expectedValue: 1
+    logicalOperator: "AND"
+    required: true
