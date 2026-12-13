@@ -5275,7 +5275,7 @@ Function DrawBodyPage()
     String[] landingChoices = LandingLabels()
     AddMenuOptionST("LandingSoundMenu", MMELocalization.Text("Landing Sound"), landingChoices[MMEMovementSounds.Landing()], movementSoundFlags)
     SetCursorPosition(79)
-    AddSliderOptionST("LandingVolumeSlider", MMELocalization.Text("Landing Volume"), JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 175.0), "{0}%", movementSoundFlags)
+    AddSliderOptionST("LandingVolumeSlider", MMELocalization.Text("Landing Volume"), JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 300.0), "{0}%", movementSoundFlags)
     SetCursorPosition(76)
     movementSlapNotificationsOption = AddToggleOption(MMELocalization.Text("Movement Sound Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) == 1)
     Int movementNotificationFlags = movementSoundFlags
@@ -6200,9 +6200,9 @@ EndFunction
 
 State LandingVolumeSlider
     Event OnSliderOpenST()
-        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 175.0))
-        SetSliderDialogDefaultValue(175.0)
-        SetSliderDialogRange(0.0, 200.0)
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 300.0))
+        SetSliderDialogDefaultValue(300.0)
+        SetSliderDialogRange(0.0, 300.0)
         SetSliderDialogInterval(5.0)
     EndEvent
     Event OnSliderAcceptST(Float value)
@@ -6210,7 +6210,7 @@ State LandingVolumeSlider
         If result == ((value as Int) as String)
             PreferenceChanged("landingVolume")
         EndIf
-        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 175.0), "{0}%")
+        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 300.0), "{0}%")
     EndEvent
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Adjust your landing sound without changing footsteps. Sound Volume and sneaking still affect it."))

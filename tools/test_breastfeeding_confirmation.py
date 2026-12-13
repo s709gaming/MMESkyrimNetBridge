@@ -18,6 +18,29 @@ class Dispatch(unittest.TestCase):
   gate=body.index('CanCommitConfirmedBreastfeeding(milkSource, drinker)')
   for call in ('ostimService.StartBreastfeeding(', 'service.StartSexLabBreastfeeding('):self.assertLess(gate,body.index(call))
   self.assertNotIn('.Show()',body)
+ def test_spoken_offer_takes_priority_until_cleanup(self):
+  controller=(R/'Source/Scripts/MMEPatronEncounterController.psc').read_text()
+  ns=dict(RequestBusy=True,ClickListener='Danica',ClickPlayer='Player',HasActor=lambda actor:False)
+  exec(translate('InOffer','firstActor, secondActor',controller),ns)
+  worker=NS(InOffer=ns['InOffer'])
+  src=SOURCE.replace('MMEPatronEncounterController ','')
+  exec(translate('PatronOfferInProgress','milkSource, drinker',src),ns)
+  guard=ns['PatronOfferInProgress']
+  for first,second in [(worker,None),(None,worker),(None,None)]:
+   ns.update(MMEPatronEncounterAPI=NS(Get=lambda:first),MMEPatronEncounterCoordinator=NS(Second=lambda:second))
+   ns.update(RequestBusy=True,HasActor=lambda actor:False)
+   for pair in [('Player','Danica'),('Danica','Player'),('Danica','Other'),('Other','Player')]:
+    self.assertEqual(guard(*pair),worker in (first,second))
+   self.assertFalse(guard('Other','Another'))
+   ns.update(RequestBusy=False,HasActor=lambda actor:actor=='Danica')
+   self.assertEqual(guard('Player','Danica'),worker in (first,second))
+   ns.update(HasActor=lambda actor:False)
+   self.assertFalse(guard('Player','Danica'))
+  body=SOURCE.split('Function StartBreastfeedingMilkShare(',1)[1].split('EndFunction',1)[0]
+  skip=body.split('If PatronOfferInProgress(milkSource, drinker)',1)[1].split('EndIf',1)[0]
+  self.assertIn('MMELog.MasterDiagnostic(',skip)
+  self.assertIn('Return',skip)
+  self.assertLess(body.index('If PatronOfferInProgress('),body.index('If !CanCommitConfirmedBreastfeeding('))
  def test_master_cooldown_backend_and_actor_validation(self):
   for enabled,cooldown,backend,eligible in [(True,0,True,True),(False,0,True,True),(True,1,True,True),(True,0,False,True),(True,0,True,False)]:
    for ostim in (False,True):

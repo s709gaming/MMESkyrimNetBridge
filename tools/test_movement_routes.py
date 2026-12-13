@@ -72,7 +72,7 @@ class MovementRoutes(unittest.TestCase):
  def test_landing_volume_and_tail(self):
   exec(translate('LandingGain','volume,master',SOURCE),self.ns)
   gain=self.ns['LandingGain']
-  self.assertEqual([gain(*v) for v in [(0,200),(200,0),(175,100),(200,200),(50,50)]],[0,0,.875,1,.125])
+  self.assertEqual([gain(*v) for v in [(0,200),(200,0),(200,100),(300,100),(300,200),(50,50)]],[0,0,2/3,1,1,1/12])
   for clip in ('flop','plop'):
    with wave.open(str(ROOT/'assets/sounds/Landing'/(clip+'.wav'))) as w:
     a=array.array('h',w.readframes(w.getnframes()))
@@ -164,7 +164,7 @@ class MovementRoutes(unittest.TestCase):
   data=(ROOT/'MMEAlert.esp').read_bytes()
   local={struct.unpack_from('<I',r,12)[0]&0xffffff:r for r in records(data)}
   self.assertEqual(list(LANDINGS),list(range(0xFDF,0xFE3)))
-  self.assertEqual([len(files) for _,files in LANDINGS.values()],[1,1,1,4])
+  self.assertEqual([len(files) for _,files in LANDINGS.values()],[4,4,4,4])
   unique=set()
   for identifier,(label,files) in LANDINGS.items():
    sound=local[identifier]
@@ -181,9 +181,12 @@ class MovementRoutes(unittest.TestCase):
      unique.add(raw)
      samples=array.array('h',raw)
      self.assertGreater(max(map(abs,samples[:660])),5000) # impact within 15 ms
-     self.assertLess(max(map(abs,samples)),32767)
+     self.assertLess(max(map(abs,samples)),32000)
+     self.assertGreater(len(samples),int(.29*44100))
+     self.assertGreater(sum(x*x for x in samples[2205:8820])/6615,1400**2)
+     self.assertGreater(sum(x*x for x in samples[8820:11025])/2205,320**2)
      self.assertEqual(samples[-1],0)
-  self.assertEqual(len(unique),7)
+  self.assertEqual(len(unique),16)
  def test_four_assets_and_marker_links(self):
   local={struct.unpack_from('<I',r,12)[0]&0xffffff:r for r in records((ROOT/'MMEAlert.esp').read_bytes())}
   for descriptor,marker,label,filename in ROUTES:

@@ -44,6 +44,44 @@ class PatronPreparation(unittest.TestCase):
   milk.MilkSlave.Find=lambda actor:0
   self.assertTrue(blocked(Actor(),milk,roles,True))
   self.assertIn('invitedMaidAllowed = mode == 2 && playerOffer && explicitPatron != None', SOURCE)
+ def test_reply_wait_cleans_up_or_passes_to_preparation(self):
+  calls=[]
+  who=NS(GetCurrentScene=lambda:None,GetSitState=lambda:0,IsInDialogueWithPlayer=lambda:False,
+         EvaluatePackage=lambda:calls.append("resume"))
+  flags=dict(owner="",target=who)
+  ns=dict(WaitingListener=None,ClickListener=who,Safe=lambda actor:True,
+   Game=NS(GetPlayer=lambda:"player",GetDialogueTarget=lambda:flags["target"]),
+   MMEAnimationSafety=NS(GetOwner=lambda actor:""),
+   MMEActorPreparation=NS(HoldPackage=lambda:"hold",OwnerKey=lambda:"owner"),
+   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
+   StorageUtil=NS(GetStringValue=lambda *args:flags["owner"]),
+   ActorUtil=NS(AddPackageOverride=lambda *args:calls.append("queue"),
+                RemovePackageOverride=lambda *args:calls.append("remove") or True))
+  for name,args in [("BeginReplyWait","listener,clickEpoch"),("EndReplyWait","")]:
+   code=translate(name,args,SOURCE.replace("Package hold =","hold ="))
+   exec(code.replace("):\n","):\n    global WaitingListener\n",1),ns)
+  begin,end=ns["BeginReplyWait"],ns["EndReplyWait"]
+  begin(who,0)
+  flags["target"]="different"
+  begin(who,1)
+  flags["target"]=who
+  flags["owner"]="someone else"
+  begin(who,1)
+  self.assertEqual(calls,[])
+  flags["owner"]=""
+  begin(who,1)
+  begin(who,1)
+  end()
+  end()
+  self.assertEqual(calls,["queue","remove","resume"])
+  calls.clear()
+  begin(who,1)
+  flags["owner"]="PatronEncounter.4"
+  end()
+  self.assertEqual(calls,["queue"])
+  self.assertIsNone(ns["WaitingListener"])
+  self.assertIn("Function Recover()\n    EndReplyWait()",SOURCE)
+  self.assertLess(SOURCE.index("BeginReplyWait(explicitPatron"),SOURCE.index("Float untilClose"))
  def test_clicked_offer_release_reasons(self):
   class Distance(float):
    def __radd__(self,prefix):return prefix+str(self)

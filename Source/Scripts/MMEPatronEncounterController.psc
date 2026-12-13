@@ -238,6 +238,15 @@ Int Function Request(Actor source, Actor explicitPatron = None, Int mode = 0)
 EndFunction
 Actor ClickListener
 Actor ClickPlayer
+
+; Reserve the pair for the spoken reply, before the encounter has its own actors.
+Bool Function InOffer(Actor firstActor, Actor secondActor)
+    If RequestBusy && ClickListener != None && (ClickListener == firstActor || ClickListener == secondActor || ClickPlayer == firstActor || ClickPlayer == secondActor)
+        Return True
+    EndIf
+    Return HasActor(firstActor) || HasActor(secondActor)
+EndFunction
+
 Float ClickOrigin
 Bool ClickPoseSeen
 Bool ClickLaughSeen
@@ -289,7 +298,10 @@ Int Function RequestClickedOffer(Actor source, Actor receiver, Float clickedAt =
     EndIf
     Trace("clicked opening cue | custom=" + customOpening + " | seconds from INFO=" + (Utility.GetCurrentRealTime() - ClickOrigin))
     Int result = RequestInternal(source, receiver, 2, 0, 0, clickEpoch)
-    CloseClickObservers()
+    If clickEpoch == MMEExtensionsNative.GetMovementSlapSession()
+        EndReplyWait()
+        CloseClickObservers()
+    EndIf
     If result <= 0 && openingSent && clickEpoch == MMEExtensionsNative.GetMovementSlapSession()
         String blocked = "feeding pending or active"
         If !MMEPatronEncounterAPI.FeedingHasPairMember(source, receiver)
@@ -383,6 +395,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         If MMELog.IsDiagnosticEnabled()
             Trace("clicked offer checks ready | receiver=" + explicitPatron + " | distance=" + source.GetDistance(explicitPatron) + " | elapsed=" + (Utility.GetCurrentRealTime() - enteredAt))
         EndIf
+        BeginReplyWait(explicitPatron, clickEpoch)
         RegisterPairVoices(source, explicitPatron)
         Float untilClose = Utility.GetCurrentRealTime() + 20.0
         While UI.IsMenuOpen("Dialogue Menu") && Utility.GetCurrentRealTime() < untilClose && clickEpoch == MMEExtensionsNative.GetMovementSlapSession()
@@ -636,6 +649,45 @@ Package Function PlayerTravelPackage()
         Return PlayerTravel
     EndIf
     Return Game.GetFormFromFile(0x811, "MME Extensions - Patron Encounters.esp") as Package
+EndFunction
+
+Actor WaitingListener
+
+; Queue a short wait before goodbye so the listener cannot wander off while we prepare.
+; Let dialogue finish naturally. Normal preparation takes over the same package.
+Function BeginReplyWait(Actor listener, Int clickEpoch)
+    If listener == None || listener != ClickListener || listener == Game.GetPlayer() || WaitingListener != None
+        Return
+    EndIf
+    If !Safe(listener) || listener.GetCurrentScene() != None || listener.GetSitState() != 0 || MMEAnimationSafety.GetOwner(listener) != ""
+        Return
+    EndIf
+    Package hold = MMEActorPreparation.HoldPackage()
+    If hold == None || StorageUtil.GetStringValue(listener, MMEActorPreparation.OwnerKey(), "") != "" || clickEpoch != MMEExtensionsNative.GetMovementSlapSession()
+        Return
+    EndIf
+    Actor talkingTo = Game.GetDialogueTarget() as Actor
+    If talkingTo != None && talkingTo != listener
+        Return
+    EndIf
+    WaitingListener = listener
+    ActorUtil.AddPackageOverride(listener, hold, 50, 1)
+    Trace("reply wait queued | listener=" + listener)
+EndFunction
+
+Function EndReplyWait()
+    Actor listener = WaitingListener
+    WaitingListener = None
+    If listener == None || StorageUtil.GetStringValue(listener, MMEActorPreparation.OwnerKey(), "") != ""
+        Return
+    EndIf
+    Package hold = MMEActorPreparation.HoldPackage()
+    If hold != None && ActorUtil.RemovePackageOverride(listener, hold)
+        If !listener.IsInDialogueWithPlayer() && listener.GetCurrentScene() == None
+            listener.EvaluatePackage()
+        EndIf
+        Trace("reply wait released | listener=" + listener)
+    EndIf
 EndFunction
 
 ; Record the first failed check while the reply ends. The pair may move before the next update.
@@ -1239,6 +1291,7 @@ Event OnUpdate()
         Scene maidScene = Maid.GetCurrentScene()
         Scene patronScene = Patron.GetCurrentScene()
         If (maidScene != None && maidScene != reply) || (patronScene != None && patronScene != reply) || !DialoguePairInRange(Maid, Patron) || !MMEAnimationSafety.Owns(Maid, Owner) || !MMEAnimationSafety.Owns(Patron, Owner)
+            Trace("closing check failed | distance=" + Maid.GetDistance(Patron) + " | scenes=" + maidScene + "/" + patronScene + " | owned=" + MMEAnimationSafety.Owns(Maid, Owner) + "/" + MMEAnimationSafety.Owns(Patron, Owner))
             Finish(False, "clicked pair changed during closing")
             Return
         EndIf
@@ -1431,6 +1484,8 @@ Function Finish(Bool success, String reason)
     PublishAutomatic(automaticSource, clientEpisode, clientEpoch, automaticToken, outcome, feedingObserved, reason)
 EndFunction
 Function Recover()
+    EndReplyWait()
+    CloseClickObservers()
     ; Remove the legacy listener on existing saves before recovering the new queue.
     UnregisterForMenu("Dialogue Menu")
     Quest ownerQuest = Self

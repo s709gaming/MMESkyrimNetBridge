@@ -98,8 +98,8 @@ class Menu(unittest.TestCase):
         self.assertIn(("landingSound", "enum", "Moan Slap (Random)", "Landing Sound"), groups["body"])
         self.assertIn('MMEMenuCatalog.Request("body.landingSound", "set", choices[index], "MCM")', MENU)
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
-        self.assertIn(("landingVolume", "float_slider", "175.0", "Landing Volume"), groups["body"])
-        self.assertIn("landingVolume", limits["range|0|200|5|%"])
+        self.assertIn(("landingVolume", "float_slider", "300.0", "Landing Volume"), groups["body"])
+        self.assertIn("landingVolume", limits["range|0|300|5|%"])
         self.assertEqual(sum(kind == "switch" for kind in entries.values()), 159)
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
         self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},

@@ -360,6 +360,12 @@ Function MarkBreastfeedingActionCooldown() Global
     JsonUtil.Save(settingsFile, False)
 EndFunction
 
+Bool Function PatronOfferInProgress(Actor milkSource, Actor drinker) Global
+    MMEPatronEncounterController first = MMEPatronEncounterAPI.Get()
+    MMEPatronEncounterController other = MMEPatronEncounterCoordinator.Second()
+    Return (first != None && first.InOffer(milkSource, drinker)) || (other != None && other.InOffer(milkSource, drinker))
+EndFunction
+
 Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String semanticIntent = "speaker/source offers to target/drinker") Global
     ; Phase 1: validate action policy and both actor references before selecting
     ; a framework. The parameter contract is explicit source then drinker.
@@ -403,7 +409,11 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
         EndIf
         Return
     EndIf
-    ; Automatic dispatch; common eligibility/cooldown validation still applies.
+    ; A spoken offer can also prompt SkyrimNet to ask for the same scene.
+    If PatronOfferInProgress(milkSource, drinker)
+        MMELog.MasterDiagnostic("[MME BF Dispatch] skipped | patron offer in progress | source=" + milkSource + " | drinker=" + drinker)
+        Return
+    EndIf
     If !CanCommitConfirmedBreastfeeding(milkSource, drinker)
         MMELog.MasterDiagnostic("[MME BF Dispatch] skipped | eligibility changed before dispatch | source=" + milkSource + " | drinker=" + drinker)
         Return

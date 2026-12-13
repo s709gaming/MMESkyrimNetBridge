@@ -11,9 +11,9 @@ ROUTES=routes(CATALOG)
 PITCH_VARIANCE={int(e["descriptor"],16):e["pitchVariance"] for e in CATALOG["sounds"] if "pitchVariance" in e}
 # Landing descriptors play once. Skyrim picks one file when a group has variants.
 LANDINGS = {
- 0xFDF: ("Slap", ["slap"]),
- 0xFE0: ("Flop", ["flop"]),
- 0xFE1: ("Plop", ["plop"]),
+ 0xFDF: ("Slap", ["slap", "slap2", "slap3", "slap4"]),
+ 0xFE0: ("Flop", ["flop", "flop2", "flop3", "flop4"]),
+ 0xFE1: ("Plop", ["plop", "plop2", "plop3", "plop4"]),
  0xFE2: ("MoanSlap", ["moan1", "moan2", "moan3", "moan4"]),
 }
 
@@ -56,7 +56,9 @@ def build(data):
  for identifier, (label, files) in LANDINGS.items():
   record = landing_record(templates[b"SNDR"], prefix | identifier, label, files)
   if identifier in local:
-   assert local[identifier] == record, f"Landing sound ID collision: {identifier:X}"
+   # Accept only our original single take or the current set.
+   previous = landing_record(templates[b"SNDR"], prefix | identifier, label, files if label == "MoanSlap" else files[:1])
+   assert local[identifier] in (record, previous), f"Landing sound ID collision: {identifier:X}"
   else:
    added += 1
   new[identifier] = record

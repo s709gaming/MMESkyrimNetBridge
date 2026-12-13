@@ -258,7 +258,8 @@ Float Function LandingGain(Float volume, Float master) Global
     If volume <= 0.0 || master <= 0.0
         Return 0.0
     EndIf
-    Float gain = volume * master / 20000.0
+    ; The clips are mixed at full volume for 300%. Keep the game gain at or below one.
+    Float gain = volume * master / 30000.0
     If gain > 1.0
         Return 1.0
     EndIf
@@ -329,7 +330,7 @@ Function Configure(Actor target, Int baseRoute, Bool npc) Global
             i += 1
         EndWhile
         If count == 10
-            gains[9] = LandingGain(JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 175.0), JsonUtil.GetFloatValue("/MMEAlerts/Settings", "reactionSoundVolume", 100.0))
+            gains[9] = LandingGain(JsonUtil.GetFloatValue("/MMEAlerts/Settings", "landingVolume", 300.0), JsonUtil.GetFloatValue("/MMEAlerts/Settings", "reactionSoundVolume", 100.0))
             sneakGains[9] = gains[9] * JsonUtil.GetFloatValue("/MMEAlerts/Settings", "movementSoundSneakVolume", 50.0) / 100.0
         EndIf
         StorageUtil.IntListCopy(None, cache + ".Choices", choices)

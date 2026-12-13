@@ -4,7 +4,7 @@
   "machineAssisted": true,
   "files": {
     "core/MME Extensions - Patron Encounters.esp": "981cbe273bc6887dcb1a129c24840d9fc3a005cd45f1f30c8f81b98acd9d2bdc",
-    "core/MMEAlert.esp": "4449fba51172358034b568af0920754d54e01978394713fa1f2d337006260766",
+    "core/MMEAlert.esp": "8c943428ce0ddae3cfa3a2fde896e1e12774569f74d3301b5e1d92bf4a57d216",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/ArmorCheckReminders.json": "d1f2af9d5364b52fb20ad8fc87c17d4651c6daab555a39446ad47c88878d6e15",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/ArmorIntroductionStories.json": "0eb37029e28003f36921ec6140951b88118b4cda379cdc357d9174ce701a8caf",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/ArousalEffects.json": "e327ec4e90bab096f4a0ff8d458e6a848ad86168903243ed6b33a8975dd2feed",
