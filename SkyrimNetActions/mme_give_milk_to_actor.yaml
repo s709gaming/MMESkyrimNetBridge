@@ -1,6 +1,7 @@
 name: SpeakerGivesMilkToActorToDrink
 label: Speaker gives milk for another NPC to drink
-description: "The speaking NPC gives milk to a different nearby NPC who drinks it immediately. For a player receiver use SpeakerGivesMilkToPlayerToDrink. For a player giver use PlayerGivesMilkToSpeakerToDrink. Skip inventory gifts. Run once without repeating the transfer in narration or another action."
+description: "Use when the speaker gives bottled milk to a different nearby NPC who drinks it immediately. Skip gifts for later and sales."
+customCategory: mmemilk
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: SpeakerGivesMilkToActorToDrink

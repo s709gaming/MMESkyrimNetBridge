@@ -32,9 +32,13 @@ Int Function GetLiveServiceState(Actor blacksmith) Global
 EndFunction
 
 Bool Function TryInstall(Actor blacksmith) Global
+    Return InstallForSpeaker(blacksmith, False)
+EndFunction
+
+Bool Function InstallForSpeaker(Actor blacksmith, Bool conversation) Global
     Actor playerActor = Game.GetPlayer()
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    String failure = GetEligibilityFailure(blacksmith, playerActor, milkController)
+    String failure = ServiceFailure(blacksmith, playerActor, milkController, conversation)
     If failure != ""
         Reject("install rejected | " + failure)
         Return False
@@ -87,9 +91,13 @@ Bool Function TryInstall(Actor blacksmith) Global
 EndFunction
 
 Bool Function TryRemove(Actor blacksmith) Global
+    Return RemoveForSpeaker(blacksmith, False)
+EndFunction
+
+Bool Function RemoveForSpeaker(Actor blacksmith, Bool conversation) Global
     Actor playerActor = Game.GetPlayer()
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    String failure = GetEligibilityFailure(blacksmith, playerActor, milkController)
+    String failure = ServiceFailure(blacksmith, playerActor, milkController, conversation)
     If failure != ""
         Reject("removal rejected | " + failure)
         Return False
@@ -115,6 +123,10 @@ Bool Function TryRemove(Actor blacksmith) Global
 EndFunction
 
 String Function GetEligibilityFailure(Actor blacksmith, Actor playerActor, MilkQUEST milkController) Global
+    Return ServiceFailure(blacksmith, playerActor, milkController, False)
+EndFunction
+
+String Function ServiceFailure(Actor blacksmith, Actor playerActor, MilkQUEST milkController, Bool conversation) Global
     If playerActor != None && StorageUtil.GetIntValue(playerActor, MMEDwemerArmor.GetSequenceKey(), 0) == 1
         Return "Dwemer milking sequence is active"
     EndIf
@@ -128,7 +140,9 @@ String Function GetEligibilityFailure(Actor blacksmith, Actor playerActor, MilkQ
     If blacksmithFaction == None || merchantFaction == None
         Alarm("required Skyrim blacksmith/merchant faction could not resolve")
         Return "required service faction unavailable"
-    ElseIf !blacksmith.IsInFaction(blacksmithFaction) || !blacksmith.IsInFaction(merchantFaction)
+    ElseIf conversation && !MMEVendorServices.Skilled(blacksmith, "fitting", 4, milkController)
+        Return "speaker lacks the skill to work on Dwemer gear"
+    ElseIf !conversation && (!blacksmith.IsInFaction(blacksmithFaction) || !blacksmith.IsInFaction(merchantFaction))
         Return "speaker is not an eligible blacksmith merchant"
     ElseIf milkController.MilkMaidFaction == None || milkController.MilkSlaveFaction == None
         Alarm("MME Maid or Slave faction property unavailable")

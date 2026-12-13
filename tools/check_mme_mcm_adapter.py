@@ -27,8 +27,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             "mme_preview_change": ("milk", "percent", "soreness", "1 recovered"),
             "mme_adjust_maid": ("mme_preview_change", "base", "scale", "generation"),
             "mme_recover": ("unlock", "armor", "lose milk", "Milk Chorus", "mme_armor_status"),
-            "mme_settings_preview": ("batch", "key=value", "restore", "undo", "mme_settings_result"),
-            "mme_settings_apply": ("mode", "items", "slot", "other saves"),
+            "mme_mcm": ("batch", "key=value", "restore", "undo", "ticket", "slot", "other saves"),
             "mme_regression": ("disposable", "Dev Quick Start"),
         }.items():
             for word in words:
@@ -366,12 +365,9 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             "mme_armor_conversion": False, "mme_armor_service": False,
             "mme_recover": False,
             "mme_chest": False,
-            "mme_settings_result": True,
-            "mme_settings_preview": True,
-            "mme_settings_apply": False,
+            "mme_mcm": False,
             "mme_bug_report": False, "mme_event_stats": True, "mme_armor_status": True, "mme_trap_status": True,
             "mme_status": True, "mme_diagnostics": True, "mme_roster": True, "mme_actor_status": True,
-            "mme_list_settings": True, "mme_get_setting": True, "mme_set_setting": False,
             "mme_check_action": True, "mme_request_action": False,
             "mme_scene_check": True, "mme_scene_start": False, "mme_scene_status": True,
             "mme_scene_cancel": False, "mme_scene_diagnostics": True, "mme_regression": False,

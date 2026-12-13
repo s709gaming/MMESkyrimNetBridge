@@ -1,12 +1,16 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **30**.
+for other Skyrim mods. The current API version is **31**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
 internal implementation details and may change while the public API remains
 compatible.
+
+## Menu settings (API 31)
+
+Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, preview, apply or result. Only set and apply require confirmation. Older setting commands still work. See the [menu catalog](MCM-Catalog.md).
 
 ## Maid, milk and armor services (API 30)
 
@@ -15,7 +19,7 @@ compatible.
 - GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
 - ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
 
-## Tool catalog (API 28 to 30)
+## Tool catalog (API 28 to 31)
 
 Version 29 adds original controls, character comparisons, adjustments, recovery, chest tests and settings groups.
 Use `MMEExtensionsAPI.MenuSetting("original.MilkPoll", "describe")` to read original setting limits.
@@ -23,7 +27,7 @@ For a read-only player check use `MMEExtensionsAPI.RunTool("mme_troubleshoot", "
 Check the API version first. The functions work directly in Papyrus without an MCP client.
 Read the connection guide below for field names, side effects and the settings ticket workflow.
 
-Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 28 operations.
+Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 27 operations.
 Use `MMEExtensionsAPI.RunTool("mme_status", "{}")` to read MME status.
 Both return JSON text. Check for an error or blocked result before continuing.
 For SkyLink and SkyrimNet examples see [the connection guide](SkyLink-MCM.md).

@@ -547,6 +547,8 @@ if ($LASTEXITCODE) { throw 'test_trap_stories failed' }
 if ($LASTEXITCODE) { throw 'Papyrus suite wiring or totals failed' }
 & python -B (Join-Path $projectRoot 'tools/test_mme_core.py')
 if ($LASTEXITCODE) { throw 'Core MME compatibility checks failed' }
+& python -B (Join-Path $projectRoot 'tools/mcm_reference.py') --check
+if ($LASTEXITCODE -ne 0) { throw "Refresh the menu reference before packaging." }
 & python -B (Join-Path $projectRoot 'tools/test_milk_services.py')
 if ($LASTEXITCODE -ne 0) { throw "Milk and armor service checks failed." }
 & python -B (Join-Path $projectRoot 'tools/test_support_controls.py')
@@ -631,6 +633,7 @@ if ($LASTEXITCODE) { throw 'SE conversion failed' }
 $packageDocs = Join-Path $stageDir "docs"
 New-Item -ItemType Directory -Force -Path $packageDocs | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Breastfeeding-Scene-Checks.md") -Destination $packageDocs
+Copy-Item -LiteralPath (Join-Path $projectRoot "docs/MCM-Catalog.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/SkyLink-MCM.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Dungeon-Surprises.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Narration-Reaction-Routing.md") -Destination $packageDocs
@@ -738,6 +741,8 @@ if (!(Test-Path -LiteralPath $milkmaidPrompt)) {
 # breastfeeding contracts normalize their actor roles there. Three explicit
 # Give Milk contracts fix player/speaker direction before one shared transaction.
 $skyrimNetActions = @(
+    (Join-Path $projectRoot "SkyrimNetActions\mmearmor.yaml"),
+    (Join-Path $projectRoot "SkyrimNetActions\mmemilk.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_breastfeeding_milk_share.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_breastfeeding_drink_from_target.yaml"),
     (Join-Path $projectRoot "SkyrimNetActions\mme_give_milk_to_actor.yaml"),

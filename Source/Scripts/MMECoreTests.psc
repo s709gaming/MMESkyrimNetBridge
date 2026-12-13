@@ -7,6 +7,9 @@ Int[] Function Run() Global
     Check(results, MMEMilkTrade.Payout(31, 0, 10) == 15 && MMEMilkTrade.Payout(30, 5, 40) == 50 && MMEMilkTrade.Payout(1, 3, 20) == 0, "milk sale payment")
     Check(results, MMEVendorServices.Kind("milk") == 1 && MMEVendorServices.Kind("living") == 2 && MMEVendorServices.Kind("parasite") == 3 && MMEVendorServices.Kind("dwemer") == 4 && MMEVendorServices.Kind("all") == 0, "one fitting at a time")
     Check(results, MMEMaidDetails.Key("growthPerMilk") == "MME.MilkMaid.BoobIncr" && MMEMaidDetails.Key("scale") == "", "growth is separate from capacity")
+    Check(results, MMEVendorServices.CanHelp("fitting", 2, False, True, False) && MMEVendorServices.CanHelp("fitting", 3, False, True, False), "alchemy or magic covers both fittings")
+    Check(results, MMEVendorServices.CanHelp("unlock", 0, False, False, True) && !MMEVendorServices.CanHelp("fitting", 1, False, False, True), "experience helps with locks only")
+    Check(results, !MMEVendorServices.CanHelp("remove", 0, False, False, False) && MMEVendorServices.CanHelp("refit", 0, True, False, False), "qualified help for armor")
     Actor target = Game.GetPlayer()
     Actor[] maids = new Actor[20]
     Actor[] slaves = new Actor[100]

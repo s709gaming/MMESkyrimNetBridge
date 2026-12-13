@@ -1,6 +1,7 @@
 name: UnlockTimedArmorForAlly
 label: Release timed lock for ally
-description: "On request, a blacksmith, alchemist or court wizard can release one named nearby ally's timed lock. The armor may come off."
+description: "Use when someone agrees to release the lock on one named nearby ally's milking, living, parasite or Dwemer armor. An experienced Milk Maid may know the trick. The armor may come off."
+customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: UnlockTimedArmorForAlly
@@ -8,7 +9,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The skilled vendor doing the work."
+    description: "Someone familiar with these locks through experience or skill."
   - type: dynamic
     name: ally
     description: "The named nearby ally wearing the armor. Exclude the player and speaker."
@@ -16,6 +17,10 @@ eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
         arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
     logicalOperator: "AND"

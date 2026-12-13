@@ -20,7 +20,17 @@ Load a save and use SkyLink or SkyrimNet. No extra server is needed.
 | Sell bottled milk | Check `mme_milk_market`, then use `mme_milk_transaction` with `sell_all`. Confirm the price in game. Read `lastSale` for the last MCP or API offer. |
 | Gift or drink a bottle | Use `mme_milk_transaction`. Only `give` needs a nearby NPC recipient. |
 | Change a fitting | Use `mme_armor_conversion` on the worn item. For locks, refits or taking armor off, use `mme_armor_service`. |
-| Change a menu setting | Find its key with `mme_list_settings`. Check limits with `mme_get_setting`. |
+| Change a menu setting | Use `mme_mcm` with `{}` for categories or search the [menu catalog](docs/MCM-Catalog.md). |
+
+## Menu settings
+
+Use `mme_mcm` through either connection. Ask for the catalog first. Try these inputs in order.
+
+1. Find a setting with `{"search":"jump volume"}`.
+2. Read it with `{"action":"get","key":"body.landingVolume"}`. Check the range and which saves it affects.
+3. Only when asked, close the menu and send `{"action":"set","key":"body.landingVolume","value":"250","confirm":true}`. Check `verified`.
+
+Use `preview`, `apply` and `result` for groups. Shared settings can affect every save.
 
 ## SkyLink
 
@@ -61,6 +71,6 @@ Wait for the final result. Do not repeat the popup. Keep any extra player messag
 
 Check the target and warn about possible loss or effects on other saves. Send `"confirm":true` only when required and requested. Verify the result before retrying.
 
-For groups of settings, check the ticket with `mme_settings_result`. To apply a preview, reuse its mode, items and slot.
+For groups of settings, use `mme_mcm` with `action=result` and the returned ticket. To apply a preview, reuse its mode, items and slot.
 
 See [examples and limits](docs/SkyLink-MCM.md) and [Papyrus API](docs/MMEExtensions-Modding-API.md).

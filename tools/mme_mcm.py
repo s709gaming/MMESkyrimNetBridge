@@ -532,8 +532,17 @@ SettingsItems = Annotated[
 SettingsSlot = Annotated[str, Field(description="Slot 1 to 5 as text. Used only by capture and restore.")]
 
 
+class MenuServer(FastMCP):
+    """Old clients can call their saved commands without crowding the tool list."""
+    aliases = {"mme_list_settings", "mme_get_setting", "mme_set_setting",
+               "mme_settings_preview", "mme_settings_apply", "mme_settings_result"}
+
+    async def list_tools(self):
+        return [tool for tool in await super().list_tools() if tool.name not in self.aliases]
+
+
 def build_server(server):
-    mcp = FastMCP("MME Settings", instructions=(
+    mcp = MenuServer("MME Settings", instructions=(
         "Load a save. Start with mme_troubleshoot for one character or mme_status for the mod. "
         "Use mme_roster for NPC IDs. Only act on player requests. Check results before retrying."
     ))
@@ -758,6 +767,24 @@ def build_server(server):
         args = {key: value for key, value in options.items() if value is not None}
         async with menu() as request:
             return json.loads(await request(name, "run_tool", json.dumps(args, separators=(",", ":"))))
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_mcm(
+        action: Annotated[Literal["search","get","set","preview","apply","result"], Field(description="Browse or search, get one setting, set it, preview or apply a group, or check a result.")] = "search",
+        search: Annotated[str | None, Field(description="Search everyday words such as jump volume.")] = None,
+        page: Annotated[str | None, Field(description="Limit search to one page. Omit all inputs for the directory.")] = None,
+        offset: Annotated[int | None, Field(ge=0, description="For search, copy next until it is -1.")] = None,
+        key: Annotated[str | None, Field(description="For get or set, copy an exact key from search.")] = None,
+        value: Annotated[str | None, Field(description="For set, send text without units. Check limits with get first.")] = None,
+        mode: Annotated[str | None, Field(description="For preview or apply use batch, defaults, preset, capture, restore or undo.")] = None,
+        items: SettingsItems = None,
+        slot: Annotated[str | None, Field(description="For capture or restore use slot 1 to 5 as text.")] = None,
+        ticket: Annotated[str | None, Field(description="For result use the ticket from preview or apply.")] = None,
+        confirm: Annotated[bool | None, Field(strict=True, description="Send true only for requested set or apply actions.")] = None,
+    ) -> dict[str, Any]:
+        """Find and change MME menu settings. Shared changes affect other saves. Repeat preview inputs to apply. Check the result before retrying."""
+        return await support("mme_mcm", action=action, search=search, page=page, offset=offset,
+                             key=key, value=value, mode=mode, items=items, slot=slot, ticket=ticket, confirm=confirm)
 
     @mcp.tool(annotations=READ)
     async def mme_milk_market() -> dict[str, Any]:

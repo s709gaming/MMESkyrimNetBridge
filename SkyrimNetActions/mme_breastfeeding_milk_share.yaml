@@ -1,6 +1,7 @@
 name: StartBreastfeedingMilkShare
 label: Breastfeeding milk share
-description: "Use for agreed breastfeeding when the speaker feeds {{ player.name }} or another nearby character. Choose this action over generic OStim actions. If the speaker drinks, use StartBreastfeedingDrinkFromTarget. With OStim, the source can be a non-Milk Maid and milk effects are optional."
+description: "Use when the speaker agrees to breastfeed another willing adult now. The speaker feeds the other person directly. Skip bottles and plans for later."
+customCategory: mmemilk
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: StartBreastfeedingMilkShare

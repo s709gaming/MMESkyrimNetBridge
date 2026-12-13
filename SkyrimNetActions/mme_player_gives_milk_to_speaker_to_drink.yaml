@@ -1,6 +1,7 @@
 name: PlayerGivesMilkToSpeakerToDrink
 label: Player gives milk for speaker to drink
-description: "The player gives milk to the speaking NPC who drinks it immediately. Skip inventory gifts. Keep these roles fixed. Run this action once without repeating the transfer in narration or another action."
+description: "Use when the player gives bottled milk to the speaking NPC who drinks it immediately. Skip gifts for later and sales."
+customCategory: mmemilk
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: PlayerGivesMilkToSpeakerToDrink

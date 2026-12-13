@@ -1,6 +1,7 @@
 name: DetachDwemerFromPlayer
 label: Remove Dwemer fitting from player
-description: "On request, a blacksmith can remove the player's Dwemer fitting. Unlock first if needed. Leave the clothes on."
+description: "Use when someone familiar with Dwemer craftsmanship agrees to remove the Dwemer fitting from the player's clothing now. Leave the garment on. Unlock it first if needed."
+customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: DetachDwemerFromPlayer
@@ -8,11 +9,15 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The blacksmith doing the work."
+    description: "The person who has agreed to help."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
         arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
     logicalOperator: "AND"

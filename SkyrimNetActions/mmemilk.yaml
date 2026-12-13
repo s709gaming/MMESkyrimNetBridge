@@ -1,0 +1,17 @@
+name: MMEMilk
+label: Sharing milk
+customCategory: mmemilk
+description: "Choose when two adults agree to breastfeed or share bottled milk to drink now. Identify who gives and who drinks. Skip sales and gifts for later."
+enabled: true
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

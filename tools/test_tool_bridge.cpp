@@ -53,7 +53,9 @@ int main(int argc, char** argv) {
         }
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 32 && catalog["api"] == 30);
+    assert(names.size() == 27 && catalog["api"] == 31 && names.contains("mme_mcm"));
+    for (auto old : {"mme_list_settings","mme_get_setting","mme_set_setting","mme_settings_preview","mme_settings_apply","mme_settings_result"})
+        assert(names.insert(old).second);
     std::ofstream("catalog.json") << catalog.dump(2);
     const auto empty = Json::object();
     const Json yes{{"confirm",true}};
@@ -169,6 +171,21 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 319);
+    auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
+    assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
+    for (auto menuAction : {"get","set","apply","preview","result"})
+        reject("mme_mcm",Json{{"action",menuAction}}.dump());
+    reject("mme_mcm", R"({"action":"apply","mode":"undo"})");
+    reject("mme_mcm", R"({"action":"set","key":"body.landingVolume","value":"5"})");
+    reject("mme_mcm", R"({"action":"search","confirm":true})");
+    reject("mme_mcm", R"({"action":"get","action":"set","confirm":true})");
+    reject("mme_mcm", R"({"action":"set","key":"x.z","value":"1","page":"body","confirm":true})");
+    run("mme_mcm",{{"action","set"},{"key","body.landingVolume"},{"value","5"},{"confirm",true}},{"5","5"},"set");
+    run("mme_mcm",{{"action","get"},{"key","body.landingVolume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
+    run("mme_mcm",{{"action","preview"},{"mode","undo"}},{"stage=queued|ticket=g2.4"},"preview_group");
+    run("mme_mcm",{{"action","apply"},{"mode","undo"},{"confirm",true}},{"stage=queued|ticket=g2.4"},"apply_group");
+    run("mme_mcm",{{"action","result"},{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
     assert(exercised==names);
-    std::cout << "PASS: all 32 operations, validation, confirmations and reply checks\n";
+    std::cout << "PASS: 27 tools and six legacy commands, validation, confirmations and reply checks\n";
 }

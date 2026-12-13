@@ -13,7 +13,7 @@ to a location outside Skyrim. The installer skips it.
 - **AI clients** can use either connection below directly, or launch the
   optional `mme_mcm.py` tool set. Use one route at a time.
 
-## Use the 28 operations without another MCP server
+## Use the 27 operations without another MCP server
 
 Install the matching MME Extensions DLL and scripts together. Start the game,
 load a save and use either existing connection. No Python setup is needed.
@@ -54,7 +54,7 @@ does not confirm success. For this next example wait for `902|`.
 
 **Both routes** use the same names, checks and JSON replies. Actor IDs are
 eight hexadecimal digits or `player`. Pass a returned `requestId` as `request_id`.
-For settings, get the key with `mme_list_settings`, then check `mme_get_setting`
+For settings, use `mme_mcm`. Search for a key and use `action=get`
 for limits and permissions. Use `next` as the next offset until it returns -1.
 
 Only send `"confirm":true` when the player has requested a change, cancellation,
@@ -98,7 +98,7 @@ For disposable tests, `mme_chest` takes an eligible nearby chest reference and `
 
 ## Preview, save and restore settings
 
-Send the same arguments to `mme_settings_preview` and, with permission, `mme_settings_apply`. Only the latter needs `"confirm":true`. Each returns a ticket. Call `mme_settings_result` with that ticket and wait while the stage is `running`. Finish one job before starting the next. A reload invalidates tickets.
+Use `mme_mcm` with `"action":"preview"` and the fields below. Check the ticket with `{"action":"result","ticket":"g2.4"}` using your own ticket. Wait while running. To make the requested change, repeat the same fields with `"action":"apply"` and `"confirm":true`. Check the new ticket too. A reload invalidates tickets.
 
 | Mode | Example arguments |
 | --- | --- |
@@ -135,9 +135,7 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | `mme_armor_status` | Inspect the player's chest armor or pass an actor reference. Check the timed lock and whether dungeon traps may strip this item. |
 | `mme_event_stats` | Count recent armor detections, trap failures and releases in the local Skyrim SE log. Use SkyLink's `stack_report` for live stacks. |
 | `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
-| `mme_list_settings` | Search by words or browse one menu page. |
-| `mme_get_setting` | Read a saved preference and see whether you can change it. |
-| `mme_set_setting` | Save one choice or slider value and check it in the game. |
+| `mme_mcm` | Browse categories, search, get, set, preview, apply or check a result. |
 
 For a stuck trap, check `mme_trap_status` first. If the stage changed during the check, read it again.
 Idle means there is no active encounter. Check `mme_event_stats` for earlier failures.
@@ -260,17 +258,16 @@ it. A saved preference can still be present when a required plugin is missing.
 
 ### Change a setting
 
-1. Call `mme_list_settings(search="milk production")`. Search matches words in
-   labels and keys across all pages. Add `page="general"` to narrow the results.
-2. Call `mme_get_setting(key="general.Production")`. Read the current value,
-   limits and unit. Keep the old value if you plan to undo a test.
-3. With the menu closed, call `mme_set_setting(key="general.Production", value="110")`.
-   A verified result means the game reported 110%. It affects future production.
-4. Check `mme_status` for the new production rate. To undo the change,
-   set the old value. A default may differ from what the player chose.
+Use `mme_mcm` with `{}` for the category directory or browse the [generated menu guide](MCM-Catalog.md).
 
-API 30 lists 316 controls including the three quick choices. Up to 315 accept
-changes. The master mod switch stays in SkyUI because turning it off can remove
+1. Send `{"search":"milk production"}`. Add `"page":"general"` to narrow the search.
+2. Send `{"action":"get","key":"general.Production"}`. Check current value, limits and scope.
+3. If requested, close the menu and send `{"action":"set","key":"general.Production","value":"110","confirm":true}`.
+4. Check `verified` and the returned value. To undo a single change, restore the old value.
+
+API 31 keeps the six previous setting commands available to older clients. Use the live directory for current counts.
+
+The master mod switch stays in SkyUI because turning it off can remove
 active effects. Missing add-ons can block other switches. If `writable` is
 false, read `reason`. A saved preference can still depend on a parent switch.
 
@@ -311,7 +308,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-To register 32 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
+To register 27 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.
@@ -328,10 +325,7 @@ SkyrimNet uses its local server at `http://localhost:8889/sse`. SkyLink accepts
 its server executable or DLL. The DLL needs its matching .NET runtime on PATH.
 Use one client at a time. This tool opens a connection only during a request.
 
-- **mme_list_settings** opens the quick list. Pass a page or search words to explore.
-- **mme_get_setting** takes a key such as `traps.chestChance`.
-- **mme_set_setting** takes a key and text value such as `"35"`. It saves and reads
-  back the result. If a call times out, read the current value before trying again.
+The combined tool uses the same actions through the optional adapter. For example, `mme_mcm(action="search", search="jump volume")` finds Landing Volume. Only set and apply need confirmation.
 
 ## Direct SkyLink call
 

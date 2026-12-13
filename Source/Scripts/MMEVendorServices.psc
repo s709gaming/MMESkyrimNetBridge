@@ -22,6 +22,48 @@ Int Function Kind(String fitting) Global
     Return 0
 EndFunction
 
+; Experienced wearers can help with locks without knowing how to make the gear.
+Bool Function CanHelp(String request, Int kindId, Bool smith, Bool specialist, Bool experienced) Global
+    If request == "unlock" || request == "remove"
+        Return smith || specialist || experienced
+    ElseIf request == "refit" || kindId == 1 || kindId == 4
+        Return smith
+    ElseIf kindId == 2 || kindId == 3
+        Return specialist
+    EndIf
+    Return False
+EndFunction
+
+Bool Function InTrade(Actor speaker, Int id) Global
+    Faction trade = Game.GetFormFromFile(id, "Skyrim.esm") as Faction
+    Return trade != None && speaker.IsInFaction(trade)
+EndFunction
+
+; Only check the speaker when they agree to help. Temporary bonuses do not teach a trade.
+Bool Function Skilled(Actor speaker, String request, Int kindId, MilkQUEST milk) Global
+    If !speaker || !milk
+        Return False
+    EndIf
+    Bool smith = InTrade(speaker, 0x05091D) || speaker.GetBaseActorValue("Smithing") >= 50
+    If kindId == 1 || kindId == 4 || request == "refit"
+        Return smith
+    EndIf
+    Bool specialist = InTrade(speaker, 0x05091C) || InTrade(speaker, 0x05091E) || speaker.GetBaseActorValue("Alchemy") >= 50 || speaker.GetBaseActorValue("Enchanting") >= 50 || speaker.GetBaseActorValue("Alteration") >= 50 || speaker.GetBaseActorValue("Restoration") >= 50 || speaker.GetBaseActorValue("Conjuration") >= 50
+    Bool experienced = False
+    If (request == "unlock" || request == "remove") && !smith && !specialist
+        experienced = speaker.GetBaseActorValue("Lockpicking") >= 40 || (MMEState.Role(speaker, milk) == "maid" && MME_Storage.getMaidLevel(speaker) >= 1)
+        If !experienced
+            Armor worn = speaker.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
+            experienced = worn && (MMETimedArmorLock.IsRegisteredArmor(worn) || MMEExtensionsNative.GetWornItemAttachmentClass(speaker, worn) > 0)
+        EndIf
+    EndIf
+    Return CanHelp(request, kindId, smith, specialist, experienced)
+EndFunction
+
+Bool Function FreeMaid(Actor wearer, MilkQUEST milk) Global
+    Return wearer && milk && milk.MilkMaidFaction && milk.MilkSlaveFaction && wearer.IsInFaction(milk.MilkMaidFaction) && !wearer.IsInFaction(milk.MilkSlaveFaction)
+EndFunction
+
 ; SkyrimNet supplies the speaker. Only the named ally can receive help.
 String Function Speak(Actor vendor, Actor who, String request, Bool ally = False) Global
     Actor player = Game.GetPlayer()
@@ -33,10 +75,21 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
     MMELog.MasterDiagnostic("[MME Vendor] start " + request + " speaker=" + vendor + " target=" + who)
     If request == "sell_all" && !ally
         result = MMEMilkTrade.Trade(True, vendor)
-    ElseIf MMETrapArmorDialogue.GetVendorFailure(vendor) != ""
-        result = "stage=blocked|reason=Ask a blacksmith, alchemist or court wizard"
     Else
+        Armor previous
+        If request == "remove"
+            previous = who.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
+        EndIf
         result = ArmorRequest(who, request, vendor)
+        If previous && StringUtil.Find(result, "stage=queued") == 0
+            Utility.Wait(MMEArmorRemoval.GetVerificationDelay())
+            If !who.IsEquipped(previous)
+                MMEAlertsSkyrimNet.ShareService(vendor, who, request)
+            EndIf
+        EndIf
+    EndIf
+    If StringUtil.Find(result, "stage=checked|verified=True") == 0
+        MMEAlertsSkyrimNet.ShareService(vendor, who, request)
     EndIf
     MMELog.MasterDiagnostic("[MME Vendor] " + request + " target=" + who + " " + result)
     MMEOriginalSettings.Failure("vendor." + request, StringUtil.Find(result, "verified=False") >= 0, request, who, "Could not confirm the service")
@@ -59,6 +112,9 @@ String Function ArmorRequest(Actor who, String request, Actor vendor) Global
     Armor item = who.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
     String info = "|id=" + who.GetFormID() + "|action=" + request
     Bool ok = False
+    If vendor && (request == "unlock" || request == "remove" || request == "refit") && !Skilled(vendor, request, 0, milk)
+        Return "stage=blocked|reason=Find someone familiar with this equipment"
+    EndIf
     If request == "unlock"
         If !MMETimedArmorLock.IsLocked(who)
             Return "stage=unchanged|reason=No timed lock"
@@ -67,8 +123,8 @@ String Function ArmorRequest(Actor who, String request, Actor vendor) Global
     ElseIf request == "remove"
         Return TakeOff(who, item, vendor)
     ElseIf request == "refit"
-        If vendor && who == player && MMEMilkingEquipmentRefit.GetLiveServiceState(vendor) == 1
-            ok = MMEMilkingEquipmentRefit.TryRefit(vendor)
+        If vendor && who == player && FreeMaid(who, milk) && MMEMilkingEquipmentRefit.IsFeatureEnabled() && MMEMilkingEquipmentRefit.NeedsRefit()
+            ok = MMEMilkingEquipmentRefit.FinishRefit(player, milk, vendor)
         ElseIf !vendor && who == player && MMEMilkingEquipmentRefit.NeedsRefit()
             ok = MMEMilkingEquipmentRefit.FinishRefit(player, milk, None)
         ElseIf !vendor && MMEItemAttachments.NeedsRefit(who, item)
@@ -106,9 +162,9 @@ String Function ArmorRequest(Actor who, String request, Actor vendor) Global
         EndIf
         If vendor && armorClass == 4 && who == player
             If adding
-                ok = MMEDwemerBlacksmithDialogue.TryInstall(vendor)
+                ok = MMEDwemerBlacksmithDialogue.InstallForSpeaker(vendor, True)
             Else
-                ok = MMEDwemerBlacksmithDialogue.TryRemove(vendor)
+                ok = MMEDwemerBlacksmithDialogue.RemoveForSpeaker(vendor, True)
             EndIf
         Else
             ok = MMEItemAttachments.FitItem(who, armorClass, adding, vendor != None)
@@ -119,12 +175,10 @@ String Function ArmorRequest(Actor who, String request, Actor vendor) Global
 EndFunction
 
 Bool Function Qualified(Actor vendor, Actor who, MilkQUEST milk, Int armorClass) Global
-    If armorClass == 2
-        Return MMEAlchemistDialogue.ValidateParticipants(vendor, who, milk)
-    ElseIf armorClass == 3
-        Return MMEMageDialogue.ValidateParticipants(vendor, who, milk)
+    If armorClass == 4 && StorageUtil.GetIntValue(who, MMEDwemerArmor.GetSequenceKey(), 0) == 1
+        Return False
     EndIf
-    Return MMEDwemerBlacksmithDialogue.GetEligibilityFailure(vendor, who, milk) == ""
+    Return FreeMaid(who, milk) && Skilled(vendor, "fitting", armorClass, milk)
 EndFunction
 
 ; Unlocking a fitted garment leaves it on. A request to take it off needs both steps.

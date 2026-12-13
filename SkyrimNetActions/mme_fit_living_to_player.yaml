@@ -1,6 +1,7 @@
 name: FitLivingToPlayer
 label: Add a living fitting to the player's clothes
-description: "On request, an alchemist can add a living fitting to what the player is wearing."
+description: "Use when a skilled alchemist or mage agrees to turn the clothing the player is wearing into living armor now."
+customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: FitLivingToPlayer
@@ -8,11 +9,15 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The alchemist doing the work."
+    description: "The person who has agreed to help."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
         arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
     logicalOperator: "AND"

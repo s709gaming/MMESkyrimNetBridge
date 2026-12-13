@@ -19,6 +19,13 @@ Bool Function Check() Global
     If StringUtil.Find(catalog, "mme_event_stats") < 0 || MMESkyLinkMCM.Request("-", "tool_catalog", "-") != catalog
         Return False
     EndIf
+    If StringUtil.Find(catalog, "mme_mcm") < 0 || StringUtil.Find(MMEExtensionsAPI.RunTool("mme_mcm", "{}"), "pages") < 0
+        Return False
+    EndIf
+    String[] change = MMEExtensionsNative.PlanTool("mme_mcm", "{\"action\":\"set\",\"key\":\"body.landingVolume\",\"value\":\"220\"}")
+    If change.Length != 1 || StringUtil.Find(change[0], "confirm") < 0
+        Return False
+    EndIf
     String rejected = Rejection("mme_set_setting")
     If StringUtil.Find(rejected, "confirm") < 0
         Return False

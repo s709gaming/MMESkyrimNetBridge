@@ -2025,6 +2025,41 @@ Function NarrateDungeonTrap(Actor subject, String prompt, Bool completed = False
     MMEDungeonTrapReactions.Publish(subject, prompt, completed, kind)
 EndFunction
 
+; Give the conversation a short memory only after the service succeeds.
+Function ShareService(Actor speaker, Actor wearer, String request) Global
+    If !speaker || !wearer || !IsExtensionsEnabled() || !IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
+        Return
+    EndIf
+    String helper = MMEForcedMilkDrink.GetActorName(speaker)
+    String client = MMEForcedMilkDrink.GetActorName(wearer)
+    String text
+    If request == "sell_all"
+        text = helper + " bought all the bottled milk " + client + " offered and paid in full."
+    ElseIf request == "unlock"
+        text = helper + " released the lock on " + client + "'s armor."
+    ElseIf request == "remove"
+        text = helper + " helped " + client + " out of their armor."
+    ElseIf request == "refit"
+        text = helper + " adjusted " + client + "'s milking gear."
+    Else
+        String[] parts = StringUtil.Split(request, ":")
+        If parts.Length != 2
+            Return
+        EndIf
+        String fitting = parts[1]
+        If fitting == "milk"
+            fitting = "milking"
+        EndIf
+        If parts[0] == "add"
+            text = helper + " added a " + fitting + " fitting to " + client + "'s clothing."
+        Else
+            text = helper + " removed the " + fitting + " fitting from " + client + "'s clothing."
+        EndIf
+    EndIf
+    Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_service_" + wearer.GetFormID() + "_" + speaker.GetFormID(), "mme_service", text, "{}", 120000, speaker, wearer)
+    MMELog.MasterDiagnostic("[MME Vendor] shared outcome | result=" + result)
+EndFunction
+
 Function PublishHiddenArmorTrap(Actor subject, String description) Global
     If subject == None || description == "" || !IsExtensionsEnabled() || !IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         Return

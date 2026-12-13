@@ -42,7 +42,9 @@ class NarrationContracts(unittest.TestCase):
             expected=re.findall(r'SkyrimNetApi\.'+name+r'\([^\n]*',baseline_source)
             if name=='RegisterShortLivedEvent':
                 expected=[call for call in expected if '"mme_hidden_armor_"' not in call]
+                # A verified service adds one short memory alongside the original drink and milking events.
                 calls=[call for call in calls if '"mme_hidden_armor_"' not in call]
+                calls.append('SkyrimNetApi.RegisterShortLivedEvent("mme_service_" + wearer.GetFormID() + "_" + speaker.GetFormID(), "mme_service", text, "{}", 120000, speaker, wearer)')
             self.assertEqual(expected,calls,name)
     def test_patron_closing_line_voices_the_visible_text(self):
         body=self.source.split('Function VoicePatronClosingLine(',1)[1].split('EndFunction',1)[0]

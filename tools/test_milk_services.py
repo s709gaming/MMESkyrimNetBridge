@@ -13,6 +13,37 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Services(unittest.TestCase):
+    def test_specialists_and_experienced_helpers(self):
+        env = {}
+        exec(translate("CanHelp", "request,kindId,smith,specialist,experienced", script("MMEVendorServices")), env)
+        can = env["CanHelp"]
+        for kind in (1, 2, 3, 4):
+            self.assertEqual(can("fitting", kind, True, False, False), kind in (1, 4))
+            self.assertEqual(can("fitting", kind, False, True, False), kind in (2, 3))
+            self.assertFalse(can("fitting", kind, False, False, True))
+        for action in ("unlock", "remove"):
+            self.assertTrue(can(action, 0, False, False, True))
+            self.assertFalse(can(action, 0, False, False, False))
+        self.assertFalse(can("refit", 0, False, True, True))
+        self.assertTrue(can("refit", 0, True, False, False))
+
+    def test_dialogue_stays_in_character(self):
+        for path in (ROOT/"SkyrimNetActions").glob("*.yaml"):
+            body = path.read_text()
+            description = re.search(r'^description: "(.+)"', body, re.M)[1]
+            self.assertNotRegex(description, r"MME|OStim|Papyrus|MCP|API|inventory")
+            if "BuyAllMilkFromPlayer" in body:
+                for phrase in ("all", "means", "reason", "partial", "one payment"):
+                    self.assertIn(phrase, body)
+            if path.name.startswith(("mme_detach_", "mme_fit_")) and ("living" in path.name or "parasite" in path.name):
+                self.assertIn("alchemist or mage", description)
+            if "UnlockTimedArmor" in body:
+                self.assertIn("Milk Maid", description)
+                self.assertIn("Dwemer", description)
+            if "customCategory:" in body:
+                group = re.search(r"customCategory: (\w+)", body)[1]
+                self.assertTrue((path.parent / (group + ".yaml")).exists())
+
     def test_public_api_uses_registered_actions(self):
         api = script("MMEExtensionsAPI")
         support = script("MMESupport")

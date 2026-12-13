@@ -22,7 +22,7 @@ if (!(Test-Path -LiteralPath $cmake)) {
 
 if (!(Test-Path -LiteralPath (Join-Path $ninjaDir 'ninja.exe'))) { throw "Ninja not found in $ninjaDir" }
 $python = & (Join-Path $projectRoot 'tools/Get-BuildInput.ps1') python
-foreach ($generator in 'generate_worm_references.py','generate_lore_editor_defaults.py','generate_narration_catalog.py') {
+foreach ($generator in 'mcm_reference.py','generate_worm_references.py','generate_lore_editor_defaults.py','generate_narration_catalog.py') {
     & $python (Join-Path $projectRoot "tools/$generator")
     if ($LASTEXITCODE) { throw "Native source generation failed in $generator" }
 }

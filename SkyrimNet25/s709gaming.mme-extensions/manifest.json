@@ -3,7 +3,7 @@
   "type": "bundle",
   "title": "MME Extensions",
   "tagline": "Milk Maid dialogue, milk sales and armor services.",
-  "description": "Lets nearby characters share milk, buy bottled milk and help with special armor. Services check the speaker and the person wearing the armor.",
+  "description": "Share milk, sell a full stock of bottles or ask someone with the right experience for help with special armor.",
   "author": "s709gaming",
   "tags": [
     "actions",
@@ -13,7 +13,7 @@
   ],
   "nsfw": true,
   "icon": "droplets",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "min_skyrimnet_version": "0.25.0",
   "mods": [
     {
@@ -26,8 +26,26 @@
     "Milk Mod Economy"
   ],
   "invocation": {
-    "purpose": "Share milk, register a Maid, offer to buy bottled milk or provide a requested armor service.",
+    "purpose": "Share milk by agreement, recognize a new Milk Maid, buy a full stock of milk or help with special armor.",
     "actions": [
+      {
+        "file": "actions/mmearmor.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmemilk.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
       {
         "file": "actions/startbreastfeedingdrinkfromtarget.yaml",
         "source_mods": [

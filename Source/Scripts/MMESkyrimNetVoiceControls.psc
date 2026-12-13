@@ -12,7 +12,7 @@ Function RegisterSelfMilkingAction() Global
     If !MMEAlertsController.IsExtensionsEnabled() || !MMEAlertsSkyrimNet.IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSelfMilkingAction", 1) != 1
         Return
     EndIf
-    Int result = SkyrimNetApi.RegisterAction("StartMilkMaidSelfMilking", "Use when the selected MME Milk Maid naturally chooses to milk herself. Strongly prefer it when she is visibly full and milky, or wants relief. Strongly avoid self-milking if her arms are currently restrained or unusable. Start it directly when context supports it; let normal Skyrim.Net dialogue handle reactions afterward.", "MMESkyrimNetVoiceControls", "SelfMilkingIsEligible", "MMESkyrimNetVoiceControls", "SelfMilkingExecute", "", "PAPYRUS", 1, "")
+    Int result = SkyrimNetApi.RegisterAction("StartMilkMaidSelfMilking", "Use when a Milk Maid decides to milk herself now, especially when full or seeking relief. She needs her hands free.", "MMESkyrimNetVoiceControls", "SelfMilkingIsEligible", "MMESkyrimNetVoiceControls", "SelfMilkingExecute", "", "PAPYRUS", 1, "")
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Self-milking action registration result " + result)
 EndFunction
 
@@ -281,7 +281,7 @@ Function RegisterGiveMilkAction() Global
     If !MMEAlertsSkyrimNet.IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableVoiceGiveMilk", 0) != 1
         Return
     EndIf
-    Int result = SkyrimNetApi.RegisterAction("GiveMilkToMilkmaid", "Use when the player naturally offers milk or Lactacid to the current MME Milkmaid. Give and consume one supported milk item from the player's inventory. Never use on a non-Milkmaid.", "MMESkyrimNetVoiceControls", "VoiceGiveMilkIsEligible", "MMESkyrimNetVoiceControls", "VoiceGiveMilkExecute", "", "PAPYRUS", 1, "")
+    Int result = SkyrimNetApi.RegisterAction("GiveMilkToMilkmaid", "Use when the speaker is a Milk Maid who accepts milk or Lactacid from the player to drink now. Skip gifts for later.", "MMESkyrimNetVoiceControls", "VoiceGiveMilkIsEligible", "MMESkyrimNetVoiceControls", "VoiceGiveMilkExecute", "", "PAPYRUS", 1, "")
     MMELog.Diagnostic("[MMEAlert SkyrimNet] Give Milk action registration result " + result)
 EndFunction
 

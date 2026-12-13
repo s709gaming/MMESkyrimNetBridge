@@ -1,6 +1,6 @@
 name: MakeTargetNewMilkMaid
 label: Transform selected woman into a Milk Maid
-description: "Apply the MME conversion only after the story establishes that an adult woman becomes a Milk Maid. Choose the player or a nearby NPC undergoing the change, regardless of its cause. Exclude men, children, existing Milk Maids and Milk Slaves. Never combine with breastfeeding or giving milk."
+description: "Use only when the story establishes that an adult woman becomes a Milk Maid now. Choose the player or a nearby NPC undergoing the change, regardless of its cause. Skip existing Maids and Milk Slaves."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MakeTargetNewMilkMaid

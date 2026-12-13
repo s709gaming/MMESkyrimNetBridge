@@ -1,6 +1,7 @@
 name: FitParasiteToPlayer
 label: Add a parasite fitting to the player's clothes
-description: "On request, a court wizard can add a parasite fitting to what the player is wearing."
+description: "Use when a skilled alchemist or mage agrees to bind a parasite to the player's current clothing now."
+customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: FitParasiteToPlayer
@@ -8,11 +9,15 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The court wizard doing the work."
+    description: "The person who has agreed to help."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
         arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
     logicalOperator: "AND"

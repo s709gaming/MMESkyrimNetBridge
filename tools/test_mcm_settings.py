@@ -12,6 +12,16 @@ def script(name):
 
 
 class MenuSettings(unittest.TestCase):
+    def test_generated_menu_reference(self):
+        from mcm_reference import outputs, settings
+        for path, data in outputs().items():
+            self.assertEqual(path.read_text(encoding="utf8"), data, path.name)
+        rows = settings()
+        self.assertEqual(len(rows), 319)
+        self.assertTrue(all(all(row) for row in rows))
+        self.assertEqual([row[1] for row in rows if row[5] == "Read only"], ["general.enableMMEExtensions"])
+        self.assertEqual(sum(row[-1] == "This save" for row in rows), 59)
+
     def test_both_routes_share_the_allowlist(self):
         core = script("MMEMCMSettings")
         keys = re.findall(r'Return "([^"]+)"', core.split("EndFunction")[0])

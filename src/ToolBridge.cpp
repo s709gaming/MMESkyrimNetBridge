@@ -27,6 +27,8 @@ struct Tool {
     bool confirm = false;
 };
 constexpr Tool tools[] = {
+    {"mme_mcm", "action=search page? search? offset? key? value? mode? items? slot? ticket? confirm?",
+     "Browse categories with {}. Search by everyday words, then get a key for its value and limits. Set one value or preview and apply a group. Only set and apply require confirm=true. Check result with the ticket."},
     {"mme_armor_conversion", "actor action kind", "Add or remove one fitting on worn clothing. Use action add or remove and kind milk, living, parasite or dwemer. Unlock first. Other copies stay unchanged.", true},
     {"mme_armor_service", "actor action days?", "Use refit, unlock, remove or lock. Only lock takes days (0.1 to 30 game days). Remove takes off special armor. To detach a fitting use mme_armor_conversion.", true},
     {"mme_milk_market", "", "Compare Sell All gold and demand across ten markets for the player's bottled milk. No sale or fees."},
@@ -125,7 +127,22 @@ void checkTicket(const Text& ticket, bool scene) {
     } else require(actionName(parts[3]), error);
 }
 
-Json arguments(const Tool& tool, View input) {
+// The six older names stay callable but only the combined tool is advertised.
+struct MenuAction { View action, route, help; };
+constexpr MenuAction menuActions[] = {
+    {"search","mme_list_settings","Optional search words, page and offset. Use next until -1."},
+    {"get","mme_get_setting","Use the key from search. Check limits, availability and which saves change."},
+    {"set","mme_set_setting","Send key and value as text without units. Close the menu first. Check verified."},
+    {"preview","mme_settings_preview","Choose mode batch (items key=value,key=value), defaults or capture (keys or page), preset (quiet, gentle, standard), restore or undo. Slots 1-5 are text. Omit items for restore and undo."},
+    {"apply","mme_settings_apply","Repeat the preview's mode, items and slot. Shared changes affect other saves."},
+    {"result","mme_settings_result","Send the ticket from preview or apply. Wait while running. Do not resend a change."}
+};
+struct MenuRow { View page, key, label, tip, aliases; };
+constexpr MenuRow menuRows[] = {
+#include "../include/MCMReference.inc"
+};
+
+Json arguments(Text& name, View input) {
     require(!input.empty() && input.size() <= 2048, "Send one small JSON object. Use {} for no arguments.");
     std::set<Text> keys;
     auto args = Json::parse(input, [&keys](int depth, Json::parse_event_t event, Json& item) {
@@ -135,6 +152,19 @@ Json arguments(const Tool& tool, View input) {
         return true;
     });
     require(args.is_object(), "Expected a JSON object.");
+    const bool combined = name == "mme_mcm";
+    if (combined) {
+        require(!args.contains("action") || args["action"].is_string(), "Choose a menu action.");
+        const auto action = lower(args.value("action","search"));
+        for (auto& entry : menuActions) if (entry.action == action) name = entry.route;
+        require(name != "mme_mcm", "Use search, get, set, preview, apply or result.");
+        args.erase("action");
+        keys.erase("action");
+        if (name == "mme_list_settings" && !args.contains("page")) args["page"] = "all";
+    }
+    const auto it = std::find_if(std::begin(tools),std::end(tools),[&](const auto& t){ return name == t.name; });
+    require(it != std::end(tools),"Unknown operation. Read GetToolCatalog first.");
+    const auto& tool = *it;
     if (tool.confirm) {
         require(args.contains("confirm") && args["confirm"] == true, "Ask the player first, then send confirm=true.");
         args.erase("confirm");
@@ -145,7 +175,7 @@ Json arguments(const Tool& tool, View input) {
         const Text key = spec.substr(0, pos);
         keys.erase(key);
         if (!args.contains(key)) {
-            require(pos != Text::npos, "Missing required argument. Check the catalog.");
+            if (pos == Text::npos) throw std::invalid_argument("Missing " + key + ". Check the action in the catalog.");
             if (spec[pos] == '?') continue;
             const Text fallback = spec.substr(pos + 1);
             if (fallback == "false") args[key] = false;
@@ -163,8 +193,31 @@ Json arguments(const Tool& tool, View input) {
         }
     }
     if (tool.confirm) keys.erase("confirm");
-    require(keys.empty(), "Unknown argument. Check the catalog.");
+    require(keys.empty(), "Unexpected argument for this action. Check the catalog.");
+    if (combined && name == "mme_list_settings") name = "mme_mcm";
     return args;
+}
+
+// Browse the generated index locally. Only one clear match needs a live read.
+Json browse(const Json& args) {
+    const auto page = lower(args.at("page").get<Text>());
+    const auto words = split(lower(args.value("search","")), ' ');
+    const auto offset = args.at("offset").get<size_t>();
+    Json pages = Json::object(), hits = Json::array();
+    size_t count = 0;
+    for (const auto& row : menuRows) {
+        const auto section = Text(row.page);
+        pages[section] = pages.value(section, 0) + 1;
+        if (page != "all" && row.page != page) continue;
+        const auto haystack = lower(Text(row.key) + " " + Text(row.label) + " " + Text(row.aliases));
+        if (!std::all_of(words.begin(), words.end(), [&](const auto& word){ return haystack.find(word) != Text::npos; })) continue;
+        if (count++ >= offset && hits.size() < 10)
+            hits.push_back({{"key",row.key},{"name",row.label},{"description",row.tip}});
+    }
+    if (page == "all" && args.value("search","").empty())
+        return {{"pages",pages},{"count",count},{"help","Choose a page or search words. Use get with the exact key."}};
+    require(page == "all" || pages.contains(page), "Unknown page. Call mme_mcm with {} to list pages.");
+    return {{"settings",hits},{"count",count},{"next",count > offset + hits.size() ? Json(offset + hits.size()) : Json(-1)}};
 }
 
 // Each menu call needs a key, an action and a value.
@@ -174,7 +227,12 @@ Strings plan(const Text& name, const Json& a) {
         tasks.insert(tasks.end(), {key, op, value});
     };
     const auto arg = [&](const char* key) { return a.at(key).get<Text>(); };
-    if (name == "mme_armor_conversion") {
+    if (name == "mme_mcm") {
+        const auto found = browse(a);
+        if (found.contains("settings") && found.at("count") == 1 && !found.at("settings").empty())
+            add(found.at("settings")[0].at("key").get<Text>(), "describe");
+        else add("-", "mcm_index");
+    } else if (name == "mme_armor_conversion") {
         auto action = lower(arg("action")), kind = lower(arg("kind"));
         require(action == "add" || action == "remove", "Choose add or remove.");
         require(kind == "milk" || kind == "living" || kind == "parasite" || kind == "dwemer", "Choose milk, living, parasite or dwemer.");
@@ -344,7 +402,12 @@ Json setting(const Text& key, const Text& description) {
     const auto kind = lower(row[0]);
     auto rule = lower(row[4]);
     Json result{{"key",key},{"type",kind},{"current",row[1]},{"default",row[2]},{"description",row[3]},
-                {"scope",kind == "original" ? "current save" : "settings file"}};
+                {"scope",kind == "original" ? "current save" : "shared across saves"}};
+    for (const auto& entry : menuRows) if (lower(Text(entry.key)) == lower(key)) {
+        result["name"] = entry.label;
+        result["description"] = entry.tip;
+        break;
+    }
     const bool blocked = rule == "read_only" || rule.starts_with("needs_") || rule == "not_ready";
     result["writable"] = !blocked;
     if (blocked) result["reason"] = rule;
@@ -480,6 +543,14 @@ Json events(const std::filesystem::path& path, bool logging) {
 Json formatReply(const Text& name, const Json& args, const Strings& tasks, const Strings& replies, const std::filesystem::path& log) {
     require(replies.size() * 3 == tasks.size() && !replies.empty(), "No complete reply. Check the game before retrying.");
     const Text& first = replies.front();
+    if (name == "mme_mcm") {
+        auto found = browse(args);
+        if (tasks[1] == "describe") {
+            if (lower(first) == "not_ready") found["settings"][0]["reason"] = "Load a save with MME running.";
+            else found["settings"][0] = setting(tasks[0],first);
+        }
+        return found;
+    }
     for (const auto& reply : replies) {
         require(!reply.empty(), "Empty game reply. Check the game before retrying.");
         const Text code = lower(reply);
@@ -580,10 +651,6 @@ Json formatReply(const Text& name, const Json& args, const Strings& tasks, const
     return out;
 }
 
-Json validate(const Text& name, View raw) {
-    for (auto& tool : tools) if (tool.name == name) return arguments(tool,raw);
-    throw std::invalid_argument("Unknown operation. Read GetToolCatalog first.");
-}
 }  // namespace
 
 // Reject invalid numbers before the game can turn them into zero.
@@ -615,24 +682,34 @@ bool ValueAllowed(View value, View choices) {
 
 Text Catalog() {
     Json rows = Json::array();
-    for (auto& tool : tools)
-        rows.push_back({{"name",tool.name},{"arguments",tool.arguments},{"confirm",tool.confirm},{"description",tool.description}});
-    return dump({{"api",30},{"tools",rows},
+    for (const auto& tool : tools) {
+        if (std::any_of(std::begin(menuActions),std::end(menuActions),[&](const auto& a){ return a.route == tool.name; })) continue;
+        Json item{{"name",tool.name},{"arguments",tool.arguments},{"confirm",tool.confirm},{"description",tool.description}};
+        if (tool.name == "mme_mcm") {
+            for (auto& a : menuActions)
+                item["actions"][Text(a.action)] = {{"help",a.help},{"confirm",a.action == "set" || a.action == "apply"}};
+        }
+        rows.push_back(item);
+    }
+    return dump({{"api",31},{"tools",rows},
         {"use","Load a save. Start with mme_troubleshoot for one character. Use player or an eight-digit hex reference ID from mme_roster. "
                  "SkyLink calls MMEExtensionsAPI.RunTool(name, JSON text). SkyrimNet calls MMESetting(ticket, name, run_tool, JSON text) and reads the matching MMESettingReply. "
                  "Use {} for no inputs. ? means optional, = gives the default. Send text except offset (number), include flags and confirm (true/false). "
                  "Pass requestId as request_id. Use next as offset until -1."},
         {"notifications","MME shows action results in game unless MCP Notifications is off. Do not repeat them. Verify delayed results. Keep extra messages under 90 characters and use plain language."},
-        {"safety","Send confirm=true only for requested operations marked confirm. After timeouts, check before retrying."},
+        {"safety","Send confirm=true only for requested operations or menu actions marked confirm. After timeouts, check before retrying."},
         {"example",R"(RunTool("mme_troubleshoot", "{\"actor\":\"player\"}"))"}});
 }
 
 Strings Plan(Text name, View raw) {
     try {
         name = lower(name);
-        return plan(name,validate(name,raw));
+        auto args = arguments(name,raw);
+        return plan(name,args);
     } catch (const std::invalid_argument& e) {
-        return {dump({{"error",e.what()}})};
+        Json failure{{"error",e.what()}};
+        if (name == "mme_set_setting" || name == "mme_settings_apply") failure["rejected"] = name;
+        return {dump(failure)};
     } catch (...) {
         return {R"({"error":"Invalid arguments. Send one flat JSON object."})"};
     }
@@ -641,7 +718,7 @@ Strings Plan(Text name, View raw) {
 Text Finish(Text name, View raw, const Strings& replies, const std::filesystem::path& log) {
     try {
         name = lower(name);
-        auto args = validate(name,raw);
+        auto args = arguments(name,raw);
         return dump(formatReply(name,args,plan(name,args),replies,log));
     } catch (const std::invalid_argument& e) {
         return dump({{"error",e.what()}});

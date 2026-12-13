@@ -116,9 +116,10 @@ class LiveProbe(unittest.IsolatedAsyncioTestCase):
         async def request(key, operation, text):
             self.calls.append((bool(server), key, operation, text))
             if operation == "tool_catalog":
-                return json.dumps(dict(api=30, tools=[{"name": str(i)} for i in range(32)]))
+                return json.dumps(dict(api=31, tools=[{"name": str(i)} for i in range(27)]))
             self.assertEqual(operation, "run_tool")
-            if key == "mme_get_setting":
+            if key == "mme_mcm":
+                self.assertEqual(json.loads(text), {"action":"get", "key":"original.MilkGenValue"})
                 return json.dumps(dict(key="original.MilkGenValue", current=self.setting[bool(server)]))
             if key == "mme_regression":
                 self.assertEqual(json.loads(text), {"confirm": True})

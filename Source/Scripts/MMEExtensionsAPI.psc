@@ -7,10 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 30
+    Return 31
 EndFunction
 
-; Version 30 adds Maid growth, milk sales and armor services.
+; Version 31 combines the menu tools in mme_mcm. Older calls still work.
 ; Read the catalog first. No other mod or AI connection is needed to call these functions.
 String Function GetToolCatalog() Global
     Return MMEExtensionsNative.ToolCatalog()
@@ -22,15 +22,30 @@ EndFunction
 String Function RunTool(String toolName, String arguments = "{}") Global
     String[] calls = MMEExtensionsNative.PlanTool(toolName, arguments)
     If calls.Length == 1
-        MMEToolNotifications.Rejected(toolName)
+        If toolName == "mme_mcm" && StringUtil.Find(calls[0], "mme_set_setting") >= 0
+            MMEToolNotifications.Rejected("mme_set_setting")
+        ElseIf toolName == "mme_mcm" && StringUtil.Find(calls[0], "mme_settings_apply") >= 0
+            MMEToolNotifications.Rejected("mme_settings_apply")
+        Else
+            MMEToolNotifications.Rejected(toolName)
+        EndIf
         Return calls[0]
     ElseIf calls.Length < 3 || calls.Length > 39 || calls.Length % 3 != 0
         MMEToolNotifications.Rejected(toolName)
         Return "{\"error\":\"Check that the MME scripts and DLL match.\"}"
     EndIf
+    ; Keep notices and logging on the same paths as the original commands.
+    String notice = toolName
+    If toolName == "mme_mcm"
+        If calls[1] == "set"
+            notice = "mme_set_setting"
+        ElseIf calls[1] == "apply_group"
+            notice = "mme_settings_apply"
+        EndIf
+    EndIf
     ; A confirmed write gets a single breadcrumb. Never log the arguments or reply.
-    If toolName == "mme_set_setting" || toolName == "mme_scene_start" || toolName == "mme_scene_cancel" || toolName == "mme_request_action" || toolName == "mme_regression"
-        MMELog.MasterDiagnostic("[MME Tools] requested " + toolName)
+    If notice == "mme_set_setting" || toolName == "mme_scene_start" || toolName == "mme_scene_cancel" || toolName == "mme_request_action" || toolName == "mme_regression"
+        MMELog.MasterDiagnostic("[MME Tools] requested " + notice)
     EndIf
     ; Each group is a key, operation and value checked against the catalog.
     String[] replies = Utility.CreateStringArray(calls.Length / 3)
@@ -41,7 +56,7 @@ String Function RunTool(String toolName, String arguments = "{}") Global
         i += 1
     EndWhile
     String answer = MMEExtensionsNative.FinishTool(toolName, arguments, replies)
-    MMEToolNotifications.Result(toolName, calls, replies[0], answer)
+    MMEToolNotifications.Result(notice, calls, replies[0], answer)
     Return answer
 EndFunction
 

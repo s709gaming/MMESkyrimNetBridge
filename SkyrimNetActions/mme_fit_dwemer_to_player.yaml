@@ -1,6 +1,7 @@
 name: FitDwemerToPlayer
 label: Add a Dwemer fitting to the player's clothes
-description: "On request, a blacksmith can add a Dwemer fitting to what the player is wearing."
+description: "Use when someone familiar with Dwemer craftsmanship agrees to install a Dwemer milking mechanism on the player's current clothing now."
+customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: FitDwemerToPlayer
@@ -8,11 +9,15 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The blacksmith doing the work."
+    description: "The person who has agreed to help."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
         arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
         comparisonOperator: "=="
         expectedValue: false
     logicalOperator: "AND"

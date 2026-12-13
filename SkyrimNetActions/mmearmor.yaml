@@ -1,0 +1,17 @@
+name: MMEArmor
+label: Special armor services
+customCategory: mmearmor
+description: "Choose when the speaker agrees to fit, refit, unlock or remove special armor for the player or a named ally now. Skip questions, refusals and future promises."
+enabled: true
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true
