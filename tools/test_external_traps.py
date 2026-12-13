@@ -107,16 +107,35 @@ class Placement(unittest.TestCase):
 
 
 class Installer(unittest.TestCase):
+    def test_escape_is_automatic_only_with_dungeons_and_tntr(self):
+        config = ET.parse(ROOT / 'fomod/ModuleConfig.xml')
+        folder = "folder[@source='fomod/choices/tntr-escape']"
+        self.assertEqual(1, len(config.findall('.//' + folder)))
+        pattern = config.find('conditionalFileInstalls/patterns/pattern/files/' + folder + '/../..')
+        self.assertEqual('90', pattern.find('files/folder').get('priority'))
+        gate = pattern.find("dependencies[@operator='And']")
+        self.assertEqual(2, len(gate))
+        self.assertIsNotNone(gate.find("flagDependency[@flag='mmeDungeonResources'][@value='true']"))
+        self.assertIsNotNone(gate.find("fileDependency[@file='TNTR.esp'][@state='Active']"))
+
     def test_choices_are_opt_in_and_need_their_plugins(self):
         config = ET.parse(ROOT / 'fomod/ModuleConfig.xml')
         step = config.find(".//installStep[@name='Optional trap compatibility']")
         self.assertIsNotNone(step.find("visible/flagDependency[@flag='mmeDungeonResources'][@value='true']"))
+        visible = step.find("visible[@operator='And']")
+        self.assertIsNotNone(visible.find("fileDependency[@file='TNTR.esp'][@state='Active']"))
+        addons = visible.findall("dependencies[@operator='Or']/fileDependency[@state='Active']")
+        self.assertEqual({plugin for plugin, _ in OPTIONS.values() if plugin}, {a.get('file') for a in addons})
         group = step.find("optionalFileGroups/group[@type='SelectAny']")
+        self.assertEqual(2, len(group.findall('plugins/plugin')))
         for option, (plugin, _) in OPTIONS.items():
+            if not plugin:
+                continue
             folder = f'fomod/choices/{option}'
             entries = [p for p in group.findall('plugins/plugin')
                        if p.find(f"files/folder[@source='{folder}']") is not None]
             self.assertEqual(1, len(entries))
+            self.assertTrue(entries[0].get('name').endswith('— Compatibility'))
             gate = entries[0].find('typeDescriptor/dependencyType')
             self.assertEqual('NotUsable', gate.find('defaultType').get('name'))
             pattern = gate.find('patterns/pattern')
@@ -128,6 +147,7 @@ class Installer(unittest.TestCase):
         if ARCHIVE is None:
             self.skipTest('Pass the player ZIP to verify its contents')
         with ZipFile(ARCHIVE) as z:
+            self.assertEqual(z.read('fomod/ModuleConfig.xml'), (ROOT / 'fomod/ModuleConfig.xml').read_bytes())
             for name in z.namelist():
                 self.assertNotIn('mimic-compat-sdk', name)
                 self.assertNotIn(Path(name).stem.lower(), {'tntrmcm', 'tntrcontrollerscript', 'mmetrapqa'})

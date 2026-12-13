@@ -8,13 +8,13 @@
 
 ## Optional trap compatibility
 
-Choose Dungeon Surprises, then select any of these options in the installer. Enable the matching plugins first. All three options are off by default and use TNTR 0.74.
+TNTR is optional. If TNTR 0.74 is active when you install Dungeon Surprises, escape controls are included automatically. The two mimic patches remain optional and appear only when a matching add-on is active.
 
-- **Use TNTR escape controls** works on MME mimics and worms. Tap the displayed Forward key (D-pad Up on a controller) or enter the sequence shown. A wrong direction restarts the sequence. The prompt uses TNTR's mode, keys, difficulty and time limit. A missed attempt still ends with normal release after ten seconds. Story popups pause the encounter. This uses a simple notification, without TNTR's widget. Controller and VR input are unverified.
+- **TNTR escape controls** work on MME mimics and worms. Tap the displayed Forward key (D-pad Up on a controller) or enter the sequence shown. A wrong direction restarts the sequence. The prompt uses TNTR's mode, keys, difficulty and time limit. A missed attempt still ends with normal release after ten seconds. Story popups pause the encounter. This uses a simple notification, without TNTR's widget. Controller and VR input are unverified.
 - **O.M.N.O.M.S. 1.3.0** chooses the chests. Let MME win conflicts for the scanner and removal spell scripts.
 - **O Skyrim Has Insane Traps 1.4.3** is experimental. It can swap 29 known mimic placements. It leaves OSHIT worms and other traps alone.
 
-Either mimic option replaces MME's normal chest rolls and disables new mimic creation by shout. Set **MME Share of External Mimics** under **Traps & Curses → Trap Settings → Mimics**. At 50%, each eligible external mimic has a one-in-two chance to become an MME encounter. At 0%, new mimics stay with their original mod. The escape option alone leaves placement unchanged.
+Either mimic option replaces MME's normal chest rolls and disables new mimic creation by shout. Set **MME Share of External Mimics** under **Traps & Curses → Trap Settings → Mimics**. At 50%, each eligible external mimic has a one-in-two chance to become an MME encounter. At 0%, new mimics stay with their original mod. Using escape controls alone leaves placement unchanged.
 
 Before removing a mimic option, run **Restore Mimic Chests**, let the encounter finish, and save. Reinstall without the option, then turn mimics back on if desired.
 
