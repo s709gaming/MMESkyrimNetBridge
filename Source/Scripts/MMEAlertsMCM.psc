@@ -3578,6 +3578,8 @@ Function PreferenceChanged(String field, Bool enabled = False)
         RefreshMovementSlapSettings()
     ElseIf field == "enableMovementSlap" || field == "enableMovementSoundPolling" || field == "enableMovementSoundNPC"
         RefreshMovementSlapSettings()
+    ElseIf field == "landingSound"
+        MMEMovementSounds.RefreshLanding()
     ElseIf field == "movementSoundNPCVolume" || field == "movementSoundSneakVolume" || field == "enableSkyrimNetMilkStatuses" || field == "enableNearbyMilkArmorStatus"
         RefreshMovementSlapSettings()
     ElseIf field == "enableMilkCravings" || field == "milkCravingIntervalHours" || field == "milkCravingIntervalVariation"
@@ -5249,6 +5251,9 @@ Function DrawBodyPage()
     EndWhile
     SetCursorPosition(75)
     movementSneakVolumeOption = AddSliderOption(MMELocalization.Text("Sneak Volume Multiplier"), JsonUtil.GetFloatValue(SettingsFile, "movementSoundSneakVolume", 50.0), "{0}%", movementSoundFlags)
+    SetCursorPosition(77)
+    String[] landingChoices = LandingLabels()
+    AddMenuOptionST("LandingSoundMenu", MMELocalization.Text("Landing Sound"), landingChoices[MMEMovementSounds.Landing()], movementSoundFlags)
     SetCursorPosition(76)
     movementSlapNotificationsOption = AddToggleOption(MMELocalization.Text("Movement Sound Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) == 1)
     Int movementNotificationFlags = movementSoundFlags
@@ -6157,6 +6162,39 @@ State FastTravelMilk
     EndEvent
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Pause, produce or collect milk during fast travel. Arrival gives one message and an optional moan. Waiting and sleeping work normally."))
+    EndEvent
+EndState
+
+String[] Function LandingLabels()
+    String[] labels = StringUtil.Split(MMEMovementSounds.LandingOptions(), "|")
+    Int i = 0
+    While i < labels.Length
+        labels[i] = MMELocalization.Text(labels[i])
+        i += 1
+    EndWhile
+    Return labels
+EndFunction
+
+State LandingSoundMenu
+    Event OnMenuOpenST()
+        SetMenuDialogOptions(LandingLabels())
+        SetMenuDialogStartIndex(MMEMovementSounds.Landing())
+        SetMenuDialogDefaultIndex(4)
+    EndEvent
+
+    Event OnMenuAcceptST(Int index)
+        String[] choices = StringUtil.Split(MMEMovementSounds.LandingOptions(), "|")
+        If index >= 0 && index < choices.Length
+            If MMEMenuCatalog.Request("body.landingSound", "set", choices[index], "MCM") == choices[index]
+                PreferenceChanged("landingSound")
+            EndIf
+            String[] labels = LandingLabels()
+            SetMenuOptionValueST(labels[MMEMovementSounds.Landing()])
+        EndIf
+    EndEvent
+
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Plays once when you land after a jump or fall. Only affects your character."))
     EndEvent
 EndState
 

@@ -560,6 +560,9 @@ EndEvent
 ; edits made in original MME are observed without modifying MME's scripts.
 Event OnMenuClose(String menuName)
     If menuName == "Journal Menu" && IsExtensionsEnabled()
+        If IsMovementSlapEnabled()
+            UpdatePlayerMovementSlap()
+        EndIf
         MMEMaidWeightScaling.ReconcileAll("Journal Menu closed")
         MMEMaidBodyScaling.ReconcileAll("Journal Menu closed")
         MMEBodyEffects.Reconcile("Journal Menu closed")
@@ -2672,7 +2675,12 @@ String Function GetMovementSlapBlockReason()
 EndFunction
 
 Function UpdateMovementSlap()
+    UpdatePlayerMovementSlap()
     MMEMovementSoundPlayback.Update()
+EndFunction
+
+; A jump can start as soon as the menu closes, before nearby maids finish updating.
+Function UpdatePlayerMovementSlap()
     If MovementSlapUpdating
         Return
     EndIf

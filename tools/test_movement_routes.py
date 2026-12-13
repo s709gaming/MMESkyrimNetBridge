@@ -3,7 +3,7 @@ import array,json,struct,subprocess,unittest,wave
 from pathlib import Path
 from types import SimpleNamespace as NS
 from test_tentacle_tiers import translate
-from prepare_movement_routes import build,ROUTES
+from prepare_movement_routes import build,ROUTES,LANDINGS
 from prepare_movement_slap import records,subrecords
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=(ROOT/'Source/Scripts/MMEMovementSounds.psc').read_text()
@@ -69,7 +69,16 @@ class MovementRoutes(unittest.TestCase):
   self.assertIn('MMEMovementSounds.BaseRoute(currentMilk, maximumMilk)',player)
   self.assertIn('MMEMovementSounds.BaseRoute(current, maximum)',npc)
   self.assertIn('current <= maximum * 0.5',npc)
-  self.assertIn('choices.Length != 9',SOURCE)
+  self.assertIn('choices.Length != count',SOURCE)
+  self.assertIn('!npc && api >= 3',SOURCE)
+  self.assertIn('choices[9] = Landing()',SOURCE)
+  self.assertGreater(SOURCE.index('choices[9] = Landing()'),SOURCE.index('StorageUtil.IntListCopy'))
+  refresh=SOURCE.split('Function RefreshLanding()',1)[1].split('EndFunction',1)[0]
+  self.assertNotIn('UpdatePolling()',refresh)
+  self.assertIn('controller.UpdatePlayerMovementSlap()',refresh)
+  close=player.split('Event OnMenuClose(',1)[1].split('EndEvent',1)[0]
+  self.assertIn('UpdatePlayerMovementSlap()',close)
+  self.assertNotIn('MMEMovementSoundPlayback.Update()',close)
   native=(ROOT/'src/MovementSoundPlayback.cpp').read_text()
   self.assertIn('count != 6 && count != 9',native)
   self.assertIn('LookupSound(choice)',native)
@@ -88,7 +97,7 @@ class MovementRoutes(unittest.TestCase):
  def test_records_repeatable_and_isolated(self):
   old=subprocess.check_output(['git','show','HEAD:MMEAlert.esp'],cwd=ROOT);now=(ROOT/'MMEAlert.esp').read_bytes();self.assertEqual(build(now),now)
   # Exercise each input independently. Other features may legitimately edit the live plugin.
-  route_ids={identifier for desc,marker,_,_ in ROUTES for identifier in (desc,marker)}
+  route_ids=set(LANDINGS) | {identifier for desc,marker,_,_ in ROUTES for identifier in (desc,marker)}
   for original in (old,now):
    before={struct.unpack_from('<I',r,12)[0]:r for r in records(original) if r[:4]!=b'TES4'}
    after={struct.unpack_from('<I',r,12)[0]:r for r in records(build(original)) if r[:4]!=b'TES4'}
@@ -107,6 +116,30 @@ class MovementRoutes(unittest.TestCase):
   self.assertEqual(self.ns['GainForActor'](0,False,True),0)
   self.settings['movementSoundNPCVolume']=200
   self.assertEqual(self.ns['GainForActor'](0,True,True),1)
+ def test_player_landing_sounds(self):
+  data=(ROOT/'MMEAlert.esp').read_bytes()
+  local={struct.unpack_from('<I',r,12)[0]&0xffffff:r for r in records(data)}
+  self.assertEqual(list(LANDINGS),list(range(0xFDF,0xFE3)))
+  self.assertEqual([len(files) for _,files in LANDINGS.values()],[1,1,1,4])
+  unique=set()
+  for identifier,(label,files) in LANDINGS.items():
+   sound=local[identifier]
+   self.assertEqual(sound[:4],b'SNDR')
+   fields=list(subrecords(sound[24:]))
+   self.assertFalse(dict(fields)[b'LNAM'][1]&8)
+   paths=[v.rstrip(b'\0').decode().replace('\\','/') for k,v in fields if k==b'ANAM']
+   self.assertEqual(paths,['fx/MMESkyrimNetBridge/Landing/'+name+'.wav' for name in files])
+   for name in files:
+    with wave.open(str(ROOT/'assets/sounds/Landing'/(name+'.wav'))) as w:
+     self.assertEqual((w.getnchannels(),w.getsampwidth(),w.getframerate()),(1,2,44100))
+     self.assertLess(w.getnframes(),44100)
+     raw=w.readframes(w.getnframes())
+     unique.add(raw)
+     samples=array.array('h',raw)
+     self.assertGreater(max(map(abs,samples[:660])),5000) # impact within 15 ms
+     self.assertLess(max(map(abs,samples)),32767)
+     self.assertEqual(samples[-1],0)
+  self.assertEqual(len(unique),7)
  def test_four_assets_and_marker_links(self):
   local={struct.unpack_from('<I',r,12)[0]&0xffffff:r for r in records((ROOT/'MMEAlert.esp').read_bytes())}
   for descriptor,marker,label,filename in ROUTES:

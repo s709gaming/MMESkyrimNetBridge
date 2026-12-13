@@ -1386,5 +1386,11 @@
   "Release your current timed armor lock and remove that chest piece.": "Снять временную блокировку и снять нагрудник.",
   "Remove supported Living, Parasite or Dwemer armor from nearby allies and followers. They keep the armor in their inventory.": "Снять живую, паразитическую или двемерскую броню с ближайших союзников и спутников. Броня останется у них в инвентаре.",
   "Run the built-in checks and show how many passed or failed.": "Запустить встроенные проверки и показать число успешных и неудачных проверок.",
-  "Turn on Papyrus Logging, close the menu and reproduce the issue. Return here to select Create Bug Report. Attach the saved file.": "Включите «Журнал Papyrus», закройте меню и воспроизведите ошибку. Вернитесь сюда и выберите «Создать отчёт об ошибке». Приложите сохранённый файл."
+  "Turn on Papyrus Logging, close the menu and reproduce the issue. Return here to select Create Bug Report. Attach the saved file.": "Включите «Журнал Papyrus», закройте меню и воспроизведите ошибку. Вернитесь сюда и выберите «Создать отчёт об ошибке». Приложите сохранённый файл.",
+  "Landing Sound": "Звук приземления",
+  "Slap": "Шлепок",
+  "Flop": "Хлопок",
+  "Plop": "Плюх",
+  "Moan Slap (Random)": "Шлепок со стоном (случайный)",
+  "Plays once when you land after a jump or fall. Only affects your character.": "Звучит один раз при приземлении после прыжка или падения. Только для вашего персонажа."
 }

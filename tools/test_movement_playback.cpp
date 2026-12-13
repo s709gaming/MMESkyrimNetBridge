@@ -5,6 +5,25 @@
 using namespace MME::MovementPlayback;
 int main()
 {
+    assert(Expiry(8, false) == 8); // NPCs and disabled landings
+    assert(Expiry(8, true) > 10 && Expiry(8, true) <= 16);
+    assert(!WantsSound(true, true, true, true, 10, 9, 8)); // no stale loops
+    Landing jump;
+    assert(!jump.Update(true, 120, .05)); // loading a save in midair
+    assert(!jump.Update(false, 0, .25));
+    assert(!jump.Update(true, 50, .30));
+    assert(!jump.Update(true, 20, .45));
+    assert(jump.Update(false, 0, .50)); // stationary jump
+    assert(!jump.Update(false, 0, .51)); // second foot
+    assert(!jump.Update(true, -1, .55));
+    assert(!jump.Update(false, -16, .7)); // stair
+    assert(!jump.Update(true, -18, .8));
+    assert(jump.Update(false, -90, 1.1)); // fall
+    assert(!jump.Update(true, 10, 1.2));
+    assert(!jump.Update(false, -90, 2.0)); // paused
+    assert(!jump.Update(true, 10, 2.1));
+    jump = {};
+    assert(!jump.Update(false, -90, 2.3)); // menu, swim or eligibility reset
     using MME::ShoutTargeting::InsideCone;
     assert(InsideCone(0, 100, 0, 15));
     assert(!InsideCone(0, -100, 0, 15));

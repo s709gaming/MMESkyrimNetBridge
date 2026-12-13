@@ -189,6 +189,7 @@ def controls(menu):
         ("Duration", "original", "5", "Milking Cycle Duration"),
         ("Prices", "original", "1", "Milk Price Multiplier"),
     ])
+    groups["body"].append(("landingSound", "enum", "Moan Slap (Random)", "Landing Sound"))
     return groups, limits
 
 

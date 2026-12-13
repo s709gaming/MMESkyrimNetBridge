@@ -6,6 +6,36 @@ namespace MME::MovementPlayback
     constexpr double FootstepHold = 0.85;
     constexpr double LeaseSeconds = 8.0;
     constexpr unsigned MaxActors = 32;
+    // Nearby actor updates can delay the next player check. Footsteps still expire at 8 s.
+    inline double Expiry(double lease, bool playerLanding)
+    {
+        return playerLanding ? lease + LeaseSeconds : lease;
+    }
+    // Require a real descent. Short breaks in ground contact on steps do not count.
+    struct Landing
+    {
+        bool grounded = false, airborne = false;
+        float peak = 0;
+        double start = 0, last = 0, quietUntil = 0;
+
+        bool Update(bool air, float z, double now)
+        {
+            if (!std::isfinite(z) || now - last > 0.5) *this = {};
+            last = now;
+            if (!std::isfinite(z)) return false;
+            if (air) {
+                if (!grounded) return false;
+                if (!airborne) { start = now; peak = z; }
+                airborne = true;
+                if (z > peak) peak = z;
+                return false;
+            }
+            const bool hit = airborne && now - start >= 0.10 && peak - z >= 24.0F;
+            grounded = true;
+            airborne = false;
+            return hit;
+        }
+    };
     // Saved keys 0-3 retain their meanings; jogging appends routes 4/5.
     inline int Route(int base, bool running, bool sprinting, bool sneaking)
     {

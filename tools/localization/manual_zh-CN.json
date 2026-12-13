@@ -1602,5 +1602,11 @@
   "Release your current timed armor lock and remove that chest piece.": "解除当前的限时锁定并脱下胸甲。",
   "Remove supported Living, Parasite or Dwemer armor from nearby allies and followers. They keep the armor in their inventory.": "脱下附近盟友和随从身上的受支持的活体、寄生或锻莫护甲。护甲会保留在他们的物品栏中。",
   "Run the built-in checks and show how many passed or failed.": "运行内置检查并显示通过和失败的数量。",
-  "Turn on Papyrus Logging, close the menu and reproduce the issue. Return here to select Create Bug Report. Attach the saved file.": "开启“Papyrus 日志”，关闭菜单并复现问题。返回此处，选择“创建错误报告”，并附上保存的文件。"
+  "Turn on Papyrus Logging, close the menu and reproduce the issue. Return here to select Create Bug Report. Attach the saved file.": "开启“Papyrus 日志”，关闭菜单并复现问题。返回此处，选择“创建错误报告”，并附上保存的文件。",
+  "Landing Sound": "落地音效",
+  "Slap": "拍打声",
+  "Flop": "扑打声",
+  "Plop": "噗通声",
+  "Moan Slap (Random)": "拍打声和呻吟声（随机）",
+  "Plays once when you land after a jump or fall. Only affects your character.": "跳跃或跌落后，落地时播放一次。仅对玩家角色生效。"
 }

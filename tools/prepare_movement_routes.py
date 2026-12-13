@@ -9,6 +9,32 @@ from movement_sound_catalog import load,reserve,routes,ROOT as CATALOG_ROOT
 CATALOG=reserve(load(),(ROOT/'MMEAlert.esp').read_bytes())
 ROUTES=routes(CATALOG)
 PITCH_VARIANCE={int(e["descriptor"],16):e["pitchVariance"] for e in CATALOG["sounds"] if "pitchVariance" in e}
+# Landing descriptors play once. Skyrim picks one file when a group has variants.
+LANDINGS = {
+ 0xFDF: ("Slap", ["slap"]),
+ 0xFE0: ("Flop", ["flop"]),
+ 0xFE1: ("Plop", ["plop"]),
+ 0xFE2: ("MoanSlap", ["moan1", "moan2", "moan3", "moan4"]),
+}
+
+def landing_record(template, identifier, label, files):
+ fields = []
+ for tag, value in subrecords(template[24:]):
+  if tag == b"EDID":
+   value = f"MMEAlerts_SNDR_Landing{label}\0".encode()
+  elif tag == b"ANAM":
+   for file in files:
+    fields.append(sub(tag, f"fx\\MMESkyrimNetBridge\\Landing\\{file}.wav\0".encode()))
+   continue
+  elif tag == b"LNAM":
+   value = bytes([value[0], value[1] & ~8]) + value[2:]
+  fields.append(sub(tag, value))
+ body = b"".join(fields)
+ header = bytearray(template[:24])
+ struct.pack_into("<I", header, 4, len(body))
+ struct.pack_into("<I", header, 12, identifier)
+ return bytes(header) + body
+
 def build(data):
  allrecords=list(records(data));local={struct.unpack_from("<I",r,12)[0]&0xffffff:r for r in allrecords};templates={b"SNDR":local[0x8C4],b"SOUN":local[0x8C5]};prefix=struct.unpack_from("<I",templates[b"SOUN"],12)[0]&0xff000000;new={};added=0
  for desc,mark,label,filename in ROUTES:
@@ -27,6 +53,13 @@ def build(data):
     assert local[identifier]==record,f"Movement sound ID collision: {identifier:X}"
    if identifier not in local:added+=1
    new[identifier]=record
+ for identifier, (label, files) in LANDINGS.items():
+  record = landing_record(templates[b"SNDR"], prefix | identifier, label, files)
+  if identifier in local:
+   assert local[identifier] == record, f"Landing sound ID collision: {identifier:X}"
+  else:
+   added += 1
+  new[identifier] = record
  result=[];pos=0
  while pos<len(data):
   sig,size=struct.unpack_from("<4sI",data,pos)
@@ -45,7 +78,7 @@ def build(data):
     payload=[]
     for tag,value in subrecords(record[24:]):
      if tag==b"HEDR":
-      v=bytearray(value);count,nextid=struct.unpack_from("<II",v,4);struct.pack_into("<II",v,4,count+added,max(nextid,max(max(d,m) for d,m,_,_ in ROUTES)+1));value=bytes(v)
+      v=bytearray(value);count,nextid=struct.unpack_from("<II",v,4);struct.pack_into("<II",v,4,count+added,max(nextid,max(new)+1));value=bytes(v)
      payload.append(sub(tag,value))
     record=record[:24]+b"".join(payload)
    result.append(record);pos+=24+size

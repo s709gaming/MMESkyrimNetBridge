@@ -129,6 +129,9 @@ String Function Request(String settingKey, String operation, String value, Strin
     String kind = row[1]
     String fallback = row[2]
     String caption = row[3]
+    If field == "landingSound" && (operation == "help" || operation == "describe")
+        caption = "Plays once when you land after a jump or fall. Player only. Requires Enable Sounds and Movement Sounds."
+    EndIf
     If operation == "type"
         Return kind
     ElseIf operation == "help"
@@ -149,6 +152,9 @@ String Function Request(String settingKey, String operation, String value, Strin
         If field == "fastTravelMilkMode"
             choices = "Produce normally|Pause production|Self-milk during travel"
             selected = MMEFastTravelProduction.Mode()
+        ElseIf field == "landingSound"
+            choices = MMEMovementSounds.LandingOptions()
+            selected = MMEMovementSounds.Landing()
         Else
             choices = "English|Anime"
             selected = (JsonUtil.GetIntValue(file, field, 0) == 1) as Int
@@ -360,7 +366,7 @@ String Function Page(String section) Global
         entries += "|movementSoundSneakVolume~float_slider~50.0~Sneak Volume Multiplier|enableMovementSlapNotifications~switch~1~Movement Sound Notifications|movementSlapNotificationCooldownHours~float_slider~8.0~Notification Cooldown|enableNippleSoreness~switch~1~Track Nipple Soreness|sorenessNotifications~switch~1~Soreness Notifications"
         entries += "|sorenessMoans~switch~1~Soreness Moans|sorenessHourlyCap~switch~1~One Maid per Game Hour|sorenessNippleLength~switch~0~Scale Nipple Length with Soreness|sorenessRecoveryHours~int_slider~1~Recovery Interval|sorenessDelay~int_slider~5~Feedback Delay"
         entries += "|sorenessRadius~int_slider~100~Soreness Radius|sorenessOpacity2~int_slider~25~Level 2 Redness|sorenessOpacity3~int_slider~50~Level 3 Redness|sorenessOpacity4~int_slider~75~Level 4 Redness|enableMilkLeaks~switch~1~Enable Milk Leaking"
-        entries += "|milkLeakThroughClothing~switch~1~Leak Through Clothing|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold"
+        entries += "|milkLeakThroughClothing~switch~1~Leak Through Clothing|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold|landingSound~enum~Moan Slap (Random)~Landing Sound"
         Return entries
     ElseIf section == "arousal"
         String entries = "enableMilkDrinkArousal~switch~1~Milk Raises Arousal|milkDrinkArousal~float_slider~10.0~Arousal Per Milk|enableArousalEffects~switch~1~Enable Arousal Reactions|enableArousalEffectNotifications~switch~1~Show Arousal Notifications|enableArousalEffectSounds~switch~1~Arousal Sounds"

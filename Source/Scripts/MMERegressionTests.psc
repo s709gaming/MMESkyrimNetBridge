@@ -96,7 +96,20 @@ EndFunction
 
 Int[] Function RunSoundSuite() Global
     Int[] result = new Int[2]
-    result[0] = 13
+    result[0] = 17
+    If MMEMovementSounds.ValidLanding(-1) != 4 || MMEMovementSounds.ValidLanding(5) != 4
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMovementSounds.ValidLanding(0) != 0 || MMEMovementSounds.ValidLanding(3) != 3
+        result[1] = result[1] + 1
+    EndIf
+    String[] landing = StringUtil.Split(MMEMovementSounds.LandingOptions(), "|")
+    If landing.Length != 5 || landing[4] != "Moan Slap (Random)"
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMenuCatalog.Request("body.landingSound", "get", "", "Regression") != landing[MMEMovementSounds.Landing()]
+        result[1] = result[1] + 1
+    EndIf
     Int tier = 0
     While tier < 3
         Int marker = 0x854 + tier

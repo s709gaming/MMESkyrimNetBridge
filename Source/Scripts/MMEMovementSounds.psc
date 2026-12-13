@@ -7,6 +7,33 @@ String Function Key(Int route, String suffix) Global
     Return "movementSound" + route + suffix
 EndFunction
 
+; Landing uses one choice at every pace and fullness level.
+String Function LandingOptions() Global
+    Return "Off|Slap|Flop|Plop|Moan Slap (Random)"
+EndFunction
+
+Int Function ValidLanding(Int choice) Global
+    If choice < 0 || choice > 4
+        Return 4
+    EndIf
+    Return choice
+EndFunction
+
+Int Function Landing() Global
+    Return ValidLanding(JsonUtil.GetIntValue("/MMEAlerts/Settings", "landingSound", 4))
+EndFunction
+
+; Keep the current jump and all footstep settings when only the landing changes.
+Function RefreshLanding() Global
+    If Utility.IsInMenuMode()
+        Return
+    EndIf
+    MMEAlertsController controller = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEAlertsController
+    If controller != None
+        controller.UpdatePlayerMovementSlap()
+    EndIf
+EndFunction
+
 Int Function Threshold() Global
     Int value = JsonUtil.GetIntValue("/MMEAlerts/Settings", "movementSoundFlopThreshold", 50)
     If value < 0
@@ -158,7 +185,8 @@ EndFunction
 
 ; Eligibility is handled by callers; stationary maids stay registered for triggers.
 Function Configure(Actor target, Int baseRoute, Bool npc) Global
-    If MMEExtensionsNative.GetMovementAudioAPIVersion() < 2
+    Int api = MMEExtensionsNative.GetMovementAudioAPIVersion()
+    If api < 2
         If StorageUtil.GetIntValue(None, "MME.Movement.Catalog.APIAlarm", 0) == 0
             StorageUtil.SetIntValue(None, "MME.Movement.Catalog.APIAlarm", 1)
             MMELog.Alarm("[MME Movement Catalog] failure | native API v2 required; update the winning DLL and scripts together")
@@ -169,14 +197,18 @@ Function Configure(Actor target, Int baseRoute, Bool npc) Global
     If npc
         cache = "MME.Movement.Config.NPC"
     EndIf
+    Int count = 9
+    If !npc && api >= 3
+        count = 10
+    EndIf
     Int session = MMEExtensionsNative.GetMovementSlapSession()
     Int[] choices = StorageUtil.IntListToArray(None, cache + ".Choices")
     Float[] gains = StorageUtil.FloatListToArray(None, cache + ".Gains")
     Float[] sneakGains = StorageUtil.FloatListToArray(None, cache + ".Sneak")
-    If StorageUtil.GetIntValue(None, cache + ".Session", -1) != session || choices.Length != 9 || gains.Length != 9 || sneakGains.Length != 9
-        choices = new Int[9]
-        gains = new Float[9]
-        sneakGains = new Float[9]
+    If StorageUtil.GetIntValue(None, cache + ".Session", -1) != session || choices.Length != count || gains.Length != count || sneakGains.Length != count
+        choices = Utility.CreateIntArray(count)
+        gains = Utility.CreateFloatArray(count)
+        sneakGains = Utility.CreateFloatArray(count)
         Int i = 0
         While i < 9
             choices[i] = Selection(i)
@@ -184,10 +216,17 @@ Function Configure(Actor target, Int baseRoute, Bool npc) Global
             sneakGains[i] = GainForActor(i, True, npc)
             i += 1
         EndWhile
+        If count == 10
+            gains[9] = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "reactionSoundVolume", 100.0) / 200.0
+            sneakGains[9] = gains[9] * JsonUtil.GetFloatValue("/MMEAlerts/Settings", "movementSoundSneakVolume", 50.0) / 100.0
+        EndIf
         StorageUtil.IntListCopy(None, cache + ".Choices", choices)
         StorageUtil.FloatListCopy(None, cache + ".Gains", gains)
         StorageUtil.FloatListCopy(None, cache + ".Sneak", sneakGains)
         StorageUtil.SetIntValue(None, cache + ".Session", session)
+    EndIf
+    If count == 10
+        choices[9] = Landing()
     EndIf
     Bool polling = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMovementSoundPolling", 1) == 1
     Bool traceEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1

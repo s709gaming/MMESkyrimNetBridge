@@ -11,6 +11,8 @@ def verify(path):
         rt=json.loads(z.read(names['SKSE/Plugins/MMEExtensions/MovementSounds.json']))
         assert rt==runtime(load()),'Runtime catalog differs from source'
         plugin=z.read(names['MMEAlert.esp']);local={struct.unpack_from('<I',r,12)[0]&0xffffff:r for r in records(plugin)}
+        for clip in (ROOT/'assets/sounds/Landing').glob('*.wav'):
+            assert z.read(names['Sound/fx/MMESkyrimNetBridge/Landing/'+clip.name])==clip.read_bytes(),clip
         for entry in load()['sounds']:
             if entry.get('retired',False):continue
             descriptor=local[int(entry['descriptor'],16)];marker=local[int(entry['marker'],16)]
