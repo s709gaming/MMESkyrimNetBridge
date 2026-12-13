@@ -2,6 +2,18 @@ Scriptname MMESkyLinkMCMTests Hidden
 
 ; Both tools and the menu share these checks. Never save a change in a player's game.
 Bool Function Check() Global
+    ; Read both routes and verify rejection without performing any writes.
+    String catalog = MMEExtensionsAPI.GetToolCatalog()
+    If StringUtil.Find(catalog, "mme_event_stats") < 0 || MMESkyLinkMCM.Request("-", "tool_catalog", "-") != catalog
+        Return False
+    EndIf
+    String rejected = MMESkyLinkMCM.Request("mme_set_setting", "run_tool", "{}")
+    If StringUtil.Find(rejected, "confirm") < 0
+        Return False
+    EndIf
+    If StringUtil.Find(MMEExtensionsAPI.RunTool("mme_trap_status", "{}"), "stage") < 0
+        Return False
+    EndIf
     ; Never export a real report during regression checks.
     If MMESkyLinkMCM.Request("-", "bug_report", "-") != "invalid"
         Return False

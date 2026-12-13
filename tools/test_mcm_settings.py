@@ -24,6 +24,46 @@ class MenuSettings(unittest.TestCase):
         self.assertIn('"MMEMCMSettings"', (ROOT / "build-package.ps1").read_text())
         self.assertIn('MMESkyLinkMCMTests.Check()', script("MMERegressionTests"))
 
+    def test_named_tool_dispatch_and_confirmation_gate(self):
+        from types import SimpleNamespace as NS
+        from test_tentacle_tiers import translate
+
+        calls, traces = [], []
+        plan = []
+        native = NS(PlanTool=lambda *args: plan, FinishTool=lambda name, args, replies: replies)
+        def dispatch(*args):
+            calls.append(args)
+            return args[1]
+
+        env = dict(MMEExtensionsNative=native, MMEMCMSettings=NS(Request=dispatch),
+                   MMELog=NS(MasterDiagnostic=traces.append),
+                   Utility=NS(CreateStringArray=lambda count: [""] * int(count)))
+        exec(translate("RunTool", "toolName, arguments", script("MMEExtensionsAPI")), env)
+        run = env["RunTool"]
+        for invalid in ([], ["key", "operation"], ["x"] * 39, ['{"error":"confirm"}']):
+            plan[:] = invalid
+            self.assertIn("error", run("mme_set_setting", "{}"))
+        self.assertEqual((calls, traces), ([], []))
+        plan[:] = ["logging.papyrus", "set", "On", "logging.papyrus", "get", "-"]
+        self.assertEqual(run("mme_set_setting", "checked"), ["set", "get"])
+        self.assertEqual(calls, [("logging.papyrus", "set", "On", "Tool"), ("logging.papyrus", "get", "-", "Tool")])
+        self.assertEqual(len(traces), 1)
+        plan[:] = ["page", "page", "-"] * 12
+        self.assertEqual(len(run("mme_list_settings", "{}")), 12)
+        self.assertEqual(len(traces), 1)
+
+    def test_catalog_routes_share_the_public_api(self):
+        from types import SimpleNamespace as NS
+        from test_tentacle_tiers import translate
+
+        # Exercise the two new branches separately from the existing game handlers.
+        code = script("MMEMCMSettings").split('    ElseIf operation == "bug_report"', 1)[0] + "    EndIf\nEndFunction"
+        env = dict(MMEExtensionsAPI=NS(GetToolCatalog=lambda: "catalog", RunTool=lambda name, args: (name, args)))
+        exec(translate("Request", "settingKey,operation,value,origin", code), env)
+        for origin in ("SkyLink", "SkyrimNet"):
+            self.assertEqual(env["Request"]("-", "tool_catalog", "-", origin), "catalog")
+            self.assertEqual(env["Request"]("mme_status", "run_tool", "{}", origin), ("mme_status", "{}"))
+
     def test_report_uses_the_menu_export_once(self):
         from types import SimpleNamespace as NS
         from test_tentacle_tiers import translate

@@ -95,7 +95,11 @@ EndFunction
 
 ; Each control uses its menu rules. Reads and rejected changes stay silent.
 String Function Request(String settingKey, String operation, String value, String origin) Global
-    If operation == "bug_report"
+    If operation == "tool_catalog"
+        Return MMEExtensionsAPI.GetToolCatalog()
+    ElseIf operation == "run_tool"
+        Return MMEExtensionsAPI.RunTool(settingKey, value)
+    ElseIf operation == "bug_report"
         If value != "export"
             Return "invalid"
         EndIf

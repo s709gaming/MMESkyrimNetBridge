@@ -1,12 +1,19 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **27**.
+for other Skyrim mods. The current API version is **28**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
 internal implementation details and may change while the public API remains
 compatible.
+
+## Tool catalog (API 28)
+
+Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 19 operations.
+Use `MMEExtensionsAPI.RunTool("mme_status", "{}")` to read MME status.
+Both return JSON text. Check for an error or blocked result before continuing.
+For SkyLink and SkyrimNet examples see [the connection guide](SkyLink-MCM.md).
 
 ## Framework naming
 

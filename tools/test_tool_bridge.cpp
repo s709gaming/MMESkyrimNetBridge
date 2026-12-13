@@ -1,0 +1,121 @@
+#include "../include/ToolBridge.h"
+#include <nlohmann/json.hpp>
+#include <cassert>
+#include <fstream>
+#include <iostream>
+#include <set>
+
+using namespace MME::Tools;
+using Json = nlohmann::json;
+using Strings = std::vector<std::string>;
+std::set<std::string> exercised;
+
+Json run(std::string name, const Json& args, Strings replies, const std::string& operation) {
+    auto plan = Plan(name, args.dump());
+    if (plan.size() != replies.size()*3) std::cerr << name << ": " << plan.at(0) << '\n';
+    assert(plan.size() == replies.size()*3 && plan[1] == operation);
+    auto result = Json::parse(Finish(name,args.dump(),replies,"sample.log"));
+    if (result.contains("error")) std::cerr << name << ": " << result << '\n';
+    assert(!result.contains("error"));
+    exercised.insert(name);
+    return result;
+}
+
+void reject(std::string name, std::string args) {
+    auto tasks = Plan(name,args);
+    assert(tasks.size() == 1 && Json::parse(tasks.front()).contains("error"));
+}
+
+int main(int argc, char** argv) {
+    // Optional replay against an existing log, without copying or changing it.
+    if (argc == 2) {
+        std::cout << Finish("mme_event_stats","{}",{"On"},argv[1]) << '\n';
+        return 0;
+    }
+    auto catalog = Json::parse(Catalog());
+    std::set<std::string> names;
+    for (auto& t : catalog["tools"]) {
+        const auto name = t["name"].get<std::string>();
+        assert(names.insert(name).second);
+        if (t["confirm"] == true) reject(name,"{}");
+    }
+    assert(names.size() == 19);
+    std::ofstream("catalog.json") << catalog.dump(2);
+    const auto empty = Json::object();
+    const Json yes{{"confirm",true}};
+    reject("set","{}");
+    reject("mme_status",R"({"include_features":"true"})");
+    reject("mme_status",R"({"confirm":true})");
+    reject("mme_status",R"({"nested":{"key":"value"}})");
+    reject("mme_status","[]");
+    reject("mme_status","{");
+    reject("mme_status",std::string(2049,' '));
+    reject("mme_set_setting",R"({"key":"logging.papyrus","value":"On","confirm":1})");
+    reject("mme_set_setting",R"({"key":"logging.papyrus","value":"On","confirm":false,"confirm":true})");
+    reject("mme_set_setting",R"({"key":"logging.papyrus","value":"On\u0000Off","confirm":true})");
+    reject("mme_bug_report",R"({"confirm":true,"path":"somewhere"})");
+    reject("mme_actor_status",R"({"actor":"00000000"})");
+    reject("mme_actor_status",R"({"recipient":"player"})");
+    reject("mme_actor_status",R"({"detail":"set"})");
+    reject("mme_check_action",R"({"actor":"player","action":"bug_report"})");
+    reject("mme_request_action",R"({"actor":"player","action":"self_milk","request_id":"r1.2.21.self_milk","confirm":true})");
+    reject("mme_scene_start",R"({"request_id":"r1.2.20.self_milk","confirm":true})");
+    reject("mme_roster",R"({"offset":-1})");
+    reject("mme_list_settings",R"({"page":"set"})");
+
+    assert(run("mme_status",{{"include_features",true},{"include_cooldowns",true}},
+        {"version=28|quest=missing","enabled=True","seconds=3.0"},"status")["features"]["enabled"] == true);
+    assert(run("mme_diagnostics",empty,{"quest=missing"},"check")["checks"].size() > 0);
+    assert(run("mme_roster",empty,{"count=1|-2=123|next=-1"},"roster")["actors"][0]["id"] == "FFFFFFFE");
+    assert(run("mme_actor_status",empty,{"id=20|milk=-1.0|cached={\"valid\":false}"},"actor")["milk"].is_null());
+    assert(Plan("mme_actor_status",R"({"actor":"FF000111","detail":"inventory","recipient":"player"})")[2]=="player");
+    auto overview=run("mme_actor_status",empty,{R"(state=maid|milk=2|capacity=8|cached={"valid":true,"current":3,"maximum":8})"},"actor");
+    assert(overview["clues"].size()==1);
+    for (auto detail : {"production","progress","effects"})
+        run("mme_actor_status",{{"detail",detail}},{"status=known"},detail);
+    Json action{{"actor","FFFFFFFE"},{"action","self_milk"}};
+    const auto id = "r1.2.-2.self_milk";
+    assert(run("mme_check_action",action,{"stage=ready|requestId=r1.2.-2.self_milk"},"action_check")["requestId"] == id);
+    action["request_id"] = id;
+    action["confirm"] = true;
+    run("mme_request_action",action,{"stage=accepted|requestId=r1.2.-2.self_milk"},"self_milk");
+    run("mme_actor_status",{{"actor","FFFFFFFE"},{"request_id",id}},{"stage=unknown"},"action_result");
+
+    const std::string ticket = "s2.4.20.-2.OStim.Random";
+    Json scene{{"request_id",ticket}};
+    auto suffix = "|requestId=" + ticket;
+    run("mme_scene_check",{{"source","player"},{"drinker","FFFFFFFE"}},{"stage=ready"+suffix},"scene_check");
+    run("mme_scene_status",scene,{"stage=unknown"},"scene_status");
+    assert(run("mme_scene_diagnostics",scene,{"stage=started|sourceNode=matched|drinkerNode=matched"+suffix},
+        "scene_diagnostics")["playback"]=="both_clips_observed");
+    scene["confirm"]=true;
+    run("mme_scene_start",scene,{"stage=accepted"+suffix},"scene_start");
+    run("mme_scene_cancel",scene,{"stage=aborted"+suffix},"scene_cancel");
+    run("mme_trap_status",empty,{"stage=idle"},"trap_status");
+    run("mme_armor_status",empty,{"chestArmorId=-2|armorLocked=True"},"armor_status");
+    assert(run("mme_regression",yes,{"Regression tests: 138 passed, 0 failed."},"regression")["total"] == 138);
+    assert(run("mme_bug_report",yes,{"path=C:/report.log"},"bug_report")["saved"] == true);
+    assert(Json::parse(Finish("mme_bug_report",yes.dump(),{"missing"},{}))["saved"] == false);
+    Json setting{{"key","traps.chestChance"}};
+    assert(run("mme_get_setting",setting,{"percent|5|10|Chance|0|5|10"},"describe")["choices"].size()==3);
+    setting["confirm"]=true;
+    setting["value"]="5";
+    assert(run("mme_set_setting",setting,{"5","5.000000"},"set")["verified"]==true);
+    assert(run("mme_set_setting",setting,{"5","10"},"set")["verified"]==false);
+    assert(run("mme_list_settings",{{"page","traps"},{"search","milk"}},
+        {"foo~switch~0~Milk item|bar~switch~1~Ignored"},"page")["count"]==1);
+    assert(Plan("mme_list_settings",R"({"search":"milk"})").size()==36);
+    Strings pages(3, "enum|Random|Random|Pose|Random|Original|Shadowman");
+    pages.resize(12,"field~switch~1~Milk");
+    auto listed=run("mme_list_settings",{{"search","milk"}},pages,"describe");
+    assert(listed["count"]==9 && listed["next"]==-1);
+    assert(Json::parse(Finish("mme_regression",yes.dump(),{"Regression tests: 0 passed, 0 failed."},{})).contains("error"));
+    assert(Json::parse(Finish("mme_scene_status",Json{{"request_id",ticket}}.dump(),{"stage=accepted|requestId=different"},{})).contains("error"));
+    std::ofstream("sample.log") << "[T] [MME Dungeon Trap] actor=X | kind=1 | failure=animation phase timeout | phase=3\n"
+        "[T] [MME Dungeon Trap] actor=X | cleanup | completed=False | confirmed release=TRUE\n"
+        "[T] [MME Extensions Armor] detected | actor=Private\n[T] [MME Extensions Armor] detected | actor=Private\n";
+    auto stats=run("mme_event_stats",empty,{"On"},"get");
+    assert(stats["phaseTimeouts"]==1 && stats["confirmedReleases"]==1 && stats["peakArmorDetectionsInOneSecond"]==2);
+    assert(exercised==names);
+    std::cout << "PASS: all 19 operations, validation, confirmations and reply checks\n";
+}

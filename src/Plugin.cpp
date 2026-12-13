@@ -1,3 +1,4 @@
+#include "../include/ToolBridge.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
 #include "../include/ArmorEventGate.h"
@@ -957,6 +958,29 @@ namespace
     RE::BSFixedString GetLocalizationLanguage(RE::StaticFunctionTag*) { return MME::Localization::Language().c_str(); }
     RE::BSFixedString GetLocalizationError(RE::StaticFunctionTag*) { return MME::Localization::Error().c_str(); }
 
+    RE::BSFixedString ToolCatalog(RE::StaticFunctionTag*)
+    {
+        static const auto catalog = MME::Tools::Catalog();
+        return catalog.c_str();
+    }
+
+    std::vector<RE::BSFixedString> PlanTool(RE::StaticFunctionTag*, RE::BSFixedString name, RE::BSFixedString arguments)
+    {
+        std::vector<RE::BSFixedString> result;
+        for (const auto& part : MME::Tools::Plan(name.c_str(), arguments.c_str())) result.emplace_back(part.c_str());
+        return result;
+    }
+
+    RE::BSFixedString FinishTool(RE::StaticFunctionTag*, RE::BSFixedString name, RE::BSFixedString arguments,
+                                 std::vector<RE::BSFixedString> replies)
+    {
+        std::vector<std::string> values;
+        for (const auto& part : replies) values.emplace_back(part.c_str());
+        const auto directory = SKSE::log::log_directory();
+        const auto log = directory ? directory->parent_path() / "Logs" / "Script" / "Papyrus.0.log" : std::filesystem::path{};
+        return MME::Tools::Finish(name.c_str(), arguments.c_str(), values, log).c_str();
+    }
+
     RE::BSFixedString ExportPapyrusLog(RE::StaticFunctionTag*)
     {
         static std::mutex exportMutex;
@@ -1044,6 +1068,9 @@ namespace
         vm->RegisterFunction("GetNarrationEditorFailure", "MMEExtensionsNative", MME::NarrationEditor::Failure);
         vm->RegisterFunction("ReloadNarrationEditor", "MMEExtensionsNative", MME::NarrationEditor::Reload);
         vm->RegisterFunction("DescribeNarrationEditorReply", "MMEExtensionsNative", MME::NarrationEditor::Describe);
+        vm->RegisterFunction("ToolCatalog", "MMEExtensionsNative", ToolCatalog);
+        vm->RegisterFunction("PlanTool", "MMEExtensionsNative", PlanTool);
+        vm->RegisterFunction("FinishTool", "MMEExtensionsNative", FinishTool);
         vm->RegisterFunction("ExportPapyrusLog", "MMEExtensionsNative", ExportPapyrusLog);
         vm->RegisterFunction("Localize", "MMEExtensionsNative", Localize);
         vm->RegisterFunction("ReloadLocalization", "MMEExtensionsNative", ReloadLocalization);

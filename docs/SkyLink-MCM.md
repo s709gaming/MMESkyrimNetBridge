@@ -13,6 +13,59 @@ to a location outside Skyrim. The installer skips it.
 - **AI clients** can use either connection below directly, or launch the
   optional `mme_mcm.py` tool set. Use one route at a time.
 
+## Use the 19 operations without another MCP server
+
+Install the matching MME Extensions DLL and scripts together. Start the game,
+load a save and use either existing connection. No Python setup is needed.
+The operations appear in MME's catalog. The optional adapter is only for
+clients that want separate entries in their MCP tool list.
+
+**SkyLink** — Ask your AI to call `MMEExtensionsAPI.GetToolCatalog()` first.
+Use `call_papyrus_function` with the following arguments. Read the JSON in
+`result`. Pass both arguments to `RunTool`, including `"{}"` when there are no options.
+
+```json
+{"className":"MMEExtensionsAPI","functionName":"GetToolCatalog","args":"[]"}
+```
+
+```json
+{"className":"MMEExtensionsAPI","functionName":"RunTool","args":"[\"mme_actor_status\",\"{\\\"actor\\\":\\\"player\\\"}\"]"}
+```
+
+**SkyrimNet** — Use `execute_quest_function` on the MME menu quest.
+Start with the catalog. For each call choose a fresh positive number.
+Read the matching reply before sending another request.
+
+```json
+{"quest_editor_id":"MMEAlertDebugQuest","script_name":"MMEAlertsMCM","function_name":"MMESetting","arguments":["901","-","tool_catalog","-"]}
+```
+
+Poll `get_quest_property_value` with the following arguments until `value`
+starts with `901|`. Read the JSON after the first pipe. Delivery alone
+does not confirm success. For this next example wait for `902|`.
+
+```json
+{"quest_editor_id":"MMEAlertDebugQuest","script_name":"MMEAlertsMCM","property_name":"MMESettingReply"}
+```
+
+```json
+{"quest_editor_id":"MMEAlertDebugQuest","script_name":"MMEAlertsMCM","function_name":"MMESetting","arguments":["902","mme_actor_status","run_tool","{\"actor\":\"player\"}"]}
+```
+
+**Both routes** use the same names, checks and JSON replies. Actor IDs are
+eight hexadecimal digits or `player`. Pass a returned `requestId` as `request_id`.
+For settings, get the key with `mme_list_settings`, then check `mme_get_setting`
+for limits and permissions. Use `next` as the next offset until it returns -1.
+
+Only send `"confirm":true` when the player has requested a change, cancellation,
+report export or regression run. This flag is a safeguard against accidental
+calls. It cannot verify consent. Never repeat a write after a timeout without
+checking the result. For a setting change, look for `verified=true`.
+A blocked, unknown or unverified response does not mean success.
+
+The built-in event summary reports log age in seconds. It never exports the
+log. Only `mme_bug_report` writes a report. A report may contain private details.
+
 ## Find out what is happening
 
 | Tool | When to use it |
@@ -209,7 +262,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-For the nineteen named tools, run `mme_mcm.py` as a local stdio MCP server in
+To register nineteen individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.

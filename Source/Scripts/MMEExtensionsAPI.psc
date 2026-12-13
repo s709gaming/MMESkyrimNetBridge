@@ -7,7 +7,36 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 27
+    Return 28
+EndFunction
+
+; Version 28. Read the available tools and their arguments without changing the game.
+String Function GetToolCatalog() Global
+    Return MMEExtensionsNative.ToolCatalog()
+EndFunction
+
+; Pass one JSON object as text. Use "{}" for no arguments.
+; Only confirm changes the player requested. Check the result before trying again.
+String Function RunTool(String toolName, String arguments = "{}") Global
+    String[] calls = MMEExtensionsNative.PlanTool(toolName, arguments)
+    If calls.Length == 1
+        Return calls[0]
+    ElseIf calls.Length < 3 || calls.Length > 36 || calls.Length % 3 != 0
+        Return "{\"error\":\"Check that the MME scripts and DLL match.\"}"
+    EndIf
+    ; A confirmed write gets a single breadcrumb. Never log the arguments or reply.
+    If toolName == "mme_set_setting" || toolName == "mme_scene_start" || toolName == "mme_scene_cancel" || toolName == "mme_request_action" || toolName == "mme_regression"
+        MMELog.MasterDiagnostic("[MME Tools] requested " + toolName)
+    EndIf
+    ; Each group is a key, operation and value checked against the catalog.
+    String[] replies = Utility.CreateStringArray(calls.Length / 3)
+    Int i = 0
+    While i < replies.Length
+        Int offset = i * 3
+        replies[i] = MMEMCMSettings.Request(calls[offset], calls[offset + 1], calls[offset + 2], "Tool")
+        i += 1
+    EndWhile
+    Return MMEExtensionsNative.FinishTool(toolName, arguments, replies)
 EndFunction
 
 ; Play an exhaustion pose without changing milk or applying effects. Use -1 for random, 0 for front or 1 for back.

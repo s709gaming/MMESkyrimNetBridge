@@ -1,0 +1,551 @@
+#include "../include/ToolBridge.h"
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <nlohmann/json.hpp>
+#include <set>
+#include <stdexcept>
+#include <string_view>
+#include <utility>
+
+namespace MME::Tools {
+namespace {
+using Json = nlohmann::json;
+using Text = std::string;
+using View = std::string_view;
+using Strings = std::vector<Text>;
+
+// The catalog is also the allowlist. A caller cannot choose a Papyrus function.
+struct Tool {
+    View name, arguments, description;
+    bool confirm = false;
+};
+constexpr Tool tools[] = {
+    {"mme_status", "include_features=false include_cooldowns=false", "Inspect MME, frameworks, production and slots. Cooldowns are real seconds."},
+    {"mme_roster", "group=maids offset=0", "List maids, slaves or nearby. Nearby lists loaded Maids within 2000 units, excluding you. Use next as offset until -1."},
+    {"mme_actor_status", "actor=player detail=overview recipient? request_id?", "Choose overview, progress, production, effects or inventory. Recipient is for inventory only. Use request_id with actor alone for an action result."},
+    {"mme_check_action", "actor action", "Check create_maid or self_milk. A ready requestId reserves nothing."},
+    {"mme_request_action", "actor action request_id", "Use the checked actor and action. May prompt or change the save. Check mme_actor_status before retrying.", true},
+    {"mme_scene_check", "source drinker", "Check a Milk Maid and drinker. Ready gives a requestId for this pair and pose preference."},
+    {"mme_scene_start", "request_id", "Start the checked scene. Milk may transfer. Accepted means queued. Follow with mme_scene_status.", true},
+    {"mme_scene_status", "request_id", "Check the latest scene, pose and milk change. Completion alone cannot prove movement."},
+    {"mme_scene_diagnostics", "request_id", "Inspect pose files or sample both actors' clips during playback. A match cannot prove alignment."},
+    {"mme_scene_cancel", "request_id", "Stop only the matching scene. Transferred milk stays transferred.", true},
+    {"mme_list_settings", "page=quick search? offset=0", "Search all pages with quick or pick general, drinking, body, arousal, armor, effects, reactions, traps or skyrimnet. Use next as offset until -1."},
+    {"mme_get_setting", "key", "Read a listed key, choices, limits and whether it can change."},
+    {"mme_set_setting", "key value", "Save and verify. Send text without units. General Production, Speed, Duration and Prices require a game save. Other settings can affect all saves.", true},
+    {"mme_diagnostics", "", "Check health without repairs. Leaves a trace if logging is enabled."},
+    {"mme_regression", "", "Run checks on a disposable save with Dev Quick Start already enabled.", true},
+    {"mme_bug_report", "", "Replace the local MME report with the entire Papyrus log. Review before sharing.", true},
+    {"mme_trap_status", "", "Inspect an active MME mimic or worm, release and blockers."},
+    {"mme_armor_status", "actor=player", "Check chest armor, protection and lock time in game days."},
+    {"mme_event_stats", "", "Summarize the last 1 MiB of Papyrus.0.log. Recorded activity may be old or incomplete. Use SkyLink stack_report for live stacks."}
+};
+
+Text lower(Text s) {
+    for (char& c : s) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
+    return s;
+}
+
+Strings split(View s, char separator) {
+    Strings result;
+    for (;;) {
+        const auto end = s.find(separator);
+        result.emplace_back(s.substr(0, end));
+        if (end == View::npos) return result;
+        s.remove_prefix(end + 1);
+    }
+}
+
+void require(bool ok, const char* message) {
+    if (!ok) throw std::invalid_argument(message);
+}
+
+Text dump(const Json& value) {
+    return value.dump(-1, ' ', false, Json::error_handler_t::replace);
+}
+
+template<class Number>
+bool parse(View s, Number& value, int base = 10) {
+    if (s.empty()) return false;
+    const auto result = std::from_chars(s.data(), s.data() + s.size(), value, base);
+    return result.ec == std::errc{} && result.ptr == s.data() + s.size();
+}
+
+Text reference(Text value) {
+    value = lower(value);
+    if (value == "player") return value;
+    if (value.starts_with("0x")) value.erase(0, 2);
+    std::uint32_t id{};
+    require(value.size() == 8 && parse(value, id, 16) && id, "Use player or an eight-digit actor reference ID.");
+    return std::to_string(static_cast<std::int32_t>(id));
+}
+
+Text hexID(View value) {
+    std::int32_t id{};
+    require(parse(value, id), "Invalid reference in game reply.");
+    Text hex(8, '0');
+    auto number = static_cast<std::uint32_t>(id);
+    for (int i = 7; i >= 0; --i, number >>= 4) hex[i] = "0123456789ABCDEF"[number & 15];
+    return hex;
+}
+
+bool actionName(View name) { return name == "self_milk" || name == "create_maid"; }
+
+void checkTicket(const Text& ticket, bool scene) {
+    const auto parts = split(lower(ticket), '.');
+    const char* error = scene ? "Use requestId from mme_scene_check." : "Use requestId from mme_check_action.";
+    require(parts.size() == (scene ? 6u : 4u) && parts[0].starts_with(scene ? 's' : 'r'), error);
+    for (size_t i = 0; i < (scene ? 4u : 3u); ++i) {
+        std::int32_t field{};
+        require(parse(View(parts[i]).substr(i ? 0 : 1), field) && (i >= 2 || field >= 0), error);
+    }
+    if (scene) {
+        require((parts[4] == "ostim" || parts[4] == "sexlab") &&
+            (parts[5] == "original" || parts[5] == "shadowman" || parts[5] == "random"), error);
+    } else require(actionName(parts[3]), error);
+}
+
+Json arguments(const Tool& tool, View input) {
+    require(!input.empty() && input.size() <= 2048, "Send one small JSON object. Use {} for no arguments.");
+    std::set<Text> keys;
+    auto args = Json::parse(input, [&keys](int depth, Json::parse_event_t event, Json& item) {
+        require(depth <= 1, "Use a flat JSON object.");
+        if (event == Json::parse_event_t::key)
+            require(keys.insert(item.get<Text>()).second, "Duplicate argument.");
+        return true;
+    });
+    require(args.is_object(), "Expected a JSON object.");
+    if (tool.confirm) {
+        require(args.contains("confirm") && args["confirm"] == true, "Ask the player first, then send confirm=true.");
+        args.erase("confirm");
+    }
+    for (const auto& spec : split(tool.arguments, ' ')) {
+        if (spec.empty()) continue;
+        const auto pos = spec.find_first_of("=?");
+        const Text key = spec.substr(0, pos);
+        keys.erase(key);
+        if (!args.contains(key)) {
+            require(pos != Text::npos, "Missing required argument. Check the catalog.");
+            if (spec[pos] == '?') continue;
+            const Text fallback = spec.substr(pos + 1);
+            if (fallback == "false") args[key] = false;
+            else if (fallback == "0") args[key] = 0;
+            else args[key] = fallback;
+        }
+        auto& v = args[key];
+        if (key.starts_with("include_")) require(v.is_boolean(), "Send true or false.");
+        else if (key == "offset") require(v.is_number_integer() && v >= 0 && v <= 2147483647, "Use a nonnegative offset.");
+        else {
+            require(v.is_string(), "Send text values, including slider numbers.");
+            const auto& s = v.get_ref<const Text&>();
+            require((!s.empty() || key == "search") && s.size() <= 128 && s.find_first_of("|~") == Text::npos &&
+                std::none_of(s.begin(), s.end(), [](unsigned char c) { return c < 32; }), "Invalid text argument.");
+        }
+    }
+    if (tool.confirm) keys.erase("confirm");
+    require(keys.empty(), "Unknown argument. Check the catalog.");
+    return args;
+}
+
+// Each triple is one call to the existing menu bridge. Only named operations can reach writes.
+Strings plan(const Text& name, const Json& a) {
+    Strings tasks;
+    auto add = [&](Text key, Text op, Text value = "-") {
+        tasks.insert(tasks.end(), {key, op, value});
+    };
+    const auto arg = [&](const char* key) { return a.at(key).get<Text>(); };
+    if (name == "mme_status") {
+        add("-", "status");
+        if (a.at("include_features").get<bool>()) add("-", "features");
+        if (a.at("include_cooldowns").get<bool>()) add("-", "cooldowns");
+    } else if (name == "mme_diagnostics") add("-", "check");
+    else if (name == "mme_armor_status") add(reference(arg("actor")), "armor_status");
+    else if (name == "mme_trap_status") add("-", "trap_status");
+    else if (name == "mme_event_stats") add("logging.papyrus", "get");
+    else if (name == "mme_bug_report") add("-", "bug_report", "export");
+    else if (name == "mme_regression") add("-", "regression");
+    else if (name == "mme_roster") {
+        auto group = lower(arg("group"));
+        require(group == "maids" || group == "slaves" || group == "nearby", "Use maids, slaves or nearby.");
+        add(group, "roster", a.at("offset").dump());
+    } else if (name == "mme_actor_status") {
+        auto actor = reference(arg("actor"));
+        auto detail = lower(arg("detail"));
+        require(!a.contains("recipient") || detail == "inventory", "Recipient requires inventory.");
+        if (a.contains("request_id")) {
+            require(detail == "overview", "Check actions separately from actor details.");
+            checkTicket(arg("request_id"), false);
+            add(actor, "action_result", arg("request_id"));
+        } else if (detail == "inventory") add(actor, detail, a.contains("recipient") ? reference(arg("recipient")) : actor);
+        else {
+            require(detail == "overview" || detail == "effects" || detail == "production" || detail == "progress", "Unknown actor detail.");
+            add(actor, detail == "overview" ? "actor" : detail);
+        }
+    } else if (name == "mme_check_action" || name == "mme_request_action") {
+        auto action = lower(arg("action"));
+        auto actor = reference(arg("actor"));
+        require(actionName(action), "Use self_milk or create_maid.");
+        if (name == "mme_check_action") add(actor, "action_check", action);
+        else {
+            checkTicket(arg("request_id"), false);
+            auto parts = split(lower(arg("request_id")), '.');
+            require(parts[3] == action && parts[2] == (actor == "player" ? "20" : actor), "Use the checked actor and action.");
+            add(actor, action, arg("request_id"));
+        }
+    } else if (name == "mme_scene_check") add(reference(arg("source")), "scene_check", reference(arg("drinker")));
+    else if (name.starts_with("mme_scene_")) {
+        checkTicket(arg("request_id"), true);
+        add(arg("request_id"), name.substr(4));
+    } else if (name == "mme_list_settings") {
+        const auto page = lower(arg("page"));
+        if (page == "quick") {
+            for (auto field : {"feeding.animation", "logging.papyrus", "traps.chestChance"}) add(field, "describe");
+        }
+        for (auto section : {"general","drinking","body","arousal","armor","effects","reactions","traps","skyrimnet"})
+            if (page == section || (page == "quick" && !a.value("search", "").empty())) add(section, "page");
+        require(!tasks.empty(), "Unknown page. Use quick or a page from mme_list_settings.");
+    } else if (name == "mme_get_setting" || name == "mme_set_setting") {
+        auto key = arg("key");
+        require(key.size() <= 96 && key.find('.') != Text::npos && key.find_first_not_of(
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.") == Text::npos, "Use a listed setting key.");
+        if (name == "mme_get_setting") add(key, "describe");
+        else {
+            auto value = arg("value");
+            require(value.size() <= 64, "Setting value too long.");
+            add(key, "set", value);
+            add(key, "get");
+        }
+    }
+    require(!tasks.empty(), "Unknown tool.");
+    return tasks;
+}
+
+
+Json scalar(View value) {
+    auto text = lower(Text(value));
+    if (text == "false" || text == "true") return text == "true";
+    int number{};
+    if (parse(value, number)) return number;
+    double decimal{};
+    const auto end = value.data() + value.size();
+    auto parsed = std::from_chars(value.data(), end, decimal);
+    if (parsed.ec == std::errc{} && parsed.ptr == end && std::isfinite(decimal)) return decimal;
+    return Text(value);
+}
+
+Json fields(const Text& reply, bool roster = false) {
+    Json out = Json::object();
+    if (roster) out["actors"] = Json::array();
+    for (const auto& part : split(reply, '|')) {
+        auto pos = part.find('=');
+        require(pos != Text::npos, "Incomplete game reply.");
+        auto key = part.substr(0, pos);
+        auto value = part.substr(pos + 1);
+        if (roster && key != "count" && key != "next")
+            out["actors"].push_back({{"id",hexID(key)},{"name",value}});
+        else if (key == "id" || key == "trapId" || key == "sourceId" || key == "drinkerId" ||
+                 key == "chestArmorId" || key == "lockedArmorId" || key == "itemId" || key == "recipientId")
+            out[key] = hexID(value);
+        else if (key == "cached") out[key] = Json::parse(value);
+        else if (key == "available" || key == "missingFiles")
+            out[key] = value.empty() ? Strings{} : split(value, ',');
+        else if (key == "name" || key == "itemName" || key == "lockedArmor" || key == "chestArmor" || key == "animationOwner")
+            out[key] = value;
+        else {
+            out[key] = scalar(value);
+            if (out[key] == -1 && (key == "milk" || key == "capacity" || key == "level" || key == "generation" ||
+                key == "lactacid" || key == "pain" || key == "milkBefore" || key == "milkNow")) out[key] = nullptr;
+        }
+    }
+    return out;
+}
+
+Json setting(const Text& key, const Text& description) {
+    const auto row = split(description, '|');
+    require(row.size() >= 5, "Incomplete setting. Read it again after the menu loads.");
+    const auto kind = lower(row[0]);
+    auto rule = lower(row[4]);
+    Json result{{"key",key},{"type",kind},{"current",row[1]},{"default",row[2]},{"description",row[3]},
+                {"scope",kind == "original" ? "current save" : "settings file"}};
+    const bool blocked = rule == "read_only" || rule.starts_with("needs_") || rule == "not_ready";
+    result["writable"] = !blocked;
+    if (blocked) result["reason"] = rule;
+    else if (rule == "range") {
+        require(row.size() == 9, "Invalid slider limits.");
+        result["minimum"] = scalar(row[5]);
+        result["maximum"] = scalar(row[6]);
+        result["step"] = scalar(row[7]);
+        result["unit"] = row[8];
+    } else result["choices"] = Strings(row.begin() + 4, row.end());
+    return result;
+}
+
+Json listSettings(const Json& args, const Strings& tasks, const Strings& replies) {
+    const auto words = split(lower(args.value("search", "")), ' ');
+    const auto offset = args.at("offset").get<size_t>();
+    size_t matched = 0;
+    Json rows = Json::array();
+    auto add = [&](const Text& key, const Text& label, const Text& type) {
+        const auto haystack = lower(key + " " + label);
+        for (const auto& word : words) if (haystack.find(word) == Text::npos) return;
+        if (matched++ >= offset && rows.size() < 10)
+            rows.push_back({{"key",key},{"description",label},{"type",type}});
+    };
+    for (size_t i = 0; i < replies.size(); ++i) {
+        const auto& page = tasks[3*i];
+        if (tasks[3*i+1] == "describe") {
+            const auto parts = split(replies[i], '|');
+            require(parts.size() >= 5, "Incomplete quick setting.");
+            add(page,parts[3],parts[0]);
+        } else {
+            for (const auto& line : split(replies[i], '|')) {
+                const auto parts = split(line, '~');
+                require(parts.size() == 4, "Incomplete MCM page.");
+                add(page + "." + parts[0], parts[3], parts[1]);
+            }
+        }
+    }
+    return {{"settings",rows},{"count",matched},{"next",matched > offset + rows.size() ? Json(offset + rows.size()) : Json(-1)},
+            {"pages","quick general drinking body arousal armor effects reactions traps skyrimnet"}};
+}
+
+using Counts = std::map<Text,int>;
+Json top(const Counts& counts, size_t limit) {
+    std::vector<std::pair<Text,int>> sorted(counts.begin(), counts.end());
+    std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b){ return a.second > b.second; });
+    Json result = Json::object();
+    for (size_t i = 0; i < std::min(limit, sorted.size()); ++i) result[sorted[i].first] = sorted[i].second;
+    return result;
+}
+
+// Only the game's own log is read. Return counts, never raw lines or character names.
+Json events(const std::filesystem::path& path, bool logging) {
+    Json report{{"source","Papyrus.0.log"},{"loggingNow",logging},{"scope","Recorded lines, not live stacks"}};
+    std::ifstream stream(path, std::ios::binary | std::ios::ate);
+    if (!stream || stream.tellg() < 0) {
+        report["status"] = std::filesystem::exists(path) ? "unreadable" : "missing";
+        return report;
+    }
+    constexpr std::streamoff cap = 1024 * 1024;
+    const std::streamoff length = stream.tellg();
+    const auto size = std::min(cap + 1, length);
+    stream.seekg(length - size);
+    Text buffer(static_cast<size_t>(size), '\0');
+    stream.read(buffer.data(), size);
+    buffer.resize(static_cast<size_t>(stream.gcount()));
+    View window(buffer);
+    if (length > cap) {
+        const auto newline = window.find('\n');
+        window.remove_prefix(newline == View::npos ? window.size() : newline + 1);
+    }
+    report["truncated"] = length > cap;
+    std::error_code ec;
+    const auto modified = std::filesystem::last_write_time(path, ec);
+    if (!ec) report["logAgeSeconds"] = std::chrono::duration_cast<std::chrono::seconds>(
+        std::filesystem::file_time_type::clock::now() - modified).count();
+    Counts tags, frames, failures;
+    int entries = 0, releases = 0, detections = 0, peak = 0, burst = 0, lines = 0;
+    View second;
+    while (!window.empty()) {
+        auto end = window.find('\n');
+        auto line = window.substr(0,end);
+        window.remove_prefix(end == View::npos ? window.size() : end + 1);
+        if (line.ends_with('\r')) line.remove_suffix(1);
+        const auto frame = line.find("].");
+        if (frame < 205 && line.find_first_not_of(" \t") < frame) {
+            auto method = line.substr(frame+2, 145);
+            const auto stop = method.find('(');
+            if (stop != View::npos && method.substr(0,stop).find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.") == View::npos) {
+                auto key = lower(Text(method.substr(0,stop)));
+                if (key.starts_with("mme") && key.find('.') != Text::npos) ++frames[key];
+            }
+        }
+        const auto pos = line.find("] [MME");
+        if (pos > 41 || !line.starts_with('[')) continue;
+        const auto last = line.find("] ", pos+3);
+        if (last > pos+66) continue;
+        const auto tag = line.substr(pos+3, last-pos-3);
+        const auto detail = line.substr(last+2);
+        if (tag.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_. -") != View::npos) continue;
+        ++tags[Text(tag)];
+        ++lines;
+        if (tag == "MME Extensions Armor" && detail.starts_with("detected |")) {
+            const auto stamp = line.substr(1,pos-1);
+            if (second != stamp) { second = stamp; burst = 0; }
+            peak = std::max(peak, ++burst);
+            ++detections;
+        } else if (tag == "MME Dungeon Trap") {
+            if (detail.find(" | entry accepted |") != View::npos) ++entries;
+            if (detail.find(" | cleanup |") != View::npos && lower(Text(detail)).find("confirmed release=true") != Text::npos) ++releases;
+            const auto failed = detail.find(" | failure=");
+            if (failed != View::npos) {
+                auto reason = detail.substr(failed+11,80);
+                ++failures[Text(reason.substr(0,reason.find(" |")))];
+            }
+        }
+    }
+    report["status"] = lines || !frames.empty() ? "sampled" : "no_mme_lines";
+    report["mmeLines"] = lines;
+    report["busiestTags"] = top(tags,8);
+    report["loggedStackFrames"] = top(frames,8);
+    report["armorDetections"] = detections;
+    report["peakArmorDetectionsInOneSecond"] = peak;
+    report["trapEntries"] = entries;
+    report["confirmedReleases"] = releases;
+    report["trapFailures"] = top(failures,5);
+    report["phaseTimeouts"] = failures["animation phase timeout"];
+    if (!logging || !lines) report["hint"] = "Enable Papyrus logging in Skyrim and MME before reproducing.";
+    return report;
+}
+
+
+Json formatReply(const Text& name, const Json& args, const Strings& tasks, const Strings& replies, const std::filesystem::path& log) {
+    require(replies.size() * 3 == tasks.size() && !replies.empty(), "No complete reply. Check the game before retrying.");
+    const Text& first = replies.front();
+    for (const auto& reply : replies) {
+        require(!reply.empty(), "Empty game reply. Check the game before retrying.");
+        if (name != "mme_bug_report" && (reply.starts_with("needs_") || reply == "not_ready" || reply == "invalid" ||
+            reply == "unknown_operation" || reply == "unknown_key" || reply == "save_failed" || reply == "read_only" ||
+            reply == "roster_unavailable")) return {{"error",reply}};
+    }
+    if (name == "mme_event_stats") {
+        require(lower(first) == "on" || lower(first) == "off", "Unknown logging state.");
+        return events(log,lower(first) == "on");
+    }
+    if (name == "mme_bug_report") {
+        if (first.starts_with("path=") && first.size() > 5) return {{"saved",true},{"path",first.substr(5)}};
+        return {{"saved",false},{"error",first == "missing" ? "No Papyrus log. Enable Skyrim logging first." : "Export unconfirmed. Check the SKSE log."}};
+    }
+    if (name == "mme_list_settings") return listSettings(args,tasks,replies);
+    if (name == "mme_get_setting") return setting(tasks[0],first);
+    if (name == "mme_set_setting") {
+        auto same = [](const Text& left, const Text& right) {
+            return lower(left) == lower(right) || scalar(left) == scalar(right);
+        };
+        const bool verified = same(first,replies[1]) && same(first,tasks[2]);
+        return {{"key",tasks[0]},{"current",replies[1]},{"verified",verified}};
+    }
+    if (name == "mme_regression" && !first.starts_with("stage=")) {
+        const auto parts = split(first,' ');
+        int passed{}, failed{};
+        require(parts.size() == 6 && lower(parts[0]) == "regression" && lower(parts[1]) == "tests:" &&
+            lower(parts[3]) == "passed," && lower(parts[5]) == "failed." && parse(parts[2],passed) && parse(parts[4],failed)
+            && passed >= 0 && failed >= 0 && passed < 1000000 && failed < 1000000 && passed + failed > 0, "Unconfirmed regression result.");
+        return {{"stage",failed ? "failed" : "passed"},{"passed",passed},{"failed",failed},{"total",passed+failed}};
+    }
+    Json out = fields(first,name == "mme_roster");
+    if (name == "mme_status" || name == "mme_diagnostics") {
+        for (size_t i = 1; i < replies.size(); ++i) out[tasks[3*i+1]] = fields(replies[i]);
+        Strings checks;
+        if (out.value("quest","") != "found") checks.emplace_back("Original MME quest unavailable.");
+        else {
+            for (auto key : {"running","maidRoster","slaveRoster","milkingSpell"})
+                if (!out.value(key,false)) checks.push_back(Text(key) + " unavailable.");
+        }
+        if (out.contains("poll") && out["poll"] <= 0) checks.emplace_back("Milk updates are inactive.");
+        if (out.value("suspended",false)) checks.emplace_back("Another mod requested a pause.");
+        const auto backend = lower(out.value("backend",""));
+        if (backend.find("ostim") != Text::npos && !out.value("ostimPlugin",false)) checks.emplace_back("OStim plugin missing.");
+        if (backend.find("sexlab") != Text::npos && !out.value("sexlabPlugin",false)) checks.emplace_back("SexLab plugin missing.");
+        if (!out.value("menu",false)) checks.emplace_back("MME menu unavailable.");
+        if (!out.value("enabled",false)) checks.emplace_back("MME Extensions disabled.");
+        out["checks"] = checks;
+    }
+    if (tasks[1] == "actor") {
+        Strings clues;
+        const auto state = lower(out.value("state",""));
+        if (state == "both") clues.emplace_back("Actor appears in both rosters.");
+        if (state == "markers_only") clues.emplace_back("MME markers remain without a roster entry.");
+        if (state == "maid" || state == "slave") {
+            for (const auto& [field, sample] : {std::pair{"milk","current"}, std::pair{"capacity","maximum"}}) {
+                if (!out.contains(field) || !out[field].is_number()) clues.push_back(Text(field) + " unavailable.");
+                else if (out.contains("cached") && out["cached"].value("valid",false) && out["cached"].contains(sample) &&
+                    out["cached"][sample].is_number() &&
+                    std::abs(out[field].get<double>() - out["cached"][sample].get<double>()) > 0.001)
+                    clues.push_back(Text(field) + " differs from the last fullness sample.");
+            }
+        }
+        if (out.value("armorLocked",false) && !out.contains("lockedArmorId")) clues.emplace_back("The timed lock has no matching item.");
+        if (out.contains("loaded") && out["loaded"] == false) clues.emplace_back("Worn armor unavailable while unloaded.");
+        if (out.contains("percent") && out["percent"] >= 100) clues.emplace_back("At or above capacity.");
+        if (out.contains("productionPercent") && out["productionPercent"] <= 0) clues.emplace_back("Production multiplier is zero or below.");
+        if (out.contains("cached") && !out["cached"].value("valid",false)) clues.emplace_back("Fullness sample unavailable. Use stored amounts.");
+        out["clues"] = clues;
+    }
+    if (name.starts_with("mme_scene_") || name == "mme_check_action" || name == "mme_request_action" || tasks[1] == "action_result") {
+        const auto stage = lower(out.value("stage",""));
+        require(!stage.empty(), "Missing request stage.");
+        const auto ticket = out.value("requestId","");
+        if (args.contains("request_id") && !ticket.empty())
+            require(lower(ticket) == lower(args.at("request_id").get<Text>()), "Reply belongs to a different request.");
+        if (stage == "ready" || stage == "accepted" || stage == "started" || stage == "completed" || stage == "aborted")
+            require(!ticket.empty(), "No matching request ID.");
+        if (name.starts_with("mme_scene_")) {
+            const bool observed = stage == "started" && lower(out.value("sourceNode","")) == "matched" &&
+                                  lower(out.value("drinkerNode","")) == "matched";
+            out["playback"] = observed ? "both_clips_observed" : "unverified";
+            Strings warnings;
+            if (stage == "accepted" && out.contains("waitingSeconds") && out["waitingSeconds"] >= 5)
+                warnings.emplace_back("Still waiting for startup. Check menus and blocked paths.");
+            if (stage == "aborted" && !out.value("cancelRequested",false)) warnings.emplace_back("Scene ended unexpectedly. Check reason.");
+            if (lower(out.value("assets","")) == "missing") warnings.emplace_back("Required animation files are missing.");
+            if (stage == "started" && out.contains("sourceNode") && !observed)
+                warnings.emplace_back("Both clips have not been confirmed. Check again after the transition.");
+            const auto pose = lower(out.value("animation",""));
+            const auto preference = lower(out.value("preference",""));
+            if (!pose.empty() && !preference.empty() && preference != "random" && pose != preference)
+                warnings.emplace_back("Selected pose differs from the requested pose.");
+            if (!warnings.empty()) out["warnings"] = warnings;
+            if (out.contains("milkBefore") && out["milkBefore"].is_number() && out.contains("milkNow") && out["milkNow"].is_number())
+                out["sourceMilkChange"] = out["milkNow"].get<double>() - out["milkBefore"].get<double>();
+        }
+    }
+    return out;
+}
+
+Json validate(const Text& name, View raw) {
+    for (auto& tool : tools) if (tool.name == name) return arguments(tool,raw);
+    throw std::invalid_argument("Unknown operation. Read GetToolCatalog first.");
+}
+}  // namespace
+
+Text Catalog() {
+    Json rows = Json::array();
+    for (auto& tool : tools)
+        rows.push_back({{"name",tool.name},{"arguments",tool.arguments},{"confirm",tool.confirm},{"description",tool.description}});
+    return dump({{"api",28},{"tools",rows},
+        {"use","Use MMEExtensionsAPI.RunTool(name, JSON text) on SkyLink. On SkyrimNet use MMESetting(ticket, name, run_tool, JSON text) and read the matching MMESettingReply. Use {} for no arguments. ? means optional, = gives the default. Actors are player or eight-digit hex reference IDs. Pass requestId as request_id."},
+        {"safety","For confirm tools, ask first and include boolean confirm=true. Never repeat a write after a timeout without checking. Unknown is not success."},
+        {"example",R"(RunTool("mme_actor_status", "{\"actor\":\"player\"}"))"}});
+}
+
+Strings Plan(Text name, View raw) {
+    try {
+        name = lower(name);
+        return plan(name,validate(name,raw));
+    } catch (const std::invalid_argument& e) {
+        return {dump({{"error",e.what()}})};
+    } catch (...) {
+        return {R"({"error":"Invalid arguments. Send one flat JSON object."})"};
+    }
+}
+
+Text Finish(Text name, View raw, const Strings& replies, const std::filesystem::path& log) {
+    try {
+        name = lower(name);
+        auto args = validate(name,raw);
+        return dump(formatReply(name,args,plan(name,args),replies,log));
+    } catch (const std::invalid_argument& e) {
+        return dump({{"error",e.what()}});
+    } catch (...) {
+        return R"({"error":"Cannot verify the reply. Check the game before retrying."})";
+    }
+}
+}  // namespace MME::Tools

@@ -1,5 +1,10 @@
 Scriptname MMEExtensionsNative Hidden
 
+; Use MMEExtensionsAPI.GetToolCatalog and RunTool from other mods.
+String Function ToolCatalog() Global Native
+String[] Function PlanTool(String toolName, String arguments) Global Native
+String Function FinishTool(String toolName, String arguments, String[] replies) Global Native
+
 ; Returns the saved path, "missing" when no log exists, or empty on failure.
 String Function ExportPapyrusLog() Global Native
 
