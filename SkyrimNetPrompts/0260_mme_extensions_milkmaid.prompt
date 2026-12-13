@@ -41,7 +41,7 @@
 {% set gear = papyrus_util("GetStringValue", actorUUID, "MME.Prompt.Armor", "") %}
 {% if gear != "" %}
 {{ gear }}
-Discuss armor only when relevant. Use your own words. If you and the wearer agree to armor work now, use MMEArmor in this reply. Wait for confirmation before claiming success.
+Discuss gear only when relevant. If you wear it, let the helper act.
 {% endif %}
 {% endif %}
 {% endif %}

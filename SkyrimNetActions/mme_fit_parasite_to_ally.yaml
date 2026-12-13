@@ -1,6 +1,6 @@
 name: FitParasiteToAlly
 label: Add a parasite to an ally's outfit
-description: "A skilled alchemist or mage agrees to bind a parasite to one named nearby ally's worn outfit once the wearer agrees. If bare, ask them to dress first."
+description: "Bind a parasite to a named ally's worn outfit."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,10 +9,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The person who has agreed to help."
+    description: "The speaker doing the work now."
   - type: dynamic
     name: ally
-    description: "The named adult ally who agreed. Never the player or speaker. Ask if unclear."
+    description: "Exact name of the nearby adult wearer. Never the speaker or player. Ask if unclear."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
@@ -24,4 +24,36 @@ eligibilityRules:
         comparisonOperator: "=="
         expectedValue: false
     logicalOperator: "AND"
+    required: true
+  # Show the job only to trained helpers. MME checks the wearer and item again.
+  - conditions:
+      - decoratorName: "is_in_faction"
+        arguments: ["currentActor", "JobApothecaryFaction"]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: "is_in_faction"
+        arguments: ["currentActor", "JobCourtWizardFaction"]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Alchemy"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Enchanting"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Alteration"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Restoration"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Conjuration"]
+        comparisonOperator: ">="
+        expectedValue: 50
+    logicalOperator: "OR"
     required: true

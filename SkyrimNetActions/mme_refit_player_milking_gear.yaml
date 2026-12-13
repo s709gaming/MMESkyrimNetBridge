@@ -26,3 +26,15 @@ eligibilityRules:
         expectedValue: 1
     logicalOperator: "AND"
     required: true
+  # Show the job only to trained helpers. MME checks the wearer and item again.
+  - conditions:
+      - decoratorName: "is_in_faction"
+        arguments: ["currentActor", "JobBlacksmithFaction"]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Smithing"]
+        comparisonOperator: ">="
+        expectedValue: 50
+    logicalOperator: "OR"
+    required: true

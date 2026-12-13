@@ -1,6 +1,6 @@
 name: DetachFittingFromPlayer
 label: Detach fitting from player
-description: "Remove the added device, parasite or growth from the player's clothes and leave them on. This includes releasing its own lock if needed. An artisan handles machinery. A mage or alchemist handles growths."
+description: "Detach the fitting from the player's clothes. Leave the clothes on. An artisan handles devices. An alchemist or mage handles growths and parasites."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,7 +9,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The person who has agreed to help."
+    description: "The speaker doing the work now."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
@@ -25,4 +25,44 @@ eligibilityRules:
         comparisonOperator: "=="
         expectedValue: 1
     logicalOperator: "AND"
+    required: true
+  # Show the job only to trained helpers. MME checks the wearer and item again.
+  - conditions:
+      - decoratorName: "is_in_faction"
+        arguments: ["currentActor", "JobBlacksmithFaction"]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Smithing"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "is_in_faction"
+        arguments: ["currentActor", "JobApothecaryFaction"]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: "is_in_faction"
+        arguments: ["currentActor", "JobCourtWizardFaction"]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Alchemy"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Enchanting"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Alteration"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Restoration"]
+        comparisonOperator: ">="
+        expectedValue: 50
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Conjuration"]
+        comparisonOperator: ">="
+        expectedValue: 50
+    logicalOperator: "OR"
     required: true

@@ -63,7 +63,7 @@ class Services(unittest.TestCase):
             self.assertIn("MMEVendorServices.CanUseFittings(playerActor, milkController)",
                           script("MME"+name+"Dialogue"))
         for path in (ROOT/"SkyrimNetActions").glob("mme_fit_*.yaml"):
-            self.assertIn("dress first",path.read_text())
+            self.assertIn("worn outfit",path.read_text())
         self.assertIn("dress first",(ROOT/"SkyrimNetActions/mmearmor.yaml").read_text())
 
     def test_ally_actions_from_speaker_to_verified_result(self):
@@ -102,12 +102,12 @@ class Services(unittest.TestCase):
         load(env,"MMEArmorContext",dict(AllyOutfit="target,milk,name,worn"))
         def describe():
             return env["AllyOutfit"](ally,milk,ally.name,coat)
-        self.assertIn("Ask",describe())
+        self.assertIn("room for a fitting",describe())
         confirmed = True
         for number,kind in enumerate(("milk","living","parasite","dwemer"),1):
             path = ROOT/"SkyrimNetActions"/f"mme_fit_{kind}_to_ally.yaml"
             body = path.read_text()
-            self.assertIn("wearer agrees",body)
+            self.assertIn("named ally",body)
             self.assertIn("Ask if unclear",body)
             self.assertNotIn("MME.Prompt.CanFit",body)
             action = re.search(r"executionFunctionName: (\w+)",body)[1]
@@ -217,7 +217,7 @@ class Services(unittest.TestCase):
         for forbidden in ["TakeOff(", "UnequipItem(", "ReleaseQuiet("]:
             self.assertNotIn(forbidden,branch)
         for role in ("player", "ally"):
-            self.assertIn("leave them on", (actions/f"mme_detach_fitting_from_{role}.yaml").read_text())
+            self.assertIn("Leave the clothes on", (actions/f"mme_detach_fitting_from_{role}.yaml").read_text())
             self.assertIn("entire outfit", (actions/f"mme_take_off_special_armor_for_{role}.yaml").read_text())
 
     def test_player_choices_match_the_worn_item(self):
@@ -263,16 +263,64 @@ class Services(unittest.TestCase):
         self.assertIs(check("artisan",False,"coat","7"),True)
         self.assertEqual(calls,["wearer"])
 
+    def test_skyrimnet_shows_fittings_to_the_right_helpers(self):
+        # Keep the visible choices in step with the trade checks in Papyrus.
+        service = script("MMEVendorServices").split("Bool Function Skilled(")[1].split("Bool experienced")[0]
+        trades = {"smith": ("JobBlacksmithFaction",), "mage": ("JobApothecaryFaction", "JobCourtWizardFaction")}
+        skills = {"smith": ("Smithing",), "mage": ("Alchemy", "Enchanting", "Alteration", "Restoration", "Conjuration")}
+        self.assertEqual(set(re.findall(r'GetBaseActorValue\("(\w+)"\) >= 50', service)), set(skills["smith"]+skills["mage"]))
+        for path in (ROOT/"SkyrimNetActions").glob("mme_*.yaml"):
+            if not path.name.startswith(("mme_fit_", "mme_detach_fitting_", "mme_refit_")):
+                continue
+            jobs = ("smith","mage") if "detach" in path.name else ("mage",) if any(k in path.name for k in ("living","parasite")) else ("smith",)
+            groups = path.read_text().split("  - conditions:")
+            self.assertEqual(len(groups), 3, path.name)
+            self.assertIn('logicalOperator: "AND"', groups[1])
+            self.assertIn('logicalOperator: "OR"\n    required: true', groups[2])
+            fields = re.findall(r'decoratorName: "(\w+)"\s+arguments: \["currentActor", "(\w+)"\]\s+comparisonOperator: "(\S+)"\s+expectedValue: (\w+)', groups[2])
+            expected = [("is_in_faction", name, "==", "true") for job in jobs for name in trades[job]]
+            expected += [("get_base_actor_value", skill, ">=", "50") for job in jobs for skill in skills[job]]
+            self.assertCountEqual(fields, expected, path.name)
+
+    def test_helper_and_wearer_get_distinct_instructions(self):
+        # The helper may see only the category before deciding whether to act.
+        actions = ROOT/"SkyrimNetActions"
+        def description(filename):
+            text = (actions/filename).read_text()
+            return re.search(r'^description: "(.+)"', text, re.M)[1]
+        rule = description("mmearmor.yaml")
+        for words in ("Helper only", "detach", "now", "confirmation"):
+            self.assertIn(words, rule)
+        self.assertLessEqual(len(rule), 210)
+        bio = (ROOT/"SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt").read_text()
+        self.assertIn("let the helper act", bio)
+        for role in ("player", "ally"):
+            for kind in ("milk", "living", "parasite", "dwemer"):
+                text = description(f"mme_fit_{kind}_to_{role}.yaml")
+                self.assertIn("named ally" if role == "ally" else "player", text)
+                self.assertIn("worn outfit", text)
+                self.assertLessEqual(len(text), 110)
+                self.assertEqual("Milk Maid" in text, role == "player")
+            remove = description(f"mme_detach_fitting_from_{role}.yaml")
+            self.assertIn("Detach the fitting", remove)
+            self.assertIn("Leave the clothes on", remove)
+
     def test_dialogue_stays_in_character(self):
         for path in (ROOT/"SkyrimNetActions").glob("*.yaml"):
             body = path.read_text()
             description = re.search(r'^description: "(.+)"', body, re.M)[1]
+            if path.name == "mmearmor.yaml":
+                # The helper needs the exact action line, even when the spoken reply sounds right.
+                action = r'`ACTION: MMEArmor PARAMS: {\"intent\":\"job and wearer\"}`'
+                self.assertEqual(description.count(action), 1)
+                description = description.replace(action, "")
             self.assertNotRegex(description, r"MME|OStim|Papyrus|MCP|API|inventory")
             if "BuyAllMilkFromPlayer" in body:
                 for phrase in ("all", "means", "reason", "partial", "one payment"):
                     self.assertIn(phrase, body)
             if path.name.startswith(("mme_detach_", "mme_fit_")) and ("living" in path.name or "parasite" in path.name):
-                self.assertIn("alchemist or mage", description)
+                self.assertIn("JobApothecaryFaction", body)
+                self.assertIn("JobCourtWizardFaction", body)
             if "UnlockTimedArmor" in body:
                 self.assertIn("Milk Maid", description)
                 self.assertIn("Dwemer", description)

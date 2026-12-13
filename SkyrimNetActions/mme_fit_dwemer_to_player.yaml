@@ -1,6 +1,6 @@
 name: FitDwemerToPlayer
 label: Add a Dwemer fitting to the player's clothes
-description: "An artisan skilled in Dwemer craft agrees to fit a milking mechanism to the player's worn outfit now. If bare, ask them to dress first."
+description: "Fit a Dwemer mechanism to the player's worn outfit. This can make the player a Milk Maid."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,7 +9,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The person who has agreed to help."
+    description: "The speaker doing the work now."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
@@ -25,4 +25,16 @@ eligibilityRules:
         comparisonOperator: "=="
         expectedValue: 1
     logicalOperator: "AND"
+    required: true
+  # Show the job only to trained helpers. MME checks the wearer and item again.
+  - conditions:
+      - decoratorName: "is_in_faction"
+        arguments: ["currentActor", "JobBlacksmithFaction"]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: "get_base_actor_value"
+        arguments: ["currentActor", "Smithing"]
+        comparisonOperator: ">="
+        expectedValue: 50
+    logicalOperator: "OR"
     required: true

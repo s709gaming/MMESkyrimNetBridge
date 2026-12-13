@@ -82,7 +82,7 @@ Bool Function Tight(Actor target, Armor worn, Int added) Global
     Return fitted >= 0 && MME_Storage.getMaidLevel(target) > fitted
 EndFunction
 
-; Describe the outfit only. The wearer still needs to agree to the work.
+; Describe the outfit. Leave the decision to the conversation.
 String Function AllyOutfit(Actor target, MilkQUEST milk, String name, Armor worn) Global
     If !MMEFollowerArmorRescue.IsKnownAlly(target) || !MMEVendorServices.CanUseFittings(target, milk) || !MMEVendorServices.Nearby(target)
         Return ""
@@ -93,7 +93,7 @@ String Function AllyOutfit(Actor target, MilkQUEST milk, String name, Armor worn
     If MMETimedArmorLock.IsLocked(target) || target.GetWornForm(Armor.GetMaskForSlot(32)) != worn
         Return ""
     EndIf
-    Return name + " wears an ordinary outfit. Ask before adding a fitting."
+    Return name + " wears an ordinary outfit with room for a fitting."
 EndFunction
 
 ; Read the worn copy, even when two pieces share a name.
