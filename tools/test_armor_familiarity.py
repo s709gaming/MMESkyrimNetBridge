@@ -53,6 +53,23 @@ class Familiarity(unittest.TestCase):
   self.equip();self.assertTrue(self.ns['OnEquip'](self.actor,Item()));self.assertTrue(self.equip())
  def test_missing_actor_and_clock_rewind(self):
   self.assertFalse(self.ns['OnEquip'](None,self.item));self.equip();self.remove();self.now-=1;self.assertTrue(self.equip())
+ def test_only_plain_npc_equips_skip_the_second_lookup(self):
+  for root in (R,R/'fomod/choices/ostim-only'):
+   event=(root/'Source/Scripts/MMEAlertsController.psc').read_text().split('Event OnArmorEquipped(',1)[1].split('EndEvent',1)[0]
+   start=event.index('If armorClass == 0 && milkController')
+   for call in ('MMEActorPromptState.Refresh','ClassifyArmor','MMEArmorFamiliarity.OnEquip','HandleCustomArmorEquipped','MMEMilkingEquipmentRefit.HandleArmorEquipped','TryLockRegisteredEquip'):
+    self.assertLess(event.index(call),start)
+   end=event.index('If alreadyTimedLocked && !initialLock',start)
+   body=event[start:end]
+   self.assertIn('Return',body)
+   self.assertIn('If diagnostic',body)
+   ns=dict(Game=NS(GetPlayer=lambda:'player'),diagnostic=False)
+   code='Function Skip()\n'+body.replace('        Return\n','        Return True\n')+'Return False\nEndFunction'
+   exec(translate('Skip','armorClass,milkController,chestTrapEquip,alreadyTimedLocked,initialLock,wearer',code),ns)
+   args=[0,True,False,False,False,'npc']
+   self.assertTrue(ns['Skip'](*args))
+   for i,value in enumerate([1,None,True,True,True,'player']):
+    self.assertFalse(ns['Skip'](*args[:i],value,*args[i+1:]))
  def test_integration_preserves_gameplay_and_explicit_traps(self):
   c=(R/'Source/Scripts/MMEAlertsController.psc').read_text();e=c.split('Event OnArmorEquipped(',1)[1].split('EndEvent',1)[0]
   gate=e.index('If familiarEquip && !chestTrapEquip')

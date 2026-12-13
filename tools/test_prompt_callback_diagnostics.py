@@ -5,6 +5,18 @@ from test_tentacle_tiers import translate
 R=Path(__file__).resolve().parents[1]
 STATE=(R/'Source/Scripts/MMEActorPromptState.psc').read_text()
 class Contracts(unittest.TestCase):
+ def test_suspended_upgrade_calls_can_finish(self):
+  ns={}
+  exec(translate('BoolJson','value',STATE),ns)
+  self.assertEqual([ns['BoolJson'](x) for x in (True,False)],['true','false'])
+  for path in ['Source/Scripts','fomod/choices/ostim-only/Source/Scripts']:
+   bridge=(R/path/'MMEAlertsSkyrimNet.psc').read_text()
+   self.assertIn('Function TracePromptCallback(String callbackName, Actor target, String detail) Global',bridge)
+   self.assertIn('String Function PromptCallbackReturn(String callbackName, Actor target, String value, String reason) Global',bridge)
+   exec(translate('PromptCallbackReturn','callbackName,target,value,reason',bridge),ns)
+   for value in ('', 'true', '{"enabled":false}'):
+    self.assertEqual(ns['PromptCallbackReturn']('GetActorState',None,value,'legacy'),value)
+   self.assertNotIn('recent milk drinker lore rendered',bridge)
  def test_callback_behavior_preserved(self):
   for key,digest in json.loads((R/'tools/prompt-callback-baseline.json').read_text()).items():
    file,name=key.split('|');s=(R/file).read_text()
@@ -18,7 +30,8 @@ class Contracts(unittest.TestCase):
   ns={}
   exec(translate('StatusFlags','milkEnabled,armorEnabled',STATE),ns)
   result=next(line for line in STATE.splitlines() if 'String result = ' in line).split(' = ',1)[1]
-  self.assertNotRegex(STATE,r'Return "(true|false)"')
+  self.assertNotIn('BoolJson(',STATE.split('Function GetActorState(',1)[1].split('EndFunction',1)[0])
+  self.assertNotRegex(STATE.split('String Function StatusFlags',1)[1],r'Return "(true|false)"')
   from types import SimpleNamespace
   for milk in (True,False):
    for armor in (True,False):

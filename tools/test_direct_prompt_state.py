@@ -64,6 +64,13 @@ class Publishing(unittest.TestCase):
   body=src.split('Function Refresh(Actor target) Global',1)[1].split('EndFunction',1)[0].split('    String signature',1)[0]
   src=src[:src.index('Function Refresh(Actor target) Global')]+'Function Refresh(Actor target) Global'+body+'EndFunction'
   for name,args in [('RefreshConfig',''),('Invalidate','target,reason="test"'),('Refresh','target')]:exec(translate(name,args,src),self.ns)
+ def test_drinking_does_not_grant_maid_lore(self):
+  bridge=self.ns['MMEAlertsSkyrimNet']
+  bridge.RecentMilkDrinkerPrompt=lambda a:'true'
+  bridge.MilkLoreText=lambda a:self.fail("non-maid lore lookup")
+  self.ns['Refresh'](self.player)
+  self.assertEqual(self.store.GetIntValue(self.player,'MME.Prompt.Recent'),1)
+  self.assertEqual(self.store.GetStringValue(self.player,'MME.Prompt.Lore'),'')
  def test_scene_ends_between_role_and_guidance(self):
   calls=[]
   def role(actor):

@@ -76,6 +76,14 @@ String Function GetActorState(Actor target) Global
     Return result
 EndFunction
 
+; Older saves may resume a status check here. New checks use StatusFlags.
+String Function BoolJson(Bool value) Global
+    If value
+        Return "true"
+    EndIf
+    Return "false"
+EndFunction
+
 ; Papyrus can reuse "TRUE" for a standalone "true". Keep each flag with its key.
 String Function StatusFlags(Bool milkEnabled, Bool armorEnabled) Global
     String flags = "\"milkEnabled\": false"
@@ -207,6 +215,11 @@ Function Initialize() Global
 EndFunction
 
 Function Observe(Actor[] nearby) Global
+    Bool measure = MMELog.IsDiagnosticEnabled()
+    Float started = 0.0
+    If measure
+        started = Utility.GetCurrentRealTime()
+    EndIf
     RefreshConfig()
     ; Clear actors that left the observed set instead of retaining stale equipment.
     Int old = StorageUtil.FormListCount(None, "MME.Prompt.Observed")
@@ -227,6 +240,12 @@ Function Observe(Actor[] nearby) Global
         EndIf
         index += 1
     EndWhile
+    If measure
+        Float elapsed = Utility.GetCurrentRealTime() - started
+        If elapsed >= 1.0
+            MMELog.MasterDiagnostic("[MME Actor Prompt] slow nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed)
+        EndIf
+    EndIf
 EndFunction
 
 Function Refresh(Actor target) Global
@@ -309,7 +328,8 @@ Function RefreshOwned(Actor target) Global
         TrackRecent(target)
     EndIf
     String lore = ""
-    If maid || recent == "true"
+    ; Drinking alone never grants Milk Maid lore. The recent drink flag stays separate.
+    If maid
         lore = MMEAlertsSkyrimNet.MilkLoreText(target)
     EndIf
     String role = MMEAlertsSkyrimNet.BreastfeedingPromptRole(target)

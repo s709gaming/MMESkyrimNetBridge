@@ -44,6 +44,34 @@ class PatronPreparation(unittest.TestCase):
   milk.MilkSlave.Find=lambda actor:0
   self.assertTrue(blocked(Actor(),milk,roles,True))
   self.assertIn('invitedMaidAllowed = mode == 2 && playerOffer && explicitPatron != None', SOURCE)
+ def test_clicked_offer_release_reasons(self):
+  class Distance(float):
+   def __radd__(self,prefix):return prefix+str(self)
+  flags=dict(session=7,menu=False,enabled=True,movement=True,sit=0,safe=True,maid=True,cell=1,distance=180,reserved=False)
+  player=NS(GetSitState=lambda:flags["sit"],GetParentCell=lambda:1,GetDistance=lambda actor:Distance(flags["distance"]))
+  npc=NS(GetParentCell=lambda:flags["cell"])
+  ns=dict(MMEExtensionsNative=NS(GetMovementSlapSession=lambda:flags["session"]),
+   UI=NS(IsMenuOpen=lambda name:flags["menu"]),Enabled=lambda:flags["enabled"],
+   Game=NS(IsMovementControlsEnabled=lambda:flags["movement"]),Safe=lambda who:flags["safe"],
+   MMEExtensionsAPI=NS(IsMilkMaid=lambda who:flags["maid"]),
+   MMEPatronEncounterCoordinator=NS(Reserved=lambda who:flags["reserved"]))
+  exec(translate("DialogueRange","",SOURCE),ns)
+  ns["DialogueRange"]=lambda limit=ns["DialogueRange"]():Distance(limit)
+  exec(translate("ClickReleaseBlock","source,receiver,clickEpoch",SOURCE),ns)
+  check=ns["ClickReleaseBlock"]
+  self.assertEqual(check(player,npc,7),"")
+  self.assertEqual(check(player,None,7),"actor missing")
+  for key,bad,expected in [
+   ("session",8,"save changed"),("menu",True,"dialogue still open"),("enabled",False,"encounters disabled"),
+   ("movement",False,"movement controls disabled"),("sit",3,"player not standing"),("safe",False,"player unavailable"),
+   ("maid",False,"player no longer a Milk Maid"),("cell",2,"different cells"),
+   ("distance",181,"out of range | distance=181.0 | limit=180.0"),("reserved",True,"player already reserved")]:
+   with self.subTest(key=key):
+    original=flags[key]
+    flags[key]=bad
+    self.assertEqual(check(player,npc,7),expected)
+    flags[key]=original
+  self.assertIn("ClickReleaseBlock(source, explicitPatron, clickEpoch)",SOURCE)
  def test_clicked_line_finishes_while_patron_stands(self):
   maid,patron=self.ns['Maid'],self.ns['Patron']
   maid.GetCurrentScene=patron.GetCurrentScene=lambda:None

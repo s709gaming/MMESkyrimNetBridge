@@ -1512,6 +1512,13 @@ Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm,
         ; first introductions when repeat trap stories are disabled.
         MMEChestArmorTrap.ClearTrapEquip(wearer, "initial story claimed")
     EndIf
+    ; Ordinary NPC gear has no reaction. Keep the outfit and lock updates above.
+    If armorClass == 0 && milkController != None && !chestTrapEquip && !alreadyTimedLocked && !initialLock && wearer != Game.GetPlayer()
+        If diagnostic
+            MMEArmorScript.ReportArmor(diagnostic, "ordinary NPC gear skipped | actor=" + wearer + " | armor=" + equippedArmor)
+        EndIf
+        Return
+    EndIf
     If alreadyTimedLocked && !initialLock
         MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] equip presentation suppressed: active timed armor lock | actor=" + GetActorName(wearer))
         MMEArmorScript.HandleFamiliarArmorEquipped(wearer, equippedArmor)

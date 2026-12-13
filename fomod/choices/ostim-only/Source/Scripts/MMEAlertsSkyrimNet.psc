@@ -505,6 +505,14 @@ Function MarkRecentMilkDrinker(Actor drinker) Global
     EndIf
 EndFunction
 
+; Let unfinished calls from older saves return quietly after an update.
+Function TracePromptCallback(String callbackName, Actor target, String detail) Global
+EndFunction
+
+String Function PromptCallbackReturn(String callbackName, Actor target, String value, String reason) Global
+    Return value
+EndFunction
+
 String Function RecentMilkDrinkerPrompt(Actor drinker) Global
     If !IsExtensionsEnabled() || drinker == None || !StorageUtil.HasFloatValue(drinker, "MME.Extensions.SkyrimNet.RecentMilkDrink")
         Return ""
@@ -514,9 +522,6 @@ String Function RecentMilkDrinkerPrompt(Actor drinker) Global
     If markedAt > now || now - markedAt > 90.0
         StorageUtil.UnsetFloatValue(drinker, "MME.Extensions.SkyrimNet.RecentMilkDrink")
         Return ""
-    EndIf
-    If MMELog.IsDiagnosticEnabled()
-        MMELog.Diagnostic("[MMEAlert SkyrimNet] recent milk drinker lore rendered | actor=" + ResolveActorName(drinker, "unnamed actor"))
     EndIf
     Return "true"
 EndFunction

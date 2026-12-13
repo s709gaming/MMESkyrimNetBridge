@@ -380,7 +380,9 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     If clickEpoch >= 0
         ; The INFO owns the opening idle. Check prerequisites during its goodbye,
         ; then let normal actor preparation take over only after dialogue releases.
-        Trace("clicked offer checks ready | elapsed=" + (Utility.GetCurrentRealTime() - enteredAt))
+        If MMELog.IsDiagnosticEnabled()
+            Trace("clicked offer checks ready | receiver=" + explicitPatron + " | distance=" + source.GetDistance(explicitPatron) + " | elapsed=" + (Utility.GetCurrentRealTime() - enteredAt))
+        EndIf
         RegisterPairVoices(source, explicitPatron)
         Float untilClose = Utility.GetCurrentRealTime() + 20.0
         While UI.IsMenuOpen("Dialogue Menu") && Utility.GetCurrentRealTime() < untilClose && clickEpoch == MMEExtensionsNative.GetMovementSlapSession()
@@ -395,8 +397,9 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         While explicitPatron.IsInDialogueWithPlayer() && !UI.IsMenuOpen("Dialogue Menu") && Utility.GetCurrentRealTime() - closedAt < 3.0 && clickEpoch == MMEExtensionsNative.GetMovementSlapSession()
             Utility.WaitMenuMode(0.1)
         EndWhile
-        If clickEpoch != MMEExtensionsNative.GetMovementSlapSession() || UI.IsMenuOpen("Dialogue Menu") || !Enabled() || !Game.IsMovementControlsEnabled() || source.GetSitState() != 0 || !Safe(source) || !MMEExtensionsAPI.IsMilkMaid(source) || source.GetParentCell() != explicitPatron.GetParentCell() || !DialoguePairInRange(source, explicitPatron) || MMEPatronEncounterCoordinator.Reserved(source)
-            Trace("clicked offer cancelled | pair or conversation changed")
+        String releaseBlock = ClickReleaseBlock(source, explicitPatron, clickEpoch)
+        If releaseBlock != ""
+            Trace("clicked offer cancelled | receiver=" + explicitPatron + " | reason=" + releaseBlock + " | elapsed=" + (Utility.GetCurrentRealTime() - enteredAt) + " | after close=" + (Utility.GetCurrentRealTime() - closedAt))
             Return 0
         EndIf
         Trace("clicked offer released | elapsed=" + (closedAt - enteredAt) + " | release wait=" + (Utility.GetCurrentRealTime() - closedAt))
@@ -635,8 +638,42 @@ Package Function PlayerTravelPackage()
     Return Game.GetFormFromFile(0x811, "MME Extensions - Patron Encounters.esp") as Package
 EndFunction
 
+; Record the first failed check while the reply ends. The pair may move before the next update.
+String Function ClickReleaseBlock(Actor source, Actor receiver, Int clickEpoch)
+    If clickEpoch != MMEExtensionsNative.GetMovementSlapSession()
+        Return "save changed"
+    ElseIf UI.IsMenuOpen("Dialogue Menu")
+        Return "dialogue still open"
+    ElseIf !Enabled()
+        Return "encounters disabled"
+    ElseIf source == None || receiver == None
+        Return "actor missing"
+    ElseIf !Game.IsMovementControlsEnabled()
+        Return "movement controls disabled"
+    ElseIf source.GetSitState() != 0
+        Return "player not standing"
+    ElseIf !Safe(source)
+        Return "player unavailable"
+    ElseIf !MMEExtensionsAPI.IsMilkMaid(source)
+        Return "player no longer a Milk Maid"
+    ElseIf source.GetParentCell() != receiver.GetParentCell()
+        Return "different cells"
+    EndIf
+    Float separation = source.GetDistance(receiver)
+    If separation > DialogueRange()
+        Return "out of range | distance=" + separation + " | limit=" + DialogueRange()
+    ElseIf MMEPatronEncounterCoordinator.Reserved(source)
+        Return "player already reserved"
+    EndIf
+    Return ""
+EndFunction
+
+Float Function DialogueRange()
+    Return 180.0
+EndFunction
+
 Bool Function DialoguePairInRange(Actor source, Actor receiver)
-    Return source != None && receiver != None && source.GetParentCell() == receiver.GetParentCell() && source.GetDistance(receiver) <= 180.0
+    Return source != None && receiver != None && source.GetParentCell() == receiver.GetParentCell() && source.GetDistance(receiver) <= DialogueRange()
 EndFunction
 
 Actor TravelRunner
