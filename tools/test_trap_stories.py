@@ -20,11 +20,14 @@ class Routes(unittest.TestCase):
 class Clocks(unittest.TestCase):
  def test_reading_time_preserves_capture_and_exhaustion(self):
   calls=[];ns={'StoryPending':True,'StoryStarted':10.,'Phase':2,'Deadline':20.,'LastTick':10.,'HoldStarted':10.,'Subject':'actor','ExhaustionRequest':7,'IsLive':lambda:True,'UnregisterForMenu':lambda _:None,'Utility':NS(GetCurrentRealTime=lambda:70.),'MMEExhaustion':NS(ResumeAfterStory=lambda *a:calls.append(a))}
+  armed=[]
+  ns['ArmEscape']=lambda:armed.append((ns['StoryPending'],ns['Deadline'],ns['LastTick'],ns['HoldStarted']))
   code=translate('ResumeStoryClock','',SEQ).splitlines();code.insert(1,'    global StoryPending,Deadline,LastTick,HoldStarted')
   exec('\n'.join(code),ns);ns['ResumeStoryClock']()
   self.assertEqual((ns['Deadline'],ns['LastTick'],ns['HoldStarted']),(80,70,70));self.assertFalse(ns['StoryPending'])
   ns['ResumeStoryClock']();self.assertEqual(ns['Deadline'],80)
   ns.update(StoryPending=True,Phase=4);ns['ResumeStoryClock']();self.assertEqual(calls,[('actor',7)])
+  self.assertEqual(armed,[(False,80,70,70)])
  def test_exhaustion_pause_is_request_scoped_and_idempotent(self):
   mem=Memory();mem.HasFloatValue=lambda a,k:(a,k) in mem.values
   mem.AdjustFloatValue=lambda a,k,v:mem.SetFloatValue(a,k,mem.GetFloatValue(a,k)+v)

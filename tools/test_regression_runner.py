@@ -1,5 +1,5 @@
 """Make new suites visible and prove the runner reports real failures."""
-from contextlib import redirect_stdout
+from contextlib import asynccontextmanager, redirect_stdout
 import io
 import json
 import os
@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from check_mme_live import check_both
 from run_regression import ARCHIVE, ROOT, TOOLS, calls, collect, suites
 
 
@@ -37,6 +38,37 @@ class Coverage(unittest.TestCase):
         self.assertEqual(expected - set(names) - nested, set())
         self.assertIn("check_mme_mcm_adapter", names)
         self.assertIn("verify_dungeon_package", names)
+
+    def test_zip_checks_use_the_selected_candidate_or_stay_off(self):
+        candidate = ROOT / "other builds" / "candidate.zip"
+        full = dict(suites(ROOT, candidate, None, "pwsh"))
+        source = dict(suites(ROOT, None, None, "pwsh"))
+        self.assertNotIn("check_mme_mcm_adapter", full)
+        for name in ("test_external_traps", "test_sse_compat", "test_tentacle_package",
+                     "verify_dungeon_package", "developer_files", "installer_xml"):
+            self.assertIn(candidate, full[name], name)
+            self.assertNotIn(ARCHIVE, full[name], name)
+            if name != "test_external_traps":
+                self.assertNotIn(name, source)
+        self.assertEqual(source["test_external_traps"], full["test_external_traps"][:-1])
+
+    def test_unexpected_skips_and_replaced_zip_are_reported(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            out = Path(folder)
+            archive = out / "candidate.zip"
+            archive.write_bytes(b"first")
+            skip = [sys.executable, "-c", "print('OK (skipped=1)')"]
+            jobs = [("test_external_traps", skip)]
+            self.assertEqual(collect(jobs, out, 5, ["player ZIP"]), 0)
+            self.assertEqual(collect(jobs, out, 5, [], archive), 1)
+            report = json.loads((out / "summary.json").read_bytes())
+            self.assertEqual(report["suites"][0]["status"], "incomplete")
+            self.assertEqual(report["skipped"], 1)
+            swap = [sys.executable, "-c", "import sys; open(sys.argv[1], 'wb').write(b'new')", archive]
+            self.assertEqual(collect([("swap", swap)], out, 5, [], archive), 1)
+            report = json.loads((out / "summary.json").read_bytes())
+            self.assertTrue(report["archiveChanged"])
+            self.assertFalse(report["ok"])
 
     def test_comments_and_unchecked_exit_codes_do_not_count(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -71,6 +103,46 @@ class Coverage(unittest.TestCase):
             self.assertEqual(report["suites"][0]["exitCode"], 7)
             self.assertIn("failure evidence", (out / "failed.log").read_text())
             self.assertIn("finished", (out / "last.log").read_text())
+
+
+class LiveProbe(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.calls = []
+        self.setting = {True: "0.06", False: "0.06"}
+        self.total = 138
+
+    @asynccontextmanager
+    async def connect(self, server):
+        async def request(key, operation, text):
+            self.calls.append((bool(server), key, operation, text))
+            if operation == "tool_catalog":
+                return json.dumps(dict(api=29, tools=[{"name": str(i)} for i in range(28)]))
+            self.assertEqual(operation, "run_tool")
+            if key == "mme_get_setting":
+                return json.dumps(dict(key="original.MilkGenValue", current=self.setting[bool(server)]))
+            if key == "mme_regression":
+                self.assertEqual(json.loads(text), {"confirm": True})
+                return json.dumps(dict(stage="passed", passed=self.total, failed=0, total=self.total))
+            self.assertIn(key, ("mme_armor_status", "mme_troubleshoot"))
+            return json.dumps(dict(id="00000014", loaded=True))
+        yield request
+
+    async def test_read_only_by_default_and_disagrees_on_stale_reply(self):
+        with redirect_stdout(io.StringIO()):
+            await check_both(self.connect, "SkyLink", False)
+            self.assertEqual(len(self.calls), 8)
+            self.assertFalse(any(key == "mme_regression" for _, key, _, _ in self.calls))
+            self.setting[False] = "0.09"
+            with self.assertRaisesRegex(ValueError, "disagree on setting"):
+                await check_both(self.connect, "SkyLink", False)
+
+    async def test_explicit_regression_checks_both_routes_and_rejects_empty_results(self):
+        with redirect_stdout(io.StringIO()):
+            await check_both(self.connect, "SkyLink", True)
+            self.assertEqual([s for s, k, _, _ in self.calls if k == "mme_regression"], [True, False])
+            self.total = 0
+            with self.assertRaisesRegex(ValueError, "missing or failed"):
+                await check_both(self.connect, "SkyLink", True)
 
 
 if __name__ == "__main__":

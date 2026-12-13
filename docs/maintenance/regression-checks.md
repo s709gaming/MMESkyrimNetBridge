@@ -16,10 +16,11 @@ The command uses PowerShell 7 when available. Use `--shell` to select another ex
 
 ## Reading the result
 
-The first line gives the location of `summary.json` under `build/diagnostics/regression-*`. Each suite writes a log beside it. Check `complete`, `failed` and `omitted`. A suite can run hundreds of cases. The totals count suites.
+The first line gives the location of `summary.json` under `build/diagnostics/regression-*`. Each suite writes a log beside it. Look for `complete: true` and `ok: true`. Check `omitted` and `skipped` before signing off. The pass and failure totals count suites. A failed suite includes a short reason and its log name.
 
 - The runner continues after failures. A failed check, empty unittest run, missing program or timeout gives a nonzero exit code. The default limit is 180 seconds per suite. Adjust it with `--timeout`.
-- The default ZIP is `dist/MME Extensions.zip`. Pass `--archive` for a different published copy. Use `--skip-archive` during development. Some checks still need local compiled scripts.
+- The default ZIP is `dist/MME Extensions.zip`. Use `--archive "dist/your candidate.zip"` for a named build. Check the path and SHA-256 in the report. Replacing the ZIP during a run fails the check.
+- Use `--skip-archive` for local changes. This still tests trap behavior and reports one expected skip for the trap installer. Unexpected unittest skips fail the run. Some checks need compiled scripts.
 - An older ZIP may contain rebuilt OStim or roster files. The audit verifies manifest hashes and compares disassembled scripts when bytes differ. It ignores build metadata, declaration order and jump label numbering. Parameter order, instructions and jump destinations must match. The report lists these files.
 - Release builds still require exact matches to build inputs. Use `build-package.ps1` to create and validate a new candidate.
 
@@ -33,11 +34,19 @@ For a new Papyrus suite, include it in the package and call it from `MMERegressi
 
 Offline checks simulate action requests, reloads, event delivery and both MCP connections. They do not measure Papyrus queue pressure or prove that a save survives an upgrade.
 
-For a gameplay release, use a disposable profile. Run **Troubleshoot → Run Regression Tests** with Dev Quick Start enabled. Record the result and check the Papyrus log for new errors. Repeat after loading a previous save. For API changes, verify both connections read the same setting, restore its value and confirm that retrying an action never starts it twice. Keep diagnostic traces under the master switch.
+To check both connections, load a disposable save in the existing Default profile. Keep the player still and both connections available. Use Python with the MCP SDK and specify the SkyLink server.
+
+```powershell
+& $env:MME_MCP_PYTHON -B tools/check_mme_live.py --skylink "C:\path to SkyLink\SkyrimMCP.dll"
+```
+
+This checks the catalog, one Original setting, player identity and armor through both routes. It prints timings and leaves gameplay unchanged. To also run the in-game suite on each route, enable Dev Quick Start on the disposable save and add `--disposable-regression`.
+
+For a manual check, use the same disposable save. Run **Troubleshoot → Run Regression Tests** with Dev Quick Start enabled. Record the result and check the Papyrus log for new errors. Repeat after loading a previous save. For API changes, verify both connections read the same setting, restore its value and confirm that retrying an action never starts it twice. Keep diagnostic traces under the master switch.
 
 ## Repeating the save and reload check
 
-Use a disposable profile with local saves and one unregistered test NPC. Keep the offline checks and Skyrim in separate runs so the Papyrus assembler has enough memory.
+Use the Default profile with a disposable local save and one unregistered test NPC. Keep the offline checks and Skyrim in separate runs so the Papyrus assembler has enough memory.
 
 1. Check creation through one connection and keep the request ID. Save before submitting it.
 2. Submit the request, accept the normal prompt, then replay the ID through the other connection. Verify one registration and one fewer open NPC slot. Save again.

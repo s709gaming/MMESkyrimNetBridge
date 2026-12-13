@@ -1,5 +1,6 @@
 """Run local checks without building, installing or starting Skyrim."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 DLL = ROOT / "build/native-release/package/SKSE/Plugins/MMEExtensions.dll"
 ARCHIVE = ROOT / "dist/MME Extensions.zip"
-ARCHIVE_TEST = "test_tentacle_package.py"
+ARCHIVE_TESTS = {"test_tentacle_package.py", "test_sse_compat.py"}
 
 
 def calls(script):
@@ -37,21 +38,25 @@ def suites(out, archive, mcp_python, shell):
     wrappers = sorted(TOOLS.glob("Test-*.ps1"))
     wrapped = {name for script in wrappers for name in calls(script)}
     for script in sorted(TOOLS.glob("test_*.py")):
-        if script.name != ARCHIVE_TEST and script.name not in wrapped:
-            yield script.stem, python + [script]
+        if script.name in ARCHIVE_TESTS or script.name in wrapped:
+            continue
+        # Trap behavior runs even without a ZIP. Its installer check needs the chosen ZIP.
+        args = [archive] if archive and script.name == "test_external_traps.py" else []
+        yield script.stem, python + [script, *args]
     yield "verify_reaction_voice", python + [TOOLS / "verify_reaction_voice.py"]
     for script in wrappers:
         yield script.stem, [shell, "-NoProfile", "-NonInteractive", "-File", script]
     if mcp_python:
         yield "check_mme_mcm_adapter", [mcp_python, "-B", TOOLS / "check_mme_mcm_adapter.py"]
     if archive:
-        for check in ("verify_vendor_rescue_archive", "verify_movement_catalog_archive",
+        yield "developer_files", python + [TOOLS / "stage_developer_files.py", "--verify", archive]
+        for check in ("test_sse_compat", "verify_vendor_rescue_archive", "verify_movement_catalog_archive",
                       "verify_trap_chance_archive", "check_mme_startup", "verify_fomod_sources",
                       "verify_patron_encounter_archive"):
             options = ["--compare-published"] if check in (
                 "verify_trap_chance_archive", "verify_patron_encounter_archive") else []
             yield check, python + [TOOLS / (check + ".py"), archive, *options]
-        yield "test_tentacle_package", python + [TOOLS / ARCHIVE_TEST, archive, "--compare-published",
+        yield "test_tentacle_package", python + [TOOLS / "test_tentacle_package.py", archive, "--compare-published",
                                                 "--report", out / "tentacle.json"]
         yield "verify_dungeon_package", python + [
             TOOLS / "verify_dungeon_package.py", archive, "--native-dll", DLL,
@@ -84,15 +89,33 @@ def run(name, command, out, timeout):
         except OSError as error:
             stream.write(str(error).encode("utf-8"))
     # unittest returns 5 for an empty suite on newer Python and 0 on older versions.
-    if code in (0, 5) and re.search(rb"(?m)^Ran 0 tests? in ", log.read_bytes()):
+    lines = log.read_text(encoding="utf-8", errors="replace")
+    if code in (0, 5) and re.search(r"(?m)^Ran 0 tests? in ", lines):
         status = "empty"
-    return dict(name=name, status=status, exitCode=code, log=log.name,
+    skipped = sum(map(int, re.findall(r"(?m)^OK \(.*?skipped=(\d+)", lines)))
+    reason = ""
+    if status in ("failed", "error"):
+        evidence = [line.strip() for line in lines.splitlines() if line.strip()]
+        reason = next((line for line in reversed(evidence) if "Error:" in line),
+                      evidence[-1] if evidence else f"Exit code {code}")[:240]
+    elif status == "timeout":
+        reason = f"Exceeded {timeout} seconds"
+    elif status == "empty":
+        reason = "No tests ran"
+    return dict(name=name, status=status, exitCode=code, log=log.name, skipped=skipped, reason=reason,
                 seconds=round(time.monotonic() - start, 3), command=list(map(str, command)))
 
 
-def collect(jobs, out, timeout, omitted):
+def archive_hash(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def collect(jobs, out, timeout, omitted, archive=None):
     results = []
     report = dict(complete=False, omitted=omitted, suites=results)
+    if archive:
+        report.update(archive=str(archive), sha256=archive_hash(archive))
     summary = out / "summary.json"
 
     def save():
@@ -103,10 +126,14 @@ def collect(jobs, out, timeout, omitted):
     save()
     for name, command in jobs:
         item = run(name, command, out, timeout)
+        # Only the ZIP-specific trap check may be skipped in a source-only run.
+        allowed = 1 if name == "test_external_traps" and "player ZIP" in omitted else 0
+        if item["skipped"] > allowed and item["status"] == "passed":
+            item.update(status="incomplete", reason=f'{item["skipped"]} unexpected skips')
         results.append(item)
         save()
         if item["status"] != "passed":
-            print(item["status"].upper(), item["log"], flush=True)
+            print(item["status"].upper(), item["log"], item["reason"], flush=True)
     if not results:
         raise ValueError("No regression checks were found")
     if (out / "tentacle.json").exists():
@@ -120,10 +147,17 @@ def collect(jobs, out, timeout, omitted):
         if diff:
             print(f"Verified matching instructions in {len(diff)} rebuilt OStim files.")
     failed = sum(item["status"] != "passed" for item in results)
-    report.update(complete=True, passed=len(results) - failed, failed=failed)
+    if archive and (not archive.is_file() or archive_hash(archive) != report["sha256"]):
+        report["archiveChanged"] = True
+        print("ZIP changed during testing. Run again on a stable copy.")
+    report.update(complete=True, ok=not failed and not report.get("archiveChanged"),
+                  passed=len(results) - failed, failed=failed,
+                  skipped=sum(item["skipped"] for item in results))
     save()
-    print(f'{len(results) - failed} suites passed, {failed} failed. Omitted: {", ".join(omitted)}')
-    return int(failed != 0)
+    verdict = "PASS" if report["ok"] else "FAIL"
+    print(f'{verdict} | {len(results) - failed} suites passed, {failed} failed, '
+          f'{report["skipped"]} skipped tests. Omitted: {", ".join(omitted)}')
+    return int(not report["ok"])
 
 
 def main():
@@ -139,6 +173,8 @@ def main():
     if args.timeout < 1:
         parser.error("Use a positive timeout")
     archive = None if args.skip_archive else args.archive.resolve()
+    if archive and not archive.is_file():
+        parser.error(f"ZIP not found: {archive}. Use --archive PATH or --skip-archive.")
     omitted = ["live Skyrim"]
     if not archive:
         omitted.append("player ZIP")
@@ -148,7 +184,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="regression-", dir=folder))
     print(out / "summary.json", flush=True)
-    return collect(suites(out, archive, args.mcp_python, args.shell), out, args.timeout, omitted)
+    return collect(suites(out, archive, args.mcp_python, args.shell), out, args.timeout, omitted, archive)
 
 
 if __name__ == "__main__":

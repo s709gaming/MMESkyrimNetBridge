@@ -1,0 +1,250 @@
+"""Exercise the shipped Papyrus decisions with two characters and an in-memory save."""
+import ast
+import re
+import unittest
+from types import SimpleNamespace as NS
+from unittest.mock import Mock
+
+from test_mcm_settings import script
+from test_tentacle_tiers import translate
+
+
+class PapyrusArray(list):
+    def Find(self, value, start=0):
+        try:
+            return self.index(value, start)
+        except ValueError:
+            return -1
+
+
+class StringAddition(ast.NodeTransformer):
+    """Papyrus lets a status message include numbers and booleans."""
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        if isinstance(node.op, ast.Add):
+            return ast.Call(ast.Name("add", ast.Load()), [node.left, node.right], [])
+        return node
+
+
+def add(left, right):
+    if isinstance(left, str) or isinstance(right, str):
+        return str(left) + str(right)
+    return left + right
+
+
+def load(env, owner, signatures):
+    source = script(owner)
+    source = re.sub(r"(?m)^(\s*)(MMEDungeonSurprise|MMEReverseLevel|Shout) ", r"\1", source)
+    source = re.sub(r" as (MMEDungeonSurprise|Shout)\b", "", source)
+    source = re.sub(r'(\w+(?:\[i\])?|\(value == "Auto"\)) as Int', r'int(\1)', source)
+    source = source.replace("Float amount = value as Float", "Float amount = number(value)")
+    source = re.sub(r"Return (.+) as String", r"Return str(\1)", source)
+    source = re.sub(r"\+ (![\w.]+\(\w+(?:\.\w+)?\))", r"+ (\1)", source)
+    for name, args in signatures.items():
+        tree = StringAddition().visit(ast.parse(translate(name, args, source)))
+        exec(compile(ast.fix_missing_locations(tree), owner + "." + name, "exec"), env)
+
+
+def number(value):
+    try:
+        return float(value)
+    except ValueError:
+        return 0.0
+
+
+def same(a, b):
+    try:
+        return float(a) == float(b)
+    except ValueError:
+        return a == b
+
+
+def allowed(value, choices):
+    if choices.startswith("range|"):
+        _, low, high, _, _ = choices.split("|")
+        return float(low) <= float(value) <= float(high)
+    return value in choices.split("|")
+
+
+def environment():
+    return dict(add=add, number=number,
+                Utility=NS(CreateStringArray=lambda n: PapyrusArray([""] * n)),
+                StringUtil=NS(Find=str.find, Split=str.split,
+                              Substring=lambda s, i, n=None: s[i:] if n is None else s[i:i+n]),
+                MMEExtensionsNative=NS(SameToolValue=same, ToolValueAllowed=allowed,
+                                       GetMovementSlapSession=lambda: 1))
+
+
+class Settings(unittest.TestCase):
+    def setUp(self):
+        self.saved = {}
+        self.writes = []
+        self.values = {"a.x": "On", "a.y": "Off", "a.z": "Off"}
+        self.env = environment()
+        self.env.update(MMEMCMSettings=NS(Request=self.request),
+                        StorageUtil=NS(GetStringValue=lambda _, k, default="": self.saved.get(k, default),
+                                       SetStringValue=lambda _, k, v: self.saved.update({k: v})))
+        load(self.env, "MMESettingsGroup", {"Add": "items,entry", "Preset": "name",
+                                            "Run": "mode,packed,applyChange"})
+        self.group = self.env["Run"]
+
+    def request(self, key, op, value, origin):
+        self.assertEqual(origin, "Tool")
+        if op == "describe":
+            return f"switch|{self.values[key]}|Off|Test|writable" if key in self.values else "unknown_key"
+        if op == "choices":
+            return "Off|On"
+        if op == "set":
+            self.writes.append(key)
+            self.values[key] = value
+        else:
+            self.assertEqual(op, "get")
+        return self.values[key]
+
+    def test_preview_and_invalid_last_key_never_write(self):
+        self.assertIn("changes=2", self.group("batch", "1a.x=Off,a.y=On", False))
+        for items in ("a.x=Off,a.y=bad", "a.x=Off,a.x=On", "a.x=Off,b.missing=On"):
+            self.assertIn("stage=blocked", self.group("batch", "1" + items, True))
+        self.assertFalse(self.saved or self.writes)
+
+    def test_snapshot_round_trip_with_only_stored_values(self):
+        self.assertIn("verified=True", self.group("capture", "3a.x,a.y", True))
+        self.assertFalse(self.writes)
+        self.assertIn("written=2", self.group("batch", "1a.x=Off,a.y=On", True))
+        self.assertIn("stage=blocked", self.group("restore", "2-", True))
+        self.values["a.z"] = "On"
+        # Discard the original session. Only stored strings and setting values survive.
+        snapshot, settings = self.saved.copy(), self.values.copy()
+        self.setUp()
+        self.saved, self.values = snapshot, settings
+        self.assertIn("written=2", self.group("restore", "3-", True))
+        self.assertEqual(self.values, {"a.x": "On", "a.y": "Off", "a.z": "On"})
+        self.assertIn("written=2", self.group("undo", "1-", True))
+        self.assertEqual(self.values, {"a.x": "Off", "a.y": "On", "a.z": "On"})
+
+    def test_stale_key_stops_and_undo_only_touches_prior_writes(self):
+        def race(*args):
+            result = self.request(*args)
+            if args[:2] == ("a.x", "set"):
+                self.values["a.y"] = "On"
+            return result
+        self.env["MMEMCMSettings"].Request = race
+        reply = self.group("batch", "1a.x=Off,a.y=On,a.z=On", True)
+        self.assertIn("stage=interrupted", reply)
+        self.assertIn("written=1", reply)
+        self.env["MMEMCMSettings"].Request = self.request
+        self.assertIn("verified=True", self.group("undo", "1-", True))
+        self.assertEqual(self.writes, ["a.x", "a.x"])
+        self.assertEqual(self.values["a.y"], "On")
+
+    def test_reload_and_missing_undo_storage_stop_before_write(self):
+        session = self.env["MMEExtensionsNative"]
+        session.GetMovementSlapSession = Mock(side_effect=[1, 2])
+        self.assertIn("stage=interrupted", self.group("batch", "1a.x=Off", True))
+        session.GetMovementSlapSession = lambda: 2
+        self.env["StorageUtil"].SetStringValue = lambda *_: None
+        self.assertIn("stage=partial", self.group("batch", "1a.x=Off", True))
+        self.assertFalse(self.writes)
+
+    def test_failed_readback_is_not_success(self):
+        self.env["MMEMCMSettings"].Request = lambda *args: (
+            args[2] if args[1] == "set" else self.request(*args))
+        reply = self.group("batch", "1a.x=Off,a.y=On", True)
+        self.assertIn("stage=partial|verified=False|written=0", reply)
+        self.assertEqual(self.saved["MME.Support.Settings.Undo"], "a.x=On")
+
+
+class Character:
+    def __init__(self, ref):
+        self.ref = ref
+        self.milk = 8
+        self.level = 3
+        self.soreness = 4
+        self.locked = True
+
+    def GetFormID(self):
+        return self.ref
+
+
+class Characters(unittest.TestCase):
+    def setUp(self):
+        self.player, self.npc = Character(20), Character(77)
+        self.milk = NS(MilkFlag=True, IsRunning=lambda: True, MilkSlave=[None],
+                       MilkMaid=PapyrusArray([self.player, self.npc]), BreastScaleLimit=True, MaidLvlCap=False)
+        self.env = environment()
+        self.env["Utility"].GetCurrentGameTime = lambda: 123
+        self.env.update(
+            Game=NS(GetPlayer=lambda: self.player),
+            StorageUtil=NS(GetFormValue=lambda *_: None, SetFloatValue=Mock(), AdjustIntValue=Mock(),
+                           SetIntValue=lambda who, key, v: setattr(who, "soreness", v),
+                           FormListAdd=Mock()),
+            MMEState=NS(Milk=lambda: self.milk, Unavailable=lambda who: "", Role=lambda *_: "maid",
+                        Amount=lambda a: a.milk, Capacity=lambda a: (2 + a.level) * 2, Label=str),
+            MME_Storage=NS(getMaidLevel=lambda a: a.level, getMilkMaxBasevalue=lambda a: 2,
+                           getMilkMaxScalefactor=lambda a: 1, getBreastRows=lambda a: 1,
+                           setMaidLevel=lambda a, v: setattr(a, "level", v),
+                           setMilkCurrent=lambda a, v, _: setattr(a, "milk", v)),
+            MMEExtensionsAPI=NS(GetMilkMaidLevel=lambda a: a.level,
+                                 ReleaseTimedArmor=lambda a: not setattr(a, "locked", False)),
+            MMENippleSoreness=NS(Enabled=lambda: True, Level=lambda a: a.soreness, Observe=Mock(return_value=True)),
+            MMEAnimationSafety=NS(GetStartBlockReason=lambda *_: ""),
+            MMEForcedMilkDrink=NS(IsEligibleActor=lambda a: True),
+            MMETimedArmorLock=NS(IsLocked=lambda a: a.locked),
+            MMEArmorRemoval=NS(RequestActorRemoval=Mock(return_value=True)), Refresh=Mock())
+        load(self.env, "MMEMaidAdjustment", {"Ready": "who,milk", "Choices": "who,milk,field",
+                                             "Read": "who,field", "Change": "who,field,value,applyChange"})
+        load(self.env, "MMESupport", {"Recover": "who,actionName"})
+        self.change = self.env["Change"]
+        self.recover = self.env["Recover"]
+
+    def test_units_fullness_and_soreness_target_one_maid(self):
+        for field, value in [("milk", "3"), ("percent", "75"), ("soreness", "1")]:
+            self.assertIn("verified=True", self.change(self.npc, field, value, True))
+        self.assertEqual((self.npc.milk, self.npc.soreness), (7.5, 1))
+        self.assertEqual((self.player.milk, self.player.soreness), (8, 4))
+        self.assertIn("unchanged", self.change(self.npc, "soreness", "1", True))
+        self.env["MMENippleSoreness"].Observe.assert_called_once_with(self.npc, 1)
+
+    def test_preview_warns_and_invalid_values_do_not_write(self):
+        self.assertIn("mayLoseMilk=True", self.change(self.npc, "level", "1", False))
+        for field, value in [("soreness", "0"), ("percent", "101"), ("milk", "11")]:
+            self.assertIn("stage=blocked", self.change(self.npc, field, value, True))
+        self.assertEqual((self.npc.level, self.npc.soreness, self.npc.milk), (3, 4, 8))
+        self.env["Refresh"].assert_not_called()
+
+    def test_duplicate_misplaced_or_stale_actor_is_blocked(self):
+        for roster in ([self.npc], [self.player], [self.player, self.npc, self.npc]):
+            self.milk.MilkMaid = PapyrusArray(roster)
+            self.assertIn("stage=blocked", self.change(self.npc, "milk", "1", True))
+        self.milk.MilkMaid = PapyrusArray([self.player, self.npc])
+        self.env["Read"] = Mock(side_effect=["8", "7"])
+        self.assertIn("stage=blocked", self.change(self.npc, "milk", "1", True))
+        self.assertEqual(self.npc.milk, 8)
+
+    def test_unlock_is_not_removal_or_player_recovery(self):
+        request = self.env["MMEArmorRemoval"].RequestActorRemoval
+        self.assertIn("verified=True", self.recover(self.npc, "unlock"))
+        self.assertTrue(self.player.locked)
+        self.assertFalse(self.npc.locked)
+        self.assertIn("stage=unchanged", self.recover(self.npc, "unlock"))
+        self.assertIn("stage=blocked", self.recover(self.npc, "forget"))
+        request.assert_not_called()
+        self.assertIn("stage=queued", self.recover(self.npc, "armor"))
+        request.assert_called_once_with(self.npc, "Requested recovery", True)
+
+    def test_support_waits_for_requests_and_uses_the_logging_switch(self):
+        for owner in ("MMEMaidAdjustment", "MMESupport", "MMEOriginalControls", "MMESettingsGroup"):
+            self.assertNotRegex(script(owner), r"(?i)RegisterFor(Single)?Update|Utility\.Wait|Debug\.Trace")
+        self.assertIn('MMELog.MasterDiagnostic("[MME Tools] start ', script("MMESupport"))
+        self.assertIn('MMELog.MasterDiagnostic("[MME Tools] end ', script("MMESupport"))
+
+    def test_active_trap_blocks_other_recovery(self):
+        trap = NS(HoldsActor=lambda a: a == self.npc, RecoverFor=lambda a: False)
+        self.env["StorageUtil"].GetFormValue = lambda *_: trap
+        self.assertIn("stage=blocked", self.recover(self.npc, "unlock"))
+        self.assertIn("stage=blocked", self.recover(self.player, "trap"))
+        self.assertTrue(self.npc.locked)
+
+
+if __name__ == "__main__":
+    unittest.main()
