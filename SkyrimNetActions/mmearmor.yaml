@@ -1,7 +1,7 @@
 name: MMEArmor
 label: Special armor services
 customCategory: mmearmor
-description: "Name the wearer and the job. Only fit clothes or armor the player is wearing. If bare, ask them to dress first. Detaching frees the fitting and leaves clothes on. Unlocking alone keeps fittings. Taking off gear leaves fittings attached. Wait for confirmation before claiming success."
+description: "Name the wearer and the job. Only fit clothes or armor the player is wearing. If bare, ask them to dress first. A new fitting can make the player a Milk Maid. Detaching releases the fitting and its lock, leaving clothes on. Unlocking alone keeps fittings. Taking off gear leaves fittings attached. Wait for confirmation before claiming success."
 enabled: true
 eligibilityRules:
   - conditions:

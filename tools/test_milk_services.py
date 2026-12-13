@@ -66,26 +66,43 @@ class Services(unittest.TestCase):
             self.assertIn("dress first",path.read_text())
         self.assertIn("dress first",(ROOT/"SkyrimNetActions/mmearmor.yaml").read_text())
 
-    def test_fitting_and_rewear_never_enroll_a_maid(self):
+    def test_fitting_and_rewear_request_player_conversion_only(self):
         assigned = []
-        player = NS(GetLeveledActorBase=lambda:NS(GetSex=lambda:1))
+        player = NS(name="player", GetLeveledActorBase=lambda:NS(GetSex=lambda:1))
+        ally = NS(name="ally", GetLeveledActorBase=player.GetLeveledActorBase)
         milk = NS(AssignSlotMaid=assigned.append)
         env = dict(Game=NS(GetPlayer=lambda:player), Quest=NS(GetQuest=lambda name:milk),
                    ClassifyCustomArmor=lambda *args:intrinsic,
                    MMEItemAttachments=NS(GetClass=lambda *args:kind),
-                   MMEArmorScript=NS(ClassifyOriginalArmor=lambda *args:0,IsMMEMilkMaid=lambda *args:False),
+                   MMEArmorScript=NS(ClassifyOriginalArmor=lambda *args:0,
+                                     IsMMEMilkMaid=lambda actor,q: actor in assigned),
                    MMETimedArmorLock=NS(GetItemTag=lambda actor:""),
-                   MMEExtensionsNative=NS(IsWornAttachmentFromTrap=lambda *args:False))
-        source = script("MMECustomArmorRegistry").split("Function ApplyEquipEffects(",1)[1]
+                   MMEExtensionsNative=NS(IsWornAttachmentFromTrap=lambda *args:trap))
+        registry = script("MMECustomArmorRegistry")
+        exec(translate("ClassifyForActor","wearer,item,diagnostic",registry),env)
+        # Run the real equip path up to the first milk effect.
+        source = registry.split("Function ApplyEquipEffects(",1)[1]
         source = "Function ApplyEquipEffects(" + source.split("    String armorName =",1)[0] + "EndFunction"
         exec(translate("ApplyEquipEffects","wearer,equippedArmor,showEquip",source.replace("ActorBase wearerBase", "Actor wearerBase")),env)
+        equip = env["ApplyEquipEffects"]
         intrinsic = 0
         for kind in range(1,5):
             for rewear in (False,True):
-                env["ApplyEquipEffects"](player,"coat",rewear)
+                assigned.clear()
+                trap = True
+                equip(player,"coat",rewear)
+                trap = False
+                equip(ally,"coat",rewear)
+                self.assertEqual(assigned,[])
+                equip(player,"coat",rewear)
+                equip(player,"coat",True)
+                self.assertEqual(assigned,[player])
+        assigned.clear()
+        kind = 0
+        equip(player,"plain coat",True)
         self.assertEqual(assigned,[])
         intrinsic = 2
-        env["ApplyEquipEffects"](player,"living suit",True)
+        equip(player,"living suit",True)
         self.assertEqual(assigned,[player])
 
     def test_worn_fitting_and_armor_styles(self):

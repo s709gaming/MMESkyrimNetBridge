@@ -258,13 +258,9 @@ Function ApplyEquipEffects(Actor wearer, Armor equippedArmor, Bool showEquip) Gl
     If wearer == None || equippedArmor == None || milkController == None
         Return
     EndIf
-    Int armorClass = ClassifyCustomArmor(equippedArmor, True)
-    Bool fitted = armorClass == 0
-    If fitted
-        armorClass = MMEItemAttachments.GetClass(wearer, equippedArmor)
-        If armorClass == 0
-            Return
-        EndIf
+    Int armorClass = ClassifyForActor(wearer, equippedArmor, True)
+    If armorClass == 0
+        Return
     EndIf
     If MMEArmorScript.ClassifyOriginalArmor(milkController, equippedArmor) != 0
         Trace("equip ignored | original MME classification owns " + GetArmorName(equippedArmor))
@@ -282,23 +278,12 @@ Function ApplyEquipEffects(Actor wearer, Armor equippedArmor, Bool showEquip) Gl
             Trace("trap presentation only | explicit trap conversion owns registration")
             Return
         EndIf
-        ; A fitting stays on the garment. Adding it or wearing it again never enrolls the wearer.
-        If fitted
-            Trace("fitting only | wearer is not a Milk Maid | actor=" + wearer)
-            Return
-        EndIf
-        ; A registered armor is a base form, not a unique inventory instance.
-        ; Never convert NPCs merely because they equip one: deliberate NPC
-        ; conversion belongs to the public forced-conversion routes.
+        ; Fitting or wearing this gear can make the player a Milk Maid. NPCs keep their current role.
         If wearer != Game.GetPlayer()
             Trace("equip compatibility stopped | NPC equip cannot create Milk Maid | actor=" + MMEArmorScript.GetActorName(wearer) + " | armor=" + GetArmorName(equippedArmor))
             Return
         EndIf
-        ; MilkQUEST reserves MilkMaid[0] for the player. AssignSlotMaid writes
-        ; that unique slot directly and deliberately bypasses the NPC-only
-        ; MME_FreeMaidSlots/Milklvl0fix capacity gate. Do not preflight the
-        ; player through the NPC counter or a full NPC registry blocks a valid
-        ; player conversion.
+        ; MME checks player settings and uses the dedicated player slot even when the NPC roster is full.
         Trace("Milk Maid assignment requested through dedicated player slot | actor=" + MMEArmorScript.GetActorName(wearer))
         milkController.AssignSlotMaid(wearer)
     EndIf
