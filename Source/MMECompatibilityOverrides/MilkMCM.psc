@@ -1,15 +1,11 @@
 scriptname MilkMCM extends SKI_ConfigBase
-{MCM Menu script}
+{Controls the original Milk Mod Economy menu and its character settings.}
 
 MilkQUEST Property MilkQ Auto
 
 int Settings_WeightUpScale_T
 int Debug_MM_RemoveMaid_OID
 
-;note to self, max states per script is 128, use oids for spells
-;note to self, max states reached, game will probably ctd if add more
-
-; DEBUG MILKMAID
 int	Debug_MM_SP_Spell_T
 int	Debug_MM_MP_Spell_T
 int	Debug_MM_EX_Spell_T
@@ -22,7 +18,6 @@ int	Debug_MM_BB_Spell_T
 int	Debug_MM_UM1_Spell_T
 int	Debug_MM_WM1_Spell_T
 
-;Spells configuration
 int ExhaustionDebuff_T
 int Exhausion_Debuff_T
 int Unmilked_DeBuffs_Skills_T
@@ -34,7 +29,6 @@ int Milk_SkillsEffect_T
 int Milk_LactacidEffect_T
 int Milk_RNDEffect_T
 
-;MCM Variables
 string[] Preset
 string[] Maidlist
 Actor[] MaidlistA
@@ -53,13 +47,12 @@ int MaidIndex = 0
 int ArmorlistIndex = 0
 int ArmorSlotListIndex = 0
 
-;----------------------------------------------------------------------------
-
 event OnConfigInit()
     ModName = "Milk Mod"
 	self.RefreshStrings()
 endEvent
 
+; Refresh menu labels after a language or settings change.
 Function RefreshStrings()
 	MaidIndex = 0
 	ArmorlistIndex = 0
@@ -75,7 +68,7 @@ Function RefreshStrings()
 	Pages[6] = "$MME_MENU_PAGE_Compatibility_Check"
 	Pages[7] = "$MME_MENU_PAGE_Spells_Configuration"
 	Pages[8] = "$MME_MENU_PAGE_Armor_Management"
-	
+
 	Preset = new string[6]
 	Preset[0] = "$MME_MENU_Preset_Legendary"
 	Preset[1] = "$MME_MENU_Preset_Master"
@@ -83,7 +76,7 @@ Function RefreshStrings()
 	Preset[3] = "$MME_MENU_Preset_Adept"
 	Preset[4] = "$MME_MENU_Preset_Apprentice"
 	Preset[5] = "$MME_MENU_Preset_Novice"
-	
+
 	Armorlist = new string[4]
 	Armorlist[0] = "--"
 	Armorlist[1] = MMELocalization.Text("Milking equipment")
@@ -106,10 +99,9 @@ Function RefreshStrings()
 	RaceMilk[8] = "$MME_MENU_RaceMilk_Nord_Milk"
 	RaceMilk[9] = "$MME_MENU_RaceMilk_Orc_Milk"
 	RaceMilk[10] = "$MME_MENU_RaceMilk_Redguard_Milk"
-	RaceMilk[11] = "$MME_MENU_RaceMilk_Exotic_Milk"		;Custom race
+	RaceMilk[11] = "$MME_MENU_RaceMilk_Exotic_Milk"
 EndFunction
 
-;PAGES
 event OnPageReset(string page)
 	MMEExtSyncDifficulty()
 	if page == ""
@@ -169,10 +161,10 @@ event OnPageReset(string page)
 	endif
 endEvent
 
+; Refresh the action offered for the worn item.
 function ArmorRefresh()
         SetTextOptionValueST(MMEExtItemActionLabel(), false, "ArmorSupport_ArmorMode_Toggle")
 
-		
 		SetTextOptionValueST(Armorlist[ArmorlistIndex], false, "ArmorSupport_PurgeList_Toggle")
 
 		if ArmorlistIndex == 0
@@ -282,10 +274,10 @@ function Page_Overview()
 				AddTextOption("$MME_MENU_Next_Level", ((MilkLevel as int + 1) * MilkQ.TimesMilkedMult as int) )
 			else
 				AddTextOption("$MME_MENU_Next_Level", MMELocalization.Text("MAX"))
-			endif	
+			endif
 			AddTextOption("$MME_MENU_Times_Milked_(overall)", StorageUtil.GetFloatValue(none, "MME.Progression.TimesMilkedAll") as int)
 			AddTextOption("$MME_MENU_Maid_Slots_Unlocked", MilkQ.Milklvl0fix())
-	
+
 	SetCursorPosition(1)
 		AddHeaderOption("$MME_MENU_PAGE_Overview_Milk_Maids_Header")
 			int i = 0
@@ -332,7 +324,6 @@ function Page_Settings()
 			AddToggleOptionST("MaidLevelProgressionAffectsMilkGen_Toggle", "$MME_MENU_PAGE_Settings_H1_S13", StorageUtil.GetIntValue(none,"MME.MaidLevelProgressionAffectsMilkGen", 0))
 			AddSliderOptionST("LactacidDecayRate_Slider", "$MME_MENU_PAGE_Settings_H1_S9", MilkQ.LactacidDecayRate, "{2}")
 			AddSliderOptionST("LactacidMod_Slider", "$MME_MENU_PAGE_Settings_H1_S12", StorageUtil.GetFloatValue(none,"MME.LactacidMod", missing = 10), "{2}")
-			;AddToggleOptionST("Settings_WeightUpScale_Toggle", "$MME_MENU_PAGE_Settings_H1_S8", MilkQ.WeightUpScale)
 
 		AddHeaderOption("$MME_MENU_PAGE_Settings_H2")
 			if MilkQ.BreastScale == 3
@@ -360,21 +351,16 @@ function Page_Settings()
 				AddToggleOptionST("DialogueForceMilkSlave_Toggle", "$MME_MENU_PAGE_Settings_H3_S8", MilkQ.DialogueForceMilkSlave)
 			endif
 			AddKeyMapOptionST("Hotkey", "$MME_MENU_PAGE_Settings_H3_S5", MilkQ.NotificationKey)
-;			if MilkQ.HotkeyMode == 1
-;				AddTextOptionST("Hotkey_Toggle", "$MME_MENU_PAGE_Settings_H3_S9", "UI extension")
-;			else
-;				AddTextOptionST("Hotkey_Toggle", "$MME_MENU_PAGE_Settings_H3_S9", "Classic")
-;			endif
-		
+
 	SetCursorPosition(1)
 		AddHeaderOption("$MME_MENU_PAGE_Settings_H4")
 			AddMenuOptionST("Difficulty_Menu", "Difficulty:", MMEExtDifficultyLabel())
 			int i = 1
 			while i <= 10
-				AddTextOption(MMELocalization.Text("Times milked for level ") + i + ":", i*MilkQ.TimesMilkedMult as int, OPTION_FLAG_DISABLED)	
+				AddTextOption(MMELocalization.Text("Times milked for level ") + i + ":", i*MilkQ.TimesMilkedMult as int, OPTION_FLAG_DISABLED)
 				i = i +1
 			endwhile
-endfunction	
+endfunction
 
 function Page_Milking_Config()
 	SetCursorFillMode(TOP_TO_BOTTOM)
@@ -389,7 +375,6 @@ function Page_Milking_Config()
 			else
 				AddTextOptionST("Milking_MilkWithZaZMoMSuctionCups_Toggle", "$MME_MENU_PAGE_Milking_H3_S5", "$MME_MENU_PAGE_Milking_H3_S5.3")
 			endif
-			;AddToggleOptionST("FutaMilkCuirass_Toggle", "$MME_MENU_PAGE_Milking_H3_S17", MilkQ.UseFutaMilkCuirass)
 			AddToggleOptionST("Feeding_Toggle", "$MME_MENU_PAGE_Milking_H3_S8", MilkQ.Feeding)
 			AddToggleOptionST("ForcedFeeding_Toggle", "$MME_MENU_PAGE_Milking_H3_S14", MilkQ.ForcedFeeding)
 			AddSliderOptionST("Feeding_Duration_Slider", "$MME_MENU_PAGE_Milking_H3_S9.1", MilkQ.Feeding_Duration, "$MME_MENU_PAGE_Milking_H3_S9.2")
@@ -418,7 +403,7 @@ function Page_Milking_Config()
 				AddToggleOptionST("ECCrowdControl_Toggle", "$MME_MENU_PAGE_Milking_EC_CC", MilkQ.ECCrowdControl)
 				AddSliderOptionST("ECRange_Slider", "$MME_MENU_PAGE_Milking_EC_Range", MilkQ.ECRange, "{0}")
 		endif
-endfunction	
+endfunction
 
 function Page_Market()
 	SetCursorFillMode(TOP_TO_BOTTOM)
@@ -471,16 +456,14 @@ function Page_Debug()
 				AddSliderOptionST("Debug_Mastery_Slider", "$MME_MENU_Maid_Mastery_Level", StorageUtil.GetFloatValue(none, "MME.Progression.Level"))
 				AddSliderOptionST("Debug_TimesMilked_Slider", "$MME_MENU_Times_Milked_(this_level)", StorageUtil.GetFloatValue(none, "MME.Progression.TimesMilked"))
 				AddSliderOptionST("Debug_TimesMilked_Overall_Slider", "$MME_MENU_Times_Milked_(overall)", StorageUtil.GetFloatValue(none, "MME.Progression.TimesMilkedAll"))
-				;AddToggleOptionST("Debug_Zaz_Milkpump_Toggle", "$MME_MENU_PAGE_Settings_H1_S11", MilkQ.ZazPumps)
 				AddToggleOptionST("Debug_PC_Pregnancy_Toggle", "$MME_MENU_PAGE_Settings_H1_S10", MilkQ.PlayerCantBeMilkmaid)
-				;AddToggleOptionST("Debug_SexLab_Orgasm_Toggle", "$MME_MENU_PAGE_Settings_H1_S3", MilkQ.SexLabOrgasm)
 				AddToggleOptionST("Debug_PassiveArousalIncrease_Toggle", "$MME_MENU_PAGE_Settings_H1_S14", MilkQ.PassiveArousalIncrease)
 				AddToggleOptionST("Debug_MilkLeak_Particles_Toggle", "$MME_MENU_PAGE_Debug_H1_S5", MilkQ.MilkLeakToggle)
 				AddToggleOptionST("Debug_MilkLeak_Particles_Through_Clothes_Toggle", "$MME_MENU_PAGE_Debug_H1_S6", MilkQ.MilkLeakWearArm)
 				AddToggleOptionST("Debug_MilkLeak_Textures_Toggle", "$MME_MENU_PAGE_Debug_H1_S7", MilkQ.MilkLeakTextures)
 				AddToggleOptionST("Debug_Male_Milkmaids_Toggle", "$MME_MENU_PAGE_Debug_H1_S8", MilkQ.MaleMaids)
 				AddToggleOptionST("Debug_ArmorStripping_Toggle", "$MME_MENU_PAGE_Debug_H1_S9", MilkQ.ArmorStrippingDisabled)
-				
+
 			AddHeaderOption("$MME_MENU_PAGE_Debug_H2")
 				AddSliderOptionST("Debug_MilkProductionMod_Slider", "$MME_MENU_PAGE_Debug_H2_S1", MilkQ.MilkProdMod, "{0}%")
 				AddSliderOptionST("Debug_MilkPriceMod_Slider", "$MME_MENU_PAGE_Debug_H2_S2", MilkQ.MilkPriceMod, "{0}")
@@ -508,8 +491,6 @@ function Page_Debug()
 			AddToggleOptionST("Debug_MilkWerewolfTransform_Toggle", "$MME_MENU_PAGE_Debug_H4_S3", MilkQ.MilkWerewolfTransform)
 			AddToggleOptionST("Debug_MilkSelf_Spell_Toggle", MilkQ.MilkSelf.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MilkSelf))
 			AddToggleOptionST("Debug_MilkTarget_Spell_Toggle", MilkQ.MilkTarget.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MilkTarget))
-			;AddToggleOptionST("Debug_MilkModToggle_Spell_Toggle", MilkQ.MilkModToggle.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MilkModToggle))
-			;AddToggleOptionST("Debug_MilkModInfo_Spell_Toggle", MilkQ.MilkModInfo.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MilkModInfo))
 
 			AddToggleOptionST("Debug_MME_MakeMilkmaid_Spell_Toggle", MilkQ.MME_MakeMilkmaid_Spell.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MME_MakeMilkmaid_Spell))
 			AddToggleOptionST("Debug_MME_MakeMilkslave_Spell_Toggle", MilkQ.MME_MakeMilkslave_Spell.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MME_MakeMilkslave_Spell))
@@ -520,15 +501,13 @@ function Page_Debug()
 			AddToggleOptionST("Debug_ArmorMnanagement_Purge_Spell_Toggle", MilkQ.MME_AM_Purge.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MME_AM_Purge))
 
 			AddToggleOptionST("Debug_Debug_Spell_Toggle", MilkQ.MME_DebugSpell.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MME_DebugSpell))
-			;AddToggleOptionST("Debug_ResetMaids_Spell_Toggle", MilkQ.MME_ResetMaids.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MME_ResetMaids))
-			;AddToggleOptionST("Debug_ResetMod_Spell_Toggle", MilkQ.MME_ResetMod.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MME_ResetMod))
-			;AddToggleOptionST("Debug_Uninstall_Spell_Toggle", MilkQ.MME_Uninstall.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MME_Uninstall))
 		else
 			AddToggleOptionST("Debug_MilkSelf_Spell_Toggle", MilkQ.MilkSelf.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MilkSelf))
 			AddToggleOptionST("Debug_MilkTarget_Spell_Toggle", MilkQ.MilkTarget.getname(), MilkQ.PlayerREF.HasSpell(MilkQ.MilkTarget))
 		endif
-endfunction	
+endfunction
 
+; Check the selection again when switching between rosters.
 function Page_MilkMaidDebug()
 	SetCursorFillMode(TOP_TO_BOTTOM)
 		AddHeaderOption("$MME_MENU_PAGE_Debug_Milk_Maid")
@@ -542,12 +521,12 @@ function Page_MilkMaidDebug()
         EndIf
 			AddMenuOptionST("Debug_Milk_Maid_Menu", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S2", Maidlist[MaidIndex])
 			if MaidlistA[MaidIndex] != none
-				float MaidBoobIncr = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobIncr")			;fetch individual maid data
-				float MaidBoobPerLvl = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobPerLvl")		;fetch individual maid data
-					if MaidBoobIncr < 0 																				;set to general maid data
+				float MaidBoobIncr = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobIncr")
+				float MaidBoobPerLvl = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobPerLvl")
+					if MaidBoobIncr < 0
 						MaidBoobIncr = MilkQ.BoobIncr
 					endif
-					if MaidBoobPerLvl < 0																				;set to general maid data
+					if MaidBoobPerLvl < 0
 						MaidBoobPerLvl = MilkQ.BoobPerLvl
 					endif
 				float MaidTimesMilked = StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.TimesMilked")
@@ -568,13 +547,13 @@ function Page_MilkMaidDebug()
         If baseRate <= 0
             baseRate = 0.01
         EndIf
-					
+
 				float MilkTick = 0
 				float FinalMilkTick = 0
 				if MilkQ.FixedMilkGen || (MaidlistA[MaidIndex] != MilkQ.PlayerREF && MilkQ.FixedMilkGen4Followers)
 					MilkTick = 1.0/3 * BreastRows * MMECoreFixes.Rate(MilkQ.SLA.GetActorArousal(MaidlistA[MaidIndex])) * MilkQ.MilkProdMod/100
 					FinalMilkTick = MilkTick
-					; Fixed-mode preview shares the fuel-weighted bonus calculation.
+					; Show the same Lactacid bonus used during fixed production.
 					FinalMilkTick += MMEFixedLactacid.BonusMilk(MaidlistA[MaidIndex], MilkTick, LactacidCnt, 1)
 				else
 					MilkTick = (baseRate + MaidMilkGen)/3/10 * MMECoreFixes.Rate(MilkQ.SLA.GetActorArousal(MaidlistA[MaidIndex])) * MilkQ.MilkProdMod/100
@@ -586,12 +565,11 @@ function Page_MilkMaidDebug()
 				endif
 
 				float CurrentSize = MaidBreastsBasevalue + ( MilkCnt * MaidBoobIncr ) + ( MaidLevel + ( MaidTimesMilked / (( MaidLevel + 1 ) * MilkQ.TimesMilkedMult ))) * MaidBoobPerLvl
-				;float x = 0.0
 				if MilkQ.BreastVolumeScale && CurrentSize > MaidBreastsBasevalue
 					CurrentSize += 1 - MaidBreastsBasevalue
 					float dx = 1.0
 					float x = CurrentSize / 3.0
-					
+
 					while dx > 0.1
 						dx = (CurrentSize / (x*x) - x) / 3.0
 						x += dx
@@ -602,39 +580,20 @@ function Page_MilkMaidDebug()
 					CurrentSize = x*MaidBreastsBasevalue
 				endif
 				CurrentSize += MaidBreastsBaseadjust
-				
-				; arousal provides an additional bonus
-				;  value range: 1 <= x <= 2
-;				float ArousalBonus = 1 + (MilkQ.SLA.GetActorArousal(MaidlistA[MaidIndex])/100)
 
-				; global milk production factor
-				;  value range: 0 <= x <= 2
-;				float MilkProdFactor = MilkQ.MilkProdMod/100
-
-				; base milk production per hour
-				;   does not include variable effects
-				;   (prefer a static value for configuration)
-;				float MilkProdPerHour = MME_Storage.getMilkProdPerHour(MaidlistA[MaidIndex])
-
-				; effective milk production per hour
-				;   includes global milk production and arousal adjustments
-				;   (show what is actually used right now)
-;				float MilkProdPerHourEff = MilkProdPerHour * MilkProdFactor * ArousalBonus
-
-				AddTextOptionST("Debug_MM_MaidPregnancy", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S4", MilkQ.isPregnant(MaidlistA[MaidIndex]) as String, OPTION_FLAG_DISABLED)	
-				AddTextOptionST("Debug_MM_MaidGender", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S5", MilkQ.akActorSex(MaidlistA[MaidIndex]) as String, OPTION_FLAG_DISABLED)	
+				AddTextOptionST("Debug_MM_MaidPregnancy", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S4", MilkQ.isPregnant(MaidlistA[MaidIndex]) as String, OPTION_FLAG_DISABLED)
+				AddTextOptionST("Debug_MM_MaidGender", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S5", MilkQ.akActorSex(MaidlistA[MaidIndex]) as String, OPTION_FLAG_DISABLED)
 
 				AddSliderOptionST("Debug_MM_MaidLevel_Slider", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S6", MaidLevel)
 				AddSliderOptionST("Debug_MM_MaidTimesMilked_Slider", "$MME_MENU_Times_Milked_(this_level)", MaidTimesMilked as int)
-				AddTextOptionST("Debug_MM_Maid_MilksToNextLevel", "$MME_MENU_Next_Level", ((MaidLevel+1) * MilkQ.TimesMilkedMult - MaidTimesMilked) as int, OPTION_FLAG_DISABLED)	
+				AddTextOptionST("Debug_MM_Maid_MilksToNextLevel", "$MME_MENU_Next_Level", ((MaidLevel+1) * MilkQ.TimesMilkedMult - MaidTimesMilked) as int, OPTION_FLAG_DISABLED)
 
 				AddTextOption("$MME_MENU_PAGE_Debug_MM_Maid_Breast", "", OPTION_FLAG_DISABLED)
 				AddSliderOptionST("Debug_MM_Maid_BreastRows_Slider", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S21", BreastRows)
 				AddSliderOptionST("Debug_MM_Maid_BreastBaseSize_Slider", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S9", MaidBreastsBasevalue, "{2}")
 				AddSliderOptionST("Debug_MM_Maid_BreastBaseSizeModified_Slider", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S10", MaidBreastsBaseadjust, "{2}")
-				AddSliderOptionST("Debug_MM_Maid_MaidBoobIncr_Slider", "$MME_MENU_PAGE_Settings_H2_S3", StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobIncr"), "{2}")	
+				AddSliderOptionST("Debug_MM_Maid_MaidBoobIncr_Slider", "$MME_MENU_PAGE_Settings_H2_S3", StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobIncr"), "{2}")
 				AddSliderOptionST("Debug_MM_Maid_MaidBoobPerLvl_Slider", "$MME_MENU_PAGE_Settings_H2_S4", StorageUtil.GetFloatValue(MaidlistA[MaidIndex],"MME.MilkMaid.BoobPerLvl"), "{2}")
-				;AddTextOptionST("Debug_MM_Maid_BreastEffectiveSize", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S11", MilkQ.ReduceFloat(MaidBreastsBasevalue + MaidBreastsBaseadjust + (MilkCnt*MaidBoobIncr) + (MaidLevel + (MaidTimesMilked / ((MaidLevel + 1) * MilkQ.TimesMilkedMult))) * MaidBoobPerLvl), OPTION_FLAG_DISABLED)
 				AddTextOptionST("Debug_MM_Maid_BreastEffectiveSize", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S11", MilkQ.ReduceFloat(CurrentSize), OPTION_FLAG_DISABLED)
 				AddTextOptionST("Debug_MM_Maid_BellyScaleEffectiveSize", "$MME_MENU_PAGE_Debug_Milk_Maid_H1_S22", MilkQ.ReduceFloat(LactacidCnt/2), OPTION_FLAG_DISABLED)
 
@@ -660,7 +619,7 @@ function Page_MilkMaidDebug()
 					AddTextOptionST("Debug_MM_Maid_MilkingMode", "$MME_MENU_PAGE_Debug_Milk_Maid_MilkingMode", "$MME_MENU_PAGE_Debug_Milk_Maid_MilkingMode.1")
 				elseif StorageUtil.GetIntValue(MaidlistA[MaidIndex],"MME.MilkMaid.MilkingMode") == 2
 					AddTextOptionST("Debug_MM_Maid_MilkingMode", "$MME_MENU_PAGE_Debug_Milk_Maid_MilkingMode", "$MME_MENU_PAGE_Debug_Milk_Maid_MilkingMode.2")
-				endif	
+				endif
 				AddToggleOptionST("Debug_MM_Maid_IsSlave", "$MME_MENU_PAGE_Debug_Milk_Maid_IsSlave", StorageUtil.GetIntValue(MaidlistA[MaidIndex],"MME.MilkMaid.IsSlave"))
 				AddToggleOptionST("Debug_MM_Maid_IsVampire", "$MME_MENU_PAGE_Debug_Milk_Maid_IsVampire", StorageUtil.GetIntValue(MaidlistA[MaidIndex],"MME.MilkMaid.IsVampire"))
 				AddToggleOptionST("Debug_MM_Maid_IsWerewolf", "$MME_MENU_PAGE_Debug_Milk_Maid_IsWerewolf", StorageUtil.GetIntValue(MaidlistA[MaidIndex],"MME.MilkMaid.IsWerewolf"))
@@ -669,7 +628,7 @@ function Page_MilkMaidDebug()
 				Debug_MM_RemoveMaid_OID = AddToggleOption("$MME_MENU_PAGE_Debug_Milk_Maid_H1_S20", MaidRemove)
 			endif
 		endif
-	
+
 	SetCursorPosition(1)
 		AddHeaderOption("$MME_MENU_PAGE_Debug_Milk_Maid_Effects_Header")
 		if MilkQ.MilkQC.Debug_enabled
@@ -687,7 +646,7 @@ function Page_MilkMaidDebug()
 				Debug_MM_WM1_Spell_T = AddToggleOption((MilkQ.MME_Spells_Buffs.GetAt(2) as Spell).getname(), MaidlistA[MaidIndex].HasSpell(MilkQ.MME_Spells_Buffs.GetAt(2) as Spell))
 			endif
 		endif
-endfunction	
+endfunction
 
 function Page_PluginChecks()
 	SetCursorFillMode(TOP_TO_BOTTOM)
@@ -701,13 +660,13 @@ function Page_PluginChecks()
 		AddTextOption(MMELocalization.Text("	locFortDawnguard"), MilkQ.MilkE.locFortDawnguard.getname(), OPTION_FLAG_DISABLED)
 		AddTextOption(MMELocalization.Text("	locDayspringCanyon"), MilkQ.MilkE.locDayspringCanyon.getname(), OPTION_FLAG_DISABLED)
 		AddEmptyOption()
-		
+
 		AddTextOption(MMELocalization.Text("DLC Dragonborn"), MilkQ.Plugin_Dragonborn, OPTION_FLAG_DISABLED)
 		AddTextOption(MMELocalization.Text("	locRavenRock"), MilkQ.MilkE.locRavenRock.getname(), OPTION_FLAG_DISABLED)
 		AddTextOption(MMELocalization.Text("	locSkaalVillage"), MilkQ.MilkE.locSkaalVillage.getname(), OPTION_FLAG_DISABLED)
 		AddTextOption(MMELocalization.Text("	locTelMithryn"), MilkQ.MilkE.locTelMithryn.getname(), OPTION_FLAG_DISABLED)
 		AddEmptyOption()
-		
+
 		AddTextOption(MMELocalization.Text("SexLab Aroused"), MilkQ.Plugin_SLA, OPTION_FLAG_DISABLED)
 		AddTextOption(MMELocalization.Text("*SLA Integration Script"), MilkQ.SLA.IsIntegraged(), OPTION_FLAG_DISABLED)
 		AddEmptyOption()
@@ -720,7 +679,7 @@ function Page_PluginChecks()
 		AddTextOption(MMELocalization.Text("Devious Devices - Integration"), MilkQ.Plugin_DDI, OPTION_FLAG_DISABLED)
 		AddTextOption(MMELocalization.Text("*DDi Integration Script"), MilkQ.DDi.IsIntegraged(), OPTION_FLAG_DISABLED)
 		AddEmptyOption()
-			
+
 		AddTextOption(MMELocalization.Text("SexLab-StoriesDevious"), MilkQ.Plugin_SLSD, OPTION_FLAG_DISABLED)
 			if MilkQ.Plugin_SLSD
 				AddTextOption(MMELocalization.Text("	_SLSD_CowHarness"), (Game.GetFormFromFile(0x4395 , "SexLab-StoriesDevious.esp") as Keyword).GetString(), OPTION_FLAG_DISABLED)
@@ -744,7 +703,7 @@ function Page_PluginChecks()
 			endif
 		AddTextOption(MMELocalization.Text("*SOS Integration Script"), MilkQ.SOS.IsIntegraged(), OPTION_FLAG_DISABLED)
 		AddEmptyOption()
-		
+
 		AddTextOption(MMELocalization.Text("PSQ PlayerSuccubusQuest"), MilkQ.Plugin_PSQ, OPTION_FLAG_DISABLED)
 			if MilkQ.Plugin_PSQ
 				AddTextOption(MMELocalization.Text("	PlayerIsSuccubus"), (Game.GetFormFromFile(0xDAF, "PSQ PlayerSuccubusQuest.esm") as GlobalVariable).GetValue(), OPTION_FLAG_DISABLED)
@@ -797,50 +756,20 @@ function Page_Spell_Constructor()
 			Unmilked_DeBuffs_Skills_T = AddToggleOption("$MME_MENU_PAGE_Spells_Unmilked_DeBuffs_Skills", MilkQ.MilkQC.Unmilked_DeBuffs_Skills)
 			Unmilked_DeBuffs_SPMP_T = AddToggleOption("$MME_MENU_PAGE_Spells_Unmilked_DeBuffs_SPMP", MilkQ.MilkQC.Unmilked_DeBuffs_SPMP)
 			Unmilked_DeBuffs_SpeedStamina_T = AddToggleOption("$MME_MENU_PAGE_Spells_Unmilked_DeBuffs_SpeedStamina", MilkQ.MilkQC.Unmilked_DeBuffs_SpeedStamina)
-	
+
 		AddEmptyOption()
 			SkoomaLactacidEffect_T = AddToggleOption("$MME_MENU_PAGE_Spells_DisableLactacidSkoomaEffect", MilkQ.DisableSkoomaLactacid)
 			AddSliderOptionST("Spell_Constructor_BreastRowChance_Slider", "$MME_MENU_PAGE_Spells_AddBreastRowChance", MilkQ.MilkQC.BrestEnlargement_MultiBreast_Effect)
 endfunction
 
+; Changes apply to the worn copy. Older lists remain available for review.
 function Page_ArmorManagement()
 	Slots = new String[32]
 	Slots = self.FindAllArmor()
 	self.SetCursorFillMode(self.TOP_TO_BOTTOM)
 	self.SetCursorPosition(0)
 	self.AddHeaderOption(MMELocalization.Text("Body Slots: Items"), 0)
-;	self.AddTextOption("Slot 30 - Head", Slots[0], 0)
-;	self.AddTextOption("Slot 31 - Hair", Slots[1], 0)
 	self.AddTextOption(MMELocalization.Text("Slot 32 - Body"), Slots[2], 0)
-;	self.AddTextOption("Slot 33 - Hands", Slots[3], 0)
-;	self.AddTextOption("Slot 34 - Forearms", Slots[4], 0)
-;	self.AddTextOption("Slot 35 - Amulet", Slots[5], 0)
-;	self.AddTextOption("Slot 36 - Ring", Slots[6], 0)
-;	self.AddTextOption("Slot 37 - Feet", Slots[7], 0)
-;	self.AddTextOption("Slot 38 - Calves", Slots[8], 0)
-;	self.AddTextOption("Slot 39 - Shield", Slots[9], 0)
-;	self.AddTextOption("Slot 40 - Tail", Slots[10], 0)
-;	self.AddTextOption("Slot 41 - Long Hair", Slots[11], 0)
-;	self.AddTextOption("Slot 42 - Circlet", Slots[12], 0)
-;	self.AddTextOption("Slot 43 - Ears", Slots[13], 0)
-;	self.AddTextOption("Slot 44 - Face/Mouth", Slots[14], 0)
-;	self.AddTextOption("Slot 45 - Neck", Slots[15], 0)
-;	self.AddTextOption("Slot 46 - Chest", Slots[16], 0)
-;	self.AddTextOption("Slot 47 - Back", Slots[17], 0)
-;	self.AddTextOption("Slot 48 - Misc/FX", Slots[18], 0)
-;	self.AddTextOption("Slot 49 - Pelvis Primary", Slots[19], 0)
-;	self.AddTextOption("Slot 50 - Decapitated Head", Slots[20], 0)
-;	self.AddTextOption("Slot 51 - Decapitate", Slots[21], 0)
-;	self.AddTextOption("Slot 52 - Pelvis Secondary", Slots[22], 0)
-;	self.AddTextOption("Slot 53 - Leg Primary", Slots[23], 0)
-;	self.AddTextOption("Slot 54 - Leg Secondary", Slots[24], 0)
-;	self.AddTextOption("Slot 55 - Face Jewelry", Slots[25], 0)
-;	self.AddTextOption("Slot 56 - Chest Secondary", Slots[26], 0)
-;	self.AddTextOption("Slot 57 - Shoulder", Slots[27], 0)
-;	self.AddTextOption("Slot 58 - Arm Secondary", Slots[28], 0)
-;	self.AddTextOption("Slot 59 - Arm Primary", Slots[29], 0)
-;	self.AddTextOption("Slot 60 - Misc/FX", Slots[30], 0)
-;	self.AddTextOption("Slot 61 - FX01", Slots[31], 0)
 	self.SetCursorPosition(1)
 
 	AddMenuOptionST("ArmorSupport_Armorlist_Menu", MMELocalization.Text("Armor list"), Armorlist[ArmorlistIndex])
@@ -848,7 +777,7 @@ function Page_ArmorManagement()
 
 	AddTextOptionST("ArmorSupport_PurgeList_Toggle", MMELocalization.Text("ERASE LIST"), Armorlist[ArmorlistIndex])
 	AddEmptyOption()
-	
+
 	AddHeaderOption(MMELocalization.Text("Legacy armor lists (read-only):"), 0)
 		AddTextOptionST("ASA1", "1", "")
 		AddTextOptionST("ASA2", "2", "")
@@ -860,7 +789,7 @@ function Page_ArmorManagement()
 		AddTextOptionST("ASA8", "8", "")
 		AddTextOptionST("ASA9", "9", "")
 		AddTextOptionST("ASA10", "10", "")
-	
+
 	ArmorRefresh()
 endfunction
 
@@ -1043,7 +972,7 @@ event OnOptionSelect(int option)
 			MilkQ.MilkQC.Unmilked_DeBuffs_SpeedStamina = false
 		endif
 			SetToggleOptionValue(Unmilked_DeBuffs_SpeedStamina_T, MilkQ.MilkQC.Unmilked_DeBuffs_SpeedStamina)
-			
+
 	elseif option == SkoomaLactacidEffect_T
 		if !MilkQ.DisableSkoomaLactacid
 			MilkQ.DisableSkoomaLactacid = true
@@ -1092,7 +1021,7 @@ state ArmorSupport_PurgeList_Toggle
 		Utility.WaitMenuMode(1)
 		ArmorRefresh()
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText(MMELocalization.Text(" -- ERASES ALL LISTS"))
 	endEvent
@@ -1138,7 +1067,7 @@ state Debug_Zaz_Milkpump_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.ZazPumps)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H1_S11_Higlight")
 	endEvent
@@ -1153,26 +1082,11 @@ state Debug_PC_Pregnancy_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.PlayerCantBeMilkmaid)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H1_S10_Higlight")
 	endEvent
 endState
-
-;state Debug_SexLab_Orgasm_Toggle
-;	event OnSelectST()
-;		if !MilkQ.SexLabOrgasm
-;			MilkQ.SexLabOrgasm = true
-;		else
-;			MilkQ.SexLabOrgasm = false
-;		endif
-;		SetToggleOptionValueST(MilkQ.SexLabOrgasm)
-;	endEvent
-;	
-;	event OnHighlightST()
-;		SetInfoText("$MME_MENU_PAGE_Settings_H1_S3_Higlight")
-;	endEvent
-;endState
 
 state Debug_PassiveArousalIncrease_Toggle
 	event OnSelectST()
@@ -1183,7 +1097,7 @@ state Debug_PassiveArousalIncrease_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.PassiveArousalIncrease)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H1_S14_Higlight")
 	endEvent
@@ -1198,7 +1112,7 @@ state MaidLvlCap_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MaidLvlCap)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H1_S5_Higlight")
 	endEvent
@@ -1207,50 +1121,36 @@ endState
 state BreastScale_Toggle
 	event OnSelectST()
 		string toggleVal
-		if MilkQ.BreastScale != 3 
+		if MilkQ.BreastScale != 3
 			MilkQ.BreastScale = 3
 			toggleVal = "Off"
 		else
 			MilkQ.BreastScale = 0
 			toggleVal = "ON"
 		endif
-		
+
 		MilkQ.UpdateActors()
 		SetTextOptionValueST(toggleVal)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H2_S6_Higlight")
 	endEvent
 endState
 
-;state Hotkey_Toggle
-;	event OnSelectST()
-;		string toggleVal
-;		if MilkQ.HotkeyMode == 1 
-;			MilkQ.HotkeyMode = 0
-;			toggleVal = "Classic"
-;		else
-;			MilkQ.BreastScale = 1
-;			toggleVal = "UI extension"
-;		endif
-;		SetTextOptionValueST(toggleVal)
-;	endEvent
-;endState
-
-; this setting also enforces the maximum milk limit
+; Enabling this setting also enforces milk capacity.
 state BreastScaleLimit_Toggle
 	event OnSelectST()
 		if !MilkQ.BreastScaleLimit
 			MilkQ.BreastScaleLimit = true
-			; make sure MilkCurrent is valid for all actors
+			; Recheck existing amounts when the limit changes.
 			MilkQ.UpdateActors()
 		else
 			MilkQ.BreastScaleLimit = false
 		endif
 		SetToggleOptionValueST(MilkQ.BreastScaleLimit)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H2_S7_Higlight")
 	endEvent
@@ -1260,7 +1160,7 @@ state BellyScale_Toggle
 	event OnSelectST()
 		if !MilkQ.BellyScale
 			MilkQ.BellyScale = true
-			; make sure MilkCurrent is valid for all actors
+			; Recheck existing amounts when the limit changes.
 			MilkQ.UpdateActors()
 		else
 			MilkQ.BellyScale = false
@@ -1278,7 +1178,7 @@ state BreastUpScale_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.BreastUpScale)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H2_S5_Higlight")
 	endEvent
@@ -1293,7 +1193,7 @@ state BreastVolumeScale_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.BreastVolumeScale)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H2_S9_Higlight")
 	endEvent
@@ -1308,7 +1208,7 @@ state Notification_Messages_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkMsgs)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H3_S1_Higlight")
 	endEvent
@@ -1323,7 +1223,7 @@ state Milk_Count_Notification_Messages_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkCntMsgs)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H3_S7_Higlight")
 	endEvent
@@ -1338,7 +1238,7 @@ state Notification_Economy_Messages_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkEMsgs)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H3_S6_Higlight")
 	endEvent
@@ -1353,7 +1253,7 @@ state Milk_Stories_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkStory)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Settings_H3_S2_Higlight")
 	endEvent
@@ -1414,7 +1314,7 @@ state Debug_MilkLeak_Particles_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkLeakToggle)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Debug_H1_S5_Higlight")
 	endEvent
@@ -1463,7 +1363,7 @@ state Debug_ArmorStripping_Toggle
 		SetToggleOptionValueST(MilkQ.ArmorStrippingDisabled)
 	endEvent
 endState
-		
+
 state Debug_FixedMilkGen_Toggle
 	event OnSelectST()
 		if !MilkQ.FixedMilkGen
@@ -1473,7 +1373,7 @@ state Debug_FixedMilkGen_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.FixedMilkGen)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Debug_H2_S3_Higlight")
 	endEvent
@@ -1488,7 +1388,7 @@ state Debug_FixedMilkGen4Followers_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.FixedMilkGen4Followers)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Debug_H2_S4_Higlight")
 	endEvent
@@ -1585,7 +1485,7 @@ state Debug_MilkSuccubusTransform_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkSuccubusTransform)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Debug_H4_S1_Higlight")
 	endEvent
@@ -1600,7 +1500,7 @@ state Debug_MilkVampireTransform_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkVampireTransform)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Debug_H4_S2_Higlight")
 	endEvent
@@ -1615,33 +1515,11 @@ state Debug_MilkWerewolfTransform_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkWerewolfTransform)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Debug_H4_S3_Higlight")
 	endEvent
 endState
-
-;state Debug_MilkModToggle_Spell_Toggle
-;	event OnSelectST()
-;		if !MilkQ.PlayerREF.HasSpell(MilkQ.MilkModToggle)
-;			MilkQ.PlayerREF.AddSpell(MilkQ.MilkModToggle)
-;		else
-;			MilkQ.PlayerREF.RemoveSpell( MilkQ.MilkModToggle )
-;		endif
-;		SetToggleOptionValueST(MilkQ.PlayerREF.HasSpell(MilkQ.MilkModToggle))
-;	endEvent
-;endState
-		
-;state Debug_MilkModInfo_Spell_Toggle
-;	event OnSelectST()
-;		if !MilkQ.PlayerREF.HasSpell(MilkQ.MilkModInfo)
-;			MilkQ.PlayerREF.AddSpell(MilkQ.MilkModInfo)
-;		else
-;			MilkQ.PlayerREF.RemoveSpell(MilkQ.MilkModInfo)
-;		endif
-;		SetToggleOptionValueST(MilkQ.PlayerREF.HasSpell(MilkQ.MilkModInfo))
-;	endEvent
-;endState
 
 state Debug_MilkSelf_Spell_Toggle
 	event OnSelectST()
@@ -1664,39 +1542,6 @@ state Debug_MilkTarget_Spell_Toggle
 		SetToggleOptionValueST(MilkQ.PlayerREF.HasSpell(MilkQ.MilkTarget))
 	endEvent
 endState
-
-;state Debug_ResetMaids_Spell_Toggle
-;	event OnSelectST()
-;		if !MilkQ.PlayerREF.HasSpell(MilkQ.MME_ResetMaids)
-;			MilkQ.PlayerREF.AddSpell(MilkQ.MME_ResetMaids)
-;		else
-;			MilkQ.PlayerREF.RemoveSpell(MilkQ.MME_ResetMaids)
-;		endif
-;		SetToggleOptionValueST(MilkQ.PlayerREF.HasSpell(MilkQ.MME_ResetMaids))
-;	endEvent
-;endState
-
-;state Debug_ResetMod_Spell_Toggle
-;	event OnSelectST()
-;		if !MilkQ.PlayerREF.HasSpell(MilkQ.MME_ResetMod)
-;			MilkQ.PlayerREF.AddSpell(MilkQ.MME_ResetMod)
-;		else
-;			MilkQ.PlayerREF.RemoveSpell(MilkQ.MME_ResetMod)
-;		endif
-;		SetToggleOptionValueST(MilkQ.PlayerREF.HasSpell(MilkQ.MME_ResetMod))
-;	endEvent
-;endState
-
-;state Debug_Uninstall_Spell_Toggle
-;	event OnSelectST()
-;		if !MilkQ.PlayerREF.HasSpell(MilkQ.MME_Uninstall)
-;			MilkQ.PlayerREF.AddSpell(MilkQ.MME_Uninstall)
-;		else
-;			MilkQ.PlayerREF.RemoveSpell(MilkQ.MME_Uninstall)
-;		endif
-;		SetToggleOptionValueST(MilkQ.PlayerREF.HasSpell(MilkQ.MME_Uninstall))
-;	endEvent
-;endState
 
 state Debug_MM_Maid_IsSlave
 	event OnSelectST()
@@ -1973,7 +1818,7 @@ state Difficulty_Menu
 		elseif PresetIndex == 5
 			MilkQ.TimesMilkedMult = 10
 		endif
-		
+
 		SetMenuOptionValueST(Preset[PresetIndex])
 		MilkQ.MilkE.InitializeMilkProperties()
 		ForcePageReset()
@@ -2230,7 +2075,7 @@ state PainSystem_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.PainSystem)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_Pain_System_Higlight")
 	endEvent
@@ -2245,7 +2090,7 @@ state PainHurts_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.PainKills)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_Pain_Hurts_Higlight")
 	endEvent
@@ -2272,7 +2117,7 @@ state MilkingDrainsMP_Toggle
 		SetToggleOptionValueST(MilkQ.MilkingDrainsMP)
 	endEvent
 endState
-		
+
 state ECTrigger_Toggle
 	event OnSelectST()
 		if !MilkQ.ECTrigger
@@ -2304,7 +2149,7 @@ state SimpleMilk_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkQC.MME_SimpleMilkPotions)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_H3_S13_Higlight")
 	endEvent
@@ -2319,7 +2164,7 @@ state MilkingReq40PctMilk_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MilkingReq40PctMilk)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_H3_S18_Higlight")
 	endEvent
@@ -2334,7 +2179,7 @@ state MobileMilkingAnims_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.MobileMilkingAnims)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_H3_S20_Higlight")
 	endEvent
@@ -2369,22 +2214,11 @@ state Milking_MilkWithZaZMoMSuctionCups_Toggle
 		endif
 		SetTextOptionValueST(toggleVal)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_H3_S5_Higlight")
 	endEvent
 endState
-
-;state FutaMilkCuirass_Toggle
-;	event OnSelectST()
-;		if !MilkQ.UseFutaMilkCuirass
-;			MilkQ.UseFutaMilkCuirass = true
-;		else
-;			MilkQ.UseFutaMilkCuirass = false
-;		endif
-;		SetToggleOptionValueST(MilkQ.UseFutaMilkCuirass)
-;	endEvent
-;endState
 
 state Feeding_Toggle
 	event OnSelectST()
@@ -2395,7 +2229,7 @@ state Feeding_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.Feeding)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_H3_S8_Higlight")
 	endEvent
@@ -2410,7 +2244,7 @@ state ForcedFeeding_Toggle
 		endif
 		SetToggleOptionValueST(MilkQ.ForcedFeeding)
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_H3_S14_Higlight")
 	endEvent
@@ -2490,7 +2324,7 @@ state Milking_GushPct_Slider
 		MilkQ.GushPct = value as Int
 		SetSliderOptionValueST(MilkQ.GushPct, "{2}" + "%")
 	endEvent
-	
+
 	event OnHighlightST()
 		SetInfoText("$MME_MENU_PAGE_Milking_H3_S16_Higlight")
 	endEvent
@@ -2690,7 +2524,7 @@ state Debug_MM_Maid_BreastRows_Slider
 	endEvent
 
 	event OnSliderAcceptST(float value)
-		; may return a different value if provided value is invalid
+		; Show the value MME accepted.
 		int BreastRows = MME_Storage.setBreastRows(MaidlistA[MaidIndex], value as int)
 		SetSliderOptionValueST(BreastRows)
 		MilkQ.MultiBreastChange(MaidlistA[MaidIndex])
@@ -2829,8 +2663,7 @@ state Debug_MM_MilkCount_Slider
 		SetSliderDialogStartValue(MME_Storage.getMilkCurrent(MaidlistA[MaidIndex]))
 		SetSliderDialogDefaultValue(0)
 		if MilkQ.BreastScaleLimit
-			; use maximum milk limit as maximum value for slider
-			; (so it is no longer possible to have a maid with 'MilkCurrent > MilkMaximum')
+			; Limit the slider to the current capacity.
 			SetSliderDialogRange(0, MME_Storage.getMilkMaximum(MaidlistA[MaidIndex]))
 		else
 			SetSliderDialogRange(0, 100)
@@ -2839,7 +2672,6 @@ state Debug_MM_MilkCount_Slider
 	endEvent
 
 	event OnSliderAcceptST(float value)
-		; guaranteed to be 'x <= MilkMax' (if the limit applies)
 		MME_Storage.setMilkCurrent(MaidlistA[MaidIndex], value, MilkQ.BreastScaleLimit)
 		MilkQ.CurrentSize(MaidlistA[MaidIndex])
 		SetSliderOptionValueST(value, "{2}")
@@ -2889,23 +2721,6 @@ state Debug_MM_MilkGeneration_Slider
 	endEvent
 endState
 
-;state Debug_MM_MilkGeneration_Slider
-;	event OnSliderOpenST()
-;		SetSliderDialogStartValue(MME_Storage.getMilkProdPerHour(MaidlistA[MaidIndex]))
-;		SetSliderDialogDefaultValue(0.05)
-;		SetSliderDialogRange(0.0, MME_Storage.getMilkMaxProdPerHour(MaidlistA[MaidIndex]))
-;
-;		SetSliderDialogInterval(0.01)
-;	endEvent
-;
-;	event OnSliderAcceptST(float value)
-;		float MilkProdPerHour = MME_Storage.setMilkProdPerHour(MaidlistA[MaidIndex], Value)
-;
-;		SetSliderOptionValueST(MilkProdPerHour, "{2}")
-;		ForcePageReset()
-;	endEvent
-;endState
-
 state ArmorSupport_Armorlist_Menu
 	event OnMenuOpenST()
 		SetMenuDialogStartIndex(ArmorlistIndex)
@@ -2920,7 +2735,7 @@ state ArmorSupport_Armorlist_Menu
 	endEvent
 endState
 
-state ArmorSupport_ArmorSlotList_Menu ; not active
+state ArmorSupport_ArmorSlotList_Menu
 	event OnMenuOpenST()
 		SetMenuDialogStartIndex(ArmorSlotListIndex)
 		SetMenuDialogDefaultIndex(0)
@@ -2945,7 +2760,7 @@ state Debug_Milk_Maid_Menu
 		if MaidIndex != -1
 			SetMenuOptionValueST(Maidlist[MaidIndex])
 			ForcePageReset()
-		else 
+		else
 			MaidIndex = 0
 			SetMenuOptionValueST(Maidlist[MaidIndex])
 			ForcePageReset()
@@ -2976,8 +2791,8 @@ state Hotkey
 		MilkQ.UnregisterForAllKeys()
 		MilkQ.UnregisterForCrosshairRef()
 		bool continue = true
- 
-		; Check for conflict
+
+		; Ask before reusing a key assigned to another action.
 		if conflictControl != ""
 			string msg
 			if conflictName != ""
@@ -2988,7 +2803,6 @@ state Hotkey
 			continue = ShowMessage(msg, true, "Yes", "No")
 		endIf
 
-		; Set allowed key change
 		if continue
 			MilkQ.NotificationKey = newKeyCode
 			SetKeyMapOptionValueST(newKeyCode)
@@ -3002,8 +2816,7 @@ state Hotkey
 	endEvent
 endState
 
-; MME Extensions: derive the original menu label from the authoritative value.
-; Read-only synchronization also repairs stale labels on existing saves.
+; Refresh the label from the saved difficulty without changing the setting.
 Function MMEExtSyncDifficulty()
     PresetIndex = MMEOriginalSettings.DifficultyIndex(MilkQ)
 EndFunction
@@ -3015,6 +2828,7 @@ String Function MMEExtDifficultyLabel()
     Return Preset[PresetIndex]
 EndFunction
 
+; Offer Add or Remove only when the worn item supports that action.
 String Function MMEExtItemActionLabel()
     If ArmorlistIndex < 1 || ArmorlistIndex > 3
         Return "-"

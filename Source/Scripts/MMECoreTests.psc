@@ -1,4 +1,5 @@
 Scriptname MMECoreTests Hidden
+{Checks role changes and production without changing a save.}
 
 ; Use temporary lists. The actor's saved data stays untouched.
 Int[] Function Run() Global
@@ -15,6 +16,14 @@ Int[] Function Run() Global
     Check(results, !MMECoreFixes.Move(slaves, 99, maids, 1, target), "already in other list")
     maids[2] = None
     Check(results, MMECoreFixes.Move(slaves, 99, maids, 1, target) && slaves[99] == None && maids[1] == target, "return to maid")
+    ; New slaves can start in slot zero. Only the maid list reserves it for the player.
+    maids[1] = None
+    slaves[0] = target
+    Check(results, MMECoreFixes.Move(slaves, 0, maids, 1, target) && slaves[0] == None && maids[1] == target, "first slave slot")
+    maids[2] = target
+    Check(results, !MMECoreFixes.Move(maids, 1, slaves, 1, target) && maids[1] == target && maids[2] == target && !slaves[1], "duplicate source stays intact")
+    Check(results, !MMECoreFixes.ResetProgress(0, 0, 1), "keep first unit of milk")
+    Check(results, !MMECoreFixes.ResetProgress(0.01, 0, 0), "keep production before first level")
     Check(results, !MMECoreFixes.ResetProgress(0, 2, 0), "keep earned progress")
     Check(results, MMECoreFixes.ResetProgress(0, 0, 0), "empty beginner")
     Check(results, MMECoreFixes.PotionGain() > 0.033 && MMECoreFixes.PotionGain() < 0.034, "potion gain")

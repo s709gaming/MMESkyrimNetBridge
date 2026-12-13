@@ -1,5 +1,5 @@
 Scriptname MilkECON extends Quest
-{Economy script, contains all MME milks and foods}
+{Sets local milk prices, handles sales and tracks demand in each market.}
 
 MilkQUEST Property MilkQ Auto
 
@@ -36,7 +36,7 @@ Perk Property Haggling40 Auto
 Perk Property Haggling60 Auto
 Perk Property Haggling80 Auto
 
-;Inns
+; Inns share the market of their town.
 Location Property DawnstarWindpeakInnLocation Auto
 Location Property FalkreathDeadMansDrinkLocation Auto
 Location Property OldHroldanInnLocation Auto
@@ -53,12 +53,10 @@ Location Property WindhelmCandlehearthHallLocation Auto
 Location Property WindhelmNewGnisisCornerclubLocation Auto
 Location Property WinterholdTheFrozenHearthLocation Auto
 Location Property KynesgroveBraidwoodInnLocation Auto
-;orc
 Location Property locMorKhazgur Auto
 Location Property locDushnikhYal Auto
 Location Property locNarzulbur Auto
 Location Property locLargashbur Auto
-;skyrim
 Location Property locDawnstar Auto
 Location Property locDawnstarSanctuary Auto
 Location Property locFalkreath Auto
@@ -77,23 +75,20 @@ Location Property locWinterhold Auto
 Location Property locCollegeofWinterhold Auto
 Location Property locKynesgrove Auto
 Location Property locKarthwasten Auto
-;HF DLC
 Location Property locHeljarchenHall Auto
 Location Property locWindstadManor Auto
 Location Property locLakeviewManor Auto
-;Dawnguard
 Location Property locFortDawnguard Auto
 Location Property locDayspringCanyon Auto
-;Dragonborn DLC
 Location Property locRavenRock Auto
 Location Property locSkaalVillage Auto
 Location Property locTelMithryn Auto
-;Empty DLC placeholder
+; Use this placeholder when an expansion is missing.
 Location Property locMMEEmpty Auto
 
 Formlist Property MilkTypeFormList Auto
 
-;Length - 10
+; The same index identifies a market across these lists.
 Int[] PrevMilkEcos
 Int[] CurrMilkEcos
 String[] Property MarketNames Auto
@@ -101,14 +96,13 @@ Int[] MilkDemandCDs
 Int[] MilkDemands
 Int[] SaturationPenalties
 
-;Length - 12
+; Milk types have their own list, separate from the markets.
 String[] Property MilkNames Auto
 
 int Property divnull = 10 Auto
 int Property Updates = 0 Auto
 
-; Market setup
-
+; Refresh the names shown in the market menu.
 bool Function MilkEconMaintenance()
 	MMELog.MasterDiagnostic("MilkModEconomy ECON market names array resetting")
 	MarketNames = new String[10]
@@ -141,6 +135,7 @@ bool Function MilkEconMaintenance()
 	return true
 EndFunction
 
+; Set starting prices and demand for each market.
 bool Function InitializeMilkProperties()
 	If divnull == 10
 		Int divisor = MMEExtMarketDivisor()
@@ -176,6 +171,7 @@ bool Function InitializeMilkProperties()
 	return true
 EndFunction
 
+; Run the daily market update.
 Event OnUpdateGameTime()
 	If divnull == 10
 		if MilkQ.EconFlag == True
@@ -188,17 +184,16 @@ Event OnUpdateGameTime()
 endEvent
 
 float Function GetCurrentHourOfDay() global
-{Returns the current time of day in hours since midnight}
+{Returns the in-game hour, starting at midnight.}
 
 	float Time = Utility.GetCurrentGameTime()
-	Time -= Math.Floor(Time) ; Remove "previous in-game days passed" bit
-	Time *= 24 ; Convert from fraction of a day to number of hours
+	Time -= Math.Floor(Time)
+	Time *= 24
 	Return Time
 EndFunction
 
 Function RegisterForSingleUpdateGameTimeAt(float GameTime)
-{Registers for a single UpdateGameTime event at the next occurrence
-of the specified GameTime (in hours since midnight)}
+{Schedules the next update at the chosen hour of the day.}
 
 	float CurrentTime = GetCurrentHourOfDay()
 	If (GameTime <= CurrentTime)
@@ -208,8 +203,6 @@ of the specified GameTime (in hours since midnight)}
 	RegisterForSingleUpdateGameTime(GameTime - CurrentTime)
 EndFunction
 
-; Daily update
-
 Function MilkEcoCycle()
 	BeginMilkEcoCycle()
 	MilkEcoRestore()
@@ -218,8 +211,7 @@ Function MilkEcoCycle()
 	EndMilkEcoCycle()
 EndFunction
 
-; Sales and rewards
-
+; Send bottled milk to the chosen container.
 Function InitiateTradeToContainer(int MilkCount, int boobgasmcount, Actor akActor, Objectreference MilkBarrel)
 
 	Potion NfinalPotion = none
@@ -246,8 +238,8 @@ Function InitiateTradeToContainer(int MilkCount, int boobgasmcount, Actor akActo
 	KeepMilkContainer(BfinalPotion, BfinalQty, 0, MilkBarrel)
 endFunction
 
+; Handle a sale after milking. Dialogue sales can include more types of milk.
 Function InitiateTrade(int MilkCount, int boobgasmcount, Actor akActor, bool mobilemilking)
-	;handles milk selling after milking, one type of basic milk, one type of race milk
 	Race maidRace = akActor.GetActorBase().GetRace()
 	int marketIndex = GetMarketIndexFromLocation(akActor.GetCurrentLocation())
 	int raceIndex = GetRaceIndexFromRace(maidRace)
@@ -284,7 +276,7 @@ Function InitiateTrade(int MilkCount, int boobgasmcount, Actor akActor, bool mob
 		BmilkTax = CalculateServiceTax(marketIndex, BbaseTrade)
 	endif
 
-	; multiply value of baseTrade after tax is calculated if there is demand
+	; Apply the demand bonus after calculating the fee.
 	if MilkDemands[marketIndex] == raceIndex
 		NbaseTrade = NbaseTrade * 3
 		BbaseTrade = BbaseTrade * 3
@@ -313,13 +305,8 @@ Function InitiateTrade(int MilkCount, int boobgasmcount, Actor akActor, bool mob
 	endif
 endFunction
 
+; Handle the milk selected during a trade conversation.
 Function InitiateDialogueTrade(Actor akActor, int MilkType)
-	;handles milk selling through dialogues, many types of milk
-	;MilkType=1 - normal milk
-	;MilkType=2 - race milk
-	;MilkType=3 - both milk(1+2)
-	;MilkType=4 - vampire/ww/succ milk
-	;MilkType=5 - fence milk(all)
 
 	Potion finalPotion
 	int i
@@ -332,7 +319,8 @@ Function InitiateDialogueTrade(Actor akActor, int MilkType)
 	int ButtonPressed = 1
 	MilkTypeFormList.revert()
 
-	if MilkQ.MilkQC.MME_SimpleMilkPotions == true && (MilkType == 1 || MilkType == 2)	;fix if user has normal potions and have SimpleMilkPotions enabled
+	; Existing bottles can still use the original types after the player switches to simple milk.
+	if MilkQ.MilkQC.MME_SimpleMilkPotions == true && (MilkType == 1 || MilkType == 2)
 		MilkType = 3
 	endif
 
@@ -405,7 +393,7 @@ Function InitiateDialogueTrade(Actor akActor, int MilkType)
 			raceIndex = GetRaceIndexFromMilk(finalPotion)
 			upkeep = upkeep + GetUpKeepCost(finalQty)
 			baseTrade = CalculateBaseTrade(finalPotion, finalQty) * MilkQ.MilkPriceMod
-			if MilkDemands[marketIndex] == raceIndex								; multiply value of baseTrade after tax is calculated
+			if MilkDemands[marketIndex] == raceIndex
 				finalbaseTrade = finalbaseTrade + baseTrade * 3
 			else
 				finalbaseTrade = finalbaseTrade + baseTrade * 2
@@ -478,12 +466,11 @@ Function KeepMilk(Potion finalPotion, int finalQty, int upkeep, Actor akActor)
 	endif
 endFunction
 
-; Update local demand only when the player sells milk.
-
 int Function GetUpkeepCost(int milkCount)
 	return milkCount * 2
 endFunction
 
+; Convert milk to bottles. Larger batches yield fewer bottles per unit.
 int Function GetMilkQty(int milkCount)
 	int c = milkCount
 
@@ -496,6 +483,7 @@ int Function GetMilkQty(int milkCount)
 	endif
 EndFunction
 
+; Choose the milk type from the character and the current settings.
 Form Function GetMilkType(int milkCount, int boobgasmcount, Actor milkMaid)
 	Race maidRace = milkMaid.GetActorBase().GetRace()
 	Int MaidLevel = MME_Storage.getMaidLevel(milkMaid)
@@ -506,8 +494,7 @@ Form Function GetMilkType(int milkCount, int boobgasmcount, Actor milkMaid)
 	endif
 
 	if boobgasmcount > 0
-		Int SubRace = 0 ; SubRace 0: Normal. 1: Werewolf. 2: Vampire. 3: Succubus
-		;mod detection || mcm manual override
+		Int SubRace = 0
 		if MilkQ.isSuccubus(milkMaid) || StorageUtil.GetIntValue(milkMaid,"MME.MilkMaid.IsSuccubus") == 1
 			SubRace = 3
 		elseif MilkQ.isVampire(milkMaid) || StorageUtil.GetIntValue(milkMaid,"MME.MilkMaid.IsVampire") == 1
@@ -515,16 +502,6 @@ Form Function GetMilkType(int milkCount, int boobgasmcount, Actor milkMaid)
 		elseif MilkQ.isWerewolf(milkMaid) || StorageUtil.GetIntValue(milkMaid,"MME.MilkMaid.IsWerewolf") == 1
 			SubRace = 1
 		endif
-
-;drugs and alcohol
-;		elseif StorageUtil.GetFloatValue(milkMaid,"MME.MilkMaid.Skooma") > 0
-;			return MilkQ.MME_Milk_Werewolf.GetAt(0)
-;		elseif StorageUtil.GetFloatValue(milkMaid,"MME.MilkMaid.LeafSkooma") > 0
-;			return MilkQ.MME_Milk_Werewolf.GetAt(0)
-;		elseif StorageUtil.GetFloatValue(milkMaid,"MME.MilkMaid.Mead") > 0
-;			return MilkQ.MME_Milk_Werewolf.GetAt(0)
-;		elseif StorageUtil.GetFloatValue(milkMaid,"MME.MilkMaid.BBMead") > 0
-;			return MilkQ.MME_Milk_Werewolf.GetAt(0)
 
 		if SubRace == 0
 			if maidRace == MilkQ.MME_Races.GetAt(0)
@@ -547,7 +524,7 @@ Form Function GetMilkType(int milkCount, int boobgasmcount, Actor milkMaid)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Orc_Normal, MaidLevel)
 			elseif maidRace == MilkQ.MME_Races.GetAt(9)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Redguard_Normal, MaidLevel)
-			else 	;maidRace = Custom Race
+			else
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Exotic_Normal, MaidLevel)
 			endif
 		elseif SubRace == 1
@@ -571,7 +548,7 @@ Form Function GetMilkType(int milkCount, int boobgasmcount, Actor milkMaid)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Orc_Werewolf, MaidLevel)
 			elseif maidRace == MilkQ.MME_Races.GetAt(9)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Redguard_Werewolf, MaidLevel)
-			else 	;maidRace = Custom Race
+			else
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Exotic_Werewolf, MaidLevel)
 			endif
 		elseif SubRace == 3
@@ -595,7 +572,7 @@ Form Function GetMilkType(int milkCount, int boobgasmcount, Actor milkMaid)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Orc_Succubus, MaidLevel)
 			elseif maidRace == MilkQ.MME_Races.GetAt(9)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Redguard_Succubus, MaidLevel)
-			else 	;maidRace = Custom Race
+			else
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Exotic_Succubus, MaidLevel)
 			endif
 		elseif SubRace == 2
@@ -619,7 +596,7 @@ Form Function GetMilkType(int milkCount, int boobgasmcount, Actor milkMaid)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Orc_Vampire, MaidLevel)
 			elseif maidRace == MilkQ.MME_RacesVampire.GetAt(9)
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Redguard_Vampire, MaidLevel)
-			else 	;maidRace = Custom Race
+			else
 				return GetMilkTypeHelper(boobgasmcount, MilkQ.MME_Milk_Exotic_Vampire, MaidLevel)
 			endif
 		endif
@@ -652,6 +629,7 @@ Form Function GetMilkTypeHelper(int milkCount, Formlist FLST, int MaidLevel)
 	endif
 EndFunction
 
+; Estimate the sale price before local fees and demand bonuses.
 int Function CalculateBaseTrade(Potion finalPotion, int finalQty)
 	if finalPotion == none || finalQty == 0
 		return 0
@@ -659,7 +637,6 @@ int Function CalculateBaseTrade(Potion finalPotion, int finalQty)
 	int baseTrade = finalPotion.GetGoldValue() * finalQty
 	Float Level = PapyrusUtil.ClampFloat(StorageUtil.GetFloatValue(none,"MME.Progression.Level"), 0, 10)
 
-	; Formula below kind of conforms to the way selling does in game, ignoring potions/enchants
 	float priceFactor
 	if MilkQ.PlayerREF.GetActorValue("Speechcraft") >= 100
 		priceFactor = 2
@@ -681,7 +658,7 @@ int Function CalculateBaseTrade(Potion finalPotion, int finalQty)
 	endif
 
 	float goodCustomerModifier = Level / MilkQ.TimesMilkedMult
-	float sellPriceModifier = (1 + hagglingSkill) * (1 + goodCustomerModifier) ;* 1.25
+	float sellPriceModifier = (1 + hagglingSkill) * (1 + goodCustomerModifier)
 	baseTrade = (baseTrade / priceFactor * sellPriceModifier) as int
 
 	return baseTrade
@@ -691,58 +668,31 @@ int Function CalculateServiceTax(int marketIndex, int basePayout)
 	int fee = 0
 
 	if marketIndex == 0
-		;fee = CalculateServiceTaxHelper(MilkEcoCaravan, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoCaravan)) as int
 	elseif marketIndex == 1
-		;fee = CalculateServiceTaxHelper(MilkEcoDawnstar, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoDawnstar)) as int
 	elseif marketIndex == 2
-		;fee = CalculateServiceTaxHelper(MilkEcoFalkreath, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoFalkreath)) as int
 	elseif marketIndex == 3
-		;fee = CalculateServiceTaxHelper(MilkEcoMarkarth, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoMarkarth)) as int
 	elseif marketIndex == 4
-		;fee = CalculateServiceTaxHelper(MilkEcoOrc, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoOrc)) as int
 	elseif marketIndex == 5
-		;fee = CalculateServiceTaxHelper(MilkEcoRiften, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoRiften)) as int
 	elseif marketIndex == 6
-		;fee = CalculateServiceTaxHelper(MilkEcoSolitude, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoSolitude)) as int
 	elseif marketIndex == 7
-		;fee = CalculateServiceTaxHelper(MilkEcoWhiterun, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoWhiterun)) as int
 	elseif marketIndex == 8
-		;fee = CalculateServiceTaxHelper(MilkEcoWindhelm, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoWindhelm)) as int
 	elseif marketIndex == 9
-		;fee = CalculateServiceTaxHelper(MilkEcoMorrowind, basePayout)
 		fee = (basePayout * CalculateServiceTaxHelper(MilkEcoMorrowind)) as int
 	else
-		; Catch all - fee is fixed at 50%
+		; Use the standard fee when no other rule applies.
 		fee = basePayout / 2
 	endif
 	return fee
 EndFunction
-
-;int Function CalculateServiceTaxHelper(int varEco, int basePayout)
-;	float fBasePayout = basePayout as float
-;	int fee = 0
-;
-;	if varEco < 0
-;		fee = (fBasePayout * 0.75) as int
-;	elseif varEco < 200/divisor
-;		fee = (fBasePayout * 0.50) as int
-;	elseif varEco < 400/divisor
-;		fee = (fBasePayout * 0.25) as int
-;	elseif varEco < 600/divisor
-;		fee = (fBasePayout * 0) as int
-;	endif
-;
-;	return fee
-;EndFunction
 
 float Function CalculateServiceTaxHelper(int varEco)
 	Int divisor = MMEExtMarketDivisor()
@@ -761,15 +711,13 @@ float Function CalculateServiceTaxHelper(int varEco)
 	return fee
 EndFunction
 
+; Use the caravan market for unnamed or unrecognized locations.
 int Function GetMarketIndexFromLocation(Location marketLocation)
-    ; Outside a named location, use the usual caravan market.
     If !marketLocation
         Return 0
     EndIf
 	string locName = marketLocation.GetName()
 
-	;milkpump locations
-	;inn locations
 	if locName == locDawnstar.GetName() || locName == locDawnstarSanctuary.GetName()\
 	|| locName == DawnstarWindpeakInnLocation.GetName()
 		return 1
@@ -794,17 +742,15 @@ int Function GetMarketIndexFromLocation(Location marketLocation)
 	|| locName == WindhelmCandlehearthHallLocation.GetName() || locName == WindhelmNewGnisisCornerclubLocation.GetName() || locName == WinterholdTheFrozenHearthLocation.GetName() || locName == KynesgroveBraidwoodInnLocation.GetName()
 		return 8
 
-	;DLC
-	elseif (locHeljarchenHall && locName == locHeljarchenHall.GetName()) || (locWindstadManor && locName == locWindstadManor.GetName())										;MilkQ.Plugin_HearthFires
+	elseif (locHeljarchenHall && locName == locHeljarchenHall.GetName()) || (locWindstadManor && locName == locWindstadManor.GetName())
 		return 1
-	elseif (locLakeviewManor && locName == locLakeviewManor.GetName()) 																				;MilkQ.Plugin_HearthFires
+	elseif (locLakeviewManor && locName == locLakeviewManor.GetName())
 		return 2
-	elseif (locFortDawnguard && locName == locFortDawnguard.GetName()) || (locDayspringCanyon && locName == locDayspringCanyon.GetName())										;MilkQ.Plugin_Dawnguard
+	elseif (locFortDawnguard && locName == locFortDawnguard.GetName()) || (locDayspringCanyon && locName == locDayspringCanyon.GetName())
 		return 5
-	elseif (locRavenRock && locName == locRavenRock.GetName()) || (locSkaalVillage && locName == locSkaalVillage.GetName()) || (locTelMithryn && locName == locTelMithryn.GetName())		;MilkQ.Plugin_Dragonborn
+	elseif (locRavenRock && locName == locRavenRock.GetName()) || (locSkaalVillage && locName == locSkaalVillage.GetName()) || (locTelMithryn && locName == locTelMithryn.GetName())
 		return 9
 
-	;none of above, returning khajit caravan
 	else
 		return 0
 	endif
@@ -812,70 +758,69 @@ EndFunction
 
 int Function GetRaceIndexFromRace(Race maidRace)
 
-	if maidRace == MilkQ.MME_Races.GetAt(0)	;highelf
+	if maidRace == MilkQ.MME_Races.GetAt(0)
 		return 1
-	elseif maidRace == MilkQ.MME_Races.GetAt(1)	;argonian
+	elseif maidRace == MilkQ.MME_Races.GetAt(1)
 		return 2
-	elseif maidRace == MilkQ.MME_Races.GetAt(2)	;woodelf
+	elseif maidRace == MilkQ.MME_Races.GetAt(2)
 		return 3
-	elseif maidRace == MilkQ.MME_Races.GetAt(3)	;breton
+	elseif maidRace == MilkQ.MME_Races.GetAt(3)
 		return 4
-	elseif maidRace == MilkQ.MME_Races.GetAt(4)	;darkelf
+	elseif maidRace == MilkQ.MME_Races.GetAt(4)
 		return 5
-	elseif maidRace == MilkQ.MME_Races.GetAt(5)	;imperial
+	elseif maidRace == MilkQ.MME_Races.GetAt(5)
 		return 6
-	elseif maidRace == MilkQ.MME_Races.GetAt(6)	;khajiit
+	elseif maidRace == MilkQ.MME_Races.GetAt(6)
 		return 7
-	elseif maidRace == MilkQ.MME_Races.GetAt(7)	;nord
+	elseif maidRace == MilkQ.MME_Races.GetAt(7)
 		return 8
-	elseif maidRace == MilkQ.MME_Races.GetAt(8)	;orc
+	elseif maidRace == MilkQ.MME_Races.GetAt(8)
 		return 9
-	elseif maidRace == MilkQ.MME_Races.GetAt(9)	;redguard
+	elseif maidRace == MilkQ.MME_Races.GetAt(9)
 		return 10
-	else 									;exotic
+	else
 		return 11
 	endif
 EndFunction
 
 int Function GetRaceIndexFromMilk(Potion Milk)
-	if MilkQ.MME_Milk_Altmer_Normal.Find(Milk) != -1			;highelf
+	if MilkQ.MME_Milk_Altmer_Normal.Find(Milk) != -1
 		return 1
-	elseif MilkQ.MME_Milk_Argonian_Normal.Find(Milk) != -1		;argonian
+	elseif MilkQ.MME_Milk_Argonian_Normal.Find(Milk) != -1
 		return 2
-	elseif MilkQ.MME_Milk_Bosmer_Normal.Find(Milk) != -1		;woodelf
+	elseif MilkQ.MME_Milk_Bosmer_Normal.Find(Milk) != -1
 		return 3
-	elseif MilkQ.MME_Milk_Breton_Normal.Find(Milk) != -1		;breton
+	elseif MilkQ.MME_Milk_Breton_Normal.Find(Milk) != -1
 		return 4
-	elseif MilkQ.MME_Milk_Dunmer_Normal.Find(Milk) != -1		;darkelf
+	elseif MilkQ.MME_Milk_Dunmer_Normal.Find(Milk) != -1
 		return 5
-	elseif MilkQ.MME_Milk_Imperial_Normal.Find(Milk) != -1		;imperial
+	elseif MilkQ.MME_Milk_Imperial_Normal.Find(Milk) != -1
 		return 6
-	elseif MilkQ.MME_Milk_Khajiit_Normal.Find(Milk) != -1		;khajiit
+	elseif MilkQ.MME_Milk_Khajiit_Normal.Find(Milk) != -1
 		return 7
-	elseif MilkQ.MME_Milk_Nord_Normal.Find(Milk) != -1			;nord
+	elseif MilkQ.MME_Milk_Nord_Normal.Find(Milk) != -1
 		return 8
-	elseif MilkQ.MME_Milk_Orc_Normal.Find(Milk) != -1			;orc
+	elseif MilkQ.MME_Milk_Orc_Normal.Find(Milk) != -1
 		return 9
-	elseif MilkQ.MME_Milk_Redguard_Normal.Find(Milk) != -1		;redguard
+	elseif MilkQ.MME_Milk_Redguard_Normal.Find(Milk) != -1
 		return 10
-	elseif MilkQ.MME_Milk_Exotic_Normal.Find(Milk) != -1		;exotic
+	elseif MilkQ.MME_Milk_Exotic_Normal.Find(Milk) != -1
 		return 11
 
-	;these never used in eco
-	elseif MilkQ.MME_Milk_Vampire.Find(Milk) != -1				;vampire
+	elseif MilkQ.MME_Milk_Vampire.Find(Milk) != -1
 		return 12
-	elseif MilkQ.MME_Milk_Werewolf.Find(Milk) != -1				;werewolf
+	elseif MilkQ.MME_Milk_Werewolf.Find(Milk) != -1
 		return 13
-	elseif MilkQ.MME_Milk_Succubus.Find(Milk) != -1				;succubus
+	elseif MilkQ.MME_Milk_Succubus.Find(Milk) != -1
 		return 14
-	else 														;basic
+	else
 		return 15
 	endif
 EndFunction
 
+; Update the market after a sale.
 Function UpdateEconomy(int marketIndex, int basePayout)
 	int newValue = 0
-	; Cannot count on the arrays
 
 	if marketIndex == 0
 		newValue = MilkEcoCaravan
@@ -1012,7 +957,7 @@ EndFunction
 Function MilkEcoSaturationEvent()
 	Int divisor = MMEExtMarketDivisor()
 	int[] marketsAtCap = new int[10]
-	int j = 0										; count of marketsAtCap
+	int j = 0
 	int i = 0
 	while i < 10
 		if CurrMilkEcos[i] == 1000/divisor
@@ -1022,9 +967,8 @@ Function MilkEcoSaturationEvent()
 		i += 1
 	endwhile
 
-	; Reduce Market indices if more than 5 markets at cap at the same time.
+	; Reduce prices when too many markets reach their limit together.
 	if j >= 4
-		; Notification("Saturation Event has been hit")
 		j -= 1
 		while j >= 0
 			int k = Utility.RandomInt(0, SaturationPenalties.Length - 1)
@@ -1037,9 +981,9 @@ EndFunction
 
 Function MilkEcoDemandEvent()
 	int i = 0
-	int j = 0										; count of marketsWithDemand
+	int j = 0
 	int[] marketsWithDemand = new int[10]
-	int k = 0										; count of marketsWithoutDemand
+	int k = 0
 	int[] marketsWithoutDemand = new int[10]
 	while i < 10
 		if MilkDemandCDs[i] > 0
@@ -1048,8 +992,8 @@ Function MilkEcoDemandEvent()
 				if MilkQ.MilkEMsgs && i == GetMarketIndexFromLocation(Game.GetPlayer().GetCurrentLocation()) && i != 0
 					Debug.Notification("Craze for " + MilkNames[MilkDemands[i]] + " " + MarketNames[i] + " has faded.")
 				endif
-				MilkDemands[i] = 0					; Set demand to nothing
-				marketsWithDemand[j] = i			; Exclude most recently retired ones
+				MilkDemands[i] = 0
+				marketsWithDemand[j] = i
 				j += 1
 			else
 				marketsWithDemand[j] = i
@@ -1063,9 +1007,8 @@ Function MilkEcoDemandEvent()
 	endwhile
 
 	if k > 0
-		; The fewer demands going on, the higher chance a demand appears
+		; New demand is more likely when fewer markets have special requests.
 		int chance = Utility.RandomInt(0, 100 + (j - k) * 5)
-		; Notification("Chance is: " + chance)
 		if chance <= 49
 			int randomMarket = Utility.RandomInt(0, k - 1)
 			int marketIndex = marketsWithoutDemand[randomMarket]
@@ -1075,7 +1018,6 @@ Function MilkEcoDemandEvent()
 			if MilkQ.MilkEMsgs && marketIndex == GetMarketIndexFromLocation(Game.GetPlayer().GetCurrentLocation()) && marketIndex != 0
 				Debug.Notification(MilkNames[milkIndex] + " craze has begun " + MarketNames[marketIndex])
 			endif
-			; if demand is poor, immediately raise to an acceptable level
 			Int divisor = MMEExtMarketDivisor()
 			if CurrMilkEcos[marketIndex] < 750/divisor
 				CurrMilkEcos[marketIndex] = 750/divisor
@@ -1084,6 +1026,7 @@ Function MilkEcoDemandEvent()
 	endif
 EndFunction
 
+; Use a divisor of one if the settings would make the calculation divide by zero.
 Int Function MMEExtMarketDivisor()
     Int scale = MilkQ.TimesMilkedMult
     If divnull <= 0 || scale < divnull

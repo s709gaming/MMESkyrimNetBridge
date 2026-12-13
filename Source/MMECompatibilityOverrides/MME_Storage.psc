@@ -1,21 +1,7 @@
 Scriptname MME_Storage Hidden
+{Stores milk, capacity, level, Lactacid and pain for each character.}
 
-; Variables in StorageUtil
-; float
-;	MME.MilkMaid.BreastBase
-;	MME.MilkMaid.BreastBaseMod
-;	MME.MilkMaid.LactacidCount
-;	MME.MilkMaid.Level
-;	MME.MilkMaid.MilkCount
-;	MME.MilkMaid.MilkMaximum
-;	MME.MilkMaid.MilkMax.Basevalue
-;	MME.MilkMaid.MilkMax.Scalefactor
-;	MME.MilkMaid.WeightBase
-
-; Set the level first. It determines how much milk the actor can hold.
-; Read the amount after changing it. A limit can cap the result.
-; Check capacity again after milking in case the actor gained a level.
-
+; Keep existing progress when a character changes roles.
 function initializeActor(actor akActor, float Level = 0.0, float MilkCnt = 0.0) global
     If !akActor || StorageUtil.HasFloatValue(akActor, "MME.MilkMaid.Level")
         Return
@@ -29,11 +15,12 @@ function initializeActor(actor akActor, float Level = 0.0, float MilkCnt = 0.0) 
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", MilkCnt)
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMax.Basevalue", 2)
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMax.Scalefactor", 1)
-    ; BreastCount, MilkMax.Basevalue and MilkMax.Scalefactor must be set before 'calculateMilkLimit()'
+    ; Capacity depends on the row count, base amount, level and amount gained per level.
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", calculateMilkLimit(akActor, Level))
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.WeightBase", akActor.GetLeveledActorBase().GetWeight())
 endfunction
 
+; Clear saved values when the character leaves MME.
 function deregisterActor(actor akActor) global
 	StorageUtil.UnsetFloatValue(akActor, "MME.MilkMaid.BreastBase")
 	StorageUtil.UnsetFloatValue(akActor, "MME.MilkMaid.BreastBaseMod")
@@ -61,15 +48,11 @@ function deregisterActor(actor akActor) global
 	StorageUtil.UnsetIntValue(akActor, "MME.MilkMaid.IsVampire")
 	StorageUtil.UnsetIntValue(akActor, "MME.MilkMaid.IsWerewolf")
 
-	; obsolete - no longer used, but should be deleted
+	; Older saves may still have this key.
 	StorageUtil.UnsetFloatValue(akActor, "MME.MilkMaid.BreastCount")
 endfunction
 
-; Beware:
-;   'BreastRows' is stored as a float value for historical reasons,
-;   but fractional values are invalid and potentially break things.
-;    -> Provide an integer value instead.
-
+; Older saves store rows as a decimal. Use whole numbers from 1 to 4.
 int function getBreastRows(actor akActor) global
 	int Value = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.BreastRows", missing = 1) as int
 	return verifyIntRange("MME_Storage.getBreastRows()", Value, 1, 4)
@@ -85,7 +68,7 @@ float function getBreastsBaseadjust(actor akActor) global
 endfunction
 
 function setBreastsBaseadjust(actor akActor, float Value) global
-	;fix Baseadjust, so Basevalue + Baseadjust is not negative
+	; Keep the adjusted size at or above zero.
 	float BreastsBasevalue = getBreastsBasevalue(akActor)
 	if value < 0 && BreastsBasevalue * -1 > value
 		value = BreastsBasevalue * -1
@@ -97,12 +80,10 @@ float function getBreastsBasevalue(actor akActor) global
 	if StorageUtil.HasFloatValue(akActor, "MME.MilkMaid.BreastBase")
 		return StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.BreastBase")
 	elseif (NetImmerse.HasNode(akActor, "NPC L Breast", false))
-		; value was not known yet for whatever reason - properly initialise it
 		float nodescale = NetImmerse.GetNodeScale(akActor, "NPC L Breast", false)
 		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.BreastBase", nodescale)
 		return nodescale
 	else
-		; value was not known yet for whatever reason - properly initialise it
 		float nodescale = 1
 		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.BreastBase", nodescale)
 		return nodescale
@@ -111,7 +92,7 @@ endfunction
 
 function setBreastsBasevalue(actor akActor, float Value) global
 	StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.BreastBase", Value)
-	;fix Baseadjust, so Basevalue + Baseadjust is not negative
+	; Recheck the adjustment when the base size changes.
 	setBreastsBaseadjust(akActor, getBreastsBaseadjust(akActor))
 endfunction
 
@@ -119,12 +100,7 @@ float function getLactacidCurrent(actor akActor) global
 	return StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.LactacidCount")
 endfunction
 
-; verifies whether the provided value is inside the allowed range
-;
-; provided value   resulting 'LactacidCurrent'   return value
-;        x < 0              0                       false
-;   0 <= x <= Max           x                       true
-;        x > Max           Max                      false
+; Negative amounts become zero and return false. This setter has no upper limit.
 bool function setLactacidCurrent(actor akActor, float Value) global
 
 	if Value < 0
@@ -145,11 +121,7 @@ float function getLactacidMaximum(actor akActor) global
 	return (StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.Level") + 2) / 2 + 4
 endfunction
 
-; Beware:
-;   'MaidLevel' is stored as a float value for historical reasons,
-;   but fractional values are invalid and potentially break things.
-;    -> Provide an integer value instead.
-
+; Use whole levels even though older saves store them as decimals.
 int function getMaidLevel(actor akActor) global
 	return StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.Level") as int
 endfunction
@@ -164,6 +136,7 @@ float function getMilkCurrent(actor akActor) global
 	return StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkCount")
 endfunction
 
+; Trim excess milk only if the capacity limit is enabled.
 float function updateMilkCurrent(actor akActor) global
 	float MilkCur = getMilkCurrent(akActor)
 	float MilkMax = getMilkMaximum(akActor)
@@ -179,6 +152,7 @@ float function updateMilkCurrent(actor akActor) global
 	endif
 endfunction
 
+; Never store less than zero. Plugs allow milk to build up beyond capacity.
 function setMilkCurrent(actor akActor, float Value, bool enforceMaxValue) global
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
 
@@ -200,6 +174,7 @@ function setMilkCurrent(actor akActor, float Value, bool enforceMaxValue) global
 	endif
 endfunction
 
+; Add or remove milk. Read the amount again to see how much the limits allowed.
 function changeMilkCurrent(actor akActor, float Delta, bool enforceMaxValue) global
 	float MilkCur = getMilkCurrent(akActor)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
@@ -222,14 +197,12 @@ function changeMilkCurrent(actor akActor, float Delta, bool enforceMaxValue) glo
 	endif
 endfunction
 
+; Rebuild missing capacity when loading an older save.
 float function getMilkMaximum(actor akActor) global
 
-	; intentionally not using 'missing = ...' in order to avoid computing
-	; a default value that's immediately thrown away in almost every case
 	if StorageUtil.HasFloatValue(akActor, "MME.MilkMaid.MilkMaximum")
 		return StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkMaximum")
 	else
-		; should only trigger when upgrading an existing savegame
 		float MaidLevel = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.Level")
 		float MilkMax   = calculateMilkLimit(akActor, MaidLevel)
 		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", MilkMax)
@@ -255,32 +228,22 @@ function setMilkMaxScalefactor(actor akActor, float Value) global
 	updateMilkMaximum(akActor)
 endfunction
 
-; Please note:
-; - The milk production rate depends on the initial breast node's size, the
-;   breast size increase per maid level, the number of breasts and the base
-;   hourly production rate.
-; - The calculated rate is further modified by actor arousal and global milk
-;   production modifier -> MilkGenRate*ArousalBonus*GlobalMilkProdFactor
-; - Lactacid bonus is no longer included, it must be applied separately.
-; - A tick is expected to occur every two minutes. Changing the tick rate
-;   changes the hourly milk production rate.
-
+; The hourly rate here excludes Lactacid. MME adds that bonus during production.
 float function getMilkProdPerHour(actor akActor) global
 	float MilkGen = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen")
 	return calculateMilkProdPerHour(akActor, MilkGen)
 endfunction
 
+; Return the rate the character will actually use after conversion.
 float function setMilkProdPerHour(actor akActor, float MilkProdPerHour) global
 	float MilkGen = calculateMilkGen(akActor, MilkProdPerHour)
 	StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkGen", MilkGen)
 
-    ; Return the actual rate after limits.
 	return calculateMilkProdPerHour(akActor, MilkGen)
 endfunction
 
-; The menu limit does not cap production earned through play.
+; This limit applies to the menu. Characters can earn more through play.
 float function getMilkMaxProdPerHour(actor akActor) global
-    ; Keep the original menu limit.
 	return calculateMilkProdPerHour(akActor, 25)
 endfunction
 
@@ -288,12 +251,7 @@ float function getPainCurrent(actor akActor) global
 	return StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.PainCount")
 endfunction
 
-; verifies whether the provided value is inside the allowed range
-;
-; provided value   resulting 'PainCurrent'   return value
-;        x < 0              0                   false
-;   0 <= x <= Max           x                   true
-;        x > Max           Max                  false
+; Keep pain between zero and the maximum. Return false if the amount had to change.
 bool function setPainCurrent(actor akActor, float Value) global
 	float PainMax = getPainMaximum(akActor)
 
@@ -331,7 +289,7 @@ float function getBreastNodeScale(actor akActor) global
 	endif
 endfunction
 
-; original formula to calculate the maximum milk limit was '(Level+2)*2'
+; Each row adds two breasts with the same capacity.
 float function calculateMilkLimit(actor akActor, float Level) global
 	int   BreastRows      = getBreastRows(akActor)
 	float BreastsPerRow   = 2
@@ -341,7 +299,7 @@ float function calculateMilkLimit(actor akActor, float Level) global
 	return (MilkBasevalue + Level*MilkScalefactor)*BreastRows*BreastsPerRow
 endfunction
 
-; convert 'milk production per hour' to 'MME.MilkMaid.MilkGen'
+; Convert the hourly amount shown in the menu to the rate saved for this character.
 float function calculateMilkGen(actor akActor, float MilkProdPerHour) global
 	if MilkProdPerHour <= 0.0
 		return 0.0
@@ -352,7 +310,7 @@ float function calculateMilkGen(actor akActor, float MilkProdPerHour) global
 	int   MaidLevel        = getMaidLevel(akActor)
 	int   BreastRows       = getBreastRows(akActor)
 
-	; use default if value is negative (e.g. -1)
+	; A negative value means the character uses the shared setting.
 	if BoobPerLvl < 0.0
 		BoobPerLvl = 0.07
 	endif
@@ -360,7 +318,7 @@ float function calculateMilkGen(actor akActor, float MilkProdPerHour) global
 	return ((MilkProdPerHour/BreastRows)*3*10) - BreastsBasevalue - (BoobPerLvl*MaidLevel)
 endfunction
 
-; convert 'MME.MilkMaid.MilkGen' to 'milk production per hour'
+; Convert the saved rate back to an hourly amount.
 float function calculateMilkProdPerHour(actor akActor, float MilkGen) global
 	if MilkGen <= 0.0
 		return 0.0
@@ -371,7 +329,7 @@ float function calculateMilkProdPerHour(actor akActor, float MilkGen) global
 	int   MaidLevel        = getMaidLevel(akActor)
 	int   BreastRows       = getBreastRows(akActor)
 
-	; use default if value is negative (e.g. -1)
+	; A negative value means the character uses the shared setting.
 	if BoobPerLvl < 0.0
 		BoobPerLvl = 0.07
 	endif
@@ -382,7 +340,7 @@ endfunction
 function updateMilkMaximum(actor akActor) global
 	float MilkMax = calculateMilkLimit(akActor, StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.Level"))
 
-	; MilkMax must be >=1 to enable milking
+	; A character needs room for at least one unit to be milked.
 	float MinValue = 1
 	if MilkMax >= MinValue
 		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", MilkMax)

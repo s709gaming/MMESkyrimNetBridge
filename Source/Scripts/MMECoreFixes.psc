@@ -1,6 +1,7 @@
 Scriptname MMECoreFixes Hidden
+{Checks roster changes, production and pump timeouts for the original MME scripts.}
 
-; Report each fault once per actor until it clears.
+; Report once per problem and character. Pass None for a shared problem.
 Function Fault(String operation, Actor target, String reason) Global
     String faultKey = "MME.Core.Fault." + operation
     If StorageUtil.GetIntValue(target, faultKey) == 0
@@ -9,6 +10,7 @@ Function Fault(String operation, Actor target, String reason) Global
     EndIf
 EndFunction
 
+; Allow a new warning after the caller confirms recovery.
 Function ClearFault(String operation, Actor target) Global
     String faultKey = "MME.Core.Fault." + operation
     If StorageUtil.HasIntValue(target, faultKey)
@@ -35,6 +37,7 @@ Bool Function Move(Actor[] origin, Int fromSlot, Actor[] destination, Int toSlot
     Return True
 EndFunction
 
+; The original bonus jumps at 100. Gradual mode spreads it over the full range.
 Float Function ArousalFactor(Int arousal, Bool gradual) Global
     If gradual
         Return 1.0 + arousal / 100.0
@@ -50,6 +53,7 @@ Float Function PotionGain() Global
     Return 1.0 / 30.0
 EndFunction
 
+; Only reset a beginner with no production and less than one unit of milk.
 Bool Function ResetProgress(Float generation, Int level, Float milk) Global
     Return generation == 0 && level == 0 && milk < 1
 EndFunction

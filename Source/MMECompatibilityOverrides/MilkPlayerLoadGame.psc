@@ -1,11 +1,7 @@
-Scriptname MilkPlayerLoadGame extends ReferenceAlias  
+Scriptname MilkPlayerLoadGame extends ReferenceAlias
+{Starts MME on a new game. Reconnects other mods when a save loads.}
 
-;import MyPluginScript
-
-;----------------------------------------------------------------------------
-;Events
-;----------------------------------------------------------------------------
-
+; New game only. Set up the lists before the first production update.
 Event OnInit()
 	MMELog.MasterDiagnostic("MilkModEconomy 1st run, initializing")
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
@@ -27,14 +23,12 @@ Event OnInit()
 	Maintenance()
 EndEvent
 
+; On reload, reconnect events and keep the existing rosters.
 Event OnPlayerLoadGame()
 	Maintenance()
 EndEvent
 
-;----------------------------------------------------------------------------
-;Self hooks
-;----------------------------------------------------------------------------
-
+; Add an NPC as a slave with the requested level and amount of milk.
 Event onMME_AddMilkSlave(Form Sender, Int Level, Float Milk)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -42,7 +36,7 @@ Event onMME_AddMilkSlave(Form Sender, Int Level, Float Milk)
         Return
     EndIf
 	actor akActor = Sender as Actor
-	
+
 	if akActor != none
 		if MilkQ.MILKmaid.find(akActor, 0) == -1 && MilkQ.MILKslave.find(akActor, 0) == -1
 			if !Level
@@ -55,7 +49,7 @@ Event onMME_AddMilkSlave(Form Sender, Int Level, Float Milk)
 		elseif MilkQ.MILKmaid.find(akActor) != -1
 			String MaidName = akActor.GetLeveledActorBase().getname()
 			Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "ismaid"), MaidName))
-		else 
+		else
 			String MaidName = akActor.GetLeveledActorBase().getname()
 			Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "isslave"), MaidName))
 		endif
@@ -64,6 +58,7 @@ Event onMME_AddMilkSlave(Form Sender, Int Level, Float Milk)
 	endif
 EndEvent
 
+; Leave characters already on either list in their current role.
 Event onMME_AddMilkMaid(Form Sender)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -71,14 +66,14 @@ Event onMME_AddMilkMaid(Form Sender)
         Return
     EndIf
 	actor akActor = Sender as Actor
-	
+
 	if akActor != none
 		if MilkQ.MILKmaid.find(akActor, 0) == -1 && MilkQ.MILKslave.find(akActor, 0) == -1
 			MilkQ.AssignSlotMaid(akActor)
 		elseif MilkQ.MILKmaid.find(akActor) != -1
 			String MaidName = akActor.GetLeveledActorBase().getname()
 			Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "ismaid"), MaidName))
-		else 
+		else
 			String MaidName = akActor.GetLeveledActorBase().getname()
 			Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "isslave"), MaidName))
 		endif
@@ -87,6 +82,7 @@ Event onMME_AddMilkMaid(Form Sender)
 	endif
 EndEvent
 
+; This event starts milking only for a registered Milk Maid.
 Event onMME_Milking(Form Sender, Int Mode, Int PumpType)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -94,11 +90,12 @@ Event onMME_Milking(Form Sender, Int Mode, Int PumpType)
         Return
     EndIf
 	actor akActor = Sender as Actor
-	
+
 	if akActor != none
 		if MilkQ.MILKmaid.find(akActor) != -1
 			MilkQ.Milking(akActor, 0, Mode, PumpType)
-		else 
+		else
+			MMELog.MasterDiagnostic("[MME Core] skipped | action=milk request | actor=" + akActor + " | reason=not a Milk Maid")
 			String MaidName = akActor.GetLeveledActorBase().getname()
 			Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "isnotmaid"), MaidName))
 		endif
@@ -107,6 +104,7 @@ Event onMME_Milking(Form Sender, Int Mode, Int PumpType)
 	endif
 EndEvent
 
+; Check both lists before changing roles. The selected slot may have changed.
 Event OnSlaveToggle(Form Sender)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -114,7 +112,7 @@ Event OnSlaveToggle(Form Sender)
         Return
     EndIf
 	actor akActor = Sender as Actor
-	
+
 	if akActor != none
 		if MilkQ.MILKmaid.find(akActor) == -1 && MilkQ.MILKslave.find(akActor) == -1
 			String MaidName = akActor.GetLeveledActorBase().getname()
@@ -131,6 +129,7 @@ Event OnSlaveToggle(Form Sender)
 	endif
 EndEvent
 
+; Apply pending changes after sleep.
 Event OnSleepStop(bool abInterrupted)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -138,7 +137,7 @@ Event OnSleepStop(bool abInterrupted)
         Return
     EndIf
 	Int i = 0
-	
+
 	while i < MilkQ.MILKmaid.length
 		if MilkQ.MILKmaid[i] != none
 			int BreastRowsAdjust = StorageUtil.GetFloatValue(MilkQ.MILKmaid[i],"MME.MilkMaid.AdjustBreastRow") as int
@@ -146,7 +145,7 @@ Event OnSleepStop(bool abInterrupted)
 				int BreastRows = MME_Storage.getBreastRows(MilkQ.MILKmaid[i])
 				MME_Storage.setBreastRows(MilkQ.MILKmaid[i], BreastRows + BreastRowsAdjust)
 				MilkQ.MultibreastChange(MilkQ.MILKmaid[i])
-				StorageUtil.SetFloatValue(MilkQ.MILKmaid[i],"MME.MilkMaid.AdjustBreastRow", 0) 						;reset
+				StorageUtil.SetFloatValue(MilkQ.MILKmaid[i],"MME.MilkMaid.AdjustBreastRow", 0)
 			endif
 		endif
 		i += 1
@@ -154,17 +153,13 @@ Event OnSleepStop(bool abInterrupted)
 	self.RegisterForSleep()
 endEvent
 
-;----------------------------------------------------------------------------
-;SexLab hooks
-;----------------------------------------------------------------------------
-
 Event OnSexLabStart(String _eventName, String _args, Float _argc, Form _sender)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
         MMECoreFixes.Fault("startup", None, "Milk quest unavailable")
         Return
     EndIf
-	Actor[] actors = MilkQ.SexLab.HookActors(_args)											;0 - actor being sucked, 1 - actor sucking
+	Actor[] actors = MilkQ.SexLab.HookActors(_args)
 	sslBaseAnimation animation = MilkQ.SexLab.HookAnimation(_args)
 	String  animName = getAnimName(_args)
 
@@ -180,8 +175,7 @@ Event OnSexLabStart(String _eventName, String _args, Float _argc, Form _sender)
 			if MME_Storage.getMilkCurrent(actors[0]) >= 1
 
 				actors[1].equipitem(MilkQ.MME_Milk_Basic.GetAt(0), true, true)
-				
-				;khajiit gives lactacid
+
 				if actors[1].GetLeveledActorBase().GetRace() == Game.GetFormFromFile(0x13745, "Skyrim.esm") as Race
 					actors[0].additem(MilkQ.MME_Util_Potions.GetAt(0), 1)
 				endif
@@ -226,7 +220,7 @@ EndEvent
 Event OnSexLabOrgasmSeparate(Form ActorRef, Int Thread)
 	actor akActor = ActorRef as actor
 	string _args =  Thread as string
-	
+
 	Orgasm(akActor, _args)
 EndEvent
 
@@ -244,6 +238,7 @@ String Function getAnimName(String _argString)
 	return ""
 EndFunction
 
+; Apply the effects of this scene to the participating character.
 Function Orgasm(Actor akActor, String _args)
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -254,20 +249,18 @@ Function Orgasm(Actor akActor, String _args)
 
 	if MilkQ.MILKmaid.Find(akActor) != -1
 		if MME_Storage.getMilkCurrent(akActor) >= 1
-			;can orgasm from genitals
-			;can orgasm from tits
 			if ((animation.HasTag("Anal")\
 				|| animation.HasTag("Vaginal")\
 				|| animation.HasTag("Masturbation")\
 				|| animation.HasTag("Fisting"))\
 				&& !MilkQ.MMEExtDDCheck(akActor, "IsWearingBelt"))\
-			|| (animation.HasTag("Breast")\ 
+			|| (animation.HasTag("Breast")\
 				&& ((!MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") && !MilkQ.MMEExtSLSDCheck(akActor))\
 				|| (MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") && MilkQ.MMEExtSLSDCheck(akActor))))
-				
+
 				If ((!MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") && !MilkQ.MMEExtSLSDCheck(akActor))\
 				|| (MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") && MilkQ.MMEExtSLSDCheck(akActor)))
-				
+
 					Form maidArmor = akActor.GetWornForm(Armor.GetMaskForSlot(32))
 					String maidArmorName = ""
 					If maidArmor != None
@@ -299,7 +292,6 @@ Function Orgasm(Actor akActor, String _args)
 					else
 						MME_Storage.changeMilkCurrent(akActor, -1, MilkQ.BreastScaleLimit)
 					endif
-					;MME_Storage.changeMilkCurrent(akActor, -1, MilkQ.BreastScaleLimit)
 					StorageUtil.AdjustFloatValue(akActor,"MME.MilkMaid.TimesMilked", 1)
 					MilkQ.PostMilk(akActor)
 					MilkQ.AddMilkFx(akActor, 2)
@@ -309,19 +301,19 @@ Function Orgasm(Actor akActor, String _args)
 						Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "orgasmmilkleak"), MaidName))
 					EndIf
 				EndIf
-				
+
 				if (animation.HasTag("Breast")\
 				&& ((!MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") && !MilkQ.MMEExtSLSDCheck(akActor))\
 				|| (MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") && MilkQ.MMEExtSLSDCheck(akActor))))
 					float MilkCnt = MME_Storage.getMilkCurrent(akActor)
 					int gush = (MilkCnt*MilkQ.GushPct/100) as int
 					String MaidName = akActor.GetLeveledActorBase().getname()
-					
+
 					if gush < 1
 						gush = 1
 					endif
-					
-					if StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen") == 0 
+
+					if StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen") == 0
 						Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "lactationstart"), MaidName))
 					endif
 					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MilkQ.MilkGenValue/3/10 * gush)
@@ -329,7 +321,7 @@ Function Orgasm(Actor akActor, String _args)
 			endif
 		endif
 	endif
-	
+
 	Actor PlayerRef = Game.Getplayer()
 	if  MilkQ.CumProduction && (akActor == PlayerREF || MilkQ.MILKmaid.Find(akActor) != -1) && !(MilkQ.isSuccubus(akActor) || MilkQ.isVampire(akActor))
 		if animation.HasTag("Masturbation")\
@@ -337,9 +329,9 @@ Function Orgasm(Actor akActor, String _args)
 		|| MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Armbinder")\
 		|| MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Yoke"))
 
-			if MilkQ.akActorSex(akActor) == "Male" 
+			if MilkQ.akActorSex(akActor) == "Male"
 				akActor.AddItem(MilkQ.MME_Cums.GetAt(1), 1)
-			elseif MilkQ.akActorSex(akActor) == "Female" 
+			elseif MilkQ.akActorSex(akActor) == "Female"
 				akActor.AddItem(MilkQ.MME_Cums.GetAt(0), 1)
 			elseif MilkQ.akActorSex(akActor) == "Futa"
 				int futamilk = Utility.RandomInt(0, 1)
@@ -353,14 +345,11 @@ Function Orgasm(Actor akActor, String _args)
 	endif
 EndFunction
 
-;----------------------------------------------------------------------------
-;change breast size on game load/location change
-;----------------------------------------------------------------------------
-
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
 	UpdateSize()
 EndEvent
 
+; Refresh body size after a location change.
 Function UpdateSize()
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -380,9 +369,8 @@ Function UpdateSize()
 	endIf
 EndFunction
 
+; Reconnect installed mods and check which animations are available.
 Function Maintenance()
-;Debug.Notification("My SKSE float function returned " + MyTest())
-;Debug.Notification("My SKSE string function returned " + GetStringValue())
 	MMELog.MasterDiagnostic("MilkModEconomy OnPlayerLoadGame")
 	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !MilkQ
@@ -394,41 +382,36 @@ Function Maintenance()
 	if PapyrusUtil.GetVersion() < 28
 		Debug.MessageBox( "PapyrusUtil is too old" + PapyrusUtil.GetVersion())
 	endif
-	
+
 	if SexLabUtil.GetVersion() < 15903
 		Debug.MessageBox( "SexLab is too old" + SexLabUtil.GetVersion())
 	endif
-	
+
 	String File
 
 	File = "/MME/MME_SOS.json"
 	if JsonUtil.GetErrors(File) != ""
 		Debug.Notification("MME_SOS.Json has errors")
 	endif
-	
+
 	File = "/MME/RND.json"
 	if JsonUtil.GetErrors(File) != ""
 		Debug.Notification("MME_RND.Json has errors")
 	endif
-	
+
 	File = "/MME/Strings.json"
 	if JsonUtil.GetErrors(File) != ""
 		Debug.Notification("MME_Strings.Json has errors")
 	endif
-	
+
 	RegisterEvents()
 
 	MilkQ.MME_Milks.revert()
 	MilkQ.MME_Foods.revert()
 
 	MilkQ.DLCcheck()
-	MilkQ.Strings_setup()	;rem
-	;MilkQ.DebuffArraySet()	;rem
-	;MilkQ.BuffArraySet()	;rem
-	
-	;debug
-	;MME_RebuildJson.MME_JsonRebuild()
-	;Game.GetPlayer().additem(MilkQ.MME_Util_Potions.GetAt(0), 10)
+	MilkQ.Strings_setup()
+
 	self.UpdateSize()
 	self.RegisterForSleep()
 
@@ -439,10 +422,8 @@ Function Maintenance()
 		MilkQ.MilkQC.MME_BreasfeedingAnimationsCheck = False
 		MMELog.MasterDiagnostic("MilkModEconomy 3J Breastfeeding animations NOT found")
 	endif
-	
-	;selfdiagnostic
-	;general check to see if this script working at all and mod have launched, will not launch if milkq and plguins return errors
-	;if not, more detailed info on broken scripts will be shown by MME_Status.MilkPluginsInfo()
+
+	; Mark startup complete so the status check can confirm it ran.
 	StorageUtil.SetIntValue(MilkQ.PlayerRef, "MME_ScriptsStarted", 1)
 	MMELog.MasterDiagnostic("MilkModEconomy status set to " + StorageUtil.GetIntValue(MilkQ.PlayerRef, "MME_ScriptsStarted") + ", should be 1")
 	MMELog.MasterDiagnostic("MilkModEconomy maintenance done")
@@ -455,7 +436,7 @@ Function RegisterEvents()
         Return
     EndIf
 	MilkQ.DDi.RegisterForModEvent("DeviceVibrateEffectStart", "OnVibrateStart")
-	
+
 	self.RegisterForModEvent("MME_AddMilkMaid", "onMME_AddMilkMaid")
 	self.RegisterForModEvent("MME_AddMilkSlave", "onMME_AddMilkSlave")
 	self.RegisterForModEvent("MME_Milking", "onMME_Milking")
@@ -467,4 +448,3 @@ Function RegisterEvents()
 	self.RegisterForModEvent("SlaveToggle", "OnSlaveToggle")
 	MMELog.MasterDiagnostic("MilkModEconomy Registered events")
 EndFunction
-

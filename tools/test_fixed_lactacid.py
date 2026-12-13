@@ -3,6 +3,7 @@ Not a live VM test: engine storage, actor events and menu input need acceptance.
 """
 from pathlib import Path
 import hashlib
+from localization_contract import papyrus_code
 import math
 import re
 import unittest
@@ -109,14 +110,15 @@ class FixedLactacidTests(unittest.TestCase):
             self.assertEqual(Service().BonusMilk(*args), 0)
 
     def test_dynamic_production_and_fixed_gate(self):
-        dynamic = QUEST.split(";dynamic milk production", 1)[1].split("\n\tEndIf", 1)[0]
+        production = papyrus_code(QUEST).split("If (FixedMilkGen ||", 1)[1].split("If MilkAsMaidTimesMilked", 1)[0]
+        dynamic = production.split("Int tmod1 = t", 1)[1]
         self.assertNotIn("MMEFixedLactacid.", dynamic)
         self.assertIn("MilkTickCycle = 0.0", dynamic)
         self.assertEqual(dynamic.count("isPregnant(akActor)"), 1)
         self.assertIn("LactacidCnt -= MilkTickCycle", dynamic)
         self.assertIn("MilkTick += MilkTickCycle", dynamic)
         self.assertIn("While tmod1 > 0", dynamic)
-        self.assertEqual(hashlib.sha256(dynamic.encode()).hexdigest(), "d0f7ae21afc67903a476cbd20dd4c40fc24a431af0fa54af503f9b074cae45db")
+        self.assertEqual(hashlib.sha256(production.encode()).hexdigest(), "42363c16634fc860cb20673bc70d9270368dd378d353be61686613ed4762d041")
         self.assertIn("FixedMilkGen || (akActor != PlayerREF && FixedMilkGen4Followers )", QUEST)
         self.assertIn("ElseIf LactacidDecayRate > 0", QUEST)
         self.assertIn("elseif LactacidDecayRate == 0\n\t\t\tLactacidCnt -= MilkTick", QUEST)

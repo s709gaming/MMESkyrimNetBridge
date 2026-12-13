@@ -1,22 +1,18 @@
 """Protect the original MCM boundary and quick-settings integration contracts."""
-from localization_contract import unlocalize
+from localization_contract import unlocalize, papyrus_code
 from pathlib import Path
 import hashlib
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 original = unlocalize((ROOT / 'Source/MMECompatibilityOverrides/MilkMCM.psc').read_text())
-original = original.replace('\t\t\t\t\t; Fixed-mode preview shares the fuel-weighted bonus calculation.\n\t\t\t\t\tFinalMilkTick += MMEFixedLactacid.BonusMilk(MaidlistA[MaidIndex], MilkTick, LactacidCnt, 1)\n', '', 1)
-restored = original.split('\n; MME Extensions: derive the original menu label')[0]
-restored = restored.replace('\n\tMMEExtSyncDifficulty()', '', 1)
-restored = restored.replace('\n\t\tMMEExtSyncDifficulty()', '', 1)
-restored = restored.replace('MMEExtDifficultyLabel())', 'Preset[PresetIndex])', 1)
-restored = restored.replace('\t\tIf index < 0 || index > 5\n\t\t\tReturn\n\t\tEndIf\n', '', 1)
+# Protect the whole menu, including the item and difficulty helpers.
+restored = papyrus_code(original)
 assert 'roster[MaidIndex] != selected' in restored
 assert 'MaidIndex >= MaidlistA.Length' in restored
 assert 'baseRate + MaidMilkGen' in restored
 assert restored.count('MMECoreFixes.Rate(') == 2
-assert hashlib.sha256(restored.encode()).hexdigest() == 'a197724da6e4de928d56d8a8b44c41bd7ebf7fe3501bf40fa06b4b2cae7f5b52', 'Original MCM changed beyond the reviewed selection, preview, sync and item-fitting fixes'
+assert hashlib.sha256(restored.encode()).hexdigest() == '2a9ed850a69171f9965f06e8f7e6c59421867d7bf50a6b521662755738f3c108', 'Original MCM changed beyond the reviewed selection, preview, sync and item-fitting fixes'
 
 facade = unlocalize((ROOT / 'Source/Scripts/MMEOriginalSettings.psc').read_text())
 mcm = unlocalize((ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text())
