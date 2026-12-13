@@ -93,6 +93,8 @@ class NarrationContracts(unittest.TestCase):
         self.assertIn('If delimiter > position',normal)
         defaults.validate_document({'schemaVersion':1,'routes':{'route':{'template':'Plain instructions.'}}},{'route':{'tokens':[]}},'Fixture')
         self.assertIn('While valid && item < entries.Length',normal)
+        self.assertIn('Return ".routes.full.template"',normal)
+        self.assertEqual(normal.count('String keyPath = TemplatePath(routeKey)'),2)
         self.assertIn('While routeIndex < MMENarrationDefaults.RouteCount(fileKey)',normal)
         for alias in ('actor','ACTOR','ActorName'):
             self.assertEqual(render('{'+alias+'} / {'+alias+'}',{'actor':'A {item} "é›ª"'}),'A {item} "é›ª" / A {item} "é›ª"')

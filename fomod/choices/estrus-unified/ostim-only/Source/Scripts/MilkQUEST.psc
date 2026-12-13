@@ -1804,8 +1804,9 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 		endif
 	endif
 	
-	if Mode != 4
-		;prevent other mods form interrupting milking
+	; Only reserve the actor once SexLab has finished setup.
+	Bool reserveActor = Mode != 4
+	if reserveActor
 		MMEFrameworkBackend.ForbidActor(akActor)
 
 		;Debug.Notification(akActor.GetLeveledActorBase().GetName() + " Set to " + SexLab.AnimatingFaction)
@@ -2426,8 +2427,7 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 		akActor.RemoveSpell( BeingMilkedPassive )
 	endif
 
-	if Mode != 4
-		;allow other mods to animate actor
+	if reserveActor
 		MMEFrameworkBackend.AllowActor(akActor)
 
 	Endif

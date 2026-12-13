@@ -40,6 +40,14 @@ if (Test-Path -LiteralPath (Join-Path $projectRoot "Source\MMECompatibilityOverr
 Write-Host "PASS: minimal MME override fixes NPC assignment loops, preserves the cycle hook, safely handles missing SexLab expressions, and suppresses modal gag spam"
 
 # DD absent must never enter the full bridge, including non-milking callers.
+$equip = Get-Content -LiteralPath (Join-Path (Split-Path $overridePath) 'MME_CheckForSpriggan.psc') -Raw
+if ($equip -match 'MilkQ\.DDi\.' -or !$equip.Contains('MilkQ.MMEExtDDCheck(akActor, "IsMilkingBlocked_Suit")')) {
+    throw "Equipping armor must work without Devious Devices"
+}
+if (!$source.Contains('Bool reserveActor = Mode != 4 && SexLab && SexLab.GetState() == "Enabled" && SexLab.AnimatingFaction') -or
+    $source -notmatch 'if reserveActor\s+SexLab\.ForbidActor' -or $source -notmatch 'if reserveActor\s+SexLab\.AllowActor') {
+    throw "Only reserve and release actors after SexLab setup"
+}
 $ddHelperStart = $source.IndexOf('Bool Function MMEExtDDCheck(')
 if ($ddHelperStart -lt 0) { throw "Missing optional-DD guard" }
 $beforeDDHelper = $source.Substring(0, $ddHelperStart)

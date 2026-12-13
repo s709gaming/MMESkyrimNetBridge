@@ -100,6 +100,7 @@ Bool Function MMEExtSLSDCheck(Actor target)
     Return SLSD.IsMilkingBlocked_Bra_SLSD(target)
 EndFunction
 '''
+    s = s.replace('Mode != 4 && SexLab && SexLab.GetState() == "Enabled" && SexLab.AnimatingFaction', 'Mode != 4')
     variants['MilkQUEST'] = common_calls(s)
     variants['MilkMCM'] = (ROOT / 'Source/MMECompatibilityOverrides/MilkMCM.psc').read_text()
 

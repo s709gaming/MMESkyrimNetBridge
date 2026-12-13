@@ -125,9 +125,17 @@ String Function DefaultText(String fileKey, String routeKey) Global
     Return MMENarrationDefaults.Template(fileKey, routeKey, index)
 EndFunction
 
+String Function TemplatePath(String routeKey) Global
+    ; Skyrim can reuse "Full" from another script. The JSON key is lowercase.
+    If routeKey == "full"
+        Return ".routes.full.template"
+    EndIf
+    Return ".routes." + routeKey + ".template"
+EndFunction
+
 Bool Function ValidateRoute(String fileKey, String routeKey) Global
     String path = FilePath(fileKey)
-    String keyPath = ".routes." + routeKey + ".template"
+    String keyPath = TemplatePath(routeKey)
     If !JsonUtil.CanResolvePath(path, keyPath)
         Report(fileKey, routeKey, "entry absent; using compiled default")
         Return False
@@ -174,7 +182,7 @@ String Function GetRaw(String fileKey, String routeKey) Global
         Return DefaultText(fileKey, routeKey)
     EndIf
     String path = FilePath(fileKey)
-    String keyPath = ".routes." + routeKey + ".template"
+    String keyPath = TemplatePath(routeKey)
     If JsonUtil.IsPathArray(path, keyPath)
         String[] entries = JsonUtil.PathStringElements(path, keyPath)
         MMENarrationOverrides.TraceSource(entryId, "base", entries.Length)

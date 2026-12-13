@@ -146,7 +146,15 @@ Because `MilkQUEST.pex` is an override, another mod that replaces the same
 script requires a deliberate merge. Let MME Extensions win this script conflict
 in MO2 unless the other replacement already includes these changes.
 
+## Milking during setup
+
+Milking works while SexLab is setting up. MME waits until SexLab is ready
+before reserving the actor and only releases a reservation it made.
+OStim Only keeps its own actor checks.
+
 ## Optional Devious Devices guard
+
+Equipping armor uses the same check as milking, including on a new game.
 
 All DD queries in the MilkQUEST override now use a guarded helper. The original
 full MME_DDi bridge dereferences zadLibs without checking whether zadQuest exists;
