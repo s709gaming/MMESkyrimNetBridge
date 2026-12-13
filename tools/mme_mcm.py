@@ -73,7 +73,7 @@ async def skyrimnet(session, key, operation, value):
     await call(session, "execute_quest_function", **QUEST, function_name="MMESetting",
                arguments=[token, key, operation, value])
     delays = (0.08, 0.15, 0.3, 0.6, 1.2)
-    if operation == "regression":
+    if operation in ("regression", "bug_report"):
         delays += (1.5, 2.0, 2.0, 2.0, 2.0)
     elif operation.startswith("scene_") or operation in ("action_check", "create_maid", "self_milk", "inventory"):
         delays += (1.5, 2.0)
@@ -83,6 +83,8 @@ async def skyrimnet(session, key, operation, value):
         number, _, answer = reply["value"].partition("|")
         if number == token:
             return answer
+    if operation == "bug_report":
+        raise TimeoutError("Export unconfirmed. Check the local report before trying again.")
     if operation == "regression" or operation.startswith("scene_"):
         raise TimeoutError("No matching reply. Check the running game before repeating a request.")
     raise TimeoutError("No matching reply. Wait for the menu to initialize and read the setting before retrying.")
@@ -272,7 +274,7 @@ def fields(text):
     result = {}
     for pair in text.split("|"):
         key, value = pair.split("=", 1)
-        if key in ("id", "lockedArmorId", "chestArmorId", "recipientId", "itemId", "sourceId", "drinkerId"):
+        if key in ("id", "trapId", "lockedArmorId", "chestArmorId", "recipientId", "itemId", "sourceId", "drinkerId"):
             value = hex_id(value)
         elif key == "cached":
             value = json.loads(value)
@@ -358,6 +360,71 @@ def page_entries(page, text):
     return entries
 
 
+def papyrus_log():
+    # Match Skyrim's Documents folder, including redirected Windows profiles.
+    import winreg
+    import os
+    key = r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as folders:
+        documents = os.path.expandvars(winreg.QueryValueEx(folders, "Personal")[0])
+    if not Path(documents).is_absolute():
+        raise ValueError("Cannot locate the local Documents folder.")
+    return Path(documents) / "My Games/Skyrim Special Edition/Logs/Script/Papyrus.0.log"
+
+
+def event_summary(path, logging_on):
+    """Read a bounded sample only when asked. Never return log lines or player names."""
+    from collections import Counter
+    from datetime import datetime, timezone
+    import os
+
+    report = dict(loggingNow=logging_on, source="Papyrus.0.log", scope="Recorded lines, not live stacks")
+    try:
+        with path.open("rb") as stream:
+            meta = os.fstat(stream.fileno())
+            start = max(0, meta.st_size - 1024 * 1024)
+            stream.seek(max(0, start - 1))
+            data = stream.read(meta.st_size - stream.tell())
+    except FileNotFoundError:
+        return dict(report, status="missing", hint="Enable Skyrim Papyrus logging and reproduce the issue.")
+    except OSError:
+        return dict(report, status="unreadable")
+    if start:
+        data = data.partition(b"\n")[2]
+    report.update(modifiedUTC=datetime.fromtimestamp(meta.st_mtime, timezone.utc).isoformat(),
+                  truncated=bool(start))
+    tags, armor, failures, frames = Counter(), Counter(), Counter(), Counter()
+    entries = releases = timeouts = 0
+    for line in data.decode("utf-8-sig", errors="replace").splitlines():
+        match = re.match(r"^\[([^\]]{1,40})\] \[(MME[\w ._-]{0,60})\] (.*)", line)
+        if not match:
+            # Stack dumps can show callbacks that never reached a diagnostic trace.
+            frame = re.match(r"^\s*\[[^\]]{1,200}\]\.(mme\w{1,70}\.\w{1,80})\(", line, re.I)
+            if frame:
+                frames[frame[1].lower()] += 1
+            continue
+        stamp, tag, detail = match.groups()
+        tags[tag] += 1
+        if tag == "MME Extensions Armor" and detail.startswith("detected |"):
+            armor[stamp] += 1
+        elif tag == "MME Dungeon Trap":
+            entries += " | entry accepted |" in detail
+            releases += " | cleanup |" in detail and "confirmed release=true" in detail.lower()
+            if " | failure=" in detail:
+                reason = detail.split(" | failure=", 1)[1].split(" |", 1)[0]
+                failures[reason[:80]] += 1
+                timeouts += reason == "animation phase timeout"
+    report.update(status="sampled" if tags or frames else "no_mme_lines", mmeLines=sum(tags.values()),
+                  loggedStackFrames=dict(frames.most_common(8)),
+                  busiestTags=dict(tags.most_common(8)), armorDetections=sum(armor.values()),
+                  peakArmorDetectionsInOneSecond=max(armor.values(), default=0),
+                  trapEntries=entries, confirmedReleases=releases, phaseTimeouts=timeouts,
+                  trapFailures=dict(failures.most_common(5)))
+    if not logging_on or not tags:
+        report["hint"] = "Counts may be incomplete. Enable Papyrus Logging in MME and Skyrim before reproducing."
+    return report
+
+
 def build_server(server):
     mcp = FastMCP("MME Settings")
     lock = asyncio.Lock()
@@ -391,6 +458,48 @@ def build_server(server):
         """Run a quick MME health check. Writes one MME trace only if Papyrus Logging is on. Makes no repairs."""
         async with menu() as request:
             return health(fields(await request("-", "check")))
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_bug_report() -> dict[str, Any]:
+        """On request, export the full Papyrus log locally and return its path. Replaces the previous MME report. Enable logging and reproduce first. Review for private details before sharing. Nothing is sent."""
+        try:
+            async with menu() as request:
+                reply = await request("-", "bug_report", "export")
+        except TimeoutError as exc:
+            raise TimeoutError("Export unconfirmed. Check the local report before trying again.") from exc
+        if reply == "missing":
+            return dict(saved=False, reason="Enable Skyrim Papyrus logging, restart and reproduce first.")
+        if reply == "export_failed":
+            return dict(saved=False, reason="Export failed. Check the MME Extensions SKSE log.")
+        if not reply.startswith("path=") or not reply[5:].strip():
+            raise RuntimeError("No report path was confirmed. Check the local report before retrying.")
+        return dict(saved=True, path=reply[5:])
+
+    @mcp.tool(annotations=READ)
+    async def mme_trap_status() -> dict[str, Any]:
+        """Inspect the current MME mimic or worm, its actor, stage, release and blockers. Idle means no active encounter. Use mme_event_stats for past failures. Makes no repairs."""
+        async with menu() as request:
+            return fields(await request("-", "trap_status"))
+
+    @mcp.tool(annotations=READ)
+    async def mme_armor_status(actor: str = "player") -> dict[str, Any]:
+        """Check chest armor recognition, timed lock in game days and protection from dungeon trap stripping. Use player or an eight-digit actor reference ID. No equipment changes."""
+        key = reference(actor)
+        async with menu() as request:
+            return fields(await request(key, "armor_status"))
+
+    @mcp.tool(annotations=READ)
+    async def mme_event_stats() -> dict[str, Any]:
+        """Count logged MME stack frames, armor bursts and trap failures in the last 1 MiB of this PC's Skyrim SE Papyrus log. The log may be old or incomplete. For live script stacks use SkyLink stack_report."""
+        async with menu() as request:
+            logging_on = await request("logging.papyrus", "get")
+        if logging_on.lower() not in ("on", "off"):
+            raise RuntimeError("Could not read MME Papyrus Logging.")
+        try:
+            path = papyrus_log()
+        except (ImportError, OSError, ValueError):
+            return dict(status="unavailable", reason="Run this tool on the Skyrim SE Windows PC.")
+        return event_summary(path, logging_on.lower() == "on")
 
     @mcp.tool(annotations=READ)
     async def mme_roster(group: Literal["maids", "slaves", "nearby"] = "maids", offset: int = 0) -> dict[str, Any]:

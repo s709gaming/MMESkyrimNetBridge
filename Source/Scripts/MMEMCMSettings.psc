@@ -80,9 +80,31 @@ String Function SaveNumber(Bool logging, Int number, String origin) Global
     Return number as String
 EndFunction
 
+; The export replaces the same local report as the Troubleshooting button.
+String Function ExportReport(String origin) Global
+    MMELog.MasterDiagnostic("[MME Bug Report] Export requested via " + origin)
+    String path = MMEExtensionsNative.ExportPapyrusLog()
+    If path == "missing"
+        Return "missing"
+    ElseIf path == ""
+        Return "export_failed"
+    EndIf
+    MMELog.MasterDiagnostic("[MME Bug Report] Export saved")
+    Return "path=" + path
+EndFunction
+
 ; Each control uses its menu rules. Reads and rejected changes stay silent.
 String Function Request(String settingKey, String operation, String value, String origin) Global
-    If operation == "status"
+    If operation == "bug_report"
+        If value != "export"
+            Return "invalid"
+        EndIf
+        Return ExportReport(origin)
+    ElseIf operation == "trap_status"
+        Return MMEGameInfo.TrapStatus()
+    ElseIf operation == "armor_status"
+        Return MMEGameInfo.ArmorStatus(MMEActions.Resolve(settingKey))
+    ElseIf operation == "status"
         Return MMEState.Status()
     ElseIf operation == "check"
         Return MMEState.Check(origin)

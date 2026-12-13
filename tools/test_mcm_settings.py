@@ -24,6 +24,72 @@ class MenuSettings(unittest.TestCase):
         self.assertIn('"MMEMCMSettings"', (ROOT / "build-package.ps1").read_text())
         self.assertIn('MMESkyLinkMCMTests.Check()', script("MMERegressionTests"))
 
+    def test_report_uses_the_menu_export_once(self):
+        from types import SimpleNamespace as NS
+        from test_tentacle_tiers import translate
+
+        for result, expected in [("missing", "missing"), ("", "export_failed"), ("C:/report.log", "path=C:/report.log")]:
+            calls = []
+            env = dict(MMELog=NS(MasterDiagnostic=lambda message: None),
+                       MMEExtensionsNative=NS(ExportPapyrusLog=lambda: calls.append("export") or result))
+            exec(translate("ExportReport", "origin", script("MMEMCMSettings")), env)
+            self.assertEqual(expected, env["ExportReport"]("SkyLink"))
+            self.assertEqual(calls, ["export"])
+
+    def test_trap_snapshot_handles_motion_and_cleanup(self):
+        from types import SimpleNamespace as NS
+        from test_tentacle_tiers import translate
+
+        # Papyrus converts numbers to strings when appending to the report.
+        actor = NS(GetFormID=lambda: "20")
+        for prefix in ("", "fomod/choices/ostim-only"):
+            source = (ROOT / prefix / "Source/Scripts/MMEDungeonSurprise.psc").read_text(encoding="utf-8-sig")
+            env = dict(Subject=actor, Self=actor, GetFormID=lambda: "-2", Closing=False,
+                       StoryPending="False", ReleaseConfirmed="True", Alarmed="False", Kind=1,
+                       EscapeKey=17, Presses="3", LiveBlockReason=lambda: "ownership lost",
+                       MMEState=NS(Label=str), StorageUtil=NS(GetFormValue=lambda *args: actor))
+            exec(translate("TrapSnapshot", "", source), env)
+            for index, stage in enumerate(("starting", "entering", "holding", "releasing", "recovery")):
+                env["Phase"] = index
+                report = env["TrapSnapshot"]()
+                self.assertIn("stage=" + stage + "|creature=worm", report)
+                self.assertEqual("|presses=3" in report, index == 2)
+            self.assertIn("blockReason=ownership lost", report)
+            env.update(Closing=True, Kind=2)
+            self.assertIn("stage=cleanup|creature=mimic", env["TrapSnapshot"]())
+            env["StorageUtil"].GetFormValue = lambda *args: None
+            self.assertIn("stage=changed", env["TrapSnapshot"]())
+
+    def test_armor_uses_the_wearers_actual_chest_and_lock(self):
+        from types import SimpleNamespace as NS
+        from test_tentacle_tiers import translate
+
+        worn = NS(GetFormID=lambda: "-5", GetName=lambda: "Chest")
+        lock = NS(GetFormID=lambda: "-3", GetName=lambda: "Other")
+        actor = NS(GetFormID=lambda: "20", Is3DLoaded=lambda: True,
+                   GetWornForm=lambda slot: worn if slot == 32 else None)
+        state = NS(Unavailable=lambda a: "" if a else "missing_actor", Milk=lambda: True,
+                   Role=lambda *args: "maid", Label=str)
+        env = dict(MMEState=state, Armor=NS(GetMaskForSlot=lambda slot: slot),
+                   MMETimedArmorLock=NS(IsLocked=lambda a: "True", GetDaysRemaining=lambda a: "1.5",
+                                        GetLockedArmor=lambda a: lock),
+                   MMEArmorScript=NS(ClassifyArmorQuiet=lambda milk, item, a: 3,
+                                     GetDungeonStripBlockReason=lambda a, item: "protected" if item is worn else ""),
+                   MMECustomArmorRegistry=NS(GetClassLabel=lambda value: "Parasite"))
+        code = translate("ArmorStatus", "target", script("MMEGameInfo").replace("Armor item =", "item =").replace("Armor worn =", "worn ="))
+        for expr in ("armorClass", "(armorClass > 0)", '(reason == "")'):
+            code = code.replace("+ " + expr, "+ str(" + expr + ")")
+        exec(code, env)
+        report = env["ArmorStatus"]
+        self.assertIn("missing_actor", report(None))
+        data = report(actor)
+        for field in ("chestArmorId=-5", "lockedArmorId=-3", "armorClass=3", "passesTrapStripCheck=False"):
+            self.assertIn(field, data)
+        actor.GetWornForm = lambda slot: None
+        self.assertIn("status=empty", report(actor))
+        actor.Is3DLoaded = lambda: False
+        self.assertIn("status=unloaded", report(actor))
+
     def test_menu_and_game_use_the_same_settings(self):
         menu, core = script("MMEAlertsMCM"), script("MMEMCMSettings")
         self.assertIn('MMEFeedingChoice.SetMode(modes[index])', menu)

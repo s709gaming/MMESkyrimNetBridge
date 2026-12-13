@@ -673,6 +673,45 @@ Function ResumeStoryClock()
     Trace("story clock resumed | phase=" + Phase + " | paused=" + paused)
 EndFunction
 
+; Read one stage without changing the timer, input or animation.
+String Function TrapSnapshot()
+    Int current = Phase
+    Actor who = Subject
+    String stage = "starting"
+    If Closing
+        stage = "cleanup"
+    ElseIf current == 1
+        stage = "entering"
+    ElseIf current == 2
+        stage = "holding"
+    ElseIf current == 3
+        stage = "releasing"
+    ElseIf current == 4
+        stage = "recovery"
+    EndIf
+    String creature = "unknown"
+    If Kind == 1
+        creature = "worm"
+    ElseIf Kind == 2
+        creature = "mimic"
+    EndIf
+    String result = "stage=" + stage + "|creature=" + creature + "|trapId=" + GetFormID()
+    If who != None
+        result += "|id=" + who.GetFormID()
+    EndIf
+    result += "|storyPending=" + StoryPending + "|releaseConfirmed=" + ReleaseConfirmed + "|alarmRaised=" + Alarmed
+    If current == 2 && EscapeKey > 0
+        result += "|presses=" + Presses
+    EndIf
+    If !Closing && current > 0
+        result += "|blockReason=" + MMEState.Label(LiveBlockReason())
+    EndIf
+    If current != Phase || who != Subject || StorageUtil.GetFormValue(None, "MMEExtensions.DungeonSurprise.Active") != Self
+        Return "stage=changed|reason=Check again"
+    EndIf
+    Return result
+EndFunction
+
 String Function LiveBlockReason()
     If StorageUtil.GetFormValue(None, "MMEExtensions.DungeonSurprise.Active") != Self
         Return "active reference changed"

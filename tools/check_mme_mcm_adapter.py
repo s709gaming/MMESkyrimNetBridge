@@ -224,6 +224,93 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(names.count("execute_quest_function"), 1)
         self.assertEqual(names.count("get_quest_property_value"), 5)
 
+    async def test_report_never_retries_or_claims_a_failed_export(self):
+        path = r"C:\Users\Example\Reports\MME-Papyrus-Report.log"
+        request = AsyncMock(side_effect=["missing", "export_failed", "path=" + path, "path=", TimeoutError()])
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with patch.object(menu, "connect", connect):
+            server = menu.build_server(None)
+            for reason in ("Papyrus logging", "SKSE"):
+                _, report = await server.call_tool("mme_bug_report", {})
+                self.assertFalse(report["saved"])
+                self.assertIn(reason, report["reason"])
+            _, report = await server.call_tool("mme_bug_report", {})
+            self.assertEqual(report, dict(saved=True, path=path))
+            for message in ("No report path", "Export unconfirmed"):
+                with self.assertRaisesRegex(Exception, message):
+                    await server.call_tool("mme_bug_report", {})
+        self.assertEqual(request.await_count, 5)
+        for call in request.await_args_list:
+            self.assertEqual(call.args, ("-", "bug_report", "export"))
+
+    async def test_trap_and_armor_snapshots(self):
+        request = AsyncMock(side_effect=[
+            "stage=idle", "stage=holding|trapId=-2|id=20|creature=worm|releaseConfirmed=False|presses=5",
+            "status=worn|id=-2|chestArmor=007|chestArmorId=123|armorLocked=True|lockDays=1.5|passesTrapStripCheck=False|stripBlockReason=protected keyword=NoStrip",
+            "status=unavailable|reason=dead",
+        ])
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with patch.object(menu, "connect", connect):
+            server = menu.build_server(None)
+            _, idle = await server.call_tool("mme_trap_status", {})
+            self.assertEqual(idle, {"stage": "idle"})
+            _, trap = await server.call_tool("mme_trap_status", {})
+            request.assert_awaited_with("-", "trap_status")
+            self.assertEqual((trap["trapId"], trap["id"], trap["presses"]), ("FFFFFFFE", "00000014", 5))
+            self.assertIs(trap["releaseConfirmed"], False)
+            _, worn = await server.call_tool("mme_armor_status", {"actor": "FFFFFFFE"})
+            request.assert_awaited_with("-2", "armor_status")
+            self.assertEqual(worn["chestArmor"], "007")
+            self.assertEqual(worn["stripBlockReason"], "protected keyword=NoStrip")
+            self.assertIs(worn["passesTrapStripCheck"], False)
+            self.assertEqual(worn["lockDays"], 1.5)
+            _, dead = await server.call_tool("mme_armor_status", {})
+            request.assert_awaited_with("player", "armor_status")
+            self.assertEqual(dead["reason"], "dead")
+            with self.assertRaisesRegex(Exception, "reference ID"):
+                await server.call_tool("mme_armor_status", {"actor": "00000000"})
+            self.assertEqual(request.await_count, 4)
+
+    async def test_event_window_is_bounded_and_never_exports(self):
+        from tempfile import TemporaryDirectory
+        request = AsyncMock(return_value="Off")
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with TemporaryDirectory() as d, patch.object(menu, "connect", connect):
+            path = menu.Path(d) / "Papyrus.0.log"
+            self.assertEqual(menu.event_summary(path, True)["status"], "missing")
+            path.write_bytes(b"")
+            self.assertEqual(menu.event_summary(path, True)["status"], "no_mme_lines")
+            trap = "[12/12/2026 - 04:17:53PM] [MME Dungeon Trap] actor=Private | "
+            armor = "[12/12/2026 - 04:17:53PM] [MME Extensions Armor] detected | actor=Private\n"
+            frame = "\t[MME_Quest (12345678)].MMEAlertsController.OnArmorEquipped() - line 50\n"
+            path.write_text(armor + "x" * 1048576 + "\n" + armor * 2 + frame * 3 +
+                            trap + "entry accepted | kind=1\n" +
+                            trap + "kind=1 | failure=animation phase timeout | phase=3\n" +
+                            trap + "cleanup | completed=False | confirmed release=TRUE\n")
+            with patch.object(menu, "papyrus_log", return_value=path):
+                _, report = await menu.build_server(None).call_tool("mme_event_stats", {})
+            request.assert_awaited_once_with("logging.papyrus", "get")
+            self.assertTrue(report["truncated"])
+            self.assertFalse(report["loggingNow"])
+            self.assertEqual(report["loggedStackFrames"], {"mmealertscontroller.onarmorequipped": 3})
+            self.assertEqual(report["armorDetections"], 2)
+            self.assertEqual(report["peakArmorDetectionsInOneSecond"], 2)
+            self.assertEqual(report["phaseTimeouts"], 1)
+            self.assertEqual(report["confirmedReleases"], 1)
+            self.assertNotIn("Private", str(report))
+
     async def test_tools_check_readback_and_report_mismatches(self):
         request = AsyncMock(side_effect=["On", "OFF"])
 
@@ -234,6 +321,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         server = menu.build_server(None)
         tools = await server.list_tools()
         self.assertEqual({t.name: t.annotations.readOnlyHint for t in tools}, {
+            "mme_bug_report": False, "mme_event_stats": True, "mme_armor_status": True, "mme_trap_status": True,
             "mme_status": True, "mme_diagnostics": True, "mme_roster": True, "mme_actor_status": True,
             "mme_list_settings": True, "mme_get_setting": True, "mme_set_setting": False,
             "mme_check_action": True, "mme_request_action": False,

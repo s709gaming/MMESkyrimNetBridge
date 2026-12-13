@@ -28,10 +28,26 @@ to a location outside Skyrim. The installer skips it.
 | `mme_scene_diagnostics` | Look for missing files and check which animation clips the actors are using. |
 | `mme_scene_cancel` | Ask MME to stop just that request. |
 | `mme_regression` | Run the in-game checks on a test save with Dev Quick Start enabled. |
+| `mme_bug_report` | Export the entire Papyrus log to the same local file as Create Bug Report. Replaces the previous report. Review before sharing. |
+| `mme_trap_status` | Check the current MME mimic or worm, actor, stage, story pause and release. A blocker describes this instant and can clear. |
+| `mme_armor_status` | Inspect the player's chest armor or pass an actor reference. Check the timed lock and whether dungeon traps may strip this item. |
+| `mme_event_stats` | Count recent armor detections, trap failures and releases in the local Skyrim SE log. Use SkyLink's `stack_report` for live stacks. |
 | `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
 | `mme_list_settings` | Search by words or browse one menu page. |
 | `mme_get_setting` | Read a saved preference and see whether you can change it. |
 | `mme_set_setting` | Save one choice or slider value and check it in the game. |
+
+For a stuck trap, check `mme_trap_status` first. If the stage changed during the check, read it again.
+Idle means there is no active encounter. Check `mme_event_stats` for earlier failures.
+It reads only the last 1 MiB of Papyrus.0.log on the PC running the adapter. Check the
+file timestamp. The log can be old, and an encounter can cross the sample boundary.
+The stack frame counts show how often a function appears in log dumps. One stack can appear repeatedly.
+The armor peak counts logged detections in one second. It cannot count events filtered out before logging.
+For a full report, enable Skyrim Papyrus logging and MME Papyrus Logging, reproduce the problem,
+then request `mme_bug_report`. The report can contain other mods' messages and character names.
+
+Armor lock time is in game days. The locked item may differ from the one worn in slot 32.
+An unloaded actor's equipment is unknown. Passing the item check alone never starts a trap.
 
 If a follower seems to have stopped producing milk, first check `mme_status`.
 Find their reference with `mme_roster` and pass it to `mme_actor_status`.
@@ -193,7 +209,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-For the fifteen named tools, run `mme_mcm.py` as a local stdio MCP server in
+For the nineteen named tools, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.

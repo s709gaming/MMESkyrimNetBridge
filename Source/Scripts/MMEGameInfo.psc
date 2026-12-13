@@ -1,5 +1,58 @@
 Scriptname MMEGameInfo Hidden
 
+; Inspect the existing encounter only. Never start a chest scan or run recovery here.
+String Function TrapStatus() Global
+    Form active = StorageUtil.GetFormValue(None, "MMEExtensions.DungeonSurprise.Active")
+    If active == None
+        If !MMEChestEventPool.ResourcesAvailable()
+            Return "stage=not_installed"
+        EndIf
+        Return "stage=idle"
+    EndIf
+    MMEDungeonSurprise trap = active as MMEDungeonSurprise
+    If trap == None
+        Return "stage=unavailable|reason=Missing trap script"
+    EndIf
+    Return trap.TrapSnapshot()
+EndFunction
+
+; Inspect slot 32 and its protection rules. A lock may refer to a different item.
+String Function ArmorStatus(Actor target) Global
+    String reason = MMEState.Unavailable(target)
+    If reason != ""
+        Return "status=unavailable|reason=" + reason
+    EndIf
+    MilkQUEST milk = MMEState.Milk()
+    String result = "id=" + target.GetFormID() + "|role=" + MMEState.Role(target, milk)
+    Bool locked = MMETimedArmorLock.IsLocked(target)
+    result += "|armorLocked=" + locked
+    If locked
+        Armor item = MMETimedArmorLock.GetLockedArmor(target)
+        result += "|lockDays=" + MMETimedArmorLock.GetDaysRemaining(target)
+        If item != None
+            result += "|lockedArmor=" + MMEState.Label(item.GetName()) + "|lockedArmorId=" + item.GetFormID()
+        EndIf
+    EndIf
+    If !target.Is3DLoaded()
+        Return result + "|status=unloaded"
+    EndIf
+    Armor worn = target.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
+    If worn == None
+        Return result + "|status=empty"
+    EndIf
+    result += "|chestArmor=" + MMEState.Label(worn.GetName()) + "|chestArmorId=" + worn.GetFormID()
+    If milk == None
+        Return result + "|status=unavailable|reason=MME quest missing"
+    EndIf
+    Int armorClass = MMEArmorScript.ClassifyArmorQuiet(milk, worn, target)
+    result += "|status=worn|armorClass=" + armorClass + "|recognized=" + (armorClass > 0)
+    If armorClass > 0
+        result += "|armorType=" + MMECustomArmorRegistry.GetClassLabel(armorClass)
+    EndIf
+    reason = MMEArmorScript.GetDungeonStripBlockReason(target, worn)
+    Return result + "|passesTrapStripCheck=" + (reason == "") + "|stripBlockReason=" + MMEState.Label(reason)
+EndFunction
+
 ; Slot zero belongs to the player. Count occupied NPC slots just as AssignSlotMaid does.
 Int Function OpenSlots(MilkQUEST milk) Global
     If milk == None || !milk.IsRunning() || milk.MilkMaid.Length == 0

@@ -2,6 +2,16 @@ Scriptname MMESkyLinkMCMTests Hidden
 
 ; Both tools and the menu share these checks. Never save a change in a player's game.
 Bool Function Check() Global
+    ; Never export a real report during regression checks.
+    If MMESkyLinkMCM.Request("-", "bug_report", "-") != "invalid"
+        Return False
+    EndIf
+    If MMESkyLinkMCM.Request("0", "armor_status", "-") != "status=unavailable|reason=missing_actor"
+        Return False
+    EndIf
+    If StringUtil.Find(MMESkyLinkMCM.Request("-", "trap_status", "-"), "stage=") != 0
+        Return False
+    EndIf
     If MMESkyLinkMCM.GetVersion() != 1 || MMESkyLinkMCM.KeyAt(-1) != "" || MMESkyLinkMCM.KeyAt(3) != ""
         Return False
     EndIf
