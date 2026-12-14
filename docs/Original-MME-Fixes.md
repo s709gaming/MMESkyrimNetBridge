@@ -19,8 +19,8 @@ Keep the original English MME installed. Enable the plugins you use and install 
 - When several hours pass at once, variable milk production reuses each Maid’s level, arousal and pregnancy status across those hours.
 - The daily check for high or normal milk demand looks up your local market once instead of ten times.
 - Routine milk and roster checks no longer look up character names just to write log entries.
-
-Regression tests help catch returning bugs in roster changes and milk production. Papyrus diagnostics explain why an action was skipped. Routine logging is off by default.
+- Regression Tests — Automated checks help catch returning bugs in roster changes, milk production and pump timeouts.
+- Papyrus Diagnostics — The log can show who was affected and why an action was skipped. Routine logging is off by default.
 
 Check file conflicts if you use translations or edited plugins. The installer only checks filenames.
 
