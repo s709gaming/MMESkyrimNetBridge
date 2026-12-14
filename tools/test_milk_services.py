@@ -63,8 +63,8 @@ class Services(unittest.TestCase):
             self.assertIn("MMEVendorServices.CanUseFittings(playerActor, milkController)",
                           script("MME"+name+"Dialogue"))
         for path in (ROOT/"SkyrimNetActions").glob("mme_fit_*.yaml"):
-            self.assertIn("worn outfit",path.read_text())
-        self.assertIn("dress first",(ROOT/"SkyrimNetActions/mmearmor.yaml").read_text())
+            self.assertIn("is wearing",path.read_text())
+        self.assertIn("needs clothes or body armor", script("MMEArmorContext"))
 
     def test_ally_actions_from_speaker_to_verified_result(self):
         def person(name):
@@ -108,7 +108,7 @@ class Services(unittest.TestCase):
             path = ROOT/"SkyrimNetActions"/f"mme_fit_{kind}_to_ally.yaml"
             body = path.read_text()
             self.assertIn("named ally",body)
-            self.assertIn("Ask if unclear",body)
+            self.assertIn("Exact name of the nearby adult ally",body)
             self.assertNotIn("MME.Prompt.CanFit",body)
             action = re.search(r"executionFunctionName: (\w+)",body)[1]
             load(env,"MMEAlertsController",{action:"vendor,ally"})
@@ -217,7 +217,7 @@ class Services(unittest.TestCase):
         for forbidden in ["TakeOff(", "UnequipItem(", "ReleaseQuiet("]:
             self.assertNotIn(forbidden,branch)
         for role in ("player", "ally"):
-            self.assertIn("Leave the clothes on", (actions/f"mme_detach_fitting_from_{role}.yaml").read_text())
+            self.assertIn("clothes stay on", (actions/f"mme_detach_fitting_from_{role}.yaml").read_text())
             self.assertIn("entire outfit", (actions/f"mme_take_off_special_armor_for_{role}.yaml").read_text())
 
     def test_player_choices_match_the_worn_item(self):
@@ -289,41 +289,49 @@ class Services(unittest.TestCase):
             text = (actions/filename).read_text()
             return re.search(r'^description: "(.+)"', text, re.M)[1]
         rule = description("mmearmor.yaml")
-        for words in ("Helper only", "detach", "now", "confirmation"):
-            self.assertIn(words, rule)
-        self.assertLessEqual(len(rule), 210)
+        for word in ("someone else", "starts work", "fitting", "detaching", "unlocking", "resizing", "removing"):
+            self.assertIn(word, rule)
         bio = (ROOT/"SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt").read_text()
         self.assertIn("let the helper act", bio)
         for role in ("player", "ally"):
-            for kind in ("milk", "living", "parasite", "dwemer"):
+            wearer = "named ally" if role == "ally" else "player"
+            for kind, item in (("milk", "milking"), ("living", "living"), ("parasite", "parasite"), ("dwemer", "Dwemer")):
                 text = description(f"mme_fit_{kind}_to_{role}.yaml")
-                self.assertIn("named ally" if role == "ally" else "player", text)
-                self.assertIn("worn outfit", text)
-                self.assertLessEqual(len(text), 110)
+                self.assertIn(wearer, text)
+                self.assertIn(item, text)
                 self.assertEqual("Milk Maid" in text, role == "player")
-            remove = description(f"mme_detach_fitting_from_{role}.yaml")
-            self.assertIn("Detach the fitting", remove)
-            self.assertIn("Leave the clothes on", remove)
+            for action in ("detach_fitting_from", "take_off_special_armor_for", "unlock_timed_armor_for"):
+                text = description(f"mme_{action}_{role}.yaml")
+                self.assertIn(wearer, text)
+                if action.startswith("detach"):
+                    for word in ("device", "growth", "parasite", "clothes stay on"):
+                        self.assertIn(word, text)
+                else:
+                    self.assertIn("Fittings stay attached", text)
+                    self.assertIn("unlocks" if action.startswith("unlock") else "entire outfit", text)
+        refit = description("mme_refit_player_milking_gear.yaml")
+        for word in ("resizes", "player", "tight"):
+            self.assertIn(word, refit)
 
     def test_dialogue_stays_in_character(self):
         for path in (ROOT/"SkyrimNetActions").glob("*.yaml"):
             body = path.read_text()
             description = re.search(r'^description: "(.+)"', body, re.M)[1]
-            if path.name == "mmearmor.yaml":
-                # The helper needs the exact action line, even when the spoken reply sounds right.
-                action = r'`ACTION: MMEArmor PARAMS: {\"intent\":\"job and wearer\"}`'
-                self.assertEqual(description.count(action), 1)
-                description = description.replace(action, "")
+            # SkyrimNet supplies the action format. Describe when the work happens.
+            if "customCategory: mmearmor" in body or "BuyAllMilkFromPlayer" in body:
+                self.assertTrue(description.startswith("When "), path.name)
+                limit = 30 if "BuyAllMilkFromPlayer" in body else 22
+                self.assertLessEqual(len(description.split()), limit, path.name)
+                self.assertNotRegex(description, r"ACTION:|PARAMS:|[{}]")
             self.assertNotRegex(description, r"MME|OStim|Papyrus|MCP|API|inventory")
             if "BuyAllMilkFromPlayer" in body:
-                for phrase in ("all", "means", "reason", "partial", "one payment"):
+                for phrase in ("all the player's bottled milk", "means", "reason", "buys", "quotes alone", "without numbers", "fair price", "one payment"):
                     self.assertIn(phrase, body)
             if path.name.startswith(("mme_detach_", "mme_fit_")) and ("living" in path.name or "parasite" in path.name):
                 self.assertIn("JobApothecaryFaction", body)
                 self.assertIn("JobCourtWizardFaction", body)
             if "UnlockTimedArmor" in body:
-                self.assertIn("Milk Maid", description)
-                self.assertIn("Dwemer", description)
+                self.assertIn("familiar", description)
             if "customCategory:" in body:
                 group = re.search(r"customCategory: (\w+)", body)[1]
                 self.assertTrue((path.parent / (group + ".yaml")).exists())

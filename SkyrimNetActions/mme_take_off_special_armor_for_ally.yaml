@@ -1,6 +1,6 @@
 name: TakeOffSpecialArmorForAlly
 label: Take special armor off ally
-description: "Only when one named nearby ally asks to take off the entire outfit. Leave fittings attached. Never choose for removing a fitting, even if the helper says take it off."
+description: "When the speaker helps a named ally out of the entire outfit. Fittings stay attached."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,10 +9,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The person who has agreed to help."
+    description: "The person doing the work."
   - type: dynamic
     name: ally
-    description: "The named nearby ally wearing the armor. Exclude the player and speaker."
+    description: "Exact name of the nearby adult ally wearing the outfit."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

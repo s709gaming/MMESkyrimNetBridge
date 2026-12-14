@@ -1,7 +1,7 @@
 name: MMEArmor
 label: Special armor services
 customCategory: mmearmor
-description: "Helper only. Fit, detach, unlock, resize or remove gear now. If bare, dress first. End your reply with `ACTION: MMEArmor PARAMS: {\"intent\":\"job and wearer\"}`. Wait for confirmation before saying it worked."
+description: "When the speaker starts work on someone else's gear, adding or detaching a fitting, unlocking, resizing or removing special armor."
 enabled: true
 eligibilityRules:
   - conditions:

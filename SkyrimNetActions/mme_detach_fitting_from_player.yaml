@@ -1,6 +1,6 @@
 name: DetachFittingFromPlayer
 label: Detach fitting from player
-description: "Detach the fitting from the player's clothes. Leave the clothes on. An artisan handles devices. An alchemist or mage handles growths and parasites."
+description: "When the speaker detaches a device, growth or parasite from the player's clothes. The clothes stay on."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,7 +9,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The speaker doing the work now."
+    description: "The person doing the work."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

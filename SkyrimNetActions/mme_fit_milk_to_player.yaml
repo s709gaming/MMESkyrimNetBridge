@@ -1,6 +1,6 @@
 name: FitMilkToPlayer
 label: Add a milking fitting to the player's clothes
-description: "Add a milking device to the player's worn outfit. This can make the player a Milk Maid."
+description: "When an artisan installs milking equipment beneath the clothes the player is wearing. This can make them a Milk Maid."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,7 +9,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The speaker doing the work now."
+    description: "The person doing the work."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

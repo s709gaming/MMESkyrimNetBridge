@@ -1,6 +1,6 @@
 name: RefitPlayerMilkingGear
 label: Refit the player's milking gear
-description: "Only resize the player's gear if it is too tight and they want to keep it. Never use to remove a fitting."
+description: "When an artisan resizes the player's tight milking gear for a more comfortable fit."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,7 +9,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The person who has agreed to help."
+    description: "The person doing the work."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

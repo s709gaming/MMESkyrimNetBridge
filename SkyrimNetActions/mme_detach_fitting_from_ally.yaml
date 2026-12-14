@@ -1,6 +1,6 @@
 name: DetachFittingFromAlly
 label: Detach fitting from ally
-description: "Detach the fitting from a named ally's clothes. Leave the clothes on. An artisan handles devices. An alchemist or mage handles growths and parasites."
+description: "When the speaker detaches a device, growth or parasite from a named ally's clothes. The clothes stay on."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,10 +9,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The speaker doing the work now."
+    description: "The person doing the work."
   - type: dynamic
     name: ally
-    description: "Exact name of the nearby adult wearer. Never the speaker or player. Ask if unclear."
+    description: "Exact name of the nearby adult ally wearing the outfit."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

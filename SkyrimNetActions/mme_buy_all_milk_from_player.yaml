@@ -1,6 +1,6 @@
 name: BuyAllMilkFromPlayer
 label: Buy all bottled milk from the player
-description: "Use once when the speaker agrees to buy all the player's bottled milk and has the means and a reason to stock up. Skip haggling, gifts and partial sales."
+description: "When someone with the means and a reason buys all the player's bottled milk. For quotes alone, keep it vague without numbers, like “I'll give you a fair price.”"
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: BuyAllMilkFromPlayer
@@ -8,7 +8,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The buyer settling the whole purchase in one payment."
+    description: "The buyer paying for the whole batch in one payment."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

@@ -1,6 +1,6 @@
 name: UnlockTimedArmorForAlly
 label: Release timed lock for ally
-description: "Only release the lock on one named nearby ally's milking, living, parasite or Dwemer armor. An experienced Milk Maid may know the trick. Leave fittings attached. A whole suit may come off."
+description: "When someone familiar with the gear unlocks a named ally's special armor. Fittings stay attached."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,10 +9,10 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "Someone familiar with these locks through experience or skill."
+    description: "The person doing the work."
   - type: dynamic
     name: ally
-    description: "The named nearby ally wearing the armor. Exclude the player and speaker."
+    description: "Exact name of the nearby adult ally wearing the outfit."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

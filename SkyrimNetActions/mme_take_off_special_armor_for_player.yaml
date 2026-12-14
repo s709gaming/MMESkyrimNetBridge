@@ -1,6 +1,6 @@
 name: TakeOffSpecialArmorForPlayer
 label: Take special armor off player
-description: "Only when the player asks to take off the entire outfit. Leave fittings attached. Never choose for removing a fitting, even if the helper says take it off."
+description: "When the speaker helps the player out of the entire outfit. Fittings stay attached."
 customCategory: mmearmor
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
@@ -9,7 +9,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: vendor
-    description: "The person who has agreed to help."
+    description: "The person doing the work."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"
