@@ -16,7 +16,9 @@ Keep the original English MME installed. Enable the plugins you use and install 
 - MME stops waiting after about 30 seconds if a character gets stuck entering or leaving a pump.
 - Added checks for missing equipment, voices and facial expressions during milking.
 - If the game reports no location, MME safely falls back to caravan prices.
-- Milk demand notifications check the local market once per update. Routine milk checks no longer fill the log.
+- When several hours pass at once, variable milk production reuses each Maid’s level, arousal and pregnancy status across those hours.
+- The daily check for high or normal milk demand looks up your local market once instead of ten times.
+- Routine milk and roster checks no longer look up character names just to write log entries.
 
 Check file conflicts if you use translations or edited plugins. The installer only checks filenames.
 

@@ -36,8 +36,13 @@ Fancy Pumps. It does not repair NPC pathfinding.
 - If getting on or off a pump stalls, MME stops waiting after about
   30 seconds.
 - Lactacid skips the new Maid reaction if the character did not join.
-- If Skyrim reports no location, MME uses caravan prices. Demand notices
-  check the local market once per update. Routine milk reads stay out of the log.
+- If Skyrim reports no location, MME uses caravan prices. The daily check
+  for high or normal demand looks up the local market once. Special offers
+  can check it separately.
+- Variable production reuses each Maid's level, arousal and pregnancy
+  status when calculating several hours at once. It still calculates milk
+  and Lactacid hour by hour.
+- Routine milk reads and roster scans skip name lookups used only for logging.
 
 The original arousal bonus remains the default. For a gradual bonus, set
 the integer `gradualMilkArousal` to 1 in `StorageUtilData/MMEAlerts/Settings.json`

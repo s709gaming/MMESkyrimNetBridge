@@ -7,7 +7,7 @@ ten of them. The SE conversion installs automatically for supported plugins.
 
 | Scripts | Why Extensions supplies them |
 | --- | --- |
-| MilkECON | Uses caravan prices if Skyrim returns no location. Demand notices look up the local market once per update. |
+| MilkECON | Uses caravan prices if Skyrim returns no location. Reuses market calculations and reduces location checks. |
 | MME_Storage | Keeps the original keys and stops logging each read. |
 | MilkQUEST | Fixes roster changes, progression checks and potion bonuses. Limits waits for pump animations and checks optional integrations. |
 | MilkMCM | Checks the selected character before removal. Corrects the difficulty label, hourly estimate and Markarth tax display. |
@@ -39,7 +39,7 @@ script requires a merge.
 - **Growth potions.** The original `1/3/10` rounded to zero. A successful
   roll now adds `1.0/30.0` to the stored rate, including the first gain.
 - **Menus.** Markarth's tax display used Whiterun's market value. The fix
-  changes the display, not the amount charged. The hourly estimate uses the
+  affects only the display. The hourly estimate uses the
   adjusted base rate and the difficulty label follows the saved multiplier.
 - **Reactions and pumps.** The original Lactacid reaction could run after
   a failed or declined conversion. It now requires roster membership.
@@ -47,8 +47,31 @@ script requires a merge.
   waits. The milking session itself has no such limit.
 - **Markets.** Unknown locations already used caravan prices. A missing
   location now returns that price without calling `GetName` on it.
-  `EndMilkEcoCycle` looks up the local market once for demand notices
-  instead of repeating the lookup for ten markets.
+
+## Optimization review — 2026-12-13
+
+Compared the original May 2022 scripts with the compiled files in the
+2.0.0 ZIP, including all four packaged `MilkQUEST` variants. These counts
+describe specific operations. Total script time and FPS were not measured.
+
+| Operation | Original MME | Extensions |
+| --- | --- | --- |
+| Local market lookup in `EndMilkEcoCycle` with notices on | 10 | 1 |
+| Difficulty multiplier reads in `InitializeMilkProperties` | 19 | 1 |
+| Difficulty multiplier reads in `MilkEcoRestore` | 20–30 | 1 |
+| Name lookups for logging in `getMilkCurrent` | 1 per read | 0 |
+| Level reads for the hourly variable production loop | 1 per hour | 1 before the loop |
+| Pregnancy checks inside that loop | Up to 2 per hour without Lactacid | At most 1 per update per Maid |
+| Arousal checks for that calculation | 1 per productive hour | 1 before the loop when hours and a provider are available |
+
+- With market notices off, both versions skip the final location lookup.
+  `MilkEcoDemandEvent` can still check the location for special requests.
+- `MME_Storage` had 52 direct `Debug.Trace` call sites and now has none.
+  That count covers the whole script. Initialization can still log through
+  `MMELog`. Roster scans still visit both lists.
+- The variable loop still calculates each hour. Level can be read again
+  after a progression check. Arousal can now be checked even if no milk
+  is produced. New settings, safeguards and integrations also take work.
 
 ## Core checks
 
