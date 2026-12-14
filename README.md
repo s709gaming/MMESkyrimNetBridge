@@ -80,6 +80,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 - **⚗️ Alchemists:** Buy supernatural milk.
 - **🍺 Innkeepers:** Buy racial milk.
 - **🌾 Farmers:** Buy regular milk.
+- **🎙️ Skyrim.Net:** Use voice chat to convince a willing buyer to purchase ALL your bottled milk. Put that silver tongue to work!
 
 ---
 
@@ -101,12 +102,16 @@ Main requirement: Milk Mod Economy (and its requirements)
 >
 > [Exclusive GAME-CHANGING Add-ons (Discord)](https://discord.com/channels/1287232260617015336/1551398472454770698)
 
+### 💬 General Features
+
 - AI-powered lewd NPC dialogue and actions! Party chat time!
-- NPCs recognize MME mechanics and naughty situations. Clearer narration helps them react in character.
+- NPCs recognize MME mechanics and naughty situations. They WILL notice!
 - Free NPC voices through PocketTTS, including otherwise unvoiced mod dialogue!
 - Paid AI roleplay costs approximately $0.30–$0.50/hour with basic, adjustable settings.
 
-### 🗣️ Skyrim.Net Features
+### 🎙️ Voice Interactions
+
+**Use voice chat to do ALL of the following!**
 
 - 🍼 **Breastfeeding:** Offer a thirsty sweetheart a sip or ask her to feed you. Take turns being the milk bar!
 - 🥛 **Bottled Milk:** Offer someone a bottle, ask for one yourself or have a friend share with another NPC. Bottoms up!
@@ -116,7 +121,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 - ⚒️ **Devious Armor:** Ask for help unlocking or taking off your armor or an ally’s. Want just the attachment removed? Say so and keep your clothes on for once!
 - 📏 **Armor Refits:** Ask a blacksmith to resize your tight milking gear. Outgrown it AGAIN?
 
-### Major Skyrim.Net Add-ons (Discord)
+### 🧩 Major Skyrim.Net Add-ons
 
 - **[SeverActions](https://github.com/Severause/SeverActions):** Lets AI NPCs trade, barter, follow you, and more. Now you can seduce someone into running away with you!
 - **[OStimNet](https://www.nexusmods.com/skyrimspecialedition/mods/169603) & [SkyrimNet SexLab](https://github.com/GoodProvider/SkyrimNet_SexLab):** Start and narrate intimate scenes using your favorite framework after successfully flirting with someone.
