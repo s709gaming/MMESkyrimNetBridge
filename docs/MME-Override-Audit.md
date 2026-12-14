@@ -3,7 +3,7 @@
 ## Core scripts
 
 The May 2022 original scripts are the baseline. The base installer replaces
-ten of them. These changes are independent of the SE conversion checkbox.
+ten of them. The SE conversion installs automatically for supported plugins.
 
 | Scripts | Why Extensions supplies them |
 | --- | --- |
@@ -55,8 +55,8 @@ P+ and OStim-only received compile and package checks only.
 - Standard SexLab uses the core scripts. P+ supplies its own MilkPlayerLoadGame
   and MME_Dialogues at priority 30.
 - Experimental OStim-only supplies its own plugin and script variants at
-  priority 40. It requires a new game even when the SE option is off.
-- The SE choice at priority 50 supplies plugins and meshes only. It uses the
+  priority 40. It requires a new game.
+- The automatic SE conversion at priority 50 supplies plugins and meshes only. It uses the
   OStim-only copy when selected, preserving its local keyword and removed
   SexLab dependency. Standard and P+ share the original master list.
 - Estrus Unified supplies the matching MilkQUEST at priority 60. Language

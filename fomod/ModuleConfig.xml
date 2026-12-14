@@ -168,36 +168,8 @@
         </group>
       </optionalFileGroups>
     </installStep>
-    <installStep name="MME Fixes and Compatibility">
+    <installStep name="Optional patches">
       <optionalFileGroups order="Explicit">
-        <group name="Milk Mod Economy" type="SelectAny">
-          <plugins order="Explicit">
-            <plugin name="SSE conversion (recommended)">
-              <description>Keep checked for the original English MME (May 2022). Uncheck for translated, edited or already converted plugins. Core script fixes always install. This replaces MME plugins and models, including Hearthfire and Fancy Pumps when active. Choose Replace when reinstalling in MO2.</description>
-              <files>
-                <folder source="fomod/choices/sse/main/meshes" destination="meshes" priority="50" />
-              </files>
-              <conditionFlags><flag name="mmeSSE">true</flag></conditionFlags>
-              <typeDescriptor>
-                <dependencyType>
-                  <defaultType name="NotUsable" />
-                  <patterns>
-                    <pattern>
-                      <dependencies operator="Or">
-                        <fileDependency file="MilkModNEW.esp" state="Active" />
-                        <dependencies operator="And">
-                          <flagDependency flag="mmeNoSexLab" value="true" />
-                          <fileDependency file="MilkModNEW.esp" state="Inactive" />
-                        </dependencies>
-                      </dependencies>
-                      <type name="Recommended" />
-                    </pattern>
-                  </patterns>
-                </dependencyType>
-              </typeDescriptor>
-            </plugin>
-          </plugins>
-        </group>
         <group name="Compatibility Patches" type="SelectAny">
           <plugins order="Explicit">
             <plugin name="Oninus Lactis milk leaking">
@@ -435,25 +407,39 @@ https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/</de
     <patterns>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="mmeSSE" value="true" />
+          <fileDependency file="MilkModNEW.esp" state="Active" />
           <flagDependency flag="mmeNoSexLab" value="false" />
         </dependencies>
         <files>
+          <folder source="fomod/choices/sse/main/meshes" destination="meshes" priority="50" />
           <file source="fomod/choices/sse/MilkModNEW.esp" destination="MilkModNEW.esp" priority="50" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="mmeSSE" value="true" />
+          <dependencies operator="Or">
+            <fileDependency file="MilkModNEW.esp" state="Active" />
+            <dependencies operator="And">
+              <flagDependency flag="mmeNoSexLab" value="true" />
+              <fileDependency file="MilkModNEW.esp" state="Inactive" />
+            </dependencies>
+          </dependencies>
           <flagDependency flag="mmeNoSexLab" value="true" />
         </dependencies>
         <files>
+          <folder source="fomod/choices/sse/main/meshes" destination="meshes" priority="50" />
           <file source="fomod/choices/sse/ostim-only/MilkModNEW.esp" destination="MilkModNEW.esp" priority="50" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="mmeSSE" value="true" />
+          <dependencies operator="Or">
+            <fileDependency file="MilkModNEW.esp" state="Active" />
+            <dependencies operator="And">
+              <flagDependency flag="mmeNoSexLab" value="true" />
+              <fileDependency file="MilkModNEW.esp" state="Inactive" />
+            </dependencies>
+          </dependencies>
           <fileDependency file="MilkModNEW HF.esp" state="Active" />
         </dependencies>
         <files>
@@ -462,7 +448,13 @@ https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/</de
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="mmeSSE" value="true" />
+          <dependencies operator="Or">
+            <fileDependency file="MilkModNEW.esp" state="Active" />
+            <dependencies operator="And">
+              <flagDependency flag="mmeNoSexLab" value="true" />
+              <fileDependency file="MilkModNEW.esp" state="Inactive" />
+            </dependencies>
+          </dependencies>
           <fileDependency file="MilkMod_MilkPumpsFancy.esp" state="Active" />
         </dependencies>
         <files>

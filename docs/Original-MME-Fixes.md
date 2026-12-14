@@ -2,7 +2,7 @@
 
 Keep the original MME installed and load Extensions after it.
 
-## Special Edition conversion (optional)
+## Special Edition conversion (automatic)
 
 - Updated MilkModNEW to Form 44 to clear the old Skyrim plugin warning. Includes Hearthfire Recipes and Fancy Pumps when active.
 - Converted the male milk cuirass, suction cups and Fancy Pumps sign to Special Edition meshes (NIFs).

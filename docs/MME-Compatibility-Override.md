@@ -3,24 +3,19 @@
 ## Special Edition conversion
 
 Install the original Milk Mod Economy scripts and assets first. Enable the
-plugins you use, then install MME Extensions after them. On the **MME Fixes and Compatibility**
-page, leave **SSE conversion (recommended)** checked for the
-original May 2022 English release with the June 2019 SE assets.
+plugins you use, then install MME Extensions after them. The SE fixes install
+automatically for the original English release (May 2022) with the June 2019 SE assets.
 
-- The installer supplies a matching copy of `MilkModNEW.esp` for your animation
-  choice. The Hearthfire recipes and Fancy Pumps updates apply only if their
-  plugins are active. Other pump versions stay as installed.
-- This updates the male milk cuirass, suction cups and Fancy Pumps sign.
-  Custom armor or sign replacers should win their mesh conflicts.
-- Uncheck this option if another mod translates, edits or converts these
-  plugins. The installer checks filenames and cannot identify custom edits.
-  OStim-only still requires its own main plugin and a new game.
-- To change options, reinstall with **Replace** in MO2. In Vortex remove the
-  previous Extensions installation before installing the new one. Keep the
-  original MME installed. Reinstall after changing your pump or recipe plugins.
+- The installer matches MilkModNEW to your animation choice. It updates
+  Hearthfire recipes and Fancy Pumps only when their plugins are active.
+- Let custom meshes override the male milk cuirass, suction cups or Fancy Pumps sign.
+- The installer recognizes filenames only. Check conflicts with translations
+  or custom plugins so the English files do not replace your changes.
+- OStim-only requires a new game. Reinstall Extensions after changing pump
+  or recipe plugins. Choose **Replace** in MO2.
 
 The core script fixes stay installed, including the fix for counting NPC
-milk maids. This option adds no scripts, menu settings or new plugin slots.
+milk maids. The conversion adds no scripts, menu settings or new plugin slots.
 It keeps the original navigation data, including two existing deletions in
 Fancy Pumps. It does not repair NPC pathfinding.
 

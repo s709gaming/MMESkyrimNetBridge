@@ -62,16 +62,9 @@ def applies(node, flags, files):
     return (any if node.get('operator') == 'Or' else all)(applies(child, flags, files) for child in node)
 
 
-def selection(root, backend, files, opted_out=False):
-    option = root.find(".//flag[@name='mmeSSE']/../..")
+def selection(root, backend, files):
     flags = {f.get('name'): f.text for f in backend.findall('conditionFlags/flag')}
-    kind = option.find('typeDescriptor/dependencyType')
-    enabled = next((p.find('type').get('name') for p in kind.findall('patterns/pattern')
-                    if applies(p.find('dependencies'), flags, files)), kind.find('defaultType').get('name'))
     selected = []
-    if enabled == 'Recommended' and not opted_out:
-        flags.update({f.get('name'): f.text for f in option.findall('conditionFlags/flag')})
-        selected.extend(option.findall('files/*'))
     for pattern in root.findall('conditionalFileInstalls/patterns/pattern'):
         if applies(pattern.find('dependencies'), flags, files):
             selected.extend(pattern.findall('files/*'))
@@ -108,11 +101,8 @@ def check_archive(path):
             assert data == (ROOT / name).read_bytes() and struct.unpack_from('<I', data, 52)[0] == 100
         assert {k for k in z.namelist() if k.startswith(BASE) and not k.endswith('/')} == (
             set(meshes) | {BASE + k for k in (MAIN, OSTIM, HF, PUMPS)})
-        option = root.find(".//flag[@name='mmeSSE']/../..")
-        assert option.find('typeDescriptor/dependencyType/defaultType').get('name') == 'NotUsable'
-        group = root.find(".//group[@name='Milk Mod Economy'][@type='SelectAny']")
-        assert group.findall("plugins/plugin") == [option]
-        assert option.find("typeDescriptor/dependencyType/patterns/pattern/type").get("name") == "Recommended"
+        assert root.find(".//flag[@name='mmeSSE']") is None
+        assert root.find(".//flagDependency[@flag='mmeSSE']") is None
         assert not any(f.get('source', '').startswith(BASE) for f in root.find('requiredInstallFiles'))
         assert root.find("requiredInstallFiles/folder[@source='Scripts']") is not None
         for source in (ROOT / 'Source/MMECompatibilityOverrides').glob('*.psc'):
@@ -125,10 +115,10 @@ def check_archive(path):
         assert fallback[0].get('source').replace('\\', '/') == 'fomod/choices/' + OSTIM
         count = 0
         states = ['Active', 'Inactive', 'Missing']
-        for backend, main, hf, pumps, off in product(backends, states, states, states, (True, False)):
+        for backend, main, hf, pumps in product(backends, states, states, states):
             ostim = backend.get('name').startswith('OStim-only')
             expected = {}
-            if not off and (main == 'Active' or (ostim and main == 'Inactive')):
+            if main == 'Active' or (ostim and main == 'Inactive'):
                 expected[BASE + (OSTIM if ostim else MAIN)] = MAIN
                 expected[BASE + 'main/meshes'] = 'meshes'
                 if hf == 'Active':
@@ -136,7 +126,7 @@ def check_archive(path):
                 if pumps == 'Active':
                     expected[BASE + PUMPS] = PUMPS
                     expected[BASE + 'pumps/meshes'] = 'meshes'
-            actual = selection(root, backend, {MAIN: main, HF: hf, PUMPS: pumps}, off)
+            actual = selection(root, backend, {MAIN: main, HF: hf, PUMPS: pumps})
             assert actual == expected, (actual, expected)
             count += 1
         print('PASS: four SE plugins, four meshes and', count, 'installer combinations')
