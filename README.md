@@ -90,7 +90,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ## 🤖 Skyrim.Net Integration
 
-> [Skyrim.Net](https://github.com/MinLL/SkyrimNet-GamePlugin)
+> [Skyrim.Net](https://github.com/FatelessAI/SkyrimNet-GamePlugin)
 >
 > [Exclusive GAME-CHANGING Add-ons (Discord)](https://discord.com/channels/1287232260617015336/1551398472454770698)
 
@@ -103,7 +103,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 ### Major Skyrim.Net Add-ons (Discord)
 
 - **[SeverActions](https://github.com/Severause/SeverActions):** Lets AI NPCs trade, barter, follow you, and more. Now you can seduce someone into running away with you!
-- **OStim.net & [SkyrimNet SexLab](https://github.com/GoodProvider/SkyrimNet_SexLab):** Start and narrate intimate scenes using your favorite framework after successfully flirting with someone.
+- **[OStimNet](https://www.nexusmods.com/skyrimspecialedition/mods/169603) & [SkyrimNet SexLab](https://github.com/GoodProvider/SkyrimNet_SexLab):** Start and narrate intimate scenes using your favorite framework after successfully flirting with someone.
 - **Delectatio-Ed Dominium:** Let AI NPCs get NAUGHTY! Sexy poses, struggling animations, and dominant roleplay. Get your bondage gear ready!
 
 ## 🤖 Magelight UI Integration
@@ -119,7 +119,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ## 🤖 Your Personal AI Milk Manager
 
-> Requires SkyLink or Skyrim.Net MCP.
+> Requires [SkyLink AI](https://www.nexusmods.com/skyrimspecialedition/mods/175682) or [Skyrim.Net’s built-in MCP server](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/docs/FEATURES.md#mcp-server-claude-editors-custom-ai-tools).
 
 - Let Claude or ChatGPT Desktop check on your Milk Maids, adjust MCM settings and troubleshoot problems while you play!
 - Adjust milk levels, relieve soreness, change breast growth and escape troublesome armor.
