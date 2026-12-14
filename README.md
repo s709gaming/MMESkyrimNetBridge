@@ -8,10 +8,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ✅ Skyrim SE/AE runtime 1.7.104 is supported!
 
-📚 Full Requirements & Recommended Setup:\
-Requirements Guide on GitHub
-
-See [Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/REQUIREMENTS.md)
+📚 **[Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/REQUIREMENTS.md)**
 
 # 🥛 How Does Milk Mod Economy Work?
 
@@ -83,6 +80,14 @@ See [Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESky
 
 # 🌟 Major Features
 
+## 🔧 Giving the OG MME Some TLC
+
+- Automatic Special Edition conversion for supported MME plugins and meshes. Goodbye, pesky Form 43 warnings!
+- Fixed bugs with milk production, Milk Maid progression, milking machines and more!
+- Cut down on repeated milk and market checks. Your Milk Maids should be working harder than your CPU!
+
+> See [Original MME Fixes & Optimizations](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/docs/Original-MME-Fixes.md) for the full list.
+
 ## 🤖 Skyrim.Net Integration
 
 > [Skyrim.Net](https://github.com/MinLL/SkyrimNet-GamePlugin)
@@ -112,6 +117,16 @@ See [Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESky
 - Customize how lewd your Milk Maids behave with editable instructions.
 - Edit lewd in-game messages to your liking.
 
+## 🤖 Your Personal AI Milk Manager
+
+> Requires SkyLink or Skyrim.Net MCP.
+
+- Let Claude or ChatGPT Desktop check on your Milk Maids, adjust MCM settings and troubleshoot problems while you play!
+- Adjust milk levels, relieve soreness, change breast growth and escape troublesome armor.
+- **“Hey Claude, get me out of this damn milking bra!”**
+
+> 💡 Load your save and tell your AI assistant to read [`MME-MCP-START-HERE.md`](MME-MCP-START-HERE.md) in your MME Extensions folder.
+
 ## 🥛 Breastfeeding Seduction
 
 - **Thirsty Patrons:** Use this button in [Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303) to send a Milk Maid looking for a random nearby patron. This shortcut requires Magelight UI.
@@ -139,9 +154,10 @@ See [Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESky
 
 ### 🙈 Breast-Covering Animations
 
-> Requires [Open Animation Replacer (OAR)](https://www.nexusmods.com/skyrimspecialedition/mods/92109).
+> Requires [Open Animation Replacer (OAR)](https://www.nexusmods.com/skyrimspecialedition/mods/92109) 3.2.1 or newer.
 
-- Milk Maids cup their breasts when they're over half full. Can't let them leak!
+- Milk Maids may cup their breasts while standing or sneaking once they're over half full. Can't let them leak!
+- Pick the optional [Milk Fullness Idles](docs/Milk-Fullness-API.md) during installation. Toggle them anytime under **Body → Milk Fullness Idles** in the MCM.
 
 ### 🌶️ Nipple Soreness
 
@@ -185,7 +201,7 @@ See [Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESky
 
 - 🍑 BodySlide scaling makes Milk Maids progressively more voluptuous as they level up.
 - 🍈 Optional movement speed and carry-weight penalties reflect the burden of your growing assets.
-- 👏 Above 50% milk capacity, movement can trigger playful breast-slapping sounds. Pick your favorites in the MCM!
+- 👏 Customize the delicious sounds of your bouncing assets while walking, running, sprinting and jumping!
 
 ## 👙 Armor Stripping
 
@@ -253,8 +269,8 @@ See [Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESky
 
 # 🛠️ Installation
 
-1. Install Milk Mod Economy and its required dependencies.
-2. Install `MME Extensions.zip` through Vortex or Mod Organizer 2.
+1. Install the original English Milk Mod Economy and its requirements. Enable the MME plugins you use.
+2. Install MME Extensions **after** MME through Vortex or Mod Organizer 2. Let Extensions overwrite MME so the Special Edition fixes apply automatically.
 3. Choose your preferred options during FOMOD installation. MCM translations include Chinese, Russian, and Korean.
 4. Enable `MMEAlert.esp`.
 5. Deploy and sort your load order.
@@ -292,8 +308,3 @@ Released under the MIT License.
 Feel free to use, modify, redistribute, or build on MME Extensions under the MIT License.
 
 Credit is appreciated. Third-party dependencies and assets remain subject to their own permissions.
-
-
-### Optional Milk Fullness Idles
-
-The FOMOD can install standing/sneaking chest-support idles for adult female Milk Maids, including shield-compatible poses. Requires OAR 3.2.1+, not the Modesty mod or its ESP. Above 50% fullness has a 50% chance; full always qualifies when safe. Modesty takes priority over fullness, which takes priority over arousal idles. Disable safely through **Body > Milk Fullness Idles**; the read-only fullness API remains available. See [fullness API and addon details](docs/Milk-Fullness-API.md). Visual/gameplay acceptance is pending.
