@@ -7,10 +7,10 @@ ten of them. The SE conversion installs automatically for supported plugins.
 
 | Scripts | Why Extensions supplies them |
 | --- | --- |
-| MilkECON | Uses the caravan market for unnamed locations and checks the local market once per cycle. |
+| MilkECON | Uses caravan prices if Skyrim returns no location. Demand notices look up the local market once per update. |
 | MME_Storage | Keeps the original keys and stops logging each read. |
-| MilkQUEST | Counts NPCs in slots 1 through the last slot, reserves slot 0 for the player, and checks expressions, voices and optional dependencies. |
-| MilkMCM | Keeps difficulty and production previews in sync. |
+| MilkQUEST | Fixes roster changes, progression checks and potion bonuses. Limits waits for pump animations and checks optional integrations. |
+| MilkMCM | Checks the selected character before removal. Corrects the difficulty label, hourly estimate and Markarth tax display. |
 | MilkPlayerLoadGame | Checks optional integrations during startup. |
 | MilkLactacidScr | Checks the target and conversion before playing reactions. |
 | MME_CheckForSpriggan | Recognizes supported armor names. |
@@ -18,14 +18,39 @@ ten of them. The SE conversion installs automatically for supported plugins.
 
 The original `MME_MilkCycleComplete` event stays intact. MilkQUEST calls
 Extensions helpers and is unsuitable as a standalone download. Keep the
-original scripts installed below Extensions. A third mod replacing the same
+original MME installed and let Extensions win script conflicts. A third mod replacing the same
 script requires a merge.
 
-## Core checks
+## What changed from the May 2022 scripts
 
-The two lists have independent slot numbers. Conversions check both before
-moving an actor and keep the original save keys. Only an explicit reset or
-initial setup clears global progress. Loading a save keeps it.
+- **Roster bounds.** The original `AssignSlot` and `AssignSlotMaid` advanced
+  the index before checking the entry. They could read one past the end.
+  Both versions reserve slot 0 for the player.
+- **Transfers.** `AssignSlotMaidToSlave` used the new Slave slot to clear
+  the old Maid entry. The two slot numbers can differ. `MMECoreFixes.Move`
+  checks both slots and rejects duplicate entries before moving anyone.
+- **Progress.** `VarSetup` reset three totals as integers, but MME reads
+  them as floats. Setup and explicit resets now write floats. Normal save
+  loading calls maintenance in both versions.
+- **Production.** Only the original variable mode read the Maid's level
+  before checking overflow and progress. Fixed mode could use zero.
+  The base fixed rate still does not scale with level. Fast travel options
+  come from Extensions and are separate from this correction.
+- **Growth potions.** The original `1/3/10` rounded to zero. A successful
+  roll now adds `1.0/30.0` to the stored rate, including the first gain.
+- **Menus.** Markarth's tax display used Whiterun's market value. The fix
+  changes the display, not the amount charged. The hourly estimate uses the
+  adjusted base rate and the difficulty label follows the saved multiplier.
+- **Reactions and pumps.** The original Lactacid reaction could run after
+  a failed or declined conversion. It now requires roster membership.
+  `WaitForSeat` limits each wait to get on or off a pump to 30 one-second
+  waits. The milking session itself has no such limit.
+- **Markets.** Unknown locations already used caravan prices. A missing
+  location now returns that price without calling `GetName` on it.
+  `EndMilkEcoCycle` looks up the local market once for demand notices
+  instead of repeating the lookup for ten markets.
+
+## Core checks
 
 `MMECoreTests` runs in the existing regression menu. It uses temporary lists.
 `tools/test_mme_core.py` checks every NPC slot pair, rejected moves, pump
@@ -85,15 +110,28 @@ language resources are needed for this installer-only change. Unexpected
 build inputs stop packaging. For player instructions see
 [MME compatibility](MME-Compatibility-Override.md).
 
-## Fixed-mode Lactacid boost — 2026-11-01
+## Fixed-mode Lactacid boost
 
-- MilkQUEST now calls MMEFixedLactacid only inside the existing fixed-production branch. Default ON; +50% default, MCM range 0-200% in 5% steps. Each stored unit fuels one simulated MME hour. No inventory auto-drinking, conversion, actor slots or dynamic lactation changes.
-- Original fixed Lactacid deduction is replaced while enabled, preventing double consumption. OFF retains its original decay/output rules. Dynamic production remains byte-for-byte unchanged in source.
-- Extra fuel extends duration, without stacking the percentage. Fractional fuel gets a proportional final-hour bonus; catch-up splits boosted and normal production. Existing breast-scale production caps remain; fuel expiry uses elapsed hours before that cap.
-- Uses MME's existing scheduler, without another timer. Normal MilkPoll 1-24 uses elapsed game hours, including sleep/wait. Legacy MilkPoll >24 processes one simulated hour per real-time tick, as original MME does; it is not a wall-clock game-hour timer.
-- MilkMCM's fixed hourly production preview calls the same helper; this is a second narrowly scoped original-menu change alongside the previously reviewed difficulty sync. Extensions General contains the toggle and bonus slider. Controls are disabled when neither fixed mode is selected; the NPC-only fixed flag remains supported.
-- Missing settings default ON/+50% before MCM migration. MCM version 169 initializes only missing keys, preserving explicit OFF and custom percentages on existing saves. 0% still consumes fuel hourly; OFF restores original behavior. The existing original decay/strength settings remain applicable to original routes, not the enabled fixed override.
-- Standard/P+, generated OStim-only and Estrus-unified MilkQUEST variants require the shared helper. A competing MilkQUEST replacement can bypass the feature; an MCM toggle cannot merge whole-script overrides.
-- Master-gated cycle traces identify actor, elapsed hours, before/remaining fuel, actual bonus and expiry. Deduplicated alarms fire at invalid input/settings or failed JSON save, independently of routine logging. Expected zero fuel/disabled state produces no alarm.
-- This changes production, so existing MME downstream overflow, pain reduction and optional production-based progression receive the boosted total. No independent capacity/level calculations are added.
-- Static/numerical/compile/package checks do not establish live behavior. Player/NPC, fixed flags, ON/OFF, sleep/wait, saves, optional dependencies, logs and original MCM previews require acceptance after separately authorized installation.
+This is an Extensions feature. Original MME deducted Lactacid once per
+fixed production update, using either the decay setting or milk output.
+The boost replaces that rule while enabled. Variable production uses its
+own calculation.
+
+- General defaults to a 50% bonus, adjustable from 0% to 200% in 5% steps.
+  The controls apply to fixed production, including the NPC-only option.
+  Setting 0% still uses Lactacid. Turn the boost off for original consumption.
+- One stored unit covers one simulated hour. Extra units extend the bonus.
+  A partial hour grants a proportional bonus. No inventory bottles are used.
+- Milk production can be capped, but Lactacid still expires for elapsed
+  production hours. Intervals of 1–24 use the game clock. Above 24, each
+  real-time update counts as one simulated hour.
+- `MilkQUEST` and the `MilkMCM` hourly preview use `MMEFixedLactacid`.
+  All supported variants need that helper. The existing overflow, pain and
+  progression checks use the resulting output.
+- Missing settings receive defaults. Existing choices survive upgrades.
+  With Papyrus logging on, search for `[MME Fixed Lactacid]` to see the
+  bonus, hours and remaining amount. Invalid inputs and failed saves can
+  raise an alarm even with routine logging off.
+
+Check partial doses, sleep, waiting, save loading and both fixed modes in
+game. A successful build alone does not verify those cases.

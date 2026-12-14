@@ -1,4 +1,4 @@
-"""Build the optional SE copies from the reviewed MME release. Never edit the inputs."""
+"""Build the SE copies the installer selects automatically. Never edit the inputs."""
 from hashlib import sha256
 from pathlib import Path
 import argparse

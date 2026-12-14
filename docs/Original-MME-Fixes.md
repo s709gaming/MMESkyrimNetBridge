@@ -1,16 +1,23 @@
 # Bug Fix and Optimizations
 
-Keep the original MME installed and load MME Extensions 2.0 after it. The fixes below install automatically for the original English release with your chosen plugins enabled.
+Keep the original English MME installed. Enable the plugins you use and install MME Extensions 2.0 after MME. The Special Edition conversion is automatic.
 
-- **Form 44** — Updates MilkModNEW for your animation setup to clear the old Skyrim plugin warning. Hearthfire Recipes and Fancy Pumps get the same fix when active.
-- **NIF conversion** — Updates the male milk cuirass, suction cups and Fancy Pumps sign for Special Edition.
-- Fixed Milk Maid counts and reserved the player's roster slot.
-- Moving between Maid and Slave lists keeps the character's milk and level. If the new list is full, the character stays put.
-- Fixed milk production during fast travel and in fixed mode. Growth potions now grant their bonus on a successful roll.
-- Stalled pumps stop waiting after 30 seconds.
-- Unnamed locations use caravan milk prices.
-- Reduced repeated market checks and stopped logging routine milk checks.
+- **Form 44** — The installer supplies the Special Edition version of MilkModNEW for your animation setup. It also updates Hearthfire Recipes and Fancy Pumps when active.
+- **NIF conversion** — Converted the male milk cuirass, suction cups and Fancy Pumps sign for Special Edition.
+- Fixed a roster check that could read past the last Milk Maid slot.
+- Moving a Maid to the Slave list no longer clears another Maid’s slot. Transfers keep milk and level. Full lists and duplicate entries block the move.
+- The original MCM checks that the selected character still occupies the slot before removing them.
+- Resetting MME now clears the correct mastery and milking totals.
+- In fixed mode, progress and overflow checks now use the Maid’s actual level instead of assuming level zero.
+- Growth potions now increase the production rate on a successful roll. The old calculation rounded the bonus to zero.
+- Corrected the difficulty label and hourly milk estimate in the original MCM.
+- The MCM now shows Markarth’s own tax rate instead of Whiterun’s.
+- Lactacid skips the new Maid reaction if the character did not join the roster.
+- MME stops waiting after about 30 seconds if a character gets stuck entering or leaving a pump.
+- Added checks for missing equipment, voices and facial expressions during milking.
+- If the game reports no location, MME safely falls back to caravan prices.
+- Milk demand notifications check the local market once per update. Routine milk checks no longer fill the log.
 
-If you use a translation or edited plugin, check file conflicts. The installer recognizes filenames only.
+Check file conflicts if you use translations or edited plugins. The installer only checks filenames.
 
-The roster fixes prevent new errors. They cannot repair an already damaged roster.
+These changes do not repair existing roster damage.

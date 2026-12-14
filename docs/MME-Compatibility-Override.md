@@ -14,27 +14,38 @@ automatically for the original English release (May 2022) with the June 2019 SE 
 - OStim-only requires a new game. Reinstall Extensions after changing pump
   or recipe plugins. Choose **Replace** in MO2.
 
-The core script fixes stay installed, including the fix for counting NPC
-milk maids. The conversion adds no scripts, menu settings or new plugin slots.
+The core scripts always install. The SE conversion adds no extra scripts,
+menu settings or plugin slots.
 It keeps the original navigation data, including two existing deletions in
 Fancy Pumps. It does not repair NPC pathfinding.
 
-## Original MME script fixes
+## Original MME script fixes and safeguards
 
-- Switching a character between lists keeps their level and milk. A full list
-  leaves them in place. Duplicate entries block the move for safety.
-- The original menu checks who is selected before removing a character.
-- Fixed production and travel use the actual maid level. A successful
-  growth potion roll now adds 1/30 to production. The original arousal
-  bonus stays the same. For a gradual bonus, set the integer
-  `gradualMilkArousal` to 1 in `StorageUtilData/MMEAlerts/Settings.json`
-  with Skyrim closed. Remove the key to restore the default.
-- A stalled pump stops waiting after 30 seconds. Unnamed locations use
-  the caravan market. Checking milk levels no longer fills the log.
+- Counting NPCs stops at the last Milk Maid slot. The player keeps the
+  first slot, as in original MME.
+- Moving a Maid to the Slave list clears the correct slot even when the
+  two lists have different openings. Transfers keep milk and level.
+  A full list or duplicate entry stops the move.
+- The original MCM checks that the selected character still occupies the
+  slot before removal. It also shows the saved difficulty, a corrected
+  hourly milk estimate and Markarth's own tax rate.
+- Resetting MME clears the mastery and milking totals used for progression.
+  Loading a save still keeps them.
+- In fixed mode, overflow and progress checks use the Maid's actual level.
+  A successful growth potion roll adds 1/30 to the production rate.
+- If getting on or off a pump stalls, MME stops waiting after about
+  30 seconds.
+- Lactacid skips the new Maid reaction if the character did not join.
+- If Skyrim reports no location, MME uses caravan prices. Demand notices
+  check the local market once per update. Routine milk reads stay out of the log.
+
+The original arousal bonus remains the default. For a gradual bonus, set
+the integer `gradualMilkArousal` to 1 in `StorageUtilData/MMEAlerts/Settings.json`
+with Skyrim closed. Remove the key to restore the default.
 
 Keep these scripts together. If another mod replaces `MilkQUEST`, `MilkMCM`,
 `MilkPlayerLoadGame`, `MilkECON` or `MME_Storage`, check for a conflict.
-These fixes prevent new mistakes. They do not rebuild damaged rosters.
+The roster checks do not repair existing damage.
 
 ### Reading a bug report
 
@@ -80,9 +91,8 @@ in the log to follow a change.
 
 ## Milk production and milking
 
-The first Milk Maid slot belongs to the player. NPCs use the remaining
-slots. MME checks the last slot without reading past the end of the list.
-The slave roster can use its first slot for an NPC.
+Direct registration can use the first Slave slot. Transfers from the
+Maid list look for an opening starting at the second Slave slot.
 
 A missing voice or expression leaves milking free to finish. Standard
 SexLab and P+ still choose the voice and strength. OStim Only skips
@@ -168,7 +178,8 @@ original MME menu and check both. Repeat after saving and loading.
 
 ## Fixed-mode Lactacid boost
 
-In General, **Fixed Mode Lactacid Boost** starts on. The default bonus is
+Extensions adds **Fixed Mode Lactacid Boost** under General. It starts
+on and replaces the original fixed-mode consumption rule. The default bonus is
 50%. You can choose 0% to 200% in steps of 5%. The controls apply only to
 characters using fixed production, including the NPC-only option.
 
