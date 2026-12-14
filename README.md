@@ -302,6 +302,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 - Scrab - His many lewd mods
 - Risarei - Estrus Unified patch
 - shadowman2777 - Breastfeeding Shout idea
+- Bijou - Breastfeeding animation
 - BakaFactory - TrapNTR animations
 - Gunslicer - Sexy pose animations
 - Kahvipannu84 - References on OAR breast cover animations
