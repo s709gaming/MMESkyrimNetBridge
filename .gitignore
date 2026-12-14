@@ -7,6 +7,12 @@
 /assets/debug/
 
 /TASK.md
+/.codex-attachments/
+/.codex-remote-attachments/
+
+# The desktop build supplies the DLL. Audio comes from assets/sounds.
+/SKSE/Plugins/MMEExtensions.dll
+/Sound/fx/MMESkyrimNetBridge/
 
 # Local recovery files and generated tool outputs
 /backups/

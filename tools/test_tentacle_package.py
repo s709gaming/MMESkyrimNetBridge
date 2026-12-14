@@ -3,11 +3,30 @@ from pathlib import Path
 import hashlib
 import json
 import argparse
+import posixpath
+import re
 import zipfile
+from xml.etree import ElementTree
 from verify_ostim_pairs import verify_payload
 
 ROOT=Path(__file__).resolve().parents[1]
 def digest(data): return hashlib.sha256(data).hexdigest().lower()
+
+def verify_guides(archive):
+    version = ElementTree.fromstring(archive.read('fomod/info.xml')).findtext('Version')
+    readme = archive.read('README.md').decode('utf-8-sig')
+    status = next((line for line in readme.splitlines() if line.startswith('Release status:')), '')
+    assert version and status.rstrip('\\ ') == f'Release status: {version}', 'README and installer versions differ'
+    names = set(archive.namelist())
+    for name in names:
+        if not name.endswith('.md'):
+            continue
+        if name.startswith('docs/'):
+            assert not name.endswith(('-Proof.md', '-Implementation.md', '-Review.md')), f'Internal notes in ZIP: {name}'
+        text = archive.read(name).decode('utf-8-sig', errors='replace')
+        for link in re.findall(r'\]\(([^):#]+\.md)(?:#[^)]*)?\)', text):
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), link))
+            assert target in names, f'{name} links to missing guide {target}'
 
 def verify(path_to_zip, report_path, compare_published=False):
     differences = [] if compare_published else None
@@ -15,7 +34,9 @@ def verify(path_to_zip, report_path, compare_published=False):
         names=archive.namelist()
         assert len(names)==len(set(names)), 'Duplicate archive entries'
         assert 'fomod/ModuleConfig.xml' in names and 'Scripts/MMETentacleTiers.pex' in names
-        assert 'docs/Tentacle-Four-Tier-Implementation.md' in names
+        # Older releases may include retired notes. Check current policy on new builds.
+        if not compare_published:
+            verify_guides(archive)
         for name in names:
             assert not any(part.lower() in ('build','diagnostics','__pycache__','.git') for part in Path(name).parts),name
             assert Path(name).suffix.lower() not in ('.pas','.log','.tmp','.bak','.pyc','.pdb','.obj'),name

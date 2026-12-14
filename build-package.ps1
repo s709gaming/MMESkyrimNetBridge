@@ -640,7 +640,7 @@ Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Narration-Reaction-Routing.
 Copy-Item -LiteralPath $elsieFixChangelog -Destination $packageDocs
 Copy-Item -LiteralPath $jugsChangelog -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs\MME-Compatibility-Override.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\MCM-Organization-Review.md") -Destination $packageDocs
+Copy-Item -LiteralPath (Join-Path $projectRoot "docs\Exhaustion-API.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Estrus-Unified-Compatibility.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\SkyrimNet-Actor-Status.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Milk-Leaks-Compatibility.md') -Destination $packageDocs
@@ -652,9 +652,6 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\NPC-Movement-Sounds.md') -D
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Preferred-Milk-Type.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Armor-Lock-And-Dwemer-Collection.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Milk-Maid-Knowledge-Pack.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Narration-Editor-Proof.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Narration-Dashboard-Implementation.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Tentacle-Four-Tier-Implementation.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Shout-Breastfeeding.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Actor-Preparation-API.md') -Destination $packageDocs
 New-Item -ItemType Directory -Force (Join-Path $packageDocs 'licenses') | Out-Null

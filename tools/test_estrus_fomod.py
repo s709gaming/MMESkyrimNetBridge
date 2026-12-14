@@ -20,11 +20,16 @@ class EstrusTests(unittest.TestCase):
             for enabled in (False, True):
                 flags = {'mmeNoSexLab': str(backend == 'ostim-only').lower(),
                          'mmeEstrusUnified': 'true' if enabled else None}
+                targets = {'Scripts/MilkQUEST.pex', 'Source/Scripts/MilkQUEST.psc'}
                 files = []
                 for pattern in xml.findall('./conditionalFileInstalls/patterns/pattern'):
                     deps = pattern.findall('./dependencies/flagDependency')
                     if all(flags.get(d.get('flag')) == d.get('value') for d in deps):
-                        files += pattern.findall('./files/file')
+                        # Include competing MilkQUEST copies. The automatic SE plugins are separate.
+                        for file in pattern.findall('./files/file'):
+                            if (file.get('source', '').startswith('fomod/choices/estrus-unified/')
+                                    or file.get('destination') in targets):
+                                files.append(file)
                 with self.subTest(backend=backend, enabled=enabled):
                     self.assertEqual(len(files), 2 if enabled else 0)
                     for file in files:
@@ -33,8 +38,7 @@ class EstrusTests(unittest.TestCase):
                         variant = 'ostim-only' if backend == 'ostim-only' else 'standard'
                         self.assertIn('/' + variant + '/', file.get('source'))
                     if enabled:
-                        self.assertEqual({f.get('destination') for f in files},
-                                         {'Scripts/MilkQUEST.pex', 'Source/Scripts/MilkQUEST.psc'})
+                        self.assertEqual({f.get('destination') for f in files}, targets)
 
     def test_player_trigger_isolation_and_contract(self):
         xml = ET.parse(ROOT / 'fomod/ModuleConfig.xml').getroot()

@@ -1,9 +1,7 @@
 # Sever Actions UI / Milk Maid dashboard audit
 
-> Update: the separately added Magelight UI 1.5.0 reference includes the actual
-> Papyrus SDK. See `Magelight-Milk-Maid-UI-Preflight.md` for the revised roster-only
-> scope, confirmed API defaults, optional bootstrap and future JSON-editor plan.
-> The older SDK-availability uncertainty below is superseded by that audit.
+> The Magelight UI 1.5.0 reference now includes the Papyrus SDK.
+> See the [current roster](Magelight-Milk-Maid-UI-Implementation.md) for what shipped.
 
 Audit date: 2026-10-25. Scope: local reference package and repository/MME sources;
 static feasibility only. No gameplay, installed mods, profiles, or packages changed.
