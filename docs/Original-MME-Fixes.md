@@ -1,19 +1,23 @@
 # Original Milk Mod Economy fixes in MME Extensions 2.0
 
-Keep the original MME installed and load Extensions after it.
+Keep the original MME installed. Enable the MME plugins you use, then install Extensions after MME.
 
-## Special Edition conversion (automatic)
+## Automatic Special Edition fixes
 
-- Updated MilkModNEW to Form 44 to clear the old Skyrim plugin warning. Includes Hearthfire Recipes and Fancy Pumps when active.
-- Converted the male milk cuirass, suction cups and Fancy Pumps sign to Special Edition meshes (NIFs).
+No extra installer option is needed. Extensions automatically supplies the following fixes for the original English MME release.
 
-## Gameplay fixes (included)
+- **Form 44** — Updates MilkModNEW for your animation setup to clear the old Skyrim plugin warning. Hearthfire Recipes and Fancy Pumps get the same fix when active.
+- **NIF conversion** — Updates the male milk cuirass, suction cups and Fancy Pumps sign for Special Edition.
 
-- Fixed Milk Maid counts and protected the player's roster slot.
-- Moving between Maid and Slave lists preserves milk and level. If the destination is full, the character stays put.
-- Fixed milk production calculations during fast travel and in fixed mode. Growth potions now apply their bonus on a successful roll.
+If you use a translation or edited plugin, check file conflicts. The installer recognizes filenames only.
+
+## Gameplay fixes
+
+- Fixed Milk Maid counts and reserved the player's roster slot.
+- Moving between Maid and Slave lists keeps the character's milk and level. If the new list is full, the character stays put.
+- Fixed milk production during fast travel and in fixed mode. Growth potions now grant their bonus on a successful roll.
 - Stalled pumps stop waiting after 30 seconds.
 - Unnamed locations use caravan milk prices.
-- Reduced repeated market checks and removed routine milk checks from the log.
+- Reduced repeated market checks and stopped logging routine milk checks.
 
-These fixes prevent new roster errors. They cannot repair an already damaged roster.
+The roster fixes prevent new errors. They cannot repair an already damaged roster.
