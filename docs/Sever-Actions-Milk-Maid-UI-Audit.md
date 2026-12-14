@@ -59,7 +59,7 @@ The recovered declarations establish feasibility, not successful runtime binding
 
 Verified original MME sources from the MO2 original MME script mod:
 
-- `MilkQUEST`: `Actor[] Property MilkMaid Auto`; also a separate `MilkSlave` array.
+- `MilkQUEST`: Use `MilkMaid` for the list. The separate `MilkSlave` roster is deprecated.
 - Original `Milkmaidinfo()` enumerates `MilkMaid` using `.Length` and `None` checks.
 - `MME_Storage.getMilkCurrent(actor)` returns actor-keyed stored current milk.
 - `MME_Storage.getMilkMaximum(actor)` returns actor-keyed capacity. It can lazily
@@ -69,8 +69,7 @@ Verified original MME sources from the MO2 original MME script mod:
 
 Enumerate the live MME MilkMaid array, skip None/deleted references, deduplicate by
 actor identity, and revalidate membership. Do not cache an array index between
-refresh and click, and do not join parallel arrays by a remembered slot. MilkSlave
-inclusion is a separate product choice; keep version one to MilkMaid as requested.
+refresh and click, and do not join parallel arrays by a remembered slot.
 
 Each row needs actor identity, display name, current amount, capacity, percentage,
 loaded/nearby/alive state and command availability/reason. Use MME's units, not

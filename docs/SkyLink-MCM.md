@@ -120,7 +120,7 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | Tool | When to use it |
 | --- | --- |
 | `mme_status` | Check the quest, enabled features, installed plugins, production settings and update interval. |
-| `mme_roster` | List registered Milk Maids. Set group to `slaves` for that roster. Follow the next offset for more. |
+| `mme_roster` | List registered Milk Maids. Follow the next offset for more. Use `slaves` only to inspect deprecated roster entries. |
 | `mme_actor_status` | Inspect the player or pass the eight-digit reference ID from the roster. |
 | `mme_check_action` | Check an actor without starting anything. |
 | `mme_request_action` | Request normal Milk Maid creation or self-milking after a successful check. |
@@ -368,7 +368,7 @@ as text. The optional developer tools handle ID conversion and reply checks.
 | --- | --- | --- | --- |
 | - | status | - | Health and installed features |
 | - | check | - | Same report with an optional trace |
-| maids, nearby or slaves | roster | 0 | Count, reference IDs with names, and next offset. Stop at -1. |
+| `maids`, `nearby` or `slaves` (deprecated roster) | roster | 0 | Count, reference IDs with names, and next offset. Stop at -1. |
 | player or signed decimal reference ID | actor | - | Stored state, activity and equipment |
 | - | features or cooldowns | - | Add-on checks or real seconds remaining |
 | player or signed actor ID | action_check | self_milk or create_maid | Ready and requestId, or a reason |

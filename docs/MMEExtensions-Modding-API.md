@@ -161,7 +161,9 @@ tools appear as eight-digit hexadecimal IDs.
 An actor report starts with `state`. A missing, deleted, dead, disabled or
 ineligible actor has no other fields. The remaining states are `maid`, `slave`,
 `unregistered`, `markers_only`, `both`, `quest_missing` or `roster_unavailable`.
-The last four indicate a registration or readiness question. The existing
+The last four indicate a registration or readiness question.
+`slave` means the actor is on the deprecated roster. `both` means the actor
+appears on both rosters. The existing
 `IsMilkMaid` still accepts faction or level markers. Checking status never
 enrolls an actor or repairs their values.
 

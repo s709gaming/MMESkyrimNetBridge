@@ -26,7 +26,7 @@ script requires a merge.
 - **Roster bounds.** The original `AssignSlot` and `AssignSlotMaid` advanced
   the index before checking the entry. They could read one past the end.
   Both versions reserve slot 0 for the player.
-- **Transfers.** `AssignSlotMaidToSlave` used the new Slave slot to clear
+- **Deprecated roster transfers.** `AssignSlotMaidToSlave` used the new Slave slot to clear
   the old Maid entry. The two slot numbers can differ. `MMECoreFixes.Move`
   checks both slots and rejects duplicate entries before moving anyone.
 - **Progress.** `VarSetup` reset three totals as integers, but MME reads
@@ -93,8 +93,8 @@ quest, failed move or stalled pump can report once with logging off.
 4. Run the regression menu with logging on and off. Compare the results
    through SkyLink and SkyrimNet. Only the first run should log routine details.
 
-On Standard with Estrus Unified, the test NPC moved from maid slot 17 to
-slave slot 1 and back to maid slot 2. Level 3 and two units of milk survived
+On Standard with Estrus Unified, the test NPC moved from Maid slot 17 to
+slot 1 on the deprecated roster and back to maid slot 2. Level 3 and two units of milk survived
 a save and reload. The old storage warning cleared on that reload.
 P+ and OStim-only received compile and package checks only.
 

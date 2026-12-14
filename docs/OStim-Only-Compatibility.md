@@ -102,8 +102,8 @@ this local build does not grant distribution rights.
 ## Follow-up fixes (2026-10-25)
 
 The OStim conversion choice now uses its own default-off global 0008D0, plus an
-authoritative player Milk Maid faction condition. Female NPC subjects must not
-already be Milk Maids or slaves and must not be children. The action retains its
+authoritative player Milk Maid faction condition. Only adult female NPCs who are not already registered can join.
+This check also covers the deprecated roster. The action retains its
 independent eligibility checks. General OStim drinking choices still use 00085A.
 The controller refreshes the dedicated source gate at existing menu, lifecycle,
 conversion and milking boundaries; the isolated MilkQUEST variant also refreshes

@@ -5,7 +5,7 @@
 | Question | Evidence in the project | Decision |
 | --- | --- | --- |
 | Is the install ready? | MMEAlertDebugQuest, MME_MilkQUEST, master switch, backend name, plugin list and MilkPoll | Report each separately. Installed plugins alone do not prove a framework is ready. |
-| Who is a Milk Maid? | MilkQUEST.MilkMaid, MilkSlave, faction and stored level | Use the original rosters, skip missing and duplicate entries, and identify references by ID. Show conflicting or incomplete evidence separately. |
+| Who is a Milk Maid? | `MilkQUEST.MilkMaid`, the deprecated `MilkSlave` roster, faction and stored level | Use the original rosters, skip missing and duplicate entries, and identify references by ID. Show conflicting or incomplete evidence separately. |
 | Why is milk missing? | MilkCount, MilkMaximum, Level, LactacidCount, PainCount, MilkGen, FixedMilkGen and MilkProdMod | Return current amounts, production settings and clues. Missing data must stay distinct from an empty container. |
 | How much will she produce? | RunMilkCycle changes with elapsed time, pregnancy, arousal, fuel and bonuses | Report the generation factor and multiplier. Do not invent an hourly forecast or run the cycle. |
 | Is the display stale? | Existing v22 fullness snapshot, sample age and validity | Compare live and cached readings without publishing a new sample. |
@@ -19,7 +19,7 @@
 MMEExtensionsAPI v24 already owns actions and the cached fullness queries.
 Keep all existing signatures. Existing IsMilkMaid accepts faction or level evidence.
 A roster entry is a separate fact. Actor references can move between slots.
-Original MME starts with 20 maid and 100 slave slots. Check the actual arrays
+Original MME starts with 20 Milk Maid slots and 100 deprecated roster slots. Check the actual arrays
 at the time of every request. Never index a second array using a roster slot.
 
 The installed MME_Storage getters for amount, level and pain log unconditionally.

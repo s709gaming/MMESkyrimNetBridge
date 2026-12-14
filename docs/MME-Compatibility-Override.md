@@ -23,16 +23,14 @@ Fancy Pumps. It does not repair NPC pathfinding.
 
 - Counting NPCs stops at the last Milk Maid slot. The player keeps the
   first slot, as in original MME.
-- Moving a Maid to the Slave list clears the correct slot even when the
-  two lists have different openings. Transfers keep milk and level.
-  A full list or duplicate entry stops the move.
 - The original MCM checks that the selected character still occupies the
   slot before removal. It also shows the saved difficulty, a corrected
   hourly milk estimate and Markarth's own tax rate.
 - Resetting MME clears the mastery and milking totals used for progression.
   Loading a save still keeps them.
 - In fixed mode, overflow and progress checks use the Maid's actual level.
-  A successful growth potion roll adds 1/30 to the production rate.
+  The base production rate does not scale with level.
+- A successful growth potion roll adds 1/30 to the production rate.
 - If getting on or off a pump stalls, MME stops waiting after about
   30 seconds.
 - Lactacid skips the new Maid reaction if the character did not join.
@@ -55,7 +53,7 @@ The roster checks do not repair existing damage.
 ### Regression tests and Papyrus diagnostics
 
 Automated tests help catch returning bugs in roster changes, milk production
-and pump timeouts. The in-game transfer tests use temporary lists.
+and pump timeouts.
 
 To investigate a problem, turn on Papyrus logging in Extensions and search
 the log for `[MME Core]`.
@@ -99,9 +97,6 @@ in the log to follow a change.
   for wrong actors, errors, stack dumps and repeated alarms.
 
 ## Milk production and milking
-
-Direct registration can use the first Slave slot. Transfers from the
-Maid list look for an opening starting at the second Slave slot.
 
 A missing voice or expression leaves milking free to finish. Standard
 SexLab and P+ still choose the voice and strength. OStim Only skips

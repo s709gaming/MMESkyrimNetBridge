@@ -15,7 +15,9 @@ The action stages and equips one internal MME Lactacid dose. MME's own `MilkLact
 
 ## Validation and failure behavior
 
-Before staging an item, the action validates a loaded adult female actor (the player or a nearby NPC); non-Milk-Maid and non-Milk-Slave state; the running MME quest; condition quest, faction, potion, Lactacid effect, SexLab, and ZaZ dependencies; non-combat/non-mounted/non-scene state; and arms not heavily restrained by a Devious Devices armbinder or yoke. Ordinary idles, sitting, and furniture use do not block conversion. Every rejection produces an in-game reason. Missing or internally inconsistent MME data also writes an error-only alarm.
+The player or a nearby NPC must be an adult woman who is loaded in the game and absent from both the Milk Maid roster and the deprecated roster. The action is blocked during combat, while riding, during a scene or while wearing an armbinder or yoke. Sitting, using furniture and ordinary idle animations are fine.
+
+Before giving the item, the action checks the running MME quest, condition quest, faction, potion, Lactacid effect, SexLab and ZaZ. Players see why a request failed. Missing or conflicting MME data also triggers an error in the log.
 
 MME's current active registration path uses `MilkQUEST.MilkMaid[]`; old alias references in the upstream source are commented out. Accordingly, the array is the validated registry dependency rather than a quest alias.
 
