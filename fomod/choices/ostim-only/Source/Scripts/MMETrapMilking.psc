@@ -59,14 +59,14 @@ Function Complete(Actor target, Float removed, Int kind = 2) Global
     EndIf
     ; Completion only, never on abort. No bottles: the creature consumed it.
     MMENippleSoreness.Complete(target, "DungeonTrap")
-    MME_Storage.setLactacidCurrent(target, 10.0)
+    MME_Storage.changeLactacidCurrent(target, 10.0)
     If removed > 0.0
         StorageUtil.AdjustFloatValue(target, "MME.MilkMaid.TimesMilked", removed)
         milk.MaidLevelCheck(target)
         milk.CurrentSize(target)
         milk.PostMilk(target)
     EndIf
-    MMELog.MasterDiagnostic("[MME Trap Milk] completed | actor=" + target + " | removed=" + removed + " | lactacid=10")
+    MMELog.MasterDiagnostic("[MME Trap Milk] completed | actor=" + target + " | removed=" + removed + " | lactacidAdded=10")
 EndFunction
 
 

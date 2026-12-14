@@ -21,14 +21,34 @@ class ResourceTests(unittest.TestCase):
  def test_drain_all_over_ten_ticks(self):
   removed=sum(self.ns['Drain'](self.actor,1/(10-i)) for i in range(10))
   self.assertAlmostEqual(self.milk,0);self.assertAlmostEqual(removed,20)
- def test_completed_empty_feeding_counts_soreness(self):
+ def test_trap_bonus_preserves_lactacid_and_counts_once(self):
+  def set_amount(actor,value):
+   self.assertIs(actor,self.actor)
+   self.lactacid=value
+  def noop(*args):pass
+  milk=NS(MaidLevelCheck=noop,CurrentSize=noop,PostMilk=noop)
   events=[]
-  self.ns.update(MMENippleSoreness=NS(Complete=lambda actor,source:events.append((actor,source))),
-                 MME_Storage=NS(setLactacidCurrent=lambda *args:None))
+  state={}
+  self.ns.update(Quest=NS(GetQuest=lambda _:milk),Silence=noop,
+   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
+   StorageUtil=NS(GetIntValue=lambda a,k,d:state.get(k,d),UnsetIntValue=lambda a,k:state.pop(k,None),
+                  UnsetFloatValue=noop,AdjustFloatValue=noop),
+   MMENippleSoreness=NS(Complete=lambda actor,source:events.append((actor,source))),
+   MME_Storage=NS(setLactacidCurrent=set_amount,changeLactacidCurrent=lambda a,n:set_amount(a,self.lactacid+n)))
   code=translate('Complete','target,removed,kind=2',MILK)
   exec(code[:code.index('    MMELog.MasterDiagnostic')],self.ns)
-  self.ns['Complete'](self.actor,0)
-  self.assertEqual(events,[(self.actor,'DungeonTrap')])
+  exec(translate('Stop','target',MILK),self.ns)
+  exec(translate('Finish','target,removed,completed,kind',MILK),self.ns)
+  for kind in (1,2):
+   for before,removed,completed in [(70,5,True),(5,0,True),(0,5,True),(70,5,False)]:
+    with self.subTest(kind=kind,before=before,completed=completed):
+     self.lactacid=before
+     events.clear()
+     state.update({'MME.TrapMilk.'+key:1 for key in ('Active','MilkEffects','Epoch')})
+     self.ns['Finish'](self.actor,removed,completed,kind)
+     self.ns['Finish'](self.actor,removed,True,kind)
+     self.assertEqual(self.lactacid,before+10 if completed else before)
+     self.assertEqual(events,[(self.actor,'DungeonTrap')] if completed else [])
  def test_release_notification_requires_successful_exhaustion_start(self):
   body=SEQ.split('Function BeginAftermath()',1)[1].split('EndFunction',1)[0]
   self.assertLess(body.index('If ExhaustionRequest <= 0'),body.index('PublishReleaseText()'))

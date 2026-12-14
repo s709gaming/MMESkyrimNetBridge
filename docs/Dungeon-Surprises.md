@@ -20,7 +20,7 @@ Before removing a mimic option, run **Restore Mimic Chests**, let the encounter 
 
 ## Milk and aftermath
 - Trap Milk Effects defaults ON. Feeding drains current milk through original MME storage setters; milk produced between ticks is included. Early escape stops further extraction. No bottles are awarded.
-- Confirmed release sets registered maids to Lactacid10. When milk was removed, original MaidLevelCheck, CurrentSize and PostMilk handle progression, scaling and buffs. This custom-animation adapter does not start a competing MilkingCycle or claim full Mode4 equivalence.
+- A completed mimic or worm feeding adds 10 Lactacid to what the Milk Maid already has. If the trap takes milk, MME also updates her progress, size and bonuses.
 - New maid creation defaults ON and also requires the Milk Maid Curse master, active Extensions and registry capacity. Original AssignSlotMaid owns registration; its postcondition is checked. Full capacity skips creation: no resizing, eviction or mastery changes.
 - After confirmed release, existing maids receive ten seconds of immobile exhaustion, with front/back poses selected 50/50. Newly registered maids receive the existing ZaZ new-maid presentation instead; they never receive exhaustion. Missing ZaZ skips the new-maid presentation safely.
 - Actor ownership remains held through aftermath. Completion effects occur once at confirmed release; interrupting aftermath restores owned controls without repeating them. Interrupted capture/release gets no completion effects. Partial extraction and completed registration are not rolled back.
