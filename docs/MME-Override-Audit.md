@@ -73,9 +73,9 @@ describe specific operations. Total script time and FPS were not measured.
   after a progression check. Arousal can now be checked even if no milk
   is produced. New settings, safeguards and integrations also take work.
 
-## Core checks
+## Regression tests and Papyrus diagnostics
 
-`MMECoreTests` runs in the existing regression menu. It uses temporary lists.
+`MMECoreTests` uses temporary lists to check transfers without changing the live roster.
 `tools/test_mme_core.py` checks every NPC slot pair, rejected moves, pump
 timeouts, startup variants and market lookup. With Papyrus logging on,
 `[MME Core]` records role changes, production and test results. A broken

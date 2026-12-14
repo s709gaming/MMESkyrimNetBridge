@@ -2,8 +2,8 @@
 
 Keep the original English MME installed. Enable the plugins you use and install MME Extensions 2.0 after MME. The Special Edition conversion is automatic.
 
-- **Form 44** — The installer supplies the Special Edition version of MilkModNEW for your animation setup. It also updates Hearthfire Recipes and Fancy Pumps when active.
-- **NIF conversion** — Converted the male milk cuirass, suction cups and Fancy Pumps sign for Special Edition.
+- Form 44 — The installer supplies the Special Edition version of MilkModNEW for your animation setup. It also updates Hearthfire Recipes and Fancy Pumps when active.
+- NIF conversion — Converted the male milk cuirass, suction cups and Fancy Pumps sign for Special Edition.
 - Fixed a roster check that could read past the last Milk Maid slot.
 - Moving a Maid to the Slave list no longer clears another Maid’s slot. Transfers keep milk and level. Full lists and duplicate entries block the move.
 - The original MCM checks that the selected character still occupies the slot before removing them.
@@ -19,6 +19,8 @@ Keep the original English MME installed. Enable the plugins you use and install 
 - When several hours pass at once, variable milk production reuses each Maid’s level, arousal and pregnancy status across those hours.
 - The daily check for high or normal milk demand looks up your local market once instead of ten times.
 - Routine milk and roster checks no longer look up character names just to write log entries.
+
+Regression tests help catch returning bugs in roster changes and milk production. Papyrus diagnostics explain why an action was skipped. Routine logging is off by default.
 
 Check file conflicts if you use translations or edited plugins. The installer only checks filenames.
 

@@ -52,9 +52,13 @@ Keep these scripts together. If another mod replaces `MilkQUEST`, `MilkMCM`,
 `MilkPlayerLoadGame`, `MilkECON` or `MME_Storage`, check for a conflict.
 The roster checks do not repair existing damage.
 
-### Reading a bug report
+### Regression tests and Papyrus diagnostics
 
-Turn on Papyrus logging in Extensions and search the log for `[MME Core]`.
+Automated tests help catch returning bugs in roster changes, milk production
+and pump timeouts. The in-game transfer tests use temporary lists.
+
+To investigate a problem, turn on Papyrus logging in Extensions and search
+the log for `[MME Core]`.
 A skipped action includes the character and the reason. For example, **Well
 Milked** can prevent another hand milking even when some milk remains.
 A full roster leaves the character in their current role.
