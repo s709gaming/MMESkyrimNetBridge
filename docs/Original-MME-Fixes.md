@@ -5,10 +5,9 @@ Keep the original English MME installed. Enable the plugins you use and install 
 - Form 44 — The installer supplies the Special Edition version of MilkModNEW for your animation setup. It also updates Hearthfire Recipes and Fancy Pumps when active.
 - NIF conversion — Converted the male milk cuirass, suction cups and Fancy Pumps sign for Special Edition.
 - Fixed a roster check that could read past the last Milk Maid slot.
-- Moving a Maid to the Slave list no longer clears another Maid’s slot. Transfers keep milk and level. Full lists and duplicate entries block the move.
 - The original MCM checks that the selected character still occupies the slot before removing them.
 - Resetting MME now clears the correct mastery and milking totals.
-- In fixed mode, progress and overflow checks now use the Maid’s actual level instead of assuming level zero.
+- Fixed mode now uses the Milk Maid’s actual level for progress and overflow checks. The base production rate stays the same.
 - Growth potions now increase the production rate on a successful roll. The old calculation rounded the bonus to zero.
 - Corrected the difficulty label and hourly milk estimate in the original MCM.
 - The MCM now shows Markarth’s own tax rate instead of Whiterun’s.
