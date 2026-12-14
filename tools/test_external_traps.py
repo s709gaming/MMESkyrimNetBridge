@@ -18,6 +18,7 @@ OPTIONS = {
     'omnoms-mimics': ('GR_MimicPlacer.esp', ['GR_DebugDestroyMimicEffect', 'GR_MimicScanner']),
 }
 ARCHIVE = None
+COMPARE_PUBLISHED = False
 
 
 class Escape(unittest.TestCase):
@@ -155,7 +156,13 @@ class Installer(unittest.TestCase):
                 root = CHOICES / option
                 for path in root.rglob('*'):
                     if path.is_file():
-                        self.assertEqual(z.read(path.relative_to(ROOT).as_posix()), path.read_bytes(), path)
+                        key = path.relative_to(ROOT).as_posix()
+                        packaged, local = z.read(key), path.read_bytes()
+                        if COMPARE_PUBLISHED and path.suffix == '.pex' and packaged != local:
+                            from verify_ostim_pairs import compare_pex
+                            compare_pex(key, local, packaged)
+                        else:
+                            self.assertEqual(packaged, local, path)
                 for script in scripts:
                     pex = f'Scripts/{script}.pex'
                     patched = z.read(f'fomod/choices/{option}/{pex}')
@@ -172,4 +179,7 @@ class Installer(unittest.TestCase):
 if __name__ == '__main__':
     if len(sys.argv) > 1 and not sys.argv[1].startswith('-'):
         ARCHIVE = sys.argv.pop(1)
+        if sys.argv[1:2] == ['--compare-published']:
+            COMPARE_PUBLISHED = True
+            sys.argv.pop(1)
     unittest.main()

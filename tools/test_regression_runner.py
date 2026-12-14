@@ -50,7 +50,7 @@ class Coverage(unittest.TestCase):
             self.assertNotIn(ARCHIVE, full[name], name)
             if name != "test_external_traps":
                 self.assertNotIn(name, source)
-        self.assertEqual(source["test_external_traps"], full["test_external_traps"][:-1])
+        self.assertEqual(full["test_external_traps"], source["test_external_traps"] + [candidate, "--compare-published"])
 
     def test_unexpected_skips_and_replaced_zip_are_reported(self):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):

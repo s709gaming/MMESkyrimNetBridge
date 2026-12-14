@@ -41,7 +41,7 @@ def suites(out, archive, mcp_python, shell):
         if script.name in ARCHIVE_TESTS or script.name in wrapped:
             continue
         # Trap behavior runs even without a ZIP. Its installer check needs the chosen ZIP.
-        args = [archive] if archive and script.name == "test_external_traps.py" else []
+        args = [archive, "--compare-published"] if archive and script.name == "test_external_traps.py" else []
         yield script.stem, python + [script, *args]
     yield "verify_reaction_voice", python + [TOOLS / "verify_reaction_voice.py"]
     for script in wrappers:

@@ -62,7 +62,7 @@ class Services(unittest.TestCase):
         for name in ("Blacksmith","DwemerBlacksmith","Mage","Alchemist"):
             self.assertIn("MMEVendorServices.CanUseFittings(playerActor, milkController)",
                           script("MME"+name+"Dialogue"))
-        for path in (ROOT/"SkyrimNetActions").glob("mme_fit_*.yaml"):
+        for path in (ROOT/"SkyrimNet/actions").glob("mme_fit_*.yaml"):
             self.assertIn("is wearing",path.read_text())
         self.assertIn("needs clothes or body armor", script("MMEArmorContext"))
 
@@ -105,7 +105,7 @@ class Services(unittest.TestCase):
         self.assertIn("room for a fitting",describe())
         confirmed = True
         for number,kind in enumerate(("milk","living","parasite","dwemer"),1):
-            path = ROOT/"SkyrimNetActions"/f"mme_fit_{kind}_to_ally.yaml"
+            path = ROOT/"SkyrimNet/actions"/f"mme_fit_{kind}_to_ally.yaml"
             body = path.read_text()
             self.assertIn("named ally",body)
             self.assertIn("Exact name of the nearby adult ally",body)
@@ -207,7 +207,7 @@ class Services(unittest.TestCase):
         self.assertEqual(env["Color"]("Unknown"),"")
 
     def test_detach_is_separate_from_undressing(self):
-        actions = ROOT / "SkyrimNetActions"
+        actions = ROOT / "SkyrimNet/actions"
         self.assertEqual({p.stem for p in actions.glob("mme_detach*")},
                          {"mme_detach_fitting_from_player","mme_detach_fitting_from_ally"})
         service = script("MMEVendorServices")
@@ -227,7 +227,7 @@ class Services(unittest.TestCase):
                              ("take_off_special_armor_for","Special"), ("detach_fitting_from","CanDetach"),
                              ("refit","CanRefit"), ("unlock_timed_armor_for","Locked")]:
             filename = "mme_refit_player_milking_gear" if action == "refit" else "mme_" + action + "_player"
-            yaml = (ROOT/"SkyrimNetActions"/(filename + ".yaml")).read_text()
+            yaml = (ROOT/"SkyrimNet/actions"/(filename + ".yaml")).read_text()
             key = "MMEExtensions.TimedArmor.Locked" if flag == "Locked" else "MME.Prompt." + flag
             self.assertIn('["GetIntValue", "player", "' + key + '"]', yaml)
             self.assertIn(key, script("MMETimedArmorLock") if flag == "Locked" else context)
@@ -269,7 +269,7 @@ class Services(unittest.TestCase):
         trades = {"smith": ("JobBlacksmithFaction",), "mage": ("JobApothecaryFaction", "JobCourtWizardFaction")}
         skills = {"smith": ("Smithing",), "mage": ("Alchemy", "Enchanting", "Alteration", "Restoration", "Conjuration")}
         self.assertEqual(set(re.findall(r'GetBaseActorValue\("(\w+)"\) >= 50', service)), set(skills["smith"]+skills["mage"]))
-        for path in (ROOT/"SkyrimNetActions").glob("mme_*.yaml"):
+        for path in (ROOT/"SkyrimNet/actions").glob("mme_*.yaml"):
             if not path.name.startswith(("mme_fit_", "mme_detach_fitting_", "mme_refit_")):
                 continue
             jobs = ("smith","mage") if "detach" in path.name else ("mage",) if any(k in path.name for k in ("living","parasite")) else ("smith",)
@@ -284,14 +284,14 @@ class Services(unittest.TestCase):
 
     def test_helper_and_wearer_get_distinct_instructions(self):
         # The helper may see only the category before deciding whether to act.
-        actions = ROOT/"SkyrimNetActions"
+        actions = ROOT/"SkyrimNet/actions"
         def description(filename):
             text = (actions/filename).read_text()
             return re.search(r'^description: "(.+)"', text, re.M)[1]
         rule = description("mmearmor.yaml")
         for word in ("someone else", "starts work", "fitting", "detaching", "unlocking", "resizing", "removing"):
             self.assertIn(word, rule)
-        bio = (ROOT/"SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt").read_text()
+        bio = (ROOT/"SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt").read_text()
         self.assertIn("let the helper act", bio)
         for role in ("player", "ally"):
             wearer = "named ally" if role == "ally" else "player"
@@ -314,7 +314,7 @@ class Services(unittest.TestCase):
             self.assertIn(word, refit)
 
     def test_dialogue_stays_in_character(self):
-        for path in (ROOT/"SkyrimNetActions").glob("*.yaml"):
+        for path in (ROOT/"SkyrimNet/actions").glob("*.yaml"):
             body = path.read_text()
             description = re.search(r'^description: "(.+)"', body, re.M)[1]
             # SkyrimNet supplies the action format. Describe when the work happens.
@@ -403,7 +403,7 @@ class Services(unittest.TestCase):
         build = (ROOT/"build-package.ps1").read_text()
         controller = script("MMEAlertsController")
         count = 0
-        for path in (ROOT/"SkyrimNetActions").glob("*.yaml"):
+        for path in (ROOT/"SkyrimNet/actions").glob("*.yaml"):
             body = path.read_text()
             name = re.search(r"^name: (\w+)", body)[1]
             if not name.startswith(("Detach","TakeOff","Fit","Unlock","BuyAll","Refit")):

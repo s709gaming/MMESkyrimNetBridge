@@ -31,7 +31,7 @@ class Contracts(unittest.TestCase):
   for write in ['.GetClass(','.ClassifyForActor(','.ClassifyArmorQuiet(','.Request(','.NeedsRefit()']:
    self.assertNotIn(write,armor)
   self.assertIn('If !maid && armorText == ""',source)
-  prompt=read('SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt')
+  prompt=read('SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt')
   self.assertEqual(prompt.count('{% if '),prompt.count('{% endif %}'))
   self.assertIn('MME.Prompt.ArmorEnabled',prompt.split('Armor can be worn by an ally')[1])
  def test_two_part_equipped_only_language(self):
@@ -43,7 +43,7 @@ class Contracts(unittest.TestCase):
    self.assertIn(text,armor)
   for text in ['Item:','ordinary or unrecognized','No body armor','savors','delights','Currently milking']:
    self.assertNotIn(text,armor)
-  template=read('SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt')
+  template=read('SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt')
   for text in ['Milk: {{','MME.Prompt.Leak','Milk state: unknown','Item:']:
    self.assertNotIn(text,template)
   self.assertIn('{# Decorator metadata:',template)
@@ -57,7 +57,7 @@ class Contracts(unittest.TestCase):
   self.assertNotIn('Bool quiet',a.split('Int Function ClassifyOriginalArmor(',1)[1].split('\n',1)[0])
   self.assertIn('!quiet && GetArmorLookupDiagnostic()',fn(a,'ClassifyOriginalArmorInternal'))
  def test_registration_and_render_time_native_reads(self):
-  s=read('SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt')
+  s=read('SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt')
   self.assertEqual(s,read('SKSE/Plugins/SkyrimNet/prompts/submodules/character_bio/0260_mme_extensions_milkmaid.prompt'))
   self.assertIn('MME.Prompt.Ready',s);self.assertIn('MME.Prompt.Epoch',s);self.assertNotIn('mme_actor_milk_state(',s)
   for key in ['MME.MilkMaid.MilkCount','MME.MilkMaid.MilkMaximum']:self.assertIn('"'+key+'"',s)

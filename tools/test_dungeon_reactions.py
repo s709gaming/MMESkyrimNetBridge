@@ -97,7 +97,7 @@ class Reactions(unittest.TestCase):
    self.assertNotRegex(text,r'Narrator:|Describe |Do not |React |Return |unable to speak')
    if not key.endswith('complete'):self.assertIn('partly swallowed',text)
  def test_scoped_inline_narration_respects_user_setting(self):
-  prompt=(ROOT/'SkyrimNetPrompts/0501_mme_dungeon_scene.prompt').read_text()
+  prompt=(ROOT/'SkyrimNet/prompts/0501_mme_dungeon_scene.prompt').read_text()
   self.assertIn('is_narration_enabled()',prompt);self.assertIn('in *asterisks*',prompt)
   self.assertIn('Then speak naturally as your own character.',prompt)
   self.assertIn('[MME dungeon capture]',prompt);self.assertIn('[MME dungeon release]',prompt)

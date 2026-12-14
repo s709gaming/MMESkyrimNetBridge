@@ -36,10 +36,7 @@ def files():
     for name in ("tools/mme_mcm.py", "tools/check_mme_mcm_adapter.py", "tools/examples/MMEStatusExample.psc",
                  "docs/SkyLink-MCM.md", "docs/MCM-Catalog.md", "docs/MMEExtensions-Modding-API.md", "docs/Milk-Fullness-API.md",
                  "docs/Exhaustion-API.md", "docs/Shout-Breastfeeding.md"):
-        data = (ROOT / name).read_bytes()
-        if name.endswith("Shout-Breastfeeding.md"):
-            data = data.decode("utf-8", "surrogateescape").replace(chr(0xDC92), "'").encode()
-        yield Path(name).name, data
+        yield Path(name).name, (ROOT / name).read_bytes()
 
 
 def verify(path):

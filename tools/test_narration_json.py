@@ -103,7 +103,7 @@ class NarrationContracts(unittest.TestCase):
         self.assertEqual(json.loads(json.dumps({'text':render('{actor}\n{item}',{'actor':'é›ª','item':'a "cup"\\'})}))['text'],'é›ª\na "cup"\\')
     def test_prompt_adapters_and_file_packaging(self):
         self.assertNotIn('SkyrimNetApi.RegisterDecorator(',self.source)
-        prompts=[p.read_text(encoding='utf-8-sig') for p in (ROOT/'SkyrimNetPrompts').glob('*.prompt')]
+        prompts=[p.read_text(encoding='utf-8-sig') for p in (ROOT/'SkyrimNet/prompts').glob('*.prompt')]
         self.assertTrue(any('{{ playerInstructions }}' in p for p in prompts))
         self.assertTrue(any('"MME.Prompt.Lore"' in p for p in prompts))
         self.assertTrue(any('"MME.Prompt.Guidance"' in p for p in prompts))

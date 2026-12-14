@@ -1,7 +1,7 @@
 # Milk Maid world knowledge
 
 General lore ships as one global semantic `KNOWLEDGE` entry in
-`SkyrimNet25/s709gaming.mme-extensions/knowledge/Skyrim_Milk_Maid_Lore.sknpack`.
+`SkyrimNet/knowledge/Skyrim_Milk_Maid_Lore.sknpack`.
 The package installs it under `SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/knowledge/`.
 Its stable pack path and entry key must remain unchanged when updating the lore.
 

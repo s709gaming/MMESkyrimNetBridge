@@ -250,7 +250,10 @@ if (args.Length == 3 && args[0] == "--repair-follower-armor-rescue-dialogue")
     var input = SkyrimMod.CreateFromBinary(args[1], SkyrimRelease.SkyrimSE);
     var followerRepairInfo = input.DialogTopics.Single(x => x.EditorID == "MMEExt_FollowerArmorRescueTopic")
         .Responses.Single(x => x.EditorID == "MMEExt_FollowerArmorRescue");
-    BindFollowerArmorRescueConditions(followerRepairInfo);
+    if (input.DialogTopics.Any(t => t.EditorID == "MMEExt_VendorArmorHelp"))
+        followerRepairInfo.Conditions.Clear();
+    else
+        BindFollowerArmorRescueConditions(followerRepairInfo);
     BindFollowerArmorRescueVmad(followerRepairInfo);
     input.WriteToBinary(args[2], new Mutagen.Bethesda.Plugins.Binary.Parameters.BinaryWriteParameters
     {
@@ -397,7 +400,7 @@ if (args.Length == 3 && args[0] == "--scan-opening")
                 .FirstOrDefault(response => response.FormKey == target);
             if (candidate is not null)
             {
-                Console.WriteLine($"{pluginName}: {candidate.FormKey} prompt={candidate.Prompt} flags={candidate.Flags.Flags} conditions={candidate.Conditions.Count} links={candidate.LinkTo.Count}");
+                Console.WriteLine($"{pluginName}: {candidate.FormKey} prompt={candidate.Prompt} flags={candidate.Flags?.Flags} conditions={candidate.Conditions.Count} links={candidate.LinkTo.Count}");
             }
         }
         catch (Exception ex)
@@ -431,7 +434,7 @@ if (args.Length == 1)
         Console.WriteLine($"DIAL {topic.FormKey} EDID={topic.EditorID} QUST={topic.Quest.FormKey} BRANCH={topic.Branch.FormKey} subtype={topic.Subtype} category={topic.Category} priority={topic.Priority} INFOs={topic.Responses.Count}");
         foreach (var response in topic.Responses)
         {
-            Console.WriteLine($"  INFO {response.FormKey} EDID={response.EditorID} prompt={response.Prompt} flags={response.Flags.Flags} conditions={response.Conditions.Count} links={response.LinkTo.Count}");
+            Console.WriteLine($"  INFO {response.FormKey} EDID={response.EditorID} prompt={response.Prompt} flags={response.Flags?.Flags} conditions={response.Conditions.Count} links={response.LinkTo.Count}");
             foreach (var condition in response.Conditions)
             {
                 Console.WriteLine($"    CTDA op={condition.CompareOperator} flags={condition.Flags} data={condition.Data}");
@@ -630,6 +633,22 @@ static void AddTrapArmorDialogue(SkyrimMod mod)
     opening.LinkTo.Add(topic.FormKey);
 }
 
+// The shared menu checks the vendor once, before either rescue option appears.
+static bool CheckRescueMenu(SkyrimMod mod, DialogResponses opening, DialogResponses info)
+{
+    var parent = mod.DialogTopics.SingleOrDefault(t => t.EditorID == "MMEExt_VendorArmorHelp");
+    if (parent is null) return false;
+    var menu = parent.Responses.Single();
+    var self = mod.DialogTopics.Single(t => t.EditorID == "MMEExt_TrapArmorRemovalTopic").FormKey;
+    var group = mod.DialogTopics.Single(t => t.EditorID == "MMEExt_FollowerArmorRescueTopic").FormKey;
+    if (opening.LinkTo.Count(l => l.FormKey == parent.FormKey) != 1
+        || opening.LinkTo.Any(l => l.FormKey == self || l.FormKey == group)
+        || !menu.LinkTo.Select(l => l.FormKey).SequenceEqual(new[] { self, group })
+        || menu.Conditions.Count != 5 || info.Conditions.Count != 0)
+        throw new InvalidDataException("Check the shared vendor menu, its conditions and both rescue choices.");
+    return true;
+}
+
 static void CheckTrapArmorDialogue(SkyrimMod mod)
 {
     var state = mod.Globals.Single(x => x.EditorID == "MMEExt_TrapArmorRemovalState");
@@ -637,13 +656,16 @@ static void CheckTrapArmorDialogue(SkyrimMod mod)
     var info = topic.Responses.Single(x => x.EditorID == "MMEExt_TrapArmorRemoval");
     var opening = mod.DialogTopics.SelectMany(x => x.Responses)
         .Single(x => x.FormKey == FormKey.Factory("06544B:MilkModNEW.esp"));
-    if (!opening.LinkTo.Any(x => x.FormKey == topic.FormKey))
-        throw new InvalidDataException("Opening INFO does not link to trap armor topic.");
-    if (info.Conditions.Count != 1
-        || info.Conditions[0] is not ConditionFloat condition
-        || condition.Data is not GetGlobalValueConditionData global
-        || global.Global.Link.FormKey != state.FormKey)
-        throw new InvalidDataException("Trap armor INFO global gate is malformed.");
+    if (!CheckRescueMenu(mod, opening, info))
+    {
+        if (!opening.LinkTo.Any(x => x.FormKey == topic.FormKey))
+            throw new InvalidDataException("Opening INFO does not link to trap armor topic.");
+        if (info.Conditions.Count != 1
+            || info.Conditions[0] is not ConditionFloat condition
+            || condition.Data is not GetGlobalValueConditionData global
+            || global.Global.Link.FormKey != state.FormKey)
+            throw new InvalidDataException("Trap armor INFO global gate is malformed.");
+    }
     if (!opening.VirtualMachineAdapter!.Scripts.Single(x => x.Name == "MMEBlacksmithDialogue")
         .Properties.Any(x => x.Name == "MMEExt_TrapArmorRemovalState"))
         throw new InvalidDataException("Opening INFO is missing the trap armor state property.");
@@ -819,7 +841,13 @@ static void AddMilkingRefitDialogue(SkyrimMod mod)
     info.Topic.SetTo(topic.FormKey);
     info.Responses.Add(donorInfo.Responses[0].DeepCopy());
     info.Responses[0].Text = answer;
-    BindFollowerArmorRescueConditions(info);
+    info.Conditions.Add(new ConditionFloat
+    {
+        CompareOperator = CompareOperator.EqualTo,
+        ComparisonValue = 1.0f,
+        Data = new GetGlobalValueConditionData { RunOnType = Condition.RunOnType.Subject },
+    });
+    ((GetGlobalValueConditionData)info.Conditions[0].Data).Global.Link.SetTo(state.FormKey);
     info.VirtualMachineAdapter = donorInfo.VirtualMachineAdapter?.DeepCopy();
     if (info.VirtualMachineAdapter is null)
         throw new InvalidDataException("Donor INFO has no VMAD.");
@@ -912,13 +940,7 @@ static void AddFollowerArmorRescueDialogue(SkyrimMod mod)
     info.Topic.SetTo(topic.FormKey);
     info.Responses.Add(donorInfo.Responses[0].DeepCopy());
     info.Responses[0].Text = answer;
-    info.Conditions.Add(new ConditionFloat
-    {
-        CompareOperator = CompareOperator.EqualTo,
-        ComparisonValue = 1.0f,
-        Data = new GetGlobalValueConditionData { RunOnType = Condition.RunOnType.Subject },
-    });
-    ((GetGlobalValueConditionData)info.Conditions[0].Data).Global.Link.SetTo(state.FormKey);
+    BindFollowerArmorRescueConditions(info);
     info.VirtualMachineAdapter = donorInfo.VirtualMachineAdapter?.DeepCopy();
     if (info.VirtualMachineAdapter is null)
         throw new InvalidDataException("Donor INFO has no VMAD.");
@@ -933,24 +955,28 @@ static void CheckFollowerArmorRescueDialogue(SkyrimMod mod)
     var info = topic.Responses.Single(x => x.EditorID == "MMEExt_FollowerArmorRescue");
     var opening = mod.DialogTopics.SelectMany(x => x.Responses)
         .Single(x => x.FormKey == FormKey.Factory("06544B:MilkModNEW.esp"));
-    if (!opening.LinkTo.Any(x => x.FormKey == topic.FormKey))
-        throw new InvalidDataException("Opening INFO does not link to follower armor rescue topic.");
-    var expectedFactions = new[]
+    var shared = CheckRescueMenu(mod, opening, info);
+    if (!shared)
     {
-        FormKey.Factory("05091D:Skyrim.esm"),
-        FormKey.Factory("051596:Skyrim.esm"),
-    };
-    if (info.Conditions.Count != expectedFactions.Length)
-        throw new InvalidDataException("Follower armor rescue INFO must have exactly the merchant-blacksmith conditions.");
-    for (var index = 0; index < expectedFactions.Length; index++)
-    {
-        if (info.Conditions[index] is not ConditionFloat condition
-            || condition.CompareOperator != CompareOperator.EqualTo
-            || Math.Abs(condition.ComparisonValue - 1.0f) > 0.0001f
-            || condition.Data is not GetInFactionConditionData faction
-            || faction.RunOnType != Condition.RunOnType.Subject
-            || faction.Faction.Link.FormKey != expectedFactions[index])
-            throw new InvalidDataException($"Follower armor rescue INFO merchant-blacksmith condition {index} is malformed.");
+        if (!opening.LinkTo.Any(x => x.FormKey == topic.FormKey))
+            throw new InvalidDataException("Opening INFO does not link to follower armor rescue topic.");
+        var expectedFactions = new[]
+        {
+            FormKey.Factory("05091D:Skyrim.esm"),
+            FormKey.Factory("051596:Skyrim.esm"),
+        };
+        if (info.Conditions.Count != expectedFactions.Length)
+            throw new InvalidDataException("Follower armor rescue INFO must have exactly the merchant-blacksmith conditions.");
+        for (var index = 0; index < expectedFactions.Length; index++)
+        {
+            if (info.Conditions[index] is not ConditionFloat condition
+                || condition.CompareOperator != CompareOperator.EqualTo
+                || Math.Abs(condition.ComparisonValue - 1.0f) > 0.0001f
+                || condition.Data is not GetInFactionConditionData faction
+                || faction.RunOnType != Condition.RunOnType.Subject
+                || faction.Faction.Link.FormKey != expectedFactions[index])
+                throw new InvalidDataException($"Follower armor rescue INFO merchant-blacksmith condition {index} is malformed.");
+        }
     }
     var openingScript = opening.VirtualMachineAdapter!.Scripts.Single(x => x.Name == "MMEBlacksmithDialogue");
     var stateProperties = openingScript.Properties.Where(x => x.Name == "MMEExt_FollowerArmorRescueState").ToArray();
@@ -965,15 +991,17 @@ static void CheckFollowerArmorRescueDialogue(SkyrimMod mod)
         || info.VirtualMachineAdapter.Scripts[0].Properties.Count != 0)
         throw new InvalidDataException("Follower armor rescue INFO is not isolated on its dedicated TIF script.");
     if (fragments.FileName != "TIF_MMEExtFollowerArmorRescue"
-        || fragments.OnBegin.ScriptName != "TIF_MMEExtFollowerArmorRescue"
+        || fragments.OnBegin?.ScriptName != "TIF_MMEExtFollowerArmorRescue"
         || fragments.OnBegin.FragmentName != "Fragment_RescueFollowerArmor")
         throw new InvalidDataException("Follower armor rescue INFO has the wrong begin fragment.");
-    if (fragments.OnEnd.ScriptName != "TIF_MMEExtFollowerArmorRescue"
+    if (fragments.OnEnd?.ScriptName != "TIF_MMEExtFollowerArmorRescue"
         || fragments.OnEnd.FragmentName != "Fragment_RescueFollowerArmorCompleted")
         throw new InvalidDataException("Follower armor rescue INFO is missing its end-fragment fallback.");
-    if (info.Prompt != "Someone traveling with me had a rather embarrassing armor accident. Could you help?"
-        || info.Responses.Count != 1
-        || info.Responses[0].Text != "An accident, naturally. The armor looks smitten, your friends look suspiciously delighted, and somehow I'm the one expected to separate them. Bring them over.")
+    var prompt = shared ? "My followers'. Could you get them out of those clingy things?"
+        : "Someone traveling with me had a rather embarrassing armor accident. Could you help?";
+    var answer = shared ? "Gladly. Send them over and I'll see about a few discreet little breakups."
+        : "An accident, naturally. The armor looks smitten, your friends look suspiciously delighted, and somehow I'm the one expected to separate them. Bring them over.";
+    if (info.Prompt != prompt || info.Responses.Count != 1 || info.Responses[0].Text != answer)
         throw new InvalidDataException("Follower armor rescue dialogue text changed unexpectedly.");
 }
 
@@ -983,13 +1011,15 @@ static void BindFollowerArmorRescueVmad(DialogResponses info)
         ?? throw new InvalidDataException("Follower armor rescue INFO has no VMAD adapter.");
     if (adapter.Scripts.Count < 1)
         throw new InvalidDataException("Follower armor rescue INFO has no donor script entry.");
+    var fragments = adapter.ScriptFragments
+        ?? throw new InvalidDataException("Follower armor rescue INFO has no script fragments.");
+    if (fragments.OnBegin is null || fragments.OnEnd is null)
+        throw new InvalidDataException("Follower armor rescue needs both dialogue fragments.");
     var dedicated = adapter.Scripts[0].DeepCopy();
     dedicated.Name = "TIF_MMEExtFollowerArmorRescue";
     dedicated.Properties.Clear();
     adapter.Scripts.Clear();
     adapter.Scripts.Add(dedicated);
-    var fragments = adapter.ScriptFragments
-        ?? throw new InvalidDataException("Follower armor rescue INFO has no script fragments.");
     fragments.FileName = "TIF_MMEExtFollowerArmorRescue";
     fragments.OnBegin.ScriptName = "TIF_MMEExtFollowerArmorRescue";
     fragments.OnBegin.FragmentName = "Fragment_RescueFollowerArmor";

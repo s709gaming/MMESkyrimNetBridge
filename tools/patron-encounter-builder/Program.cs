@@ -147,7 +147,7 @@ foreach (var scene in mod.Scenes.Where(scene => scene.EditorID!.StartsWith("MMEE
  var original = opening.Responses.Single();
  var info = new DialogResponses(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE)
  {
-  Flags = original.Flags.DeepCopy(),
+  Flags = (original.Flags ?? throw new InvalidDataException("Missing patron dialogue flags.")).DeepCopy(),
   VirtualMachineAdapter = original.VirtualMachineAdapter!.DeepCopy()
  };
  var line = original.Responses.Single().DeepCopy();

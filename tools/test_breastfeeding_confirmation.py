@@ -85,7 +85,7 @@ class Dispatch(unittest.TestCase):
    self.assertIn('RefreshFeedingAction(False)',script.split('Event OnNativeLifecycle(')[1].split('EndEvent')[0])
    self.assertIn('The feeding is over.',(root/'MMEDebug.psc').read_text())
   for name in ['milk_share','drink_from_target']:
-   rule=(R/'SkyrimNetActions'/('mme_breastfeeding_'+name+'.yaml')).read_text().split('eligibilityRules:')[1]
+   rule=(R/'SkyrimNet/actions'/('mme_breastfeeding_'+name+'.yaml')).read_text().split('eligibilityRules:')[1]
    for token in ['"papyrus_util"','["GetIntValue", "player", "MME.Prompt.FeedingReady"]','expectedValue: 1','required: true']:
     self.assertIn(token,rule)
  def test_cooldown_rejection_has_one_trace_and_no_backend_call(self):

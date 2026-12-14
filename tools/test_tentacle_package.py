@@ -12,18 +12,49 @@ from verify_ostim_pairs import verify_payload
 ROOT=Path(__file__).resolve().parents[1]
 def digest(data): return hashlib.sha256(data).hexdigest().lower()
 
+def verify_bundle(archive):
+    """Every authored action, prompt and lore file must reach the installed bundle."""
+    source = ROOT / "SkyrimNet"
+    manifest = json.loads((source / "manifest.json").read_bytes())
+    prefix = f"SKSE/Plugins/SkyrimNet/external/{manifest['id']}/"
+    expected = {"manifest.json": source / "manifest.json"}
+    for action in (source / "actions").glob("*.yaml"):
+        match = re.search(r"""(?m)^name:\s*["']?([A-Za-z0-9_-]+)["']?\s*$""", action.read_text(encoding="utf-8-sig"))
+        assert match, action
+        name = "actions/" + match[1].lower() + ".yaml"
+        assert name not in expected, name
+        expected[name] = action
+    assert sorted(k for k in expected if k.startswith("actions/")) == sorted(
+        item["file"] for item in manifest["invocation"]["actions"]
+    ), "Skyrim.Net manifest does not match the authored actions"
+    for pack in (source / "knowledge").rglob("*.sknpack"):
+        expected[pack.relative_to(source).as_posix()] = pack
+    installed = [k.removeprefix(prefix) for k in archive.namelist()
+                 if k.startswith(prefix) and not k.endswith("/")]
+    for prompt in (source / "prompts").glob("*.prompt"):
+        matches = [k for k in installed if k.startswith("prompts/") and Path(k).name == prompt.name]
+        assert len(matches) == 1, prompt.name
+        expected[matches[0]] = prompt
+    assert set(installed) == set(expected), set(installed) ^ set(expected)
+    for name, path in expected.items():
+        assert archive.read(prefix + name) == path.read_bytes(), name
+
+
 def verify_guides(archive):
     version = ElementTree.fromstring(archive.read('fomod/info.xml')).findtext('Version')
     readme = archive.read('README.md').decode('utf-8-sig')
     status = next((line for line in readme.splitlines() if line.startswith('Release status:')), '')
     assert version and status.rstrip('\\ ') == f'Release status: {version}', 'README and installer versions differ'
     names = set(archive.namelist())
+    roster = archive.read('fomod/choices/maid-roster-ui/Docs/MME-Milk-Maid-Roster.txt').decode('utf-8-sig')
+    for guide in re.findall(r'docs/[A-Za-z0-9_-]+\.md', roster):
+        assert guide in names, f'Roster refers to missing guide {guide}'
     for name in names:
         if not name.endswith('.md'):
             continue
         if name.startswith('docs/'):
             assert not name.endswith(('-Proof.md', '-Implementation.md', '-Review.md')), f'Internal notes in ZIP: {name}'
-        text = archive.read(name).decode('utf-8-sig', errors='replace')
+        text = archive.read(name).decode('utf-8-sig')
         for link in re.findall(r'\]\(([^):#]+\.md)(?:#[^)]*)?\)', text):
             target = posixpath.normpath(posixpath.join(posixpath.dirname(name), link))
             assert target in names, f'{name} links to missing guide {target}'
@@ -37,6 +68,7 @@ def verify(path_to_zip, report_path, compare_published=False):
         # Older releases may include retired notes. Check current policy on new builds.
         if not compare_published:
             verify_guides(archive)
+            verify_bundle(archive)
         for name in names:
             assert not any(part.lower() in ('build','diagnostics','__pycache__','.git') for part in Path(name).parts),name
             assert Path(name).suffix.lower() not in ('.pas','.log','.tmp','.bak','.pyc','.pdb','.obj'),name

@@ -52,7 +52,7 @@ class Expiry(unittest.TestCase):
  def test_lifecycle_and_no_cache_dependency(self):
   bridge=(R/'Source/Scripts/MMEAlertsSkyrimNet.psc').read_text()
   self.assertNotIn('SkyrimNetApi.RegisterDecorator(',bridge)
-  for p in (R/'SkyrimNetPrompts').glob('*.prompt'):
+  for p in (R/'SkyrimNet/prompts').glob('*.prompt'):
    self.assertNotRegex(p.read_text(),r'mme_(milkmaid_prompt_debug|recent_milk_drinker|actor_milk_state|milk_lore_text|breastfeeding_role|breastfeeding_guidance_text)\(')
   for file,token in [('MMEAlertsController','MMEActorPromptState.Observe(nearbyActors)'),('MMEAlertsMCM','Event OnConfigClose()'),('MMENarrationText','MMEActorPromptState.Initialize()'),('MMEDebug','MMEActorPromptState.Refresh(promptSource)'),('MMEMilkLeaks','MMEActorPromptState.Refresh(target)')]:self.assertIn(token,(R/'Source/Scripts'/f'{file}.psc').read_text())
   quest=(R/'Source/MMECompatibilityOverrides/MilkQUEST.psc').read_text()

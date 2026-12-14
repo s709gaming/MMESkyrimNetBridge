@@ -34,7 +34,7 @@ NPC feeder reactions now use one explicit DirectNarration request after confirme
 ## Three-stage Milk Chorus
 
 Three custom words select independent script-only spells. No vanilla Unrelenting
-Force damage, stagger or knockback effects are copied. One qualifying milk drink teaches all three words to any player. The voice uses Skyrim’s Fus and Ro recordings; full charge adds the caster’s high moan. Cooldowns: 5/10/15
+Force damage, stagger or knockback effects are copied. One qualifying milk drink teaches all three words to any player. The voice uses Skyrimâ€™s Fus and Ro recordings; full charge adds the casterâ€™s high moan. Cooldowns: 5/10/15
 seconds. Milk learning unlocks all words. Existing lesser-power owners migrate
 on load; unlearned players get no automatic grant.
 

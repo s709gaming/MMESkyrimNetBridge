@@ -29,7 +29,7 @@ only for confirmed Milk Maids. Self Milk dispatches the guarded native MME route
 MME start/end events confirm actual progress separately. Per-snapshot actor tokens
 prevent stale row targeting. Actions release focus and execute on a single update;
 busy requests and old sessions are rejected. The
-[Narration & Lore tab](Narration-Dashboard-Implementation.md) lets players
+[Narration & Lore tab](Narration-Editor.md) lets players
 edit text and save or reset personal changes. The page has Refresh, Close
 and Escape and assigns names through DOM
 textContent. Rendering validates shape and finite display values, and clamps only

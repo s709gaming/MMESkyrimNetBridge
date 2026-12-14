@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / 'SkyrimNet25/s709gaming.mme-extensions/knowledge/Skyrim_Milk_Maid_Lore.sknpack'
+PACK = ROOT / 'SkyrimNet/knowledge/Skyrim_Milk_Maid_Lore.sknpack'
 
 
 class KnowledgePack(unittest.TestCase):
@@ -42,7 +42,7 @@ class KnowledgePack(unittest.TestCase):
         self.assertIn('Copy any older notes', meta['note'])
         self.assertIn('this playthrough or all saves', meta['note'])
         build = (ROOT / 'build-package.ps1').read_text(encoding='utf-8')
-        self.assertIn('Copy-Item -LiteralPath $knowledgeSource -Destination $skyrimNet25StageDir -Recurse', build)
+        self.assertIn('Copy-Item -LiteralPath $knowledgeSource -Destination $skyrimNetStageDir -Recurse', build)
 
 
 if __name__ == '__main__':

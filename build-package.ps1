@@ -224,9 +224,9 @@ $sexLabPPlusChoiceSource = Join-Path $projectRoot "fomod\choices\sexlab-pplus\So
 $sexLabPPlusChoiceOutput = Join-Path $projectRoot "fomod\choices\sexlab-pplus\Scripts"
 $sexLabPPlusSdkSource = Join-Path $projectRoot "tools\sexlab-pplus-sdk"
 $sexLabPPlusCredit = Join-Path $projectRoot "docs\SEXLAB-PPLUS-COMPATIBILITY.md"
-$skyrimNet25PluginId = "s709gaming.mme-extensions"
-$skyrimNet25SourceDir = Join-Path $projectRoot "SkyrimNet25\$skyrimNet25PluginId"
-$skyrimNet25ManifestPath = Join-Path $skyrimNet25SourceDir "manifest.json"
+$skyrimNetPluginId = "s709gaming.mme-extensions"
+$skyrimNetSourceDir = Join-Path $projectRoot "SkyrimNet"
+$skyrimNetManifestPath = Join-Path $skyrimNetSourceDir "manifest.json"
 
 $nativeDll = Join-Path $projectRoot "build\native-release\package\SKSE\Plugins\MMEExtensions.dll"
 $ostimBreastfeedingScene = Join-Path $projectRoot "SKSE\Plugins\OStim\scenes\MMEExtensions\2P\FF\MMEExt2PStandingNippleSuckingFF.json"
@@ -385,6 +385,12 @@ foreach ($overrideName in $mmeCompatibilityOverrideNames) {
         & python -B (Join-Path $projectRoot 'tools/check_mme_startup.py') (Join-Path $startupOutput 'MilkPlayerLoadGame.pex')
         if ($LASTEXITCODE) { throw 'MME startup output failed semantic validation' }
         Copy-Item -LiteralPath (Join-Path $startupOutput 'MilkPlayerLoadGame.pex') -Destination $compiledDir -Force
+        # Keep failed compiles for diagnosis. Successful copies need no scratch files.
+        Remove-Item -LiteralPath (Join-Path $startupSource 'MilkPlayerLoadGame.psc')
+        Remove-Item -LiteralPath (Join-Path $startupOutput 'MilkPlayerLoadGame.pex')
+        foreach ($folder in $startupSource,$startupOutput,$startupScratch) {
+            if (!(Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder }
+        }
     } else {
         & $compiler (Join-Path $mmeCompatibilityOverrideSource "$overrideName.psc") "-f=$flags" "-i=$overrideImports" "-o=$compiledDir"
     }
@@ -640,6 +646,8 @@ Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Narration-Reaction-Routing.
 Copy-Item -LiteralPath $elsieFixChangelog -Destination $packageDocs
 Copy-Item -LiteralPath $jugsChangelog -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs\MME-Compatibility-Override.md") -Destination $packageDocs
+Copy-Item -LiteralPath (Join-Path $projectRoot "docs\Narration-Editor.md") -Destination $packageDocs
+Copy-Item -LiteralPath (Join-Path $projectRoot "docs\Original-MME-Fixes.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs\Exhaustion-API.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Estrus-Unified-Compatibility.md') -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\SkyrimNet-Actor-Status.md') -Destination $packageDocs
@@ -722,14 +730,14 @@ foreach ($configName in @("MimicAlerts.json", "SorenessNotifications.json", "Sky
 
 # Canonical Skyrim.Net 25+ content sources. They are packaged only through the
 # manifest-backed external plugin; the removed Beta 24 loose paths are never staged.
-$reactionPrompt = Join-Path $projectRoot "SkyrimNetPrompts\0265_mme_reaction.prompt"
-$dungeonScenePrompt = Join-Path $projectRoot "SkyrimNetPrompts\0501_mme_dungeon_scene.prompt"
-$selfCommentPrompt = Join-Path $projectRoot "SkyrimNetPrompts\mme_wearer_self_comment.prompt"
+$reactionPrompt = Join-Path $projectRoot "SkyrimNet\prompts\0265_mme_reaction.prompt"
+$dungeonScenePrompt = Join-Path $projectRoot "SkyrimNet\prompts\0501_mme_dungeon_scene.prompt"
+$selfCommentPrompt = Join-Path $projectRoot "SkyrimNet\prompts\mme_wearer_self_comment.prompt"
 if (!(Test-Path -LiteralPath $selfCommentPrompt)) {
     throw "Required wearer self-comment prompt is missing: $selfCommentPrompt"
 }
 
-$milkmaidPrompt = Join-Path $projectRoot "SkyrimNetPrompts\0260_mme_extensions_milkmaid.prompt"
+$milkmaidPrompt = Join-Path $projectRoot "SkyrimNet\prompts\0260_mme_extensions_milkmaid.prompt"
 if (!(Test-Path -LiteralPath $milkmaidPrompt)) {
     throw "Required Milkmaid actor-bio prompt is missing: $milkmaidPrompt"
 }
@@ -738,30 +746,30 @@ if (!(Test-Path -LiteralPath $milkmaidPrompt)) {
 # breastfeeding contracts normalize their actor roles there. Three explicit
 # Give Milk contracts fix player/speaker direction before one shared transaction.
 $skyrimNetActions = @(
-    (Join-Path $projectRoot "SkyrimNetActions\mmearmor.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mmemilk.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_breastfeeding_milk_share.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_breastfeeding_drink_from_target.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_give_milk_to_actor.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_player_gives_milk_to_speaker_to_drink.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_speaker_gives_milk_to_player_to_drink.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_make_target_new_milkmaid.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_buy_all_milk_from_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_milk_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_milk_to_ally.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_fitting_from_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_detach_fitting_from_ally.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_living_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_living_to_ally.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_parasite_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_parasite_to_ally.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_dwemer_to_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_fit_dwemer_to_ally.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_refit_player_milking_gear.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_unlock_timed_armor_for_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_take_off_special_armor_for_player.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_unlock_timed_armor_for_ally.yaml"),
-    (Join-Path $projectRoot "SkyrimNetActions\mme_take_off_special_armor_for_ally.yaml")
+    (Join-Path $projectRoot "SkyrimNet\actions\mmearmor.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mmemilk.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_breastfeeding_milk_share.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_breastfeeding_drink_from_target.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_give_milk_to_actor.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_player_gives_milk_to_speaker_to_drink.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_speaker_gives_milk_to_player_to_drink.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_make_target_new_milkmaid.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_buy_all_milk_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_milk_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_milk_to_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_detach_fitting_from_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_detach_fitting_from_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_living_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_living_to_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_parasite_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_parasite_to_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_dwemer_to_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_fit_dwemer_to_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_refit_player_milking_gear.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_unlock_timed_armor_for_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_take_off_special_armor_for_player.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_unlock_timed_armor_for_ally.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_take_off_special_armor_for_ally.yaml")
 )
 foreach ($skyrimNetAction in $skyrimNetActions) {
     if (!(Test-Path -LiteralPath $skyrimNetAction)) {
@@ -769,48 +777,48 @@ foreach ($skyrimNetAction in $skyrimNetActions) {
     }
 }
 
-$breastfeedingPrompt = Join-Path $projectRoot "SkyrimNetPrompts\0950_mme_extensions_breastfeeding.prompt"
+$breastfeedingPrompt = Join-Path $projectRoot "SkyrimNet\prompts\0950_mme_extensions_breastfeeding.prompt"
 if (!(Test-Path -LiteralPath $breastfeedingPrompt)) {
     throw "Required MME breastfeeding prompt is missing: $breastfeedingPrompt"
 }
 
 # Generate the required Skyrim.Net 25+ external content plugin directly in the
 # always-installed SKSE tree. Action filenames must match their YAML names.
-if (!(Test-Path -LiteralPath $skyrimNet25ManifestPath)) {
-    throw "Required Skyrim.Net 25+ manifest is missing: $skyrimNet25ManifestPath"
+if (!(Test-Path -LiteralPath $skyrimNetManifestPath)) {
+    throw "Required Skyrim.Net 25+ manifest is missing: $skyrimNetManifestPath"
 }
-$skyrimNet25Manifest = Get-Content -LiteralPath $skyrimNet25ManifestPath -Raw | ConvertFrom-Json
-if ($skyrimNet25Manifest.id -cne $skyrimNet25PluginId) {
-    throw "Skyrim.Net 25+ manifest id must exactly match its folder: expected '$skyrimNet25PluginId', got '$($skyrimNet25Manifest.id)'."
+$skyrimNetManifest = Get-Content -LiteralPath $skyrimNetManifestPath -Raw | ConvertFrom-Json
+if ($skyrimNetManifest.id -cne $skyrimNetPluginId) {
+    throw "Skyrim.Net 25+ manifest id must exactly match its folder: expected '$skyrimNetPluginId', got '$($skyrimNetManifest.id)'."
 }
-if ($skyrimNet25Manifest.type -ne "bundle") {
+if ($skyrimNetManifest.type -ne "bundle") {
     throw "Skyrim.Net 25+ manifest type must be 'bundle'."
 }
-if ($skyrimNet25Manifest.version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$') {
-    throw "Skyrim.Net 25+ manifest version must be semantic versioning: $($skyrimNet25Manifest.version)"
+if ($skyrimNetManifest.version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$') {
+    throw "Skyrim.Net 25+ manifest version must be semantic versioning: $($skyrimNetManifest.version)"
 }
-if ($skyrimNet25Manifest.min_skyrimnet_version -ne "0.25.0") {
+if ($skyrimNetManifest.min_skyrimnet_version -ne "0.25.0") {
     throw "Skyrim.Net 25+ manifest min_skyrimnet_version must be 0.25.0."
 }
-if ([string]::IsNullOrWhiteSpace([string]$skyrimNet25Manifest.icon)) {
+if ([string]::IsNullOrWhiteSpace([string]$skyrimNetManifest.icon)) {
     throw "Skyrim.Net 25+ manifest requires an icon."
 }
-if ($null -eq $skyrimNet25Manifest.invocation -or [string]::IsNullOrWhiteSpace([string]$skyrimNet25Manifest.invocation.attestation)) {
+if ($null -eq $skyrimNetManifest.invocation -or [string]::IsNullOrWhiteSpace([string]$skyrimNetManifest.invocation.attestation)) {
     throw "Skyrim.Net 25+ action bundle requires invocation metadata and an attestation."
 }
 
-$skyrimNet25StageDir = Join-Path $stageDir "SKSE\Plugins\SkyrimNet\external\$skyrimNet25PluginId"
-$skyrimNet25ActionDir = Join-Path $skyrimNet25StageDir "actions"
-$skyrimNet25PromptDir = Join-Path $skyrimNet25StageDir "prompts"
-New-Item -ItemType Directory -Force -Path $skyrimNet25ActionDir, $skyrimNet25PromptDir | Out-Null
-Copy-Item -LiteralPath $skyrimNet25ManifestPath -Destination $skyrimNet25StageDir
+$skyrimNetStageDir = Join-Path $stageDir "SKSE\Plugins\SkyrimNet\external\$skyrimNetPluginId"
+$skyrimNetActionDir = Join-Path $skyrimNetStageDir "actions"
+$skyrimNetPromptDir = Join-Path $skyrimNetStageDir "prompts"
+New-Item -ItemType Directory -Force -Path $skyrimNetActionDir, $skyrimNetPromptDir | Out-Null
+Copy-Item -LiteralPath $skyrimNetManifestPath -Destination $skyrimNetStageDir
 # General lore is native World Knowledge, editable through Skyrim.Net's overlay.
-$knowledgeSource = Join-Path $skyrimNet25SourceDir "knowledge"
+$knowledgeSource = Join-Path $skyrimNetSourceDir "knowledge"
 & python -B (Join-Path $projectRoot 'tools/test_knowledge_pack.py')
 if ($LASTEXITCODE) { throw 'World knowledge pack contracts failed' }
-Copy-Item -LiteralPath $knowledgeSource -Destination $skyrimNet25StageDir -Recurse
+Copy-Item -LiteralPath $knowledgeSource -Destination $skyrimNetStageDir -Recurse
 
-$generatedSkyrimNet25Actions = @()
+$generatedBundleActions = @()
 foreach ($skyrimNetAction in $skyrimNetActions) {
     $actionText = Get-Content -LiteralPath $skyrimNetAction -Raw
     $actionNameMatch = [regex]::Match($actionText, '(?m)^name:\s*["'']?([A-Za-z0-9_-]+)["'']?\s*$')
@@ -821,45 +829,45 @@ foreach ($skyrimNetAction in $skyrimNetActions) {
         throw "Skyrim.Net 25+ action is missing the required eligibilityRules property: $skyrimNetAction"
     }
     $actionFileName = $actionNameMatch.Groups[1].Value.ToLowerInvariant() + ".yaml"
-    Copy-Item -LiteralPath $skyrimNetAction -Destination (Join-Path $skyrimNet25ActionDir $actionFileName)
-    $generatedSkyrimNet25Actions += "actions/$actionFileName"
+    Copy-Item -LiteralPath $skyrimNetAction -Destination (Join-Path $skyrimNetActionDir $actionFileName)
+    $generatedBundleActions += "actions/$actionFileName"
 }
 
-$declaredSkyrimNet25Actions = @($skyrimNet25Manifest.invocation.actions | ForEach-Object { [string]$_.file })
-$missingManifestActions = @($generatedSkyrimNet25Actions | Where-Object { $_ -notin $declaredSkyrimNet25Actions })
-$staleManifestActions = @($declaredSkyrimNet25Actions | Where-Object { $_ -notin $generatedSkyrimNet25Actions })
+$declaredBundleActions = @($skyrimNetManifest.invocation.actions | ForEach-Object { [string]$_.file })
+$missingManifestActions = @($generatedBundleActions | Where-Object { $_ -notin $declaredBundleActions })
+$staleManifestActions = @($declaredBundleActions | Where-Object { $_ -notin $generatedBundleActions })
 if ($missingManifestActions.Count -gt 0 -or $staleManifestActions.Count -gt 0) {
     throw "Skyrim.Net 25+ manifest action list does not match generated actions. Missing declarations: $($missingManifestActions -join ', '); stale declarations: $($staleManifestActions -join ', ')"
 }
 
-$skyrimNet25PromptMap = [ordered]@{
+$skyrimNetPromptMap = [ordered]@{
     $selfCommentPrompt = "mme_wearer_self_comment.prompt"
     $reactionPrompt = "submodules\system_head\0265_mme_reaction.prompt"
-    (Join-Path $projectRoot "SkyrimNetPrompts\mme_narrator_uuid.prompt") = "mme_narrator_uuid.prompt"
+    (Join-Path $projectRoot "SkyrimNet\prompts\mme_narrator_uuid.prompt") = "mme_narrator_uuid.prompt"
     $dungeonScenePrompt = "submodules\user_final_instructions\0501_mme_dungeon_scene.prompt"
     $milkmaidPrompt = "submodules\character_bio\0260_mme_extensions_milkmaid.prompt"
     $breastfeedingPrompt = "submodules\user_final_instructions\0950_mme_extensions_breastfeeding.prompt"
 }
-foreach ($promptEntry in $skyrimNet25PromptMap.GetEnumerator()) {
+foreach ($promptEntry in $skyrimNetPromptMap.GetEnumerator()) {
     if (!(Test-Path -LiteralPath $promptEntry.Key)) {
         throw "Required Skyrim.Net 25+ prompt is missing: $($promptEntry.Key)"
     }
-    $promptOutput = Join-Path $skyrimNet25PromptDir $promptEntry.Value
+    $promptOutput = Join-Path $skyrimNetPromptDir $promptEntry.Value
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $promptOutput) | Out-Null
     Copy-Item -LiteralPath $promptEntry.Key -Destination $promptOutput
 }
 
 foreach ($forbiddenFolder in @("config", "library", "overlay", "saves")) {
-    if (Test-Path -LiteralPath (Join-Path $skyrimNet25StageDir $forbiddenFolder)) {
+    if (Test-Path -LiteralPath (Join-Path $skyrimNetStageDir $forbiddenFolder)) {
         throw "Forbidden folder in generated Skyrim.Net 25+ external plugin: $forbiddenFolder"
     }
 }
-foreach ($contentFile in Get-ChildItem -LiteralPath $skyrimNet25StageDir -File -Recurse) {
-    $relativePath = $contentFile.FullName.Substring($skyrimNet25StageDir.Length).TrimStart([char[]]@('\', '/'))
+foreach ($contentFile in Get-ChildItem -LiteralPath $skyrimNetStageDir -File -Recurse) {
+    $relativePath = $contentFile.FullName.Substring($skyrimNetStageDir.Length).TrimStart([char[]]@('\', '/'))
     if ($relativePath -match '[^\x00-\x7F]') {
         throw "Skyrim.Net 25+ external-plugin paths must be ASCII: $relativePath"
     }
-    if ($contentFile.DirectoryName -eq $skyrimNet25ActionDir -and $contentFile.Extension -cne ".yaml") {
+    if ($contentFile.DirectoryName -eq $skyrimNetActionDir -and $contentFile.Extension -cne ".yaml") {
         throw "Skyrim.Net 25+ actions require the exact lowercase .yaml extension: $relativePath"
     }
     if ($relativePath.StartsWith("prompts\") -and $contentFile.Extension -cne ".prompt") {
@@ -911,9 +919,6 @@ foreach ($relativeAnimation in $arousalAnimationFiles) {
 # game Data package because unrelated mods commonly use the same root filename.
 Copy-Item -LiteralPath (Join-Path $projectRoot "README.md") -Destination $stageDir
 Copy-Item -LiteralPath (Join-Path $projectRoot "MME-MCP-START-HERE.md") -Destination $stageDir
-$packageDocs = Join-Path $stageDir "Docs"
-New-Item -ItemType Directory -Force -Path $packageDocs | Out-Null
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\MME-Compatibility-Override.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs\SkyrimNet-New-Milk-Maid-Action.md") -Destination $packageDocs
 Copy-Item -LiteralPath $sexLabPPlusCredit -Destination $packageDocs
 $apiDoc = Join-Path $projectRoot "docs\MMEExtensions-Modding-API.md"
@@ -921,7 +926,6 @@ if (!(Test-Path -LiteralPath $apiDoc)) {
     throw "Required public API documentation is missing: $apiDoc"
 }
 Copy-Item -LiteralPath $apiDoc -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/SkyLink-MCM.md') -Destination $packageDocs
 $arousalAnimationDoc = Join-Path $projectRoot "docs\AROUSAL-ANIMATIONS.md"
 if (!(Test-Path -LiteralPath $arousalAnimationDoc)) {
     throw "Required arousal animation installation guide is missing: $arousalAnimationDoc"

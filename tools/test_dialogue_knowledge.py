@@ -110,7 +110,7 @@ class Contracts(unittest.TestCase):
     self.assertIn('milkKnowledge',line)
    count+=len(lines)
   self.assertEqual(count,9)
-  template=(ROOT/'SkyrimNetPrompts/mme_wearer_self_comment.prompt').read_text(encoding='utf-8')
+  template=(ROOT/'SkyrimNet/prompts/mme_wearer_self_comment.prompt').read_text(encoding='utf-8')
   system=template.split('[ system ]')[1].split('[ end system ]')[0]
   self.assertIn('{{ milkKnowledge }}',system);self.assertIn('{{ playerInstructions }}',system)
   sample=Composer(milk='A quote: "milk"; slash \\; Unicode: \u00e9; newline\n').ForRequest('Player','test')
@@ -159,7 +159,7 @@ class ReactionRouting(unittest.TestCase):
   feeder=s.split('Function RequestShoutFeederReaction(',1)[1].split('EndFunction',1)[0]
   self.assertIn('DirectNarration(prompt, feeder, drinker)',feeder)
  def test_system_extension_is_scoped_to_trigger_not_history_or_actor_flags(self):
-  prompt=(ROOT/'SkyrimNetPrompts/0265_mme_reaction.prompt').read_text()
+  prompt=(ROOT/'SkyrimNet/prompts/0265_mme_reaction.prompt').read_text()
   for text in ['triggeringEvent.type == "direct_narration"','triggeringEvent.data.narration','[MME reaction:self]','[MME reaction:observer]']:
    self.assertIn(text,prompt)
   self.assertNotRegex(prompt,r'get_recent_events|for event|MME.Prompt.Role|SetStringValue')

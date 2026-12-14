@@ -41,7 +41,7 @@ when an installer choice hides its row.
    actors, expired replies and unsupported operations. Never retry a write.
 4. Add MMEStateTests to the existing runner. Test the developer adapter offline,
    compile touched files, check all menu mappings and inspect the finished ZIP.
-5. Test both routes in an isolated MO2 profile. Compare reference IDs, original
+5. Test both routes on a disposable save in the Default profile. Compare reference IDs, original
    storage and disk values. Include an empty roster, a known maid, an unrelated
    NPC, missing data, menu changes and repeated reads. Review logs and retest.
 

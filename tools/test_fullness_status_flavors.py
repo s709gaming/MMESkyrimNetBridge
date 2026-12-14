@@ -25,5 +25,5 @@ class Tests(unittest.TestCase):
  def test_refresh_uses_existing_load_edit_reload_boundary(self):
   src=(R/'Source/Scripts/MMEActorPromptState.psc').read_text();self.assertEqual(src.count('    RefreshFullnessFlavors()'),1)
   self.assertIn('    RefreshFullnessFlavors()',src.split('Function Initialize() Global')[1].split('EndFunction')[0]);self.assertNotIn('RegisterForUpdate',src)
-  prompt=(R/'SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt').read_text();self.assertNotIn('MME.Prompt.Leak',prompt);self.assertNotIn('leaking.',prompt)
+  prompt=(R/'SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt').read_text();self.assertNotIn('MME.Prompt.Leak',prompt);self.assertNotIn('leaking.',prompt)
 if __name__=='__main__':unittest.main()

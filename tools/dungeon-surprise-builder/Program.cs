@@ -55,7 +55,11 @@ travel.ProcedureTree.Add(move);
 mod.Packages.Add(travel);
 var path=Path.Combine(output,mod.ModKey.FileName.String);mod.WriteToBinary(path);
 var check=SkyrimMod.CreateFromBinary(path,SkyrimRelease.SkyrimSE);
-if(check.Containers.Count!=1 || check.Containers.Single().Items.Count!=original.Items.Count || check.IdleAnimations.Count!=8 || check.Activators.Count!=2 || check.Activators.Any(x=>x.VirtualMachineAdapter!.Scripts.Count!=1) || check.FormLists.Single().Items.Count!=0)throw new Exception("Resource roundtrip failed");
+var expectedItems = original.Items ?? throw new InvalidDataException("Missing original chest inventory.");
+if (check.Containers.Count != 1 || check.Containers.Single().Items?.Count != expectedItems.Count ||
+    check.IdleAnimations.Count != 8 || check.Activators.Count != 2 ||
+    check.Activators.Any(x => x.VirtualMachineAdapter?.Scripts.Count != 1) || check.FormLists.Single().Items.Count != 0)
+    throw new InvalidDataException("Resource roundtrip failed");
 if(check.EnumerateFormLinks().Any(x=>x.FormKey.ModKey.FileName.String.Equals("TNTR.esp",StringComparison.OrdinalIgnoreCase)))throw new Exception("Unexpected TNTR runtime master");
 var test=new SkyrimMod(ModKey.FromNameAndExtension("MME Pinemoon Mimic Test.esp"),SkyrimRelease.SkyrimSE);
 var list=new FormList(tests.FormKey,SkyrimRelease.SkyrimSE) {EditorID=tests.EditorID};

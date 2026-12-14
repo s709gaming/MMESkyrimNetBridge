@@ -18,3 +18,5 @@ $artifacts = @(
 )
 & python -B (Join-Path $root 'tools/check_mme_startup.py') @artifacts --reject-stub (Join-Path $stubOutput 'MilkPlayerLoadGame.pex')
 if ($LASTEXITCODE) { throw 'MME startup-script contracts failed' }
+Remove-Item -LiteralPath (Join-Path $stubOutput 'MilkPlayerLoadGame.pex')
+if (!(Get-ChildItem -LiteralPath $stubOutput -Force)) { Remove-Item -LiteralPath $stubOutput }

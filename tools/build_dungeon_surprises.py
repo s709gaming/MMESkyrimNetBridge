@@ -67,7 +67,7 @@ def main():
  for relative in sorted(assets,key=str):
   source=args.resources/relative;dest=target/relative;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,dest)
   rows.append({'path':relative.as_posix(),'sha256':hashlib.sha256(dest.read_bytes()).hexdigest()})
- for relative,sourceRelative in aliases.items():
+ for relative,sourceRelative in sorted(aliases.items()):
   dest=target/relative;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(args.resources/sourceRelative,dest)
   rows.append({'path':relative.as_posix(),'source':sourceRelative.as_posix(),'sha256':hashlib.sha256(dest.read_bytes()).hexdigest()})
  for sub,count in [('Mimic/Mimic Skeleton.nif',8),('DeathWorm/DeathWormVoreTrapNormal.nif',5)]:

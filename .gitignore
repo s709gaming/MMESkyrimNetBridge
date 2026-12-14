@@ -7,6 +7,9 @@
 /assets/debug/
 
 /TASK.md
+/.vscode/
+/*.code-workspace
+/Reference mods/
 /.codex-attachments/
 /.codex-remote-attachments/
 

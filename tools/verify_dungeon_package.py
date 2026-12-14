@@ -25,9 +25,9 @@ with zipfile.ZipFile(archive) as z:
  stories='SKSE/Plugins/StorageUtilData/MMEAlerts/DungeonTrapStories.json'
  assert z.read(stories)==(ROOT/stories).read_bytes()
  prompt='SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/system_head/0265_mme_reaction.prompt'
- assert z.read(prompt)==(ROOT/'SkyrimNetPrompts/0265_mme_reaction.prompt').read_bytes()
+ assert z.read(prompt)==(ROOT/'SkyrimNet/prompts/0265_mme_reaction.prompt').read_bytes()
  scenePrompt='SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions/0501_mme_dungeon_scene.prompt'
- assert z.read(scenePrompt)==(ROOT/'SkyrimNetPrompts/0501_mme_dungeon_scene.prompt').read_bytes()
+ assert z.read(scenePrompt)==(ROOT/'SkyrimNet/prompts/0501_mme_dungeon_scene.prompt').read_bytes()
  assert not any('MMETNTRSequence' in n or 'MMEDungeonLiveProbe' in n for n in z.namelist())
  assert 'MME Pinemoon Mimic Test.esp' not in z.namelist()
  devtest='fomod/choices/dev-quickstart/MME Pinemoon Mimic Test.esp'

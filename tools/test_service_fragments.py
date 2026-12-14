@@ -114,9 +114,9 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('breastfeedingActionCooldownMigration89', mcm)
 
     def test_skyrimnet_give_and_drink_actions_have_explicit_actor_directions(self):
-        npc_to_npc_yaml = (ROOT / 'SkyrimNetActions/mme_give_milk_to_actor.yaml').read_text()
-        player_to_speaker_yaml = (ROOT / 'SkyrimNetActions/mme_player_gives_milk_to_speaker_to_drink.yaml').read_text()
-        speaker_to_player_yaml = (ROOT / 'SkyrimNetActions/mme_speaker_gives_milk_to_player_to_drink.yaml').read_text()
+        npc_to_npc_yaml = (ROOT / 'SkyrimNet/actions/mme_give_milk_to_actor.yaml').read_text()
+        player_to_speaker_yaml = (ROOT / 'SkyrimNet/actions/mme_player_gives_milk_to_speaker_to_drink.yaml').read_text()
+        speaker_to_player_yaml = (ROOT / 'SkyrimNet/actions/mme_speaker_gives_milk_to_player_to_drink.yaml').read_text()
         controller = (ROOT / 'Source/Scripts/MMEAlertsController.psc').read_text()
         actions = (ROOT / 'Source/Scripts/MMESkyrimNetVoiceControls.psc').read_text()
         transaction = (ROOT / 'Source/Scripts/MMEActorDrinkTransaction.psc').read_text()
@@ -201,7 +201,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('mme_speaker_gives_milk_to_player_to_drink.yaml', build)
 
     def test_skyrimnet25_plus_bundle_is_always_installed_from_canonical_content(self):
-        manifest_path = ROOT / 'SkyrimNet25/s709gaming.mme-extensions/manifest.json'
+        manifest_path = ROOT / 'SkyrimNet/manifest.json'
         manifest = json.loads(manifest_path.read_text())
         fomod = (ROOT / 'fomod/ModuleConfig.xml').read_text()
         build = (ROOT / 'build-package.ps1').read_text()
@@ -227,7 +227,7 @@ class ServiceTests(unittest.TestCase):
             *(f'actions/{task}for{who}.yaml' for task in ('unlocktimedarmor','takeoffspecialarmor') for who in ('player','ally')),
         })
 
-        for action_path in (ROOT / 'SkyrimNetActions').glob('*.yaml'):
+        for action_path in (ROOT / 'SkyrimNet/actions').glob('*.yaml'):
             self.assertIn('eligibilityRules:', action_path.read_text(), action_path.name)
 
         self.assertNotIn('Leave unchecked for SkyrimNet 24', fomod)
@@ -235,12 +235,12 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('<folder source="SKSE" destination="SKSE"', fomod)
         self.assertNotIn('SKSE\\Plugins\\SkyrimNet\\prompts"', build)
         self.assertNotIn('SKSE\\Plugins\\SkyrimNet\\config\\actions', build)
-        self.assertIn('SKSE\\Plugins\\SkyrimNet\\external\\$skyrimNet25PluginId', build)
-        self.assertIn('SkyrimNet25\\$skyrimNet25PluginId', build)
+        self.assertIn('SKSE\\Plugins\\SkyrimNet\\external\\$skyrimNetPluginId', build)
+        self.assertIn('Join-Path $projectRoot "SkyrimNet"', build)
         self.assertIn('ToLowerInvariant() + ".yaml"', build)
 
     def test_targeted_new_milkmaid_action_reuses_native_mme_conversion(self):
-        action = (ROOT / 'SkyrimNetActions/mme_make_target_new_milkmaid.yaml').read_text()
+        action = (ROOT / 'SkyrimNet/actions/mme_make_target_new_milkmaid.yaml').read_text()
         controller = (ROOT / 'Source/Scripts/MMEAlertsController.psc').read_text()
         conversion = (ROOT / 'Source/Scripts/MMENewMilkMaid.psc').read_text()
         mcm = (ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text()
@@ -437,7 +437,7 @@ class ServiceTests(unittest.TestCase):
         controller = (ROOT / 'Source/Scripts/MMEAlertsController.psc').read_text()
         mcm = (ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text()
         build = (ROOT / 'build-package.ps1').read_text()
-        prompt = (ROOT / 'SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt').read_text()
+        prompt = (ROOT / 'SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt').read_text()
         self.assertIn('MMEActorPromptState.Initialize()', bridge)
         self.assertNotIn('RegisterDecorator("mme_milkmaid_prompt_debug"', bridge)
 

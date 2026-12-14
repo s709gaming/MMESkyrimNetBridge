@@ -14,9 +14,9 @@ Push-Location $out
 try{
  & cmd.exe /d /s /c "`"$devShell`" -arch=x64 -host_arch=x64 >nul && cl.exe /nologo /std:c++20 /utf-8 /EHsc /DNOMINMAX /I`"$include`" /I`"$out`" `"$test`" /Fe:`"$exe`""
  if($LASTEXITCODE){throw 'Actor template test compilation failed'}
- & $exe (Join-Path $root 'SkyrimNetPrompts/0260_mme_extensions_milkmaid.prompt')
+ & $exe (Join-Path $root 'SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt')
  if($LASTEXITCODE){throw 'Actor template render tests failed'}
- & $exe (Join-Path $root 'SkyrimNetPrompts/0950_mme_extensions_breastfeeding.prompt')
+ & $exe (Join-Path $root 'SkyrimNet/prompts/0950_mme_extensions_breastfeeding.prompt')
  if($LASTEXITCODE){throw 'Breastfeeding template render tests failed'}
 }finally{Pop-Location}
 & python -B (Join-Path $root 'tools/test_actor_prompt_contracts.py')
