@@ -33,6 +33,13 @@ Main requirement: Milk Mod Economy (and its requirements)
 - **🥛 Drinking Milk:** Trigger your favorite arousal mod's effects, including lewd animations and bodily reactions, for men and women!
 - **⛓️ Devious Armor:** Dungeon traps, blacksmiths, alchemists, and court mages can outfit you with wicked milking contraptions beneath your armor. Enjoy secret stimulation and deliciously embarrassing thrills!
 
+## 🆘 Something Gone Tits Up?
+
+- **Found a Bug?** Under **MCM → MME Extensions → Troubleshoot**, enable **Papyrus Logging**, close the menu and reproduce the problem. Return to **Troubleshoot** and select **Create Bug Report**, then turn logging off. Ask ChatGPT to investigate the saved report or share it on [LoversLab](https://www.loverslab.com/topic/269724-mme-milk-mod-economy-extensions/) after checking it for personal details.
+- **🤖 Let AI Fix It for You!** With the right tools and your permission, ChatGPT Codex and Claude Desktop can hunt down bugs, untangle your load order, resolve mod conflicts and even fix problems directly on your computer. With [SkyLink AI](https://www.nexusmods.com/skyrimspecialedition/mods/175682) or [Skyrim.Net MCP](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/docs/FEATURES.md#mcp-server-claude-editors-custom-ai-tools), they can even jump into your game and get their hands dirty!
+
+> 💡 Tell your AI assistant to read [`MME-MCP-START-HERE.md`](MME-MCP-START-HERE.md) inside your MME Extensions folder.
+
 ## 🎮 In-Game Quick Start
 
 > ⚠️ **IMPORTANT: Most dialogue options are hidden under "Hey there!"**
