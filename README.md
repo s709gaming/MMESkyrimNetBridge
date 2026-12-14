@@ -102,10 +102,19 @@ Main requirement: Milk Mod Economy (and its requirements)
 > [Exclusive GAME-CHANGING Add-ons (Discord)](https://discord.com/channels/1287232260617015336/1551398472454770698)
 
 - AI-powered lewd NPC dialogue and actions! Party chat time!
-- Flirt, give milk, breastfeed, milk, or recruit new Milk Maids through natural conversation!
 - NPCs recognize MME mechanics and naughty situations. Clearer narration helps them react in character.
 - Free NPC voices through PocketTTS, including otherwise unvoiced mod dialogue!
 - Paid AI roleplay costs approximately $0.30–$0.50/hour with basic, adjustable settings.
+
+### 🗣️ Skyrim.Net Features
+
+- 🍼 **Breastfeeding:** Offer a thirsty sweetheart a sip or ask her to feed you. Take turns being the milk bar!
+- 🥛 **Bottled Milk:** Offer someone a bottle, ask for one yourself or have a friend share with another NPC. Bottoms up!
+- 🐄 **New Milk Maids:** Roleplay becoming a Milk Maid yourself or welcoming another lady to the herd!
+- 🪙 **Milk Sales:** Ask an innkeeper or merchant to buy ALL your bottled milk. Finally, a sales pitch that comes straight from the source!
+- 🔩 **Milking Attachments:** Ask an artisan to fit milking gear or Dwemer devices beneath your clothes or an ally’s. Prefer something alive? Ask a mage or alchemist for a living growth or parasite!
+- ⚒️ **Devious Armor:** Ask for help unlocking or taking off your armor or an ally’s. Want just the attachment removed? Say so and keep your clothes on for once!
+- 📏 **Armor Refits:** Ask a blacksmith to resize your tight milking gear. Outgrown it AGAIN?
 
 ### Major Skyrim.Net Add-ons (Discord)
 
