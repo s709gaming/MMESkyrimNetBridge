@@ -183,6 +183,14 @@
               </files><conditionFlags><flag name="mmeRussianLeaks">true</flag></conditionFlags>
               <typeDescriptor><dependencyType><defaultType name="NotUsable" /><patterns><pattern><dependencies operator="And"><fileDependency file="OninusLactis.esp" state="Active" /></dependencies><type name="Recommended" /></pattern></patterns></dependencyType></typeDescriptor>
             </plugin>
+            <plugin name="Milk FX compatibility">
+              <description>Milk Maids spurt at 100% fullness and leak while full. Requires Milk FX. Takes priority over Oninus for fullness effects.</description>
+              <files>
+                <file source="fomod/choices/milk-fx/MilkFX.enabled" destination="SKSE/Plugins/MMEExtensions/MilkFX.enabled" priority="60" />
+                <file source="docs/Milk-Leaks-Compatibility.md" destination="Docs/Milk Leaks Compatibility.md" priority="60" />
+              </files>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
             <plugin name="Estrus Unified pregnancy support">
               <description>Recognizes Chaurus, Spider and Dwemer pregnancies. Requires Estrus Unified and its DLL. Disable legacy Estrus plugins. Choose Replace when changing this option.</description>
               <files>

@@ -21,8 +21,9 @@ String Function RunAll() Global
     EndIf
     Int[] travel = MMEFastTravelProductionTests.Run()
     Int[] core = MMECoreTests.Run()
-    Int failed = core[1] + travel[1] + patronFailures + sounds[1] + drink[1] + rescue[1] + soreness[1] + mimic[1] + targets[1]
-    Int total = core[0] + travel[0] + 1 + sounds[0] + drink[0] + rescue[0] + soreness[0] + mimic[0] + targets[0]
+    Int[] milkFX = MMEMilkFXTests.Run()
+    Int failed = milkFX[1] + core[1] + travel[1] + patronFailures + sounds[1] + drink[1] + rescue[1] + soreness[1] + mimic[1] + targets[1]
+    Int total = milkFX[0] + core[0] + travel[0] + 1 + sounds[0] + drink[0] + rescue[0] + soreness[0] + mimic[0] + targets[0]
     total += 1
     If MMEFeedingChoice.Resolve("Random", False) != 0 || MMEFeedingChoice.Resolve("Original", True) != 0 || MMEFeedingChoice.Resolve("Shadowman", True) != 1 || MMEFeedingChoice.Resolve("Shadowman", False) != -1
         failed += 1

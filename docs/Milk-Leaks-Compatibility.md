@@ -1,5 +1,24 @@
 # Optional Milk Leaks
 
+## Milk FX
+
+Install Milk FX separately and tick **Milk FX compatibility** beside Oninus in the installer.
+MME checks the player and nearby adult Milk Maids every few seconds.
+Checks can take longer in busy areas, leaving gaps between leaks.
+Reaching 100% triggers one spurt. Staying full triggers short leaks.
+Loading a save already full starts with a leak. Once MME sees fullness drop,
+the next fill can trigger another spurt.
+
+These effects cost no milk. Milk FX controls clothing, sound and duration.
+Combat and active scenes can interrupt the checks. An effect already playing
+can finish after fullness drops. Milk FX has its own scene effects too.
+
+With both options installed, Milk FX handles fullness at 100% and respects
+the Milk Leaking switch. The adjustable threshold and taper below apply to
+Oninus only. If Milk FX fails to load, MME falls back to your Oninus setup.
+
+## Oninus Lactis
+
 Requires Oninus Lactis NG 2.1 and its installed meshes/textures. The FOMOD
 recommends this option when OninusLactis.esp is active. Detection in Body > Milk
 Leaking reports plugin presence only. No original Oninus, DW or MME script or

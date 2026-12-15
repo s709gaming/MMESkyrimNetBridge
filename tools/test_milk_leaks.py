@@ -100,6 +100,50 @@ class MilkLeakSafety(unittest.TestCase):
         self.assertNotRegex(service,r'(tracked|visuals|started|maximumStages|visibleStages|busy)\s*==\s*None')
         self.assertIn('scanNow - lastScanTrace >= 60.0',service)
         self.assertIn('MMELeaks.ThresholdState',service)
+    def test_milk_fx_fullness(self):
+        ns={}
+        source=read('Source/Scripts/MMEMilkFX.psc')
+        exec(translate('Effect','amount,capacity,wasBelow',source),ns)
+        effect=ns['Effect']
+        below=False
+        requests=[]
+        for amount in (10,10,4,10,11,0,10):
+            requests.append(effect(amount,10,below))
+            below=amount<10
+        self.assertEqual(requests,['MilkFX_Leak','MilkFX_Leak','','MilkFX_Spurt','MilkFX_Leak','','MilkFX_Spurt'])
+        self.assertEqual(effect(1,0,True),'')
+        self.assertNotIn('MilkFX_Stop',source)
+        self.assertNotIn('setMilkCurrent',source)
+        self.assertIn('target.SendModEvent(request)',source)
+        self.assertIn('MMEOStimIntegration.IsActorBusy(target)',source)
+        self.assertIn('oninus.GetLeakSource(target)',source)
+
+    def test_milk_fx_install_and_fallback(self):
+        tree=ET.fromstring(read('fomod/ModuleConfig.xml'))
+        options=tree.findall(".//group[@name='Compatibility Patches']/plugins/plugin")
+        names=[p.attrib['name'] for p in options]
+        fx=options[names.index('Oninus Lactis milk leaking')+1]
+        self.assertEqual(fx.attrib['name'],'Milk FX compatibility')
+        self.assertEqual(fx.find('typeDescriptor/type').attrib['name'],'Optional')
+        marker=fx.find('files/file').attrib
+        self.assertTrue((ROOT/marker['source']).is_file())
+        service=read('Source/Scripts/MMEMilkFX.psc')
+        self.assertIn('Data/'+marker['destination'],service)
+        self.assertIn('SKSE.GetPluginVersion("MilkFX")',service)
+        for prefix in ('','fomod/choices/ostim-only/'):
+            controller=read(prefix+'Source/Scripts/MMEAlertsController.psc')
+            polling=controller.split('Function UpdatePolling()',1)[1].split('EndFunction',1)[0]
+            self.assertIn('If UseMilkFX()',polling)
+            self.assertIn('If milkLeakDue && UseMilkFX()',controller)
+            self.assertRegex(controller,r'If !UseMilkFX\(\)\s+MMEMilkLeakAPI.Observe')
+            choice=controller.split('Bool Function UseMilkFX()',1)[1].split('EndFunction',1)[0]
+            self.assertIn('If session != MilkFXSession',choice)
+            self.assertIn('MilkFXReady = MMEMilkFX.Detect()',choice)
+            self.assertIn('MilkFXBelow = new Actor[128]',choice)
+            self.assertRegex(controller,r'MMEMilkFX.Observe\(MilkFXBelow, NearbyRange\)\s+milkLeakDue = False')
+            self.assertIn('roster.Find(target) == i',service)
+            self.assertIn('NextMilkLeakUpdate = now + 5.0',controller)
+
     def test_simplified_mcm_and_array_guards(self):
         mcm=read('Source/Scripts/MMEAlertsMCM.psc')
         self.assertNotIn('AddSliderOptionST("LeakIntensity"',mcm)

@@ -65,6 +65,9 @@ String AutoSelfMilkingDispatchKey = "MMEExtensions.AutoSelfMilking.Dispatched"
 Float NearbyRange = 2000.0
 Float NextCapacityUpdate = 0.0
 Float NextMilkLeakUpdate = 0.0
+Int MilkFXSession = -1
+Bool MilkFXReady = False
+Actor[] MilkFXBelow
 Float NextArousalEffectUpdate = 0.0
 Float NextBodyEffectsUpdate = 0.0
 Float NextMovementSlapUpdate = 0.0
@@ -2056,6 +2059,19 @@ Function PublishMilkingEvent(String eventName, Actor milkMaid)
 EndFunction
 
 ; Synchronizes optional capacity polling with its persisted MCM toggle.
+; A saved timer can fire before load recovery. Check the installer once per game load.
+Bool Function UseMilkFX()
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    If session != MilkFXSession
+        MilkFXReady = MMEMilkFX.Detect()
+        If MilkFXReady
+            MilkFXBelow = new Actor[128]
+        EndIf
+        MilkFXSession = session
+    EndIf
+    Return MilkFXReady
+EndFunction
+
 Function UpdatePolling()
     MMEFullnessState.Configure()
     MMEMovementSounds.Invalidate()
@@ -2090,7 +2106,9 @@ Function UpdatePolling()
         NextCapacityUpdate = 0.0
     EndIf
     NextMilkLeakUpdate = 0.0
-    If MMEMilkLeakAPI.Manager() != None
+    If UseMilkFX()
+        NextMilkLeakUpdate = now + 5.0
+    ElseIf MMEMilkLeakAPI.Manager() != None
         NextMilkLeakUpdate = now + 15.0
     EndIf
     If MMEArousalEffects.IsEnabled()
@@ -2415,6 +2433,12 @@ Event OnUpdate()
     If armorRemovalDue
         MMEArmorRemoval.ResolveDueVerifications(now)
     EndIf
+    ; Milk FX needs only the roster. Leave nearby prompts and armor checks on their own schedule.
+    If milkLeakDue && UseMilkFX()
+        NextMilkLeakUpdate = now + 5.0
+        MilkFXBelow = MMEMilkFX.Observe(MilkFXBelow, NearbyRange)
+        milkLeakDue = False
+    EndIf
     If milkLeakDue || capacityDue || arousalEffectDue || tentacleDiscoveryDue
         ScanNearbyMilkMaids(False, capacityDue, False, arousalEffectDue)
     EndIf
@@ -2623,7 +2647,9 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     ; Keep publishSkyrimNet for older callers. Prompts read their own data.
     Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(NearbyRange)
     MMETentacleTiers.Observe(nearbyActors)
-    MMEMilkLeakAPI.Observe(nearbyActors)
+    If !UseMilkFX()
+        MMEMilkLeakAPI.Observe(nearbyActors)
+    EndIf
     MMEArmorFamiliarity.Observe(nearbyActors)
     MMEActorPromptState.Observe(nearbyActors)
     If processReactions
