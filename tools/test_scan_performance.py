@@ -1,0 +1,163 @@
+"""Run the shipped scan decisions with fake actors, clocks and storage."""
+from itertools import product
+import json
+from pathlib import Path
+from types import SimpleNamespace as NS
+import unittest
+from test_tentacle_tiers import translate, Memory, ActorSnapshot
+from test_direct_prompt_state import Store
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def source(name, folder=ROOT):
+    return (folder/'Source/Scripts'/('MME'+name+'.psc')).read_text(encoding='utf-8-sig')
+
+
+class Performance(unittest.TestCase):
+    def test_sound_priority_keeps_128_crossings_and_both_narrators(self):
+        for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
+            script = source('AlertsController', folder)
+            body = script.split('Function ScanNearbyMilkMaids(', 1)[1].split('EndFunction', 1)[0]
+            self.assertNotIn('new Actor[128]', body)
+            self.assertNotIn('new Int[128]', body)
+            loop = body[body.index('    Int crossings'):body.index('        ; Configurable stripping')]
+            loop += '''        i += 1
+    EndWhile
+    Return soundActor, soundKind, halfFullNarrationActor, fullNarrationActor
+EndFunction'''
+            env = {'HandleCapacityCrossing': lambda actor, enabled: actor[1]}
+            exec(translate('Scan', 'nearbyActors', 'Function Scan()\n'+loop), env)
+            def compare(values):
+                actors = list(enumerate(values))
+                events = [a for a in actors if a[1]]
+                winner = max(events[:128], key=lambda a:a[1], default=None)
+                first = [next((a for a in events if a[1] == tier), None) for tier in (1, 2)]
+                self.assertEqual(env['Scan'](actors), (winner, winner[1] if winner else 0, *first))
+            for n in range(10):
+                for values in product(range(3), repeat=n):
+                    compare(values)
+            for n in (127,128,129,256):
+                for i in range(n):
+                    for filler in (0,1):
+                        compare([filler]*i + [2] + [filler]*(n-i-1))
+            compare([0,1]*127+[2,1])
+
+    def test_player_seeded_once_even_if_scan_is_empty(self):
+        for script, method in [('ArmorFamiliarity','Seed'), ('ItemAttachments','Reconcile')]:
+            calls = []
+            env = {'Game':NS(GetPlayer=lambda:1), method:calls.append}
+            exec(translate('Observe','actors',source(script).replace(' as Bool','')), env)
+            for actors in ([],[1,2,3],[2,3]):
+                calls.clear()
+                env['Observe'](actors)
+                self.assertEqual(calls, [1]+[a for a in actors if a!=1])
+
+    def test_prompt_fields_match_public_json_path(self):
+        script = source('ActorPromptState').replace(' as Int','').replace('unavailable;', 'unavailable,')
+        writer = translate('PublishActorState','target,includeJson',script)
+        writer = writer.replace('"soreness_" + sorenessLevel', '"soreness_" + str(sorenessLevel)')
+        public = translate('GetActorState','target',script)
+        flags = translate('StatusFlags','milkEnabled,armorEnabled',script)
+        class Target:
+            def IsDead(self): return False
+            def Is3DLoaded(self): return True
+            def IsDisabled(self): return False
+        actor = Target()
+        formatted = 0
+
+        def check(public_call):
+            data, actions, escaped = Store(), [], []
+            data.FormListFind = lambda a,k,v: ActorSnapshot(data.lists.get((a,k),[])).Find(v)
+            config = dict(enableSkyrimNetMilkStatuses=milk,enableNearbyMilkArmorStatus=armor)
+            bridge = NS(IsExtensionsEnabled=lambda:True,IsAvailable=lambda:True,
+                        ResolveActorName=lambda *_:'A',EscapeJsonString=lambda v:escaped.append(v) or v)
+            env = dict(StorageUtil=data,MMEAlertsSkyrimNet=bridge,
+                       Game=NS(GetPlayer=lambda:actor if player else None),
+                       JsonUtil=NS(GetIntValue=lambda file,key,default:config.get(key,default)),
+                       MMEArmorContext=NS(Choices=lambda *a:actions.append(a),Describe=lambda *_:'gear' if worn else ''),
+                       Quest=NS(GetQuest=lambda _:True), MMEArmorScript=NS(IsValidMilkMaid=lambda *_:maid),
+                       MMEFollowerArmorRescue=NS(IsKnownAlly=lambda _:ally),
+                       MMEForcedMilkDrink=NS(IsEligibleActor=lambda _:True),
+                       MMEMilkLeakAPI=NS(Manager=lambda:True,GetLeakSource=lambda _:1),
+                       MMENippleSoreness=NS(Enabled=lambda:sore,Level=lambda _:2,ApplyVisual=lambda *a:actions.append(a)),
+                       MMENarrationText=NS(GetRaw=lambda *_:'text'),MMEThoughts=NS(RenderActorToken=lambda *_:'text'),
+                       TraceSnapshot=lambda a,unused,m:actions.append(('trace',a,m)))
+            exec(flags,env)
+            exec(writer,env)
+            exec(public,env)
+            if public_call:
+                result = json.loads(env['GetActorState'](actor))
+                self.assertEqual(len(escaped),3 if result['enabled'] else 0)
+            else:
+                env['PublishActorState'](actor,False)
+                self.assertFalse(escaped)
+            return (data.values,data.lists,actions),bool(escaped)
+
+        for maid,ally,player,armor,milk,worn,sore in product((False,True),repeat=7):
+            baseline, built = check(True)
+            self.assertEqual(baseline,check(False)[0])
+            formatted += built
+        self.assertEqual(formatted,60)
+
+    def test_session_check_reads_only_the_atomic_counter(self):
+        cpp = (ROOT/'src/Plugin.cpp').read_text()
+        self.assertIn('RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true)',cpp)
+        body = cpp.split('GetMovementSlapSession(RE::StaticFunctionTag*)',1)[1].split('}',1)[0].split('{',1)[1]
+        self.assertEqual(body.strip(),'return static_cast<std::int32_t>(gMovementSlapSession.load() & 0x7FFFFFFFU);')
+        self.assertIn('std::atomic<std::uint32_t> gMovementSlapSession',cpp)
+
+    def test_idle_group_fast_path_only_after_recovery(self):
+        for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
+            script = source('GroupShoutController',folder)
+            env = {'MMEExtensionsNative':NS(GetMovementSlapSession=lambda:7)}
+            exec(translate('IdleForPrompts','RecoveredSession,Phase,Building,Updating',script),env)
+            for session,phase,building,updating in product((-1,6,7),range(4),(0,1),(0,1)):
+                self.assertEqual(env['IdleForPrompts'](session,phase,building,updating),
+                                 (session,phase,building,updating)==(7,0,0,0))
+            recover = script.split('Function Recover()',1)[1].split('EndFunction',1)[0]
+            self.assertLess(recover.index('RecoveredSession = -1'), recover.index('ClearWorker(item)'))
+            self.assertLess(recover.index('ClearWorker(item)'), recover.index('RecoveredSession = session'))
+            self.assertIn('If WorkerForActor(target) != None',script)
+            self.assertEqual(script.count('.IdleForPrompts()'),1)
+
+    def test_quiet_watchdogs_clear_once_and_rearm(self):
+        data = Memory()
+        data.UnsetIntValue = data.UnsetFloatValue
+        writes, alarms = [], []
+        now = 0
+        enabled = False
+        def record(actor,key,value):
+            writes.append((actor,key,value))
+            data.values[actor,key]=value
+        data.SetFloatValue = record
+        env = dict(StorageUtil=data, Enabled=lambda:enabled, Game=NS(GetPlayer=lambda:1),
+                   Utility=NS(GetCurrentRealTime=lambda:now), AlarmOnce=lambda k,d:alarms.append(k))
+        for name,args in [('CheckWatchdogs',''),('ResetWatchdogs',''),('EndCycle',''),
+                          ('BeginCycle','hours'),('Trigger','target')]:
+            exec(translate(name,args,source('MilkingDiagnostics').replace('; it', ', it').replace('; check', ', check')),env)
+        for _ in range(120):
+            env['CheckWatchdogs']()
+        self.assertEqual(len(writes),2)
+        enabled=True
+        env['BeginCycle'](1)
+        env['Trigger'](1)
+        now=301
+        env['CheckWatchdogs']()
+        self.assertEqual(alarms,['cycle','dispatch'])
+        env['Trigger'](1)
+        enabled=False
+        env['CheckWatchdogs']()
+        self.assertEqual(data.GetFloatValue(1,'MMEExtensions.MilkingDiagnostic.Trigger'),-1)
+
+    def test_idle_exhaustion_still_verifies_poses(self):
+        calls = []
+        env = dict(CheckPoseExits=lambda:calls.append('poses'),StorageUtil=Memory(),
+                   Root=lambda:'', Quest=NS(GetQuest=lambda k:calls.append('quest')))
+        exec(translate('Tick','',source('Exhaustion')),env)
+        env['Tick']()
+        self.assertEqual(calls,['poses'])
+
+
+if __name__=='__main__':
+    unittest.main()

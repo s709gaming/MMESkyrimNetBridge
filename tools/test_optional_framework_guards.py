@@ -32,7 +32,7 @@ class Guards(unittest.TestCase):
         source = re.sub(r'(?m)^(\s*)(slaFrameworkScr|slaUtilScr|Faction) ',r'\1',source)
         source = source.replace('+ actorRef', '+ str(actorRef)')
         source = source.replace('+ StorageUtil.GetIntValue(None, healthKey, 0)', '+ str(StorageUtil.GetIntValue(None, healthKey, 0))')
-        for name,args in [('IsAvailable',''),('IsReady','actorRef=None'),('GetCurrentArousal','actorRef')]:
+        for name,args in [('IsAvailable',''),('IsReady','actorRef=None'),('ResolveFramework','actorRef'),('ReadArousal','actorRef,provider'),('GetCurrentArousal','actorRef')]:
             exec(translate(name,args,source),self.ns)
         exec(translate('IsDetected','',ELSIE),self.ns)
     def form(self, ident, mod):
@@ -48,6 +48,72 @@ class Guards(unittest.TestCase):
     def test_healthy_legacy_uses_authoritative_read(self):
         self.assertEqual(65,self.ns['GetCurrentArousal']('actor'))
         self.assertEqual(['actor'],self.reads)
+        self.assertEqual(1,len(self.lookups))
+    def scan(self, actors):
+        # Exercise the production loop up to the point where a reaction is chosen.
+        src=(ROOT/'Source/Scripts/MMEArousalEffects.psc').read_text()
+        src=src.split('    If eligibleCount == 0',1)[0]+'    Return selectedActor, selectedTier, selectedArousal\nEndFunction'
+        src=src.replace('Quest provider =','Actor provider =')
+        src=re.sub(r'(?m)^ +MMELog\\..*',lambda m:m[0].split("MMELog")[0]+"Return False",src)
+        store=self.ns['StorageUtil']
+        store.GetStringValue=store.GetFloatValue
+        env=dict(self.ns, IsEnabled=lambda:True, ClearAlarm=lambda k:None, GetNormalizedThresholds=lambda:[],
+                 IsValidCandidate=lambda a:a is not None, DetermineTier=lambda v,t:v//10, GetSettingsFile=lambda:'',
+                 MMEAlertsController=NS(IsKnownMilkmaid=lambda a:True), JsonUtil=NS(GetIntValue=lambda f,k,d:d),
+                 QueueReaction=lambda *args:self.pending.append(args),
+                 ClearPendingReaction=lambda a:store.UnsetIntValue(a,'MMEExtensions.ArousalEffects.PendingTier'),
+                 MMEArousalBridge=NS(ResolveFramework=self.ns['ResolveFramework'],ReadArousal=self.ns['ReadArousal']))
+        env['Utility'].RandomInt=lambda *a:1
+        exec(translate('ProcessNearbyActors','scannedActors',src),env)
+        return env['ProcessNearbyActors'](actors)
+
+    def test_scan_one_quest_individual_reads_and_no_repeat_writes(self):
+        self.pending=[]
+        self.framework.GetActorArousal=lambda actor:self.reads.append(actor) or actor
+        self.scan([None])
+        self.assertEqual(self.lookups,[])
+        actors=list(range(5,75,10))
+        self.scan(actors)
+        self.assertEqual(self.reads,actors)
+        self.assertEqual(len(self.lookups),1)
+        store=self.ns['StorageUtil']
+        key='MMEExtensions.ArousalEffects.'
+        self.assertEqual([store.GetIntValue(a,key+'Tier') for a in actors],list(range(7)))
+        writes=[]
+        original=store.SetIntValue
+        store.SetIntValue=lambda a,k,v:writes.append(k) or original(a,k,v)
+        self.scan(actors)
+        self.assertEqual(len(self.lookups),2)
+        self.assertEqual(writes,[])
+        self.assertEqual(self.pending,[])
+        store.SetIntValue(5,key+'PendingTier',2)
+        store.SetStringValue=store.SetFloatValue
+        store.SetStringValue(5,key+'PendingRoute','milk drink')
+        self.assertEqual(self.scan(actors),(5,2,5))
+        store.SetIntValue(5,'MMEExtensions.Tentacle.SuppressCrossing',1)
+        self.framework.GetActorArousal=lambda a:90
+        self.scan([5,15])
+        self.assertEqual(self.pending,[(15,9,'Milk Maid')])
+
+    def test_scan_rechecks_session_and_retries_unavailable_provider(self):
+        self.pending=[]
+        def change_session(a):
+            self.session+=1
+            return 55
+        self.framework.GetActorArousal=change_session
+        self.scan([1,2])
+        self.assertEqual(len(self.lookups),2)
+        self.framework.slaArousal=None
+        self.scan([1,2,3])
+        self.assertEqual(len(self.lookups),3)
+        self.now=4.9
+        self.framework.slaArousal=object()
+        self.scan([1,2])
+        self.assertEqual(len(self.lookups),3)
+        self.now=5.
+        self.scan([1])
+        self.assertEqual(len(self.lookups),4)
+
     def test_missing_legacy_property_backoff_alarm_and_recovery(self):
         self.framework.slaArousalBlocked = None
         for moment in (0,1,5,10,30,35,40):

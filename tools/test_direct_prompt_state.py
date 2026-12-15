@@ -54,7 +54,7 @@ class Expiry(unittest.TestCase):
   self.assertNotIn('SkyrimNetApi.RegisterDecorator(',bridge)
   for p in (R/'SkyrimNet/prompts').glob('*.prompt'):
    self.assertNotRegex(p.read_text(),r'mme_(milkmaid_prompt_debug|recent_milk_drinker|actor_milk_state|milk_lore_text|breastfeeding_role|breastfeeding_guidance_text)\(')
-  for file,token in [('MMEAlertsController','MMEActorPromptState.Observe(nearbyActors)'),('MMEAlertsMCM','Event OnConfigClose()'),('MMENarrationText','MMEActorPromptState.Initialize()'),('MMEDebug','MMEActorPromptState.Refresh(promptSource)'),('MMEMilkLeaks','MMEActorPromptState.Refresh(target)')]:self.assertIn(token,(R/'Source/Scripts'/f'{file}.psc').read_text())
+  for file,token in [('MMEAlertsController','MMEActorPromptState.ObserveFrom(nearbyActors, caller)'),('MMEAlertsMCM','Event OnConfigClose()'),('MMENarrationText','MMEActorPromptState.Initialize()'),('MMEDebug','MMEActorPromptState.Refresh(promptSource)'),('MMEMilkLeaks','MMEActorPromptState.Refresh(target)')]:self.assertIn(token,(R/'Source/Scripts'/f'{file}.psc').read_text())
   quest=(R/'Source/MMECompatibilityOverrides/MilkQUEST.psc').read_text()
   removal=re.search(r'(?ms)^Function MaidRemove\(Actor akActor\)\n.*?^EndFunction',quest)[0]
   self.assertEqual(removal.count('MMEActorPromptState.Invalidate('),2)
@@ -72,6 +72,7 @@ class Publishing(unittest.TestCase):
   # Exercise both standalone settings reads and the actual writer. The native gate is tested separately.
   src=src.split('    String signature = (maid as String)',1)[0]+'EndFunction'
   self.ns['MMELog'].IsDiagnosticEnabled=lambda:False
+  self.ns['PublishActorState']=lambda a,include:self.ns['GetActorState'](a)
   for name,args in [('RefreshConfig',''),('Invalidate','target,reason="test"'),('RefreshOwned','target'),('Refresh','target')]:exec(translate(name,args,src),self.ns)
   self.ns['RefreshCurrent']=self.ns['RefreshOwned']
  def test_batch_reads_config_once_and_skips_disabled_actors(self):
@@ -80,6 +81,7 @@ class Publishing(unittest.TestCase):
   store=self.store
   store.FormListAdd=lambda a,k,v,dup:seen.append(v)
   self.ns.update(RefreshConfig=lambda:reads.append(True),RefreshCurrent=lambda a:self.hits.append(a))
+  exec(translate('ObserveFrom','nearby,caller',SOURCE),self.ns)
   exec(translate('Observe','nearby',SOURCE),self.ns)
   for enabled in (0,1):
    store.SetIntValue(None,'MME.Prompt.Enabled',enabled)

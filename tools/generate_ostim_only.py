@@ -211,7 +211,7 @@ EndEvent
     variants['MMEAlertsSkyrimNet'] = replace_body(read('MMEAlertsSkyrimNet'), 'BreastfeedingPromptRole', '''    If !IsExtensionsEnabled() || participant == None
         Return ""
     EndIf
-    MMEDebug service = MMEGroupShoutController.ServiceForActor(participant)
+    MMEDebug service = MMEGroupShoutController.PromptServiceForActor(participant)
     If service == None
         Return ""
     EndIf

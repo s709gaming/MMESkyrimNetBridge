@@ -25,6 +25,7 @@ Function BeginCycle(Int hours) Global
     If Enabled()
         Trace("cycle start | elapsedHours=" + hours)
         StorageUtil.SetFloatValue(None, "MMEExtensions.MilkingDiagnostic.Cycle", Utility.GetCurrentRealTime())
+        StorageUtil.UnsetIntValue(None, "MMEExtensions.MilkingDiagnostic.Idle")
     EndIf
 EndFunction
 
@@ -35,6 +36,7 @@ EndFunction
 Function ResetWatchdogs() Global
     EndCycle()
     StorageUtil.SetFloatValue(Game.GetPlayer(), "MMEExtensions.MilkingDiagnostic.Trigger", -1.0)
+    StorageUtil.SetIntValue(None, "MMEExtensions.MilkingDiagnostic.Idle", 1)
     Trace("watchdogs reset at event registration; timers do not carry across load")
 EndFunction
 
@@ -42,6 +44,7 @@ Function Trigger(Actor target) Global
     Trace("accepted living trigger; casting MilkForSpriggan | actor=" + target)
     If Enabled() && target == Game.GetPlayer()
         StorageUtil.SetFloatValue(target, "MMEExtensions.MilkingDiagnostic.Trigger", Utility.GetCurrentRealTime())
+        StorageUtil.UnsetIntValue(None, "MMEExtensions.MilkingDiagnostic.Idle")
     EndIf
 EndFunction
 
@@ -66,8 +69,10 @@ EndFunction
 ; Player dispatch watchdog covers the reported test. NPCs retain entry traces.
 Function CheckWatchdogs() Global
     If !Enabled()
-        EndCycle()
-        StorageUtil.SetFloatValue(Game.GetPlayer(), "MMEExtensions.MilkingDiagnostic.Trigger", -1.0)
+        ; Clear old timers once. Starting either timer marks it for cleanup again.
+        If StorageUtil.GetIntValue(None, "MMEExtensions.MilkingDiagnostic.Idle", 0) != 1
+            ResetWatchdogs()
+        EndIf
         Return
     EndIf
     Float now = Utility.GetCurrentRealTime()

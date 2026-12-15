@@ -1121,7 +1121,8 @@ namespace
         vm->RegisterFunction("GetWormChestBlockReason", "MMEExtensionsNative", MME::MimicSafety::WormReason);
         vm->RegisterFunction("IsSafeWormChest", "MMEExtensionsNative", MME::MimicSafety::WormEligible);
         vm->RegisterFunction("InspectFeeding", "MMEExtensionsNative", MME::Feeding::Inspect);
-        vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession);
+        // A session check only reads the atomic counter. It doesn't need the game thread.
+        vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);
         vm->RegisterFunction("BeginActorPromptRefresh", "MMEExtensionsNative", BeginActorPromptRefresh);
         vm->RegisterFunction("EndActorPromptRefresh", "MMEExtensionsNative", EndActorPromptRefresh);
         vm->RegisterFunction("GetArousalFrameworkKind", "MMEExtensionsNative", GetArousalFrameworkKind);

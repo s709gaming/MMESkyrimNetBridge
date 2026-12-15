@@ -32,10 +32,14 @@ Function Seed(Actor target) Global
 EndFunction
 
 Function Observe(Actor[] actors) Global
-    Seed(Game.GetPlayer())
+    ; Keep the player even when the nearby list is empty.
+    Actor player = Game.GetPlayer()
+    Seed(player)
     Int index = 0
     While index < actors.Length
-        Seed(actors[index])
+        If actors[index] != player
+            Seed(actors[index])
+        EndIf
         index += 1
     EndWhile
 EndFunction

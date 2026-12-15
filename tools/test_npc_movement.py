@@ -14,6 +14,7 @@ class Store:
  def unset(self,a,k):self.values.pop((a,k),None)
  UnsetIntValue=UnsetFloatValue=unset
  def HasFloatValue(self,a,k):return (a,k) in self.values
+ HasIntValue=HasFloatValue
  def FormListToArray(self,a,k):return ActorSnapshot(self.lists.get((a,k),[]))
  def FormListClear(self,a,k):self.lists[a,k]=[]
  def FormListAdd(self,a,k,v,duplicates):
@@ -50,10 +51,34 @@ class Playback(unittest.TestCase):
   self.nearby=ActorSnapshot([self.player,maid,ordinary])
   self.ns['Refresh'](object())
   self.assertNotIn(self.player,self.removed)
-  self.assertIn(ordinary,self.removed)
+  self.assertNotIn(ordinary,self.removed)
   self.assertEqual(self.store.FormListToArray(None,self.ns['ActorsKey']()),[maid])
   self.now+=3.;self.ns['Refresh'](object())
   self.assertNotIn(self.player,self.removed)
+ def test_never_registered_crowd_skips_native_removals(self):
+  self.nearby=ActorSnapshot([self.actor() for _ in range(40)])
+  for actor in self.nearby:actor.maid=False
+  for _ in range(30):
+   self.ns['Refresh'](object());self.now+=2.
+  self.assertFalse(self.removed)
+ def test_silent_or_old_registration_still_withdrawn(self):
+  silent,old,tracked=self.actor(),self.actor(),self.actor()
+  self.update(silent)
+  self.store.SetIntValue(old,'MME.MovementNPC.Instance',-1)
+  self.store.FormListAdd(None,self.ns['ActorsKey'](),tracked,False)
+  self.nearby=ActorSnapshot([silent,old,tracked])
+  for actor in self.nearby:actor.maid=False
+  self.ns['Refresh'](object())
+  self.assertEqual(self.removed,[silent,old,tracked])
+ def test_reset_during_pending_configuration(self):
+  actor=self.actor()
+  def configure(a,*args):
+   self.assertTrue(self.store.HasIntValue(a,'MME.MovementNPC.Session'))
+   self.store.SetIntValue(None,'MME.MovementNPC.Generation',1)
+  self.ns['MMEMovementSounds'].Configure=configure
+  self.update(actor)
+  self.assertEqual(self.removed,[actor])
+  self.assertEqual(self.notices,[])
  def test_stale_player_tracking_is_discarded_without_stopping_audio(self):
   self.store.FormListAdd(None,self.ns['ActorsKey'](),self.player,False)
   self.ns['Refresh'](object())

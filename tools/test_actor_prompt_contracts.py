@@ -23,7 +23,7 @@ class Contracts(unittest.TestCase):
   self.assertNotRegex(s,r'StorageUtil\.(?:Set|Unset|Adjust)\w+Value\([^\n]*"MME\.MilkMaid\.')
   self.assertIn('MMELog.MasterDiagnostic',s);self.assertIn('MMELog.Alarm',s);self.assertNotIn('Debug.Notification',s)
  def test_ally_gear_never_grants_milk_status(self):
-  source=fn(read('Source/Scripts/MMEActorPromptState.psc'),'GetActorState')
+  source=fn(read('Source/Scripts/MMEActorPromptState.psc'),'PublishActorState')
   self.assertIn('milkEnabled = milkEnabled && maid',source)
   self.assertIn('!MMEForcedMilkDrink.IsEligibleActor(target)',source)
   self.assertIn('!MMEFollowerArmorRescue.IsKnownAlly(target)',source)
@@ -35,7 +35,7 @@ class Contracts(unittest.TestCase):
   self.assertEqual(prompt.count('{% if '),prompt.count('{% endif %}'))
   self.assertIn('MME.Prompt.ArmorEnabled',prompt.split('Armor can be worn by an ally')[1])
  def test_two_part_equipped_only_language(self):
-  source=fn(read('Source/Scripts/MMEActorPromptState.psc'),'GetActorState')
+  source=fn(read('Source/Scripts/MMEActorPromptState.psc'),'PublishActorState')
   armor=source.split('    String armorText = ""',1)[1].split('    String leakText',1)[0]
   self.assertIn('MMEArmorContext.Describe(target, milk, name, maid)',armor)
   armor=read('Source/Scripts/MMEArmorContext.psc')

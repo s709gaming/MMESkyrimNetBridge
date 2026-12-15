@@ -16,8 +16,13 @@ EndFunction
 ; OSL/NG compatibility quests extend Quest directly and use native-backed reads.
 ; Failure backoff is session-scoped; existing callers drive retries (no new timer).
 Bool Function IsReady(Actor actorRef = None) Global
+    Return ResolveFramework(actorRef) != None
+EndFunction
+
+; Reuse a healthy quest only during this scan. A failed check keeps its normal retry time.
+Quest Function ResolveFramework(Actor actorRef) Global
     If !IsAvailable()
-        Return False
+        Return None
     EndIf
     String healthKey = "MMEExtensions.ArousalBridge.Health"
     Int session = MMEExtensionsNative.GetMovementSlapSession()
@@ -30,7 +35,7 @@ Bool Function IsReady(Actor actorRef = None) Global
     EndIf
     Float now = Utility.GetCurrentRealTime()
     If now < StorageUtil.GetFloatValue(None, healthKey + ".Retry", -1.0)
-        Return False
+        Return None
     EndIf
     slaFrameworkScr framework = Game.GetFormFromFile(0x04290F, "SexLabAroused.esm") as slaFrameworkScr
     String reason = ""
@@ -64,7 +69,7 @@ Bool Function IsReady(Actor actorRef = None) Global
             StorageUtil.SetIntValue(None, healthKey + ".Alarm", 1)
             MMELog.Alarm("[MME Arousal Bridge] unavailable | operation=read/write | actor=" + actorRef + " | reason=" + reason + ", calls suspended, retrying prerequisites")
         EndIf
-        Return False
+        Return None
     EndIf
     If StorageUtil.GetIntValue(None, healthKey, 0) != 1
         MMELog.MasterDiagnostic("[MME Arousal Bridge] ready | actor=" + actorRef + " | previous state=" + StorageUtil.GetIntValue(None, healthKey, 0))
@@ -72,7 +77,7 @@ Bool Function IsReady(Actor actorRef = None) Global
         StorageUtil.UnsetFloatValue(None, healthKey + ".Retry")
         StorageUtil.UnsetIntValue(None, healthKey + ".Alarm")
     EndIf
-    Return True
+    Return framework as Quest
 EndFunction
 
 ; Player drink wrapper around the checked compatibility API.
@@ -204,14 +209,18 @@ EndFunction
 
 ; Read arousal directly from the framework once it is ready.
 Int Function GetCurrentArousal(Actor actorRef) Global
-    If actorRef == None || !IsReady(actorRef)
+    If actorRef == None
         Return -1
     EndIf
-    ; Every supported SLA/OSL fork implements this legacy compatibility quest.
-    ; OSL forwards it to its native state, while SLA Redux/NG return their own
-    ; authoritative value. Prefer it over a faction rank that may be stale or
-    ; absent for NPCs in native-backed implementations.
-    slaFrameworkScr framework = Game.GetFormFromFile(0x04290F, "SexLabAroused.esm") as slaFrameworkScr
+    Return ReadArousal(actorRef, ResolveFramework(actorRef))
+EndFunction
+
+; Always ask for this actor's value, even if another actor used the same quest.
+Int Function ReadArousal(Actor actorRef, Quest provider) Global
+    If actorRef == None || provider == None
+        Return -1
+    EndIf
+    slaFrameworkScr framework = provider as slaFrameworkScr
     If framework != None
         Int frameworkResult = framework.GetActorArousal(actorRef)
         If frameworkResult >= 0

@@ -559,6 +559,8 @@ if ($LASTEXITCODE -ne 0) { throw "Refresh the menu reference before packaging." 
 if ($LASTEXITCODE -ne 0) { throw "Milk and armor service checks failed." }
 & python -B (Join-Path $projectRoot 'tools/test_support_controls.py')
 if ($LASTEXITCODE) { throw 'Character or settings recovery regression failed' }
+& python -B (Join-Path $projectRoot 'tools/test_scan_performance.py')
+if ($LASTEXITCODE) { throw 'Nearby scan regressions failed' }
 & python -B (Join-Path $projectRoot 'tools/test_regression_runner.py')
 if ($LASTEXITCODE) { throw 'test_regression_runner failed' }
 

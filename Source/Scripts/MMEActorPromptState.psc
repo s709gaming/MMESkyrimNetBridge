@@ -2,6 +2,11 @@ Scriptname MMEActorPromptState Hidden
 
 ; Keep each character's details current on load and during existing checks. No extra timer is needed.
 String Function GetActorState(Actor target) Global
+    Return PublishActorState(target, True)
+EndFunction
+
+; Prompts read the individual fields. Only callers and diagnostics need the JSON copy.
+String Function PublishActorState(Actor target, Bool includeJson) Global
     If target == None || target.IsDead() || target.IsDisabled()
         Return "{\"enabled\":false}"
     EndIf
@@ -51,7 +56,10 @@ String Function GetActorState(Actor target) Global
             EndIf
         EndIf
     EndIf
-    String result = "{\"enabled\":true," + StatusFlags(milkEnabled, armorEnabled) + ",\"name\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(name) + "\",\"armor\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(armorText) + "\",\"leak\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(leakText) + "\"}"
+    String result = ""
+    If includeJson
+        result = "{\"enabled\":true," + StatusFlags(milkEnabled, armorEnabled) + ",\"name\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(name) + "\",\"armor\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(armorText) + "\",\"leak\":\"" + MMEAlertsSkyrimNet.EscapeJsonString(leakText) + "\"}"
+    EndIf
     StorageUtil.SetIntValue(target, "MME.Prompt.StateEnabled", 1)
     StorageUtil.SetIntValue(target, "MME.Prompt.MilkEnabled", milkEnabled as Int)
     StorageUtil.SetIntValue(target, "MME.Prompt.ArmorEnabled", armorEnabled as Int)
@@ -215,7 +223,7 @@ Function Initialize() Global
     If StorageUtil.GetIntValue(None, "MME.Prompt.Enabled", 0) == 1
         ; The nearby list starts with the player unless the game is still loading.
         Actor[] nearby = MMEExtensionsNative.GetNearbyActors(2000.0)
-        Observe(nearby)
+        ObserveFrom(nearby, "initialize")
         If nearby.Length == 0
             Refresh(Game.GetPlayer())
         EndIf
@@ -223,6 +231,10 @@ Function Initialize() Global
 EndFunction
 
 Function Observe(Actor[] nearby) Global
+    ObserveFrom(nearby, "direct")
+EndFunction
+
+Function ObserveFrom(Actor[] nearby, String caller) Global
     Bool measure = MMELog.IsDiagnosticEnabled()
     Float started = 0.0
     If measure
@@ -255,7 +267,7 @@ Function Observe(Actor[] nearby) Global
     If measure
         Float elapsed = Utility.GetCurrentRealTime() - started
         If elapsed >= 1.0
-            MMELog.MasterDiagnostic("[MME Actor Prompt] slow nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed)
+            MMELog.MasterDiagnostic("[MME Actor Prompt] slow nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed + " | caller=" + caller + " | start=" + started)
         EndIf
     EndIf
 EndFunction
@@ -350,7 +362,8 @@ Function RefreshOwned(Actor target) Global
     EndIf
     String role = MMEAlertsSkyrimNet.BreastfeedingPromptRole(target)
     String guidance = MMEAlertsSkyrimNet.GuidanceForRole(target, role)
-    String status = GetActorState(target)
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
+    String status = PublishActorState(target, diagnostic)
     If requestEpoch != StorageUtil.GetIntValue(None, "MME.Prompt.Epoch", 0) || requestVersion != StorageUtil.GetIntValue(target, "MME.Prompt.Version", 0)
         MMELog.MasterDiagnostic("[MME Actor Prompt] stale refresh discarded | actor=" + target + " | version=" + requestVersion + " | epoch=" + requestEpoch + " | newer snapshot preserved")
         Return
@@ -373,7 +386,7 @@ Function RefreshOwned(Actor target) Global
     EndIf
     ; Commit last; readers suppress incomplete snapshots.
     StorageUtil.SetIntValue(target, "MME.Prompt.Ready", 1)
-    If !MMELog.IsDiagnosticEnabled()
+    If !diagnostic
         Return
     EndIf
     String signature = (maid as String) + "|" + role + "|" + lore + "|" + status

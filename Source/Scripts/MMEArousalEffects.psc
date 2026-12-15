@@ -104,6 +104,8 @@ Bool Function ProcessNearbyActors(Actor[] scannedActors) Global
     Int generation = StorageUtil.GetIntValue(None, "MMEExtensions.ArousalEffects.Generation", 1)
     Int crossingCount = 0
     Int baselineCount = 0
+    Quest provider = None
+    Int providerSession = -1
     Int eligibleCount = 0
     Int readableCount = 0
     Int queuedCount = 0
@@ -115,7 +117,12 @@ Bool Function ProcessNearbyActors(Actor[] scannedActors) Global
         Actor candidate = scannedActors[index]
         If IsValidCandidate(candidate)
             eligibleCount += 1
-            Int arousal = MMEArousalBridge.GetCurrentArousal(candidate)
+            Int session = MMEExtensionsNative.GetMovementSlapSession()
+            If provider == None || providerSession != session
+                provider = MMEArousalBridge.ResolveFramework(candidate)
+                providerSession = session
+            EndIf
+            Int arousal = MMEArousalBridge.ReadArousal(candidate, provider)
             If arousal >= 0 && StorageUtil.GetIntValue(candidate, "MMEExtensions.Tentacle.SuppressCrossing", 0) == 1
                 StorageUtil.SetIntValue(candidate, "MMEExtensions.ArousalEffects.Tier", DetermineTier(arousal, thresholds))
                 ClearPendingReaction(candidate)
@@ -128,8 +135,12 @@ Bool Function ProcessNearbyActors(Actor[] scannedActors) Global
                 Int currentTier = DetermineTier(arousal, thresholds)
                 Int actorGeneration = StorageUtil.GetIntValue(candidate, "MMEExtensions.ArousalEffects.Generation", 0)
                 Int previousTier = StorageUtil.GetIntValue(candidate, "MMEExtensions.ArousalEffects.Tier", -1)
-                StorageUtil.SetIntValue(candidate, "MMEExtensions.ArousalEffects.Generation", generation)
-                StorageUtil.SetIntValue(candidate, "MMEExtensions.ArousalEffects.Tier", currentTier)
+                If actorGeneration != generation
+                    StorageUtil.SetIntValue(candidate, "MMEExtensions.ArousalEffects.Generation", generation)
+                EndIf
+                If previousTier != currentTier
+                    StorageUtil.SetIntValue(candidate, "MMEExtensions.ArousalEffects.Tier", currentTier)
+                EndIf
                 If actorGeneration != generation || previousTier < 0
                     baselineCount += 1
                 ElseIf currentTier > previousTier

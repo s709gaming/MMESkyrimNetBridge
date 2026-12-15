@@ -23,14 +23,21 @@ class Contracts(unittest.TestCase):
    body=re.search(r'String Function '+name+r'\([^\n]*\) Global\n(.*?)EndFunction',s,re.S)[1]
    self.assertNotIn('TracePromptCallback(',body)
    self.assertNotIn('PromptCallbackReturn(',body)
+   if name=='BreastfeedingPromptRole':
+    self.assertIn('MMEGroupShoutController.PromptServiceForActor(participant)',body)
+    body=body.replace('PromptServiceForActor(participant)','ServiceForActor(participant)')
    if name=='GetActorState':
+    self.assertEqual(body.strip(),'Return PublishActorState(target, True)')
+    body=s.split('Function PublishActorState(',1)[1].split('\n',1)[1].split('EndFunction',1)[0]
+    # Compare the public path, expanding the always-true formatting branch.
+    body=re.sub(r'    String result = ""\n    If includeJson\n        result = ([^\n]+)\n    EndIf',r'    String result = \1',body)
     body=re.sub(r'^.*StorageUtil.Set(?:Int|String)Value\(target, "MME.Prompt.[^\n]+\n','',body,flags=re.M)
    self.assertEqual(hashlib.sha256(re.sub(r'\s+','',body).encode()).hexdigest(),digest,key)
  def test_status_json_parses_even_when_the_vm_reuses_uppercase_booleans(self):
   ns={}
   exec(translate('StatusFlags','milkEnabled,armorEnabled',STATE),ns)
-  result=next(line for line in STATE.splitlines() if 'String result = ' in line).split(' = ',1)[1]
-  self.assertNotIn('BoolJson(',STATE.split('Function GetActorState(',1)[1].split('EndFunction',1)[0])
+  result=next(line for line in STATE.splitlines() if 'result = ' in line and 'StatusFlags(' in line).split(' = ',1)[1]
+  self.assertNotIn('BoolJson(',STATE.split('Function PublishActorState(',1)[1].split('EndFunction',1)[0])
   self.assertNotRegex(STATE.split('String Function StatusFlags',1)[1],r'Return "(true|false)"')
   from types import SimpleNamespace
   for milk in (True,False):
@@ -73,7 +80,8 @@ class Contracts(unittest.TestCase):
    self.assertTrue(due('lookup','player coat fitted'))
  def test_diagnostics_stay_out_of_routine_work(self):
   publish=STATE.split('Function RefreshOwned(',1)[1].split('EndFunction',1)[0]
-  gate=publish.index('If !MMELog.IsDiagnosticEnabled()')
+  self.assertLess(publish.index('Bool diagnostic = MMELog.IsDiagnosticEnabled()'),publish.index('PublishActorState(target, diagnostic)'))
+  gate=publish.index('If !diagnostic')
   self.assertLess(publish.index('"MME.Prompt.Ready", 1'),gate)
   self.assertLess(gate,publish.index('String signature ='))
   snapshot=STATE.split('Function TraceSnapshot(',1)[1].split('EndFunction',1)[0]

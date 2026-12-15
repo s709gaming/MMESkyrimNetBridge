@@ -89,7 +89,8 @@ Function Refresh(MilkQUEST milk) Global
         If candidate != None && candidate != player
             If MMEArmorScript.IsValidMilkMaid(candidate, milk)
                 StorageUtil.FormListAdd(None, ActorsKey(), candidate, False)
-            Else
+            ; Silent or pending audio still needs cleanup, including after a reset.
+            ElseIf previous.Find(candidate) >= 0 || StorageUtil.HasIntValue(candidate, "MME.MovementNPC.Session") || StorageUtil.HasIntValue(candidate, "MME.MovementNPC.Instance")
                 Stop(candidate, "not an eligible NPC Milk Maid")
             EndIf
         EndIf
@@ -137,10 +138,16 @@ Function UpdateActor(Actor target, MilkQUEST milk) Global
         Return
     EndIf
     Int baseRoute = MMEMovementSounds.BaseRoute(current, maximum)
+    ; Mark permission before the game queues audio. A quiet actor can play a step later.
+    Int generation = StorageUtil.GetIntValue(None, "MME.MovementNPC.Generation", 0)
+    StorageUtil.SetIntValue(target, "MME.MovementNPC.Session", MMEExtensionsNative.GetMovementSlapSession())
     MMEMovementSounds.Configure(target, baseRoute, True)
+    If generation != StorageUtil.GetIntValue(None, "MME.MovementNPC.Generation", 0)
+        Stop(target, "reset during sound setup")
+        Return
+    EndIf
     Int instance = MMEExtensionsNative.GetMovementAudioInstance(target)
     Int previous = StorageUtil.GetIntValue(target, "MME.MovementNPC.Instance", -1)
-    StorageUtil.SetIntValue(target, "MME.MovementNPC.Session", MMEExtensionsNative.GetMovementSlapSession())
     StorageUtil.SetIntValue(target, "MME.MovementNPC.Instance", instance)
     If instance >= 0 && instance != previous
         Notify(target, current, maximum)

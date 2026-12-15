@@ -155,6 +155,9 @@ EndFunction
 Function Tick() Global
     CheckPoseExits()
     Int index = StorageUtil.FormListCount(None, Root() + "Actors") - 1
+    If index < 0
+        Return
+    EndIf
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     While index >= 0
         Actor target = StorageUtil.FormListGet(None, Root() + "Actors", index) as Actor

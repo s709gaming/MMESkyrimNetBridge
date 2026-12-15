@@ -6,6 +6,7 @@ Int CastID = 0
 Int Epoch = -1
 Int Phase = 0 ; 0 idle, 1 selection/lead-in, 2 launch, 3 active
 Int Count = 0
+Int RecoveredSession = -1
 Int NextLaunch = 0
 Float ReadyAt = 0.0
 Float LaunchAt = 0.0
@@ -62,6 +63,20 @@ MMEDebug Function ServiceForActor(Actor target) Global
         Return item
     EndIf
     Return Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug
+EndFunction
+
+; Only prompt reads can skip idle workers. Reservations still search all five slots.
+Bool Function IdleForPrompts()
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Return RecoveredSession == session && Phase == 0 && !Building && !Updating
+EndFunction
+
+MMEDebug Function PromptServiceForActor(Actor target) Global
+    MMEGroupShoutController group = Get()
+    If group != None && group.IdleForPrompts()
+        Return Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug
+    EndIf
+    Return ServiceForActor(target)
 EndFunction
 
 Function Schedule()
@@ -513,6 +528,8 @@ Function ClearWorker(MMEBreastfeedingSession item)
 EndFunction
 
 Function Recover()
+    RecoveredSession = -1
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
     UnregisterForUpdate()
     MMEActorPreparation.Recover()
     Int i = 0
@@ -527,6 +544,7 @@ Function Recover()
     Phase = 0
     Building = False
     Updating = False
+    RecoveredSession = session
     MMELog.MasterDiagnostic("[MME Group Shout] load recovery | stale identities discarded")
 EndFunction
 

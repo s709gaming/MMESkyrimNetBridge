@@ -450,7 +450,7 @@ String Function BreastfeedingPromptRole(Actor participant) Global
     If !IsExtensionsEnabled() || participant == None
         Return ""
     EndIf
-    MMEDebug service = MMEGroupShoutController.ServiceForActor(participant)
+    MMEDebug service = MMEGroupShoutController.PromptServiceForActor(participant)
     If service == None
         Return ""
     EndIf

@@ -320,10 +320,14 @@ Function Reconcile(Actor wearer) Global
 EndFunction
 
 Function Observe(Actor[] actors) Global
-    Reconcile(Game.GetPlayer())
+    ; Keep the player even when the nearby list is empty.
+    Actor player = Game.GetPlayer()
+    Reconcile(player)
     Int i = 0
     While (actors as Bool) && i < actors.Length
-        Reconcile(actors[i])
+        If actors[i] != player
+            Reconcile(actors[i])
+        EndIf
         i += 1
     EndWhile
 EndFunction

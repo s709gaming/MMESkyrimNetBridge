@@ -2588,6 +2588,9 @@ Function RefreshCapacity(String reason = "event")
     If !IsExtensionsEnabled()
         Return
     EndIf
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Capacity] event scan | reason=" + reason + " | start=" + Utility.GetCurrentRealTime())
+    EndIf
     ScanNearbyMilkMaids(False, True)
 EndFunction
 
@@ -2647,6 +2650,19 @@ EndFunction
 
 ; Evaluates one actor and queues a threshold reaction for the current scan.
 Int Function ProcessActor(Actor candidate, Actor[] reactionActors, Int[] reactionKinds, Bool processLocalReactions = True)
+    ; Older calls still receive their reaction lists.
+    Int crossing = HandleCapacityCrossing(candidate, processLocalReactions)
+    If processLocalReactions && crossing != 0
+        Int slot = reactionKinds.Find(0)
+        If slot >= 0
+            reactionActors[slot] = candidate
+            reactionKinds[slot] = crossing
+        EndIf
+    EndIf
+    Return crossing
+EndFunction
+
+Int Function HandleCapacityCrossing(Actor candidate, Bool processLocalReactions)
     If candidate == None || !candidate.Is3DLoaded() || !IsMMEMilkMaid(candidate)
         Return 0
     EndIf
@@ -2660,11 +2676,6 @@ Int Function ProcessActor(Actor candidate, Actor[] reactionActors, Int[] reactio
     EndIf
     If !processLocalReactions
         Return crossing
-    EndIf
-    Int slot = reactionKinds.Find(0)
-    If slot >= 0
-        reactionActors[slot] = candidate
-        reactionKinds[slot] = crossing
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "enableCapacityNotifications", 1) == 1
         If crossing == 2 && candidate != Game.GetPlayer()
@@ -2688,7 +2699,11 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         MMEMilkLeakAPI.Observe(nearbyActors)
     EndIf
     MMEArmorFamiliarity.Observe(nearbyActors)
-    MMEActorPromptState.Observe(nearbyActors)
+    String caller = "scheduled"
+    If processReactions
+        caller = "capacity"
+    EndIf
+    MMEActorPromptState.ObserveFrom(nearbyActors, caller)
     If processReactions
         MMEFullnessState.Observe(nearbyActors)
     EndIf
@@ -2703,16 +2718,22 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         Return
     EndIf
 
-    Actor[] reactionActors = new Actor[128]
-    Int[] reactionKinds = new Int[128]
-    ; ProcessActor checks each Milk Maid's capacity. SkyrimNet reads status when it builds a prompt.
+    ; The first full crossing wins over a half crossing. Only the first 128 count for sound.
+    Int crossings = 0
+    Actor soundActor = None
+    Int soundKind = 0
     Actor halfFullNarrationActor = None
     Actor fullNarrationActor = None
     Int i = 0
     While i < nearbyActors.Length
         Actor candidate = nearbyActors[i]
-        If processReactions
-            Int crossing = ProcessActor(candidate, reactionActors, reactionKinds, processReactions)
+        Int crossing = HandleCapacityCrossing(candidate, True)
+        If crossing != 0
+            crossings += 1
+            If crossings <= 128 && crossing > soundKind
+                soundKind = crossing
+                soundActor = candidate
+            EndIf
             If crossing == 2 && fullNarrationActor == None
                 fullNarrationActor = candidate
             ElseIf crossing == 1 && halfFullNarrationActor == None
@@ -2721,7 +2742,7 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         EndIf
         ; Configurable stripping piggybacks on the shared scan but is player-only
         ; for now. NPCs keep MME's original stripping until a later version.
-        If processReactions && candidate == Game.GetPlayer() && MMEArmorScript.IsConfigurableArmorStrippingEnabled()
+        If candidate == Game.GetPlayer() && MMEArmorScript.IsConfigurableArmorStrippingEnabled()
             MMEArmorScript.EvaluateArmorStrippingForActor(candidate, MME_Storage.getMilkCurrent(candidate), "poll")
         EndIf
         i += 1
@@ -2733,19 +2754,7 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         MMEAlertsSkyrimNet.NarrateMilkHalfFull(halfFullNarrationActor)
     EndIf
 
-    ; Phase 3: play reactions after enumeration. Delaying animation work until
-    ; the scan ends avoids actor-state mutations while iterating references.
-    ; One sound per scan. A full crossing has priority over a half crossing.
-    Actor soundActor = None
-    Int soundKind = 0
-    Int j = 0
-    While j < reactionKinds.Length
-        If reactionKinds[j] > soundKind
-            soundKind = reactionKinds[j]
-            soundActor = reactionActors[j]
-        EndIf
-        j += 1
-    EndWhile
+    ; Finish all notifications and narration before playing the sound.
     If soundActor != None && JsonUtil.GetIntValue(SettingsFile, "enableCapacityReactions", 1) == 1
         PlayCapacityReaction(soundActor, soundKind)
     EndIf
