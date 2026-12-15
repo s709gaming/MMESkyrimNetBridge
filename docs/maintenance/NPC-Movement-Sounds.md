@@ -17,5 +17,5 @@ Papyrus polling or actor scans. Stationary, swimming, mounted, furniture, unload
 out-of-range and scene/milking actors stop playback. No conversions or milk-value
 changes are introduced. Notification rules remain above half full.
 
-See [Movement-Sound-Catalog.md](Movement-Sound-Catalog.md) for adding new sounds,
+See [Movement-Sound-Catalog.md](../developer/Movement-Sound-Catalog.md) for adding new sounds,
 stable save IDs, startup loading, native API and build/test requirements.

@@ -54,4 +54,4 @@ foreach ($poolName in $poolNames) {
 }
 
 Assert-Contract ($build -match '"MMEArousalAnimations"' -and $build -match 'FNIS_MMEExtensionsArousal_List\.txt' -and $build -match 'femaleArousedLevel3\.hkx' -and $build -match 'Test-ArousalEffectsContracts\.ps1') "release build compiles and packages the behavior-driven arousal animations"
-Assert-Contract ($fomod -match '<folder source="meshes" destination="meshes"' -and $fomod -match '<folder source="Docs" destination="Docs"') "FOMOD deploys the animation assets and behavior-generation guide"
+Assert-Contract ($fomod -match '<folder source="meshes" destination="meshes"' -and $fomod -match '<folder source="Docs" destination="Docs"') "FOMOD deploys animation assets and documentation"

@@ -223,7 +223,7 @@ def outputs():
         md.append(f"| {label}<br>`{key}` | {tip} | {default} | {limits} | {scope} |")
         fields = (page, key, label, tip, ALIASES.get(key,""))
         header.append("{" + ", ".join(json.dumps(v, ensure_ascii=False) for v in fields) + "},")
-    return {ROOT/"docs/MCM-Catalog.md":"\n".join(md)+"\n", ROOT/"include/MCMReference.inc":"\n".join(header)+"\n"}
+    return {ROOT/"docs/developer/MCM-Catalog.md":"\n".join(md)+"\n", ROOT/"include/MCMReference.inc":"\n".join(header)+"\n"}
 
 
 if __name__ == "__main__":

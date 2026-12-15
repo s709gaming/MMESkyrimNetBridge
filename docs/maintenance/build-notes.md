@@ -23,11 +23,3 @@ settings and build outputs stay out of Git.
 - Follow the [regression checks](regression-checks.md). Compare the uploaded
   asset's SHA-256 with the tested archive. Keep the previous ZIP until verified.
 - For the external bundle layout, see [Skyrim.Net](../../SkyrimNet/README.md).
-
-## Recovery
-
-The December 11 cleanup index is local to the development machine at
-`backups/cleanup-20261211/recovery-index.json`. It records original paths,
-counts and hashes for the nine recovery archives. Extract into a separate
-folder and compare before restoring. Historical inventories remain in Git
-at `8a0be50f`. They describe that checkout only.

@@ -245,7 +245,7 @@ class ServiceTests(unittest.TestCase):
         conversion = (ROOT / 'Source/Scripts/MMENewMilkMaid.psc').read_text()
         mcm = (ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text()
         build = (ROOT / 'build-package.ps1').read_text()
-        notes = (ROOT / 'docs/SkyrimNet-New-Milk-Maid-Action.md').read_text()
+        notes = (ROOT / 'docs/developer/SkyrimNet-New-Milk-Maid-Action.md').read_text()
 
         self.assertIn('name: MakeTargetNewMilkMaid', action)
         self.assertIn('executionFunctionName: MakeTargetNewMilkMaid', action)
@@ -786,7 +786,7 @@ class ServiceTests(unittest.TestCase):
         api = (ROOT / 'Source/Scripts/MMEExtensionsAPI.psc').read_text()
         service = (ROOT / 'Source/Scripts/MMEDebug.psc').read_text()
         build = (ROOT / 'build-package.ps1').read_text()
-        docs = (ROOT / 'docs/MMEExtensions-Modding-API.md').read_text()
+        docs = (ROOT / 'docs/developer/MMEExtensions-Modding-API.md').read_text()
 
         self.assertIn('Scriptname MMEExtensionsAPI Hidden', api)
         self.assertIn('Int Function GetAPIVersion() Global', api)
@@ -825,7 +825,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('EndSession("OStim player thread ended normally", completed)', service)
 
         self.assertIn('"MMEExtensionsAPI"', build)
-        self.assertIn('docs\\MMEExtensions-Modding-API.md', build)
+        self.assertIn('docs\\developer\\MMEExtensions-Modding-API.md', build)
         self.assertIn('A function with **OStim** in its name is OStim-only.', docs)
         self.assertIn('There is no animation-free creation API.', docs)
         self.assertIn('MMEExtensions_MilkmaidCreated', docs)

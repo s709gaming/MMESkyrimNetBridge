@@ -29,7 +29,7 @@ only for confirmed Milk Maids. Self Milk dispatches the guarded native MME route
 MME start/end events confirm actual progress separately. Per-snapshot actor tokens
 prevent stale row targeting. Actions release focus and execute on a single update;
 busy requests and old sessions are rejected. The
-[Narration & Lore tab](Narration-Editor.md) lets players
+[Narration & Lore tab](../developer/Narration-Editor.md) lets players
 edit text and save or reset personal changes. The page has Refresh, Close
 and Escape and assigns names through DOM
 textContent. Rendering validates shape and finite display values, and clamps only
@@ -43,38 +43,7 @@ owning focus and empty roster are expected skips. The native registered host nam
 `Magelight` was verified from the reference DLL's static SKSEPlugin_Version export,
 without loading the DLL.
 
-Validation completed:
-
-- Full existing build/contract pipeline, standard scripts and 24 OStim-only variants.
-- Effective 65-script no-SexLab bytecode checks and existing dialogue checks.
-- New quest/alias/masters/ESL round-trip checks; VMAD player-alias metadata compared
-  against original MME (version 5, object format 2, extra bind version 2, quest
-  form version 46), and stable generated FormID allocation.
-- Final two UI scripts compiled with zero errors/warnings.
-- Four roster contract tests including execution of actual page JS with a DOM test
-  harness: Unicode/HTML-as-text names, unknown capacity, over-capacity bar/number,
-  repeated/empty/malformed data, disabled action and callback/initial Close/Escape.
-- Browser-rendered mock-data preview visually inspected at 1440 x 1000.
-- Existing Vortex 1:39 negative control/fixed XML and FOMOD backend cases retained.
-
-Three old tests that capped MCM migration matching at 159 now parse its version and
-check the original minimums instead, retaining all associated feature assertions.
-The existing dialogue utility emits nullable-reference build warnings; its checks
-still passed. No native MMEExtensions DLL changes were required.
-
-The full build's final optional-component files are refreshed after the final
-narrow compile and rechecked in the archive. Artifact hashes and logs are under
-ignored `build/diagnostics/magelight-preflight/`. Mock UI previews and compiler
-probes are not shipped. The distributable remains `dist/MME Extensions.zip`; older
-versioned hotfix ZIPs are not modified.
-
-The user installed the baseline roster and supplied an in-game screenshot showing
-Prisoner with 0.0 / 4.0 milk and 0.0% fullness. The new action routes still require
-live player/NPC, inventory, focus, event, host-absent and save/load acceptance tests.
-This work changes repository/package outputs only. README, installed mods, MO2
-profiles and retained Vortex files are untouched.
-
-## Lactacid meter ? 2026-11-01
+## Lactacid meter
 
 - A compact blue meter below each milk meter shows Lactacid current / maximum, with one decimal place. No extra table column or polling.
 - The roster reads original MME getLactacidCurrent/getLactacidMaximum for each existing actor snapshot. The verified maximum is 5 + maid level / 2 (5 at level 0, 10 at level 10), not a hardcoded ten. Original setters can permit over-capacity values; labels preserve them while only the bar clamps to 100%.

@@ -1,0 +1,253 @@
+[
+  {
+    "key": "capacity_half",
+    "template": "{actor}'s tits are half-full! Walking normally is optional.",
+    "minor": false,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMEAlertsController.psc",
+    "originalExpression": "Debug.Notification(GetActorName(candidate) + \"'s tits are half-full! Walking normally is optional.\")"
+  },
+  {
+    "key": "capacity_full",
+    "template": "{actor}'s tits are full! Watch out for those watermelons!",
+    "minor": false,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMEAlertsController.psc",
+    "originalExpression": "Debug.Notification(GetActorName(candidate) + \"'s tits are full! Watch out for those watermelons!\")"
+  },
+  {
+    "key": "armor_strip",
+    "template": "Your {armorName} flies off! Your tits exceeded its rated capacity!",
+    "minor": false,
+    "requiredTokens": [
+      "armorName"
+    ],
+    "source": "Source/Scripts/MMEArmorScript.psc",
+    "originalExpression": "Debug.Notification(\"Your \" + armorName + \" flies off! Your tits exceeded its rated capacity!\")"
+  },
+  {
+    "key": "refit_needed",
+    "template": "Your chests have gotten too big! Visit the blacksmith!",
+    "minor": false,
+    "requiredTokens": [],
+    "source": "Source/Scripts/MMEMilkingEquipmentRefit.psc",
+    "originalExpression": "Debug.Notification(\"Your chests have gotten too big! Visit the blacksmith!\")"
+  },
+  {
+    "key": "refit_complete",
+    "template": "Your milking equipment now fits again",
+    "minor": false,
+    "requiredTokens": [],
+    "source": "Source/Scripts/MMEMilkingEquipmentRefit.psc",
+    "originalExpression": "Debug.Notification(\"Your milking equipment now fits again\")"
+  },
+  {
+    "key": "armor_lock_player",
+    "template": "The armor magically wraps around you. Enjoy it for the next {days} days!",
+    "minor": false,
+    "requiredTokens": [
+      "days"
+    ],
+    "source": "Source/Scripts/MMETimedArmorLock.psc",
+    "originalExpression": "Debug.Notification(\"The armor magically wraps around you. Enjoy it for the next \" + shownDays + \" days!\")"
+  },
+  {
+    "key": "armor_lock_npc",
+    "template": "{actor} is trapped in the armor for {days} days!",
+    "minor": false,
+    "requiredTokens": [
+      "actor",
+      "days"
+    ],
+    "source": "Source/Scripts/MMETimedArmorLock.psc",
+    "originalExpression": "Debug.Notification(GetActorName(target) + \" is trapped in the armor for \" + shownDays + \" days!\")"
+  },
+  {
+    "key": "armor_released",
+    "template": "{actor} is released from the armor.",
+    "minor": false,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMETimedArmorLock.psc",
+    "originalExpression": "Debug.Notification(GetActorName(target) + \" is released from the armor.\")"
+  },
+  {
+    "key": "parasite_satisfied",
+    "template": "{actor}'s armor is satisfied and willing to release its well milked morsel!",
+    "minor": false,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMETimedArmorLock.psc",
+    "originalExpression": "Debug.Notification(GetActorName(target) + \"'s armor is satisfied and willing to release its well milked morsel!\")"
+  },
+  {
+    "key": "rescue_blacksmith_single",
+    "template": "Help is on the way for {actor} and that clingy armor.",
+    "minor": true,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMEFollowerArmorRescue.psc",
+    "originalExpression": "Debug.Notification(\"Help is on the way for \" + rescuedName + \" and that clingy armor.\")"
+  },
+  {
+    "key": "rescue_direct_single",
+    "template": "{actor} is released from her overly affectionate armor.",
+    "minor": true,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMEFollowerArmorRescue.psc",
+    "originalExpression": "Debug.Notification(rescuedName + \" is released from her overly affectionate armor.\")"
+  },
+  {
+    "key": "rescue_blacksmith_group",
+    "template": "Help is on the way for {count} companions in clingy armor.",
+    "minor": true,
+    "requiredTokens": [
+      "count"
+    ],
+    "source": "Source/Scripts/MMEFollowerArmorRescue.psc",
+    "originalExpression": "Debug.Notification(\"Help is on the way for \" + rescued + \" companions in clingy armor.\")"
+  },
+  {
+    "key": "rescue_direct_group",
+    "template": "{count} nearby companions are released from their overly affectionate armor.",
+    "minor": true,
+    "requiredTokens": [
+      "count"
+    ],
+    "source": "Source/Scripts/MMEFollowerArmorRescue.psc",
+    "originalExpression": "Debug.Notification(rescued + \" nearby companions are released from their overly affectionate armor.\")"
+  },
+  {
+    "key": "venue_thirst",
+    "template": "Someone nearby looks thirsty for a refreshing drink of milk!",
+    "minor": true,
+    "requiredTokens": [],
+    "source": "Source/Scripts/MMEAlertsController.psc",
+    "originalExpression": "Debug.Notification(\"Someone nearby looks thirsty for a refreshing drink of milk!\")"
+  },
+  {
+    "key": "venue_drink_fallback",
+    "template": "{actor} is thirsty and drinks some milk!",
+    "minor": true,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMEInnPalaceMilkEvent.psc",
+    "originalExpression": "Debug.Notification(MMEForcedMilkDrink.GetActorName(drinker) + \" is thirsty and drinks some milk!\")"
+  },
+  {
+    "key": "chest_drink",
+    "template": "{actor} is magically forced to drink {milkName} from the chest!",
+    "minor": true,
+    "requiredTokens": [
+      "actor",
+      "milkName"
+    ],
+    "source": "Source/Scripts/MMEChestMilkTrap.psc",
+    "originalExpression": "Debug.Notification(BuildSituation(drinker))"
+  },
+  {
+    "key": "custom_dwemer_equip",
+    "template": "{armorName}'s kinky milking and teasing devices attach to your most intimate places",
+    "minor": true,
+    "requiredTokens": [
+      "armorName"
+    ],
+    "source": "Source/Scripts/MMECustomArmorRegistry.psc",
+    "originalExpression": "Debug.Notification(armorName + \"'s kinky milking and teasing devices attach to your most intimate places\")"
+  },
+  {
+    "key": "custom_rows_absorbed",
+    "template": "{armorName} attaches to your breasts, absorbing your additional breast rows",
+    "minor": true,
+    "requiredTokens": [
+      "armorName"
+    ],
+    "source": "Source/Scripts/MMECustomArmorRegistry.psc",
+    "originalExpression": "Debug.Notification(armorName + \" attaches to your breasts, absorbing your additional breast rows\")"
+  },
+  {
+    "key": "custom_living_equip",
+    "template": "{armorName} attaches to your breasts",
+    "minor": true,
+    "requiredTokens": [
+      "armorName"
+    ],
+    "source": "Source/Scripts/MMECustomArmorRegistry.psc",
+    "originalExpression": "Debug.Notification(armorName + \" attaches to your breasts\")"
+  },
+  {
+    "key": "custom_cups_equip",
+    "template": "The milking cups attach to your breasts, ready to milk you",
+    "minor": true,
+    "requiredTokens": [],
+    "source": "Source/Scripts/MMECustomArmorRegistry.psc",
+    "originalExpression": "Debug.Notification(\"The milking cups attach to your breasts, ready to milk you\")"
+  },
+  {
+    "key": "custom_living_remove",
+    "template": "You are free from {armorName}",
+    "minor": true,
+    "requiredTokens": [
+      "armorName"
+    ],
+    "source": "Source/Scripts/MMECustomArmorRegistry.psc",
+    "originalExpression": "Debug.Notification(\"You are free from \" + GetArmorName(unequippedArmor))"
+  },
+  {
+    "key": "custom_cups_remove",
+    "template": "The milking cups detach from your breasts",
+    "minor": true,
+    "requiredTokens": [],
+    "source": "Source/Scripts/MMECustomArmorRegistry.psc",
+    "originalExpression": "Debug.Notification(\"The milking cups detach from your breasts\")"
+  },
+  {
+    "key": "new_maid_confirmation",
+    "template": "{actor} is now a Milk Maid.",
+    "minor": true,
+    "requiredTokens": [
+      "actor"
+    ],
+    "source": "Source/Scripts/MMENewMilkMaid.psc",
+    "originalExpression": "Debug.Notification(GetActorName(candidate) + \" is now a Milk Maid.\")"
+  },
+  {
+    "key": "reverse_level_applied",
+    "template": "For the next {hours} hours, each milking will lower your Milk Maid level by {levels}.",
+    "minor": true,
+    "requiredTokens": [
+      "hours",
+      "levels"
+    ],
+    "source": "Source/Scripts/MMEReverseLevel.psc",
+    "originalExpression": "Debug.Notification(\"For the next \" + GetDuration() + \" hours, each milking will lower your Milk Maid level by 1.\")"
+  },
+  {
+    "key": "reverse_level_removed",
+    "template": "Reverse leveling removed.",
+    "minor": true,
+    "requiredTokens": [],
+    "source": "Source/Scripts/MMEReverseLevel.psc",
+    "originalExpression": "Debug.Notification(\"Reverse leveling removed.\")"
+  },
+  {
+    "key": "reverse_level_decrease",
+    "template": "Your breasts feel lighter. Milk maid level decreased by {levels}.",
+    "minor": true,
+    "requiredTokens": [
+      "levels"
+    ],
+    "source": "Source/Scripts/MMEReverseLevel.psc",
+    "originalExpression": "Debug.Notification(\"Your breasts feel lighter. Milk maid level decreased by 1.\")"
+  }
+]

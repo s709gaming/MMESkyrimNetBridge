@@ -173,7 +173,7 @@ class Installer(unittest.TestCase):
                         self.assertEqual(z.read(f'Source/Scripts/{script}.psc'), (SRC / (script + '.psc')).read_bytes())
                     else:
                         self.assertNotIn(pex, z.namelist())
-            self.assertEqual(z.read(next(n for n in z.namelist() if n.lower() == 'docs/dungeon-surprises.md')), (ROOT / 'docs/Dungeon-Surprises.md').read_bytes())
+            self.assertEqual(z.read(next(n for n in z.namelist() if n.lower() == 'docs/developer/dungeon-surprises.md')), (ROOT / 'docs/developer/Dungeon-Surprises.md').read_bytes())
 
 
 if __name__ == '__main__':

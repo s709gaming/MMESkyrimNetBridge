@@ -28,3 +28,13 @@ Routine suppression and destination traces use the master Papyrus logging switch
 Missing collection prerequisites raise a deduplicated alarm and run sequence
 cleanup before returning. These changes do not diagnose or fix unrelated stuck
 furniture or animation states.
+
+## Stripping thresholds
+
+[MMEArmorScript](../../Source/Scripts/MMEArmorScript.psc) checks fullness
+with `>=`. The optional flat milk check uses `>`. Either can trigger stripping
+when the category is enabled and the armor passes the protection checks.
+
+Test exactly at and just above the flat threshold with the fullness condition
+false. Defaults are 4 units for heavy armor, 8 for light and 12 for clothing.
+With the flat check disabled, only fullness should trigger stripping.

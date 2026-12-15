@@ -1,7 +1,7 @@
 # Movement sounds
 
 The scalable catalog and authoring workflow are documented in
-[Movement-Sound-Catalog.md](Movement-Sound-Catalog.md).
+[Movement-Sound-Catalog.md](../developer/Movement-Sound-Catalog.md).
 
 | Fullness | Walk/sneak | Normal run | Sprint |
 |---|---|---|---|

@@ -34,9 +34,14 @@ def files():
     yield "CompilerOnly/MMEExtensionsAPI.psc", declarations((ROOT / API).read_text(encoding="utf-8-sig")).encode()
     yield "requirements.txt", b"mcp==1.27.2\n"
     for name in ("tools/mme_mcm.py", "tools/check_mme_mcm_adapter.py", "tools/examples/MMEStatusExample.psc",
-                 "docs/SkyLink-MCM.md", "docs/MCM-Catalog.md", "docs/MMEExtensions-Modding-API.md", "docs/Milk-Fullness-API.md",
-                 "docs/Exhaustion-API.md", "docs/Shout-Breastfeeding.md"):
-        yield Path(name).name, (ROOT / name).read_bytes()
+                 "docs/developer/SkyLink-MCM.md", "docs/developer/MCM-Catalog.md",
+                 "docs/developer/MMEExtensions-Modding-API.md", "docs/Milk-Fullness-API.md",
+                 "docs/developer/Exhaustion-API.md", "docs/developer/Shout-Breastfeeding.md"):
+        data = (ROOT / name).read_bytes()
+        # The standalone Developer kit puts both API references in the same folder.
+        if name == "docs/developer/MMEExtensions-Modding-API.md":
+            data = data.replace(b"](../Milk-Fullness-API.md)", b"](Milk-Fullness-API.md)")
+        yield Path(name).name, data
 
 
 def verify(path):

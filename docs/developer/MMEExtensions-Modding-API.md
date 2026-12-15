@@ -43,7 +43,7 @@ API names are deliberately explicit:
 - Version 26 adds menu sliders, choices and more switches with live limits and readback.
 - Version 25 adds roster, actor, system and menu access for Papyrus, SkyLink and SkyrimNet.
 - Version 23 adds reusable timed exhaustion with start/cancel/status, explicit or random poses, and standalone/caller-owned cleanup. See [exhaustion API](Exhaustion-API.md).
-- Version 22 adds read-only cached fullness state, percentage, validity, sample age, coherent snapshots and a typed state-change event. See [fullness status API](Milk-Fullness-API.md).
+- Version 22 adds read-only cached fullness state, percentage, validity, sample age, coherent snapshots and a typed state-change event. See [fullness status API](../Milk-Fullness-API.md).
 - Version 21 adds `RequestBreastfeeding(source, drinker)` with request state, backend, failure and cancellation queries. It uses the enabled OStim service or installed standard SexLab/P+ backend.
 
 The breastfeeding lifecycle events are backend-neutral. Their `backend`
@@ -151,7 +151,7 @@ EndIf
   level, pain, lactacid and production details for registered actors. Generation
   is the stored factor. Actual production depends on the next original MME cycle.
   A missing stored number is -1. Percentages can exceed 100. The separate
-  `cached` field is the last [fullness sample](Milk-Fullness-API.md) as JSON.
+  `cached` field is the last [fullness sample](../Milk-Fullness-API.md) as JSON.
 
 Reports use `key=value` fields separated by pipes. Split at the first equals sign
 in each field and ignore unknown keys. Compare words without regard to case.
@@ -1007,4 +1007,4 @@ The MME service owns milk processing and normal start sounds. Bounded duration u
 
 ## Version 22: cached fullness status
 
-See [Milk-Fullness-API.md](Milk-Fullness-API.md) for read-only state/percentage/freshness getters, atomic snapshots and the typed state-change event. Does not require OAR or the optional animation addon. Existing breastfeeding request APIs remain unchanged.
+See [Milk-Fullness-API.md](../Milk-Fullness-API.md) for read-only state/percentage/freshness getters, atomic snapshots and the typed state-change event. Does not require OAR or the optional animation addon. Existing breastfeeding request APIs remain unchanged.

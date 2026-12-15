@@ -56,30 +56,14 @@ Use the Default profile with a disposable local save and one unregistered test N
 
 SkyLink can look in the standard saves folder when MO2 uses local saves. Check for both the ESS and SKSE files in the test profile before retrying a save. Load the named test save in Skyrim and verify the actor state. Never replace a player's save to run this check.
 
-### Live check on December 12, 2026
+## Cross-connection checks
 
-The OStim lab reproduced a repeated request ID when loading an earlier save. The menu reset worked when called directly. SkyUI did not always call it on reload. The player alias now resets the request history on each save load.
+Use the [settings reference](../developer/SkyLink-MCM.md) to compare SkyLink
+and SkyrimNet with SkyUI. Restore each test value. After a lost reply, read
+the current setting before retrying a write.
 
-The patched scripts passed 138 checks on each of two earlier saves, a save made with the fix and a fresh start. SkyLink and SkyrimNet rejected the old IDs. A new request still registered the test actor once. Repeated status checks on a dead test creature returned `dead` without growing queues.
-
-The QASmoke cell also produced base MilkECON location errors. The lab has no matching Creature Framework setup for the original report. This run cannot establish compatibility with that load order.
-
-## Earlier SkyLink and SkyrimNet checks
-
-These checks ran on an OStim test game in December 2026. Use the current
-[settings guide](../SkyLink-MCM.md) for available tools and limits.
-
-- Compared both connections with SkyUI and the saved settings. Changed and
-  restored logging, feeding pose, chest chance, fast travel and production.
-  The master feature switch stayed read-only.
-- Tested with and without optional idles and milk leaks. Unavailable settings
-  rejected writes. A lost reply must trigger a readback before another write.
-- Checked roster gaps, disabled actors, a dead actor and restored membership.
-  Previewing a drink left both inventories alone.
-- Confirmed that declining registration kept the actor off the roster.
-  Replaying the same request did not reopen the prompt.
-- Started self-milking from one connection and read the result from the other.
-  Separate requests kept their own results, including a zero-yield session.
-
-These runs did not simulate a failed disk write or cover every framework.
-For the original test tables, see commit `8a0be50f` under `docs/maintenance/`.
+- Confirm that settings for missing optional components reject writes.
+- Check roster gaps, dead actors and restored membership. A drink preview
+  should leave both inventories unchanged.
+- Start a session through one connection and read its result through the other.
+  Check that separate requests keep separate results, including zero yields.

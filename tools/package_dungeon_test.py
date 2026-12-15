@@ -18,7 +18,7 @@ def main():
   if path.is_file() and path.name!='.gitignore':copy(path,path.relative_to(choice))
  copy(diag/'plugin/MME Pinemoon Mimic Test.esp',Path('MME Pinemoon Mimic Test.esp'))
  copy(ROOT/'SKSE/Plugins/StorageUtilData/MMEAlerts/DungeonTraps.json',Path('SKSE/Plugins/StorageUtilData/MMEAlerts/DungeonTraps.json'))
- copy(ROOT/'docs/Dungeon-Surprises.md',Path('Docs/Dungeon-Surprises.md'))
+ copy(ROOT/'docs/developer/Dungeon-Surprises.md',Path('Docs/developer/Dungeon-Surprises.md'))
  for lang,folder in [('ru','russian'),('zh-CN','chinese')]:
   relative=Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')/(lang+'.json')
   copy(ROOT/'fomod/choices'/folder/'core'/relative,relative)

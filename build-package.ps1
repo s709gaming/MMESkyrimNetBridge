@@ -213,17 +213,17 @@ $standardDefaultsOutputDir = Join-Path $projectRoot "fomod\choices\standard\Scri
 $elsieFixSourceDir = Join-Path $projectRoot "fomod\choices\elsie-compatibility\Source\Scripts"
 $elsieFixOutputDir = Join-Path $projectRoot "fomod\choices\elsie-compatibility\Scripts"
 $elsieFixPlugin = Join-Path $projectRoot "fomod\choices\elsie-compatibility\MME Extensions - Elsie LaVache Fix.esp"
-$elsieFixChangelog = Join-Path $projectRoot "docs\ELSIE-LAVACHE-FIX-CHANGELOG.md"
+$elsieFixChangelog = Join-Path $projectRoot "docs\compatibility\ELSIE-LAVACHE-FIX-CHANGELOG.md"
 $elsieSdkSource = Join-Path $projectRoot "tools\elsie-sdk"
 $installedElsiePlugin = Join-Path $gameRoot "Data\CP_Elsie.esp"
 $jugsPatchSourceDir = Join-Path $projectRoot "fomod\choices\jugs-compatibility\Source\Scripts"
 $jugsPatchOutputDir = Join-Path $projectRoot "fomod\choices\jugs-compatibility\Scripts"
 $jugsSdkSource = Join-Path $projectRoot "tools\jugs-sdk"
-$jugsChangelog = Join-Path $projectRoot "docs\JUGS-COMPATIBILITY-CHANGELOG.md"
+$jugsChangelog = Join-Path $projectRoot "docs\compatibility\JUGS-COMPATIBILITY-CHANGELOG.md"
 $sexLabPPlusChoiceSource = Join-Path $projectRoot "fomod\choices\sexlab-pplus\Source\Scripts"
 $sexLabPPlusChoiceOutput = Join-Path $projectRoot "fomod\choices\sexlab-pplus\Scripts"
 $sexLabPPlusSdkSource = Join-Path $projectRoot "tools\sexlab-pplus-sdk"
-$sexLabPPlusCredit = Join-Path $projectRoot "docs\SEXLAB-PPLUS-COMPATIBILITY.md"
+$sexLabPPlusCredit = Join-Path $projectRoot "docs\compatibility\SEXLAB-PPLUS-COMPATIBILITY.md"
 $skyrimNetPluginId = "s709gaming.mme-extensions"
 $skyrimNetSourceDir = Join-Path $projectRoot "SkyrimNet"
 $skyrimNetManifestPath = Join-Path $skyrimNetSourceDir "manifest.json"
@@ -638,50 +638,30 @@ If (Test-Path -LiteralPath $fomodSource) {
 }
 & python -B (Join-Path $projectRoot 'tools/build_sse_compat.py') (Join-Path $env:MME_MO2_ROOT 'mods/Milk-Mod-Economy-Scripts-20220522.7z') $stageDir
 if ($LASTEXITCODE) { throw 'SE conversion failed' }
+# Preserve relative links and FOMOD paths. Maintenance and release notes stay in Git.
 $packageDocs = Join-Path $stageDir "docs"
-New-Item -ItemType Directory -Force -Path $packageDocs | Out-Null
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Breastfeeding-Scene-Checks.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs/MCM-Catalog.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs/SkyLink-MCM.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Dungeon-Surprises.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Narration-Reaction-Routing.md") -Destination $packageDocs
-Copy-Item -LiteralPath $elsieFixChangelog -Destination $packageDocs
-Copy-Item -LiteralPath $jugsChangelog -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\MME-Compatibility-Override.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\Narration-Editor.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\Original-MME-Fixes.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\Exhaustion-API.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Estrus-Unified-Compatibility.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\SkyrimNet-Actor-Status.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Milk-Leaks-Compatibility.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Milking-Source-API.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Dwemer-Instance-Attachments.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Individual-Armor-Fittings.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Movement-Sounds.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\NPC-Movement-Sounds.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Preferred-Milk-Type.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Armor-Lock-And-Dwemer-Collection.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\Milk-Maid-Knowledge-Pack.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Shout-Breastfeeding.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Actor-Preparation-API.md') -Destination $packageDocs
+$apiDoc = Join-Path $projectRoot "docs\developer\MMEExtensions-Modding-API.md"
+if (!(Test-Path -LiteralPath $apiDoc)) {
+    throw "Required public API documentation is missing: $apiDoc"
+}
+foreach ($section in 'compatibility', 'developer') {
+    $destination = Join-Path $packageDocs $section
+    New-Item -ItemType Directory -Force -Path $destination | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $projectRoot "docs/$section") -File -Filter '*.md' |
+        Copy-Item -Destination $destination
+}
 New-Item -ItemType Directory -Force (Join-Path $packageDocs 'licenses') | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot "extern/oar-api") -Destination (Join-Path $packageDocs "licenses/OAR-API") -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Milk-Fullness-API.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\licenses\nlohmann-json.txt') -Destination (Join-Path $packageDocs 'licenses')
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\OStim-Only-Compatibility.md") -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\MOVEMENT-SLAP-FLAT-MILK-STRIPPING.md") -Destination $packageDocs
 
 New-Item -ItemType Directory -Force (Join-Path $stageDir 'SKSE/Plugins/StorageUtilData/MMEAlerts') | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'SKSE/Plugins/StorageUtilData/MMEAlerts/Localization') -Destination (Join-Path $stageDir 'SKSE/Plugins/StorageUtilData/MMEAlerts') -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Russian-Edition.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Chinese-Edition.md') -Destination $packageDocs
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Personal-Entry-Titles.md') -Destination $packageDocs
 
 $patronPlugin = Join-Path $stageDir 'MME Extensions - Patron Encounters.esp'
 & dotnet run --project (Join-Path $projectRoot 'tools/patron-encounter-builder') -- $patronPlugin
 if ($LASTEXITCODE) { throw 'Patron encounter record build failed' }
 New-Item -ItemType Directory -Force -Path (Join-Path $stageDir 'SEQ') | Out-Null
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Patron-Encounters.md') -Destination $packageDocs
 
 # Copy the active compiled scripts and matching sources.
 foreach ($scriptName in $scriptNames) {
@@ -701,7 +681,6 @@ Copy-Item -LiteralPath $nativeDll -Destination $packageSKSEPlugins
 $movementCatalogOutput = Join-Path $packageSKSEPlugins "MMEExtensions"
 New-Item -ItemType Directory -Force -Path $movementCatalogOutput | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'SKSE/Plugins/MMEExtensions/MovementSounds.json') -Destination $movementCatalogOutput
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/Movement-Sound-Catalog.md') -Destination $packageDocs
 
 
 # OStim Standalone currently ships nipple-sucking only as an MF scene. This
@@ -921,18 +900,6 @@ foreach ($relativeAnimation in $arousalAnimationFiles) {
 # game Data package because unrelated mods commonly use the same root filename.
 Copy-Item -LiteralPath (Join-Path $projectRoot "README.md") -Destination $stageDir
 Copy-Item -LiteralPath (Join-Path $projectRoot "MME-MCP-START-HERE.md") -Destination $stageDir
-Copy-Item -LiteralPath (Join-Path $projectRoot "docs\SkyrimNet-New-Milk-Maid-Action.md") -Destination $packageDocs
-Copy-Item -LiteralPath $sexLabPPlusCredit -Destination $packageDocs
-$apiDoc = Join-Path $projectRoot "docs\MMEExtensions-Modding-API.md"
-if (!(Test-Path -LiteralPath $apiDoc)) {
-    throw "Required public API documentation is missing: $apiDoc"
-}
-Copy-Item -LiteralPath $apiDoc -Destination $packageDocs
-$arousalAnimationDoc = Join-Path $projectRoot "docs\AROUSAL-ANIMATIONS.md"
-if (!(Test-Path -LiteralPath $arousalAnimationDoc)) {
-    throw "Required arousal animation installation guide is missing: $arousalAnimationDoc"
-}
-Copy-Item -LiteralPath $arousalAnimationDoc -Destination $packageDocs
 
 $spidConfig = Join-Path $projectRoot "MMEAlert_DISTR.ini"
 If (Test-Path -LiteralPath $spidConfig) {

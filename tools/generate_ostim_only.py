@@ -56,16 +56,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--mme-source', type=Path, required=True)
     args = parser.parse_args()
-    inventory = json.loads((ROOT / 'docs/OStim-Only-Dependency-Audit.json').read_text())['script_inventory']
-    expected = {item['script']: item['sha256'] for item in inventory}
-    bridge_inputs = json.loads((ROOT / 'tools/ostim-only-builder/bridge-inputs.json').read_text())
-    for name, digest in bridge_inputs.items():
-        if hashlib.sha256((args.mme_source / name).read_bytes()).hexdigest() != digest:
-            raise ValueError('Original bridge source differs from audited baseline: ' + name)
-    for name in ['MilkLactacidScr', 'MilkPUMP', 'MilkPUMP_milkbarrel_example', 'MME_StartMilking', 'MME_CheckForSpriggan', 'MilkPlayerLoadGame', 'MME_Dialogues']:
-        path = args.mme_source / (name + '.psc')
-        if hashlib.sha256(path.read_bytes()).hexdigest() != expected[path.name]:
-            raise ValueError('Original MME source differs from audited baseline: ' + path.name)
+    for manifest in ('bridge-inputs.json', 'mme-inputs.json'):
+        inputs = json.loads((ROOT / 'tools/ostim-only-builder' / manifest).read_text())
+        for name, digest in inputs.items():
+            if hashlib.sha256((args.mme_source / name).read_bytes()).hexdigest() != digest:
+                raise ValueError('Original MME source differs from audited baseline: ' + name)
     output = ROOT / 'fomod/choices/ostim-only/Source/Scripts'
     output.mkdir(parents=True, exist_ok=True)
     variants = {}

@@ -215,7 +215,7 @@ by sender. Test a first dose and a repeat dose separately.
 The original `MME_MilkingDone` event omits the method. Extensions records
 the final method and equipment before the animation starts, then records
 the result after cleanup and before that event. See [Milking source
-API](Milking-Source-API.md).
+API](../developer/Milking-Source-API.md).
 
 When someone joins, changes roles or leaves a roster, Extensions updates
 the information SkyrimNet uses to decide which prompts apply.
@@ -232,7 +232,7 @@ Extensions does not cover.
 Changes apply to the copy a character wears. Older numbered lists are
 read-only. **ERASE LIST** still clears the old list. The three fitting
 spells change only the worn copy. Armor with its own effect still uses
-`MME_CheckForSpriggan`. See [Individual armor fittings](Individual-Armor-Fittings.md)
+`MME_CheckForSpriggan`. See [Individual armor fittings](../developer/Individual-Armor-Fittings.md)
 before upgrading.
 
 ## Optional integrations

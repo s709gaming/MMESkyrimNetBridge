@@ -20,7 +20,7 @@ Load a save and use SkyLink or SkyrimNet. No extra server is needed.
 | Sell bottled milk | Check `mme_milk_market`, then use `mme_milk_transaction` with `sell_all`. Confirm the price in game. Read `lastSale` for the last MCP or API offer. |
 | Gift or drink a bottle | Use `mme_milk_transaction`. Only `give` needs a nearby NPC recipient. |
 | Change a fitting | Use `mme_armor_conversion` on the worn item. For locks, refits or taking armor off, use `mme_armor_service`. |
-| Change a menu setting | Use `mme_mcm` with `{}` for categories or search the [menu catalog](docs/MCM-Catalog.md). |
+| Change a menu setting | Use `mme_mcm` with `{}` for categories or search the [menu catalog](docs/developer/MCM-Catalog.md). |
 
 ## Menu settings
 
@@ -73,4 +73,4 @@ Check the target and warn about possible loss or effects on other saves. Send `"
 
 For groups of settings, use `mme_mcm` with `action=result` and the returned ticket. To apply a preview, reuse its mode, items and slot.
 
-See [examples and limits](docs/SkyLink-MCM.md) and [Papyrus API](docs/MMEExtensions-Modding-API.md).
+See [examples and limits](docs/developer/SkyLink-MCM.md) and [Papyrus API](docs/developer/MMEExtensions-Modding-API.md).

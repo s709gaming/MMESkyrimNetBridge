@@ -46,14 +46,18 @@ def verify_guides(archive):
     status = next((line for line in readme.splitlines() if line.startswith('Release status:')), '')
     assert version and status.rstrip('\\ ') == f'Release status: {version}', 'README and installer versions differ'
     names = set(archive.namelist())
-    roster = archive.read('fomod/choices/maid-roster-ui/Docs/MME-Milk-Maid-Roster.txt').decode('utf-8-sig')
-    for guide in re.findall(r'docs/[A-Za-z0-9_-]+\.md', roster):
-        assert guide in names, f'Roster refers to missing guide {guide}'
+    assert 'fomod/choices/maid-roster-ui/Docs/MME-Milk-Maid-Roster.txt' not in names
+    documents = {'docs/Milk-Fullness-API.md', 'docs/licenses/nlohmann-json.txt'}
+    for section in ('developer', 'compatibility'):
+        documents.update(p.relative_to(ROOT).as_posix() for p in (ROOT / 'docs' / section).glob('*.md'))
+    for name in documents:
+        assert archive.read(name) == (ROOT / name).read_bytes(), name
     for name in names:
+        if name.startswith('docs/') and not name.endswith('/'):
+            assert name in documents or name.startswith('docs/licenses/OAR-API/'), f'Unexpected document in ZIP: {name}'
+            assert not name.endswith(('-Proof.md', '-Implementation.md', '-Review.md', '-Audit.md')), f'Internal notes in ZIP: {name}'
         if not name.endswith('.md'):
             continue
-        if name.startswith('docs/'):
-            assert not name.endswith(('-Proof.md', '-Implementation.md', '-Review.md')), f'Internal notes in ZIP: {name}'
         text = archive.read(name).decode('utf-8-sig')
         for link in re.findall(r'\]\(([^):#]+\.md)(?:#[^)]*)?\)', text):
             target = posixpath.normpath(posixpath.join(posixpath.dirname(name), link))
@@ -74,7 +78,7 @@ def verify(path_to_zip, report_path, compare_published=False):
             assert Path(name).suffix.lower() not in ('.pas','.log','.tmp','.bak','.pyc','.pdb','.obj'),name
             assert Path(name).name.lower() not in ('overrides.json','overrides.previous.json','profile.lock'),name
         pairs={}
-        flavor_inventory=json.loads((ROOT/'docs/Remaining-Flavor-JSON-Inventory.json').read_text(encoding='utf-8'))['entries']
+        flavor_inventory=json.loads((ROOT/'tools/fixtures/flavor-notifications.json').read_text(encoding='utf-8'))
         flavor_scripts={Path(row['source']).stem for row in flavor_inventory}|{'MMEFlavorText'}
         for script in sorted(flavor_scripts|{'MMETentacleTiers','MMETentacleEffects','MMEAlertsController','MMEAlertsMCM','MMEAlertsSkyrimNet','MMEArousalEffects'}):
             source=f'Source/Scripts/{script}.psc';compiled=f'Scripts/{script}.pex'
@@ -88,7 +92,7 @@ def verify(path_to_zip, report_path, compare_published=False):
         assert archive.read(flavor_path)==(ROOT/flavor_path).read_bytes()
         pools = json.loads(archive.read(flavor_path))
         for entry in flavor_inventory:
-            key = entry['proposedId'].rsplit('.', 1)[-1]
+            key = entry['key']
             assert pools[key], key
         for name in ('Injection','TentacleEffectNarration'):
             path=f'SKSE/Plugins/StorageUtilData/MMEAlerts/{name}.json'

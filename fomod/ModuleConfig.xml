@@ -79,7 +79,7 @@
                 <file source="fomod\choices\sexlab-pplus\Source\Scripts\MilkPlayerLoadGame.psc" destination="Source\Scripts\MilkPlayerLoadGame.psc" priority="30" />
                 <file source="fomod\choices\sexlab-pplus\Source\Scripts\MME_Dialogues.psc" destination="Source\Scripts\MME_Dialogues.psc" priority="30" />
                 <file source="fomod\choices\sexlab-pplus\Source\Scripts\MMESexLabBreastfeedingBackend.psc" destination="Source\Scripts\MMESexLabBreastfeedingBackend.psc" priority="30" />
-                <file source="docs\SEXLAB-PPLUS-COMPATIBILITY.md" destination="Docs\MME Extensions - SexLab P+ Compatibility.md" priority="30" />
+                <file source="docs\compatibility\SEXLAB-PPLUS-COMPATIBILITY.md" destination="Docs\MME Extensions - SexLab P+ Compatibility.md" priority="30" />
               </files>
               <conditionFlags>
                 <flag name="mmeNoSexLab">false</flag>
@@ -94,7 +94,7 @@
                 <folder source="fomod\choices\ostim-only\Scripts" destination="Scripts" priority="40" />
                 <folder source="fomod\choices\ostim-only\Source\Scripts" destination="Source\Scripts" priority="40" />
                 <file source="fomod\choices\ostim-only\MilkModNEW.esp" destination="MilkModNEW.esp" priority="40" />
-                <file source="docs\OStim-Only-Compatibility.md" destination="Docs\MME OStim-only.md" priority="40" />
+                <file source="docs\compatibility\OStim-Only-Compatibility.md" destination="Docs\MME OStim-only.md" priority="40" />
               </files>
               <conditionFlags>
                 <flag name="mmeNoSexLab">true</flag>
@@ -179,7 +179,7 @@
                 <folder source="fomod/choices/milk-leaks/Scripts" destination="Scripts" priority="60" />
                 <folder source="fomod/choices/milk-leaks/Source" destination="Source" priority="60" />
                 <folder source="fomod/choices/milk-leaks/SEQ" destination="SEQ" priority="60" />
-                <file source="docs/Milk-Leaks-Compatibility.md" destination="Docs/Milk Leaks Compatibility.md" priority="60" />
+                <file source="docs/compatibility/Milk-Leaks-Compatibility.md" destination="Docs/Milk Leaks Compatibility.md" priority="60" />
               </files><conditionFlags><flag name="mmeRussianLeaks">true</flag></conditionFlags>
               <typeDescriptor><dependencyType><defaultType name="NotUsable" /><patterns><pattern><dependencies operator="And"><fileDependency file="OninusLactis.esp" state="Active" /></dependencies><type name="Recommended" /></pattern></patterns></dependencyType></typeDescriptor>
             </plugin>
@@ -187,7 +187,7 @@
               <description>Milk Maids spurt at 100% fullness and leak while full. Requires Milk FX. Takes priority over Oninus for fullness effects.</description>
               <files>
                 <file source="fomod/choices/milk-fx/MilkFX.enabled" destination="SKSE/Plugins/MMEExtensions/MilkFX.enabled" priority="60" />
-                <file source="docs/Milk-Leaks-Compatibility.md" destination="Docs/Milk Leaks Compatibility.md" priority="60" />
+                <file source="docs/compatibility/Milk-Leaks-Compatibility.md" destination="Docs/Milk Leaks Compatibility.md" priority="60" />
               </files>
               <typeDescriptor><type name="Optional" /></typeDescriptor>
             </plugin>
@@ -196,7 +196,7 @@
               <files>
                 <file source="fomod/choices/estrus-unified/Scripts/MMEEstrusPregnancyTest.pex" destination="Scripts/MMEEstrusPregnancyTest.pex" priority="60" />
                 <file source="fomod/choices/estrus-unified/Source/Scripts/MMEEstrusPregnancyTest.psc" destination="Source/Scripts/MMEEstrusPregnancyTest.psc" priority="60" />
-                <file source="docs/Estrus-Unified-Compatibility.md" destination="Docs/Estrus Unified Compatibility.md" priority="60" />
+                <file source="docs/compatibility/Estrus-Unified-Compatibility.md" destination="Docs/Estrus Unified Compatibility.md" priority="60" />
               </files>
               <conditionFlags>
                 <flag name="mmeEstrusUnified">true</flag>
@@ -249,7 +249,7 @@
                 <file source="fomod\choices\elsie-compatibility\Source\Scripts\ELVPlayerAliasscript.psc" destination="Source\Scripts\ELVPlayerAliasscript.psc" priority="20" />
                 <file source="fomod\choices\elsie-compatibility\Source\Scripts\ELV_MMNPC_Scene_milk.psc" destination="Source\Scripts\ELV_MMNPC_Scene_milk.psc" priority="20" />
                 <file source="fomod\choices\elsie-compatibility\Source\Scripts\ELV_MMNPC_Scene_milkingTime.psc" destination="Source\Scripts\ELV_MMNPC_Scene_milkingTime.psc" priority="20" />
-                <file source="docs\ELSIE-LAVACHE-FIX-CHANGELOG.md" destination="Docs\MME Extensions - Elsie LaVache Fix Changelog.md" priority="20" />
+                <file source="docs\compatibility\ELSIE-LAVACHE-FIX-CHANGELOG.md" destination="Docs\MME Extensions - Elsie LaVache Fix Changelog.md" priority="20" />
               </files><conditionFlags><flag name="mmeRussianElsie">true</flag></conditionFlags>
               <typeDescriptor>
                 <dependencyType>
@@ -272,7 +272,7 @@
               <files>
                 <folder source="fomod\choices\jugs-compatibility\Scripts" destination="Scripts" priority="20" />
                 <folder source="fomod\choices\jugs-compatibility\Source\Scripts" destination="Source\Scripts" priority="20" />
-                <file source="docs\JUGS-COMPATIBILITY-CHANGELOG.md" destination="Docs\MME Extensions - JUGS Compatibility Changelog.md" priority="20" />
+                <file source="docs\compatibility\JUGS-COMPATIBILITY-CHANGELOG.md" destination="Docs\MME Extensions - JUGS Compatibility Changelog.md" priority="20" />
               </files>
               <typeDescriptor>
                 <dependencyType>

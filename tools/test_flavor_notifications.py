@@ -8,7 +8,7 @@ from test_tentacle_tiers import translate
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT/'Source/Scripts/MMEFlavorText.psc').read_text(encoding='utf-8')
-INVENTORY = json.loads((ROOT/'docs/Remaining-Flavor-JSON-Inventory.json').read_text(encoding='utf-8'))['entries']
+INVENTORY = json.loads((ROOT/'tools/fixtures/flavor-notifications.json').read_text(encoding='utf-8'))
 
 class FacadeTests(unittest.TestCase):
     def setUp(self):
@@ -233,9 +233,10 @@ class InventoryTests(unittest.TestCase):
         schema=json.loads((ROOT/'tools/flavor-notification-schema.json').read_text(encoding='utf-8'))
         self.assertEqual(len(config),39)
         self.assertEqual(set(config),set(schema))
+        self.assertEqual(len(INVENTORY),26)
         self.assertEqual(sum(e['minor'] for e in INVENTORY),17)
         for e in INVENTORY:
-            key=e['proposedId'].split('.')[-1]
+            key=e['key']
             if key in RESCUE_DEFAULTS:
                 expected=RESCUE_DEFAULTS[key]
                 self.assertEqual(config[key],[expected])
@@ -245,7 +246,7 @@ class InventoryTests(unittest.TestCase):
                 for variant in config[key]:
                     self.assertEqual(set(re.findall(r'\{([^{}]+)\}',variant)),{'actor'})
             else:
-                self.assertEqual(config[key],[e['proposedTemplate']])
+                self.assertEqual(config[key],[e['template']])
             self.assertEqual(schema[key]['required'],e['requiredTokens'])
             source=(ROOT/e['source']).read_text(encoding='utf-8')
             matching=[line for line in source.splitlines() if 'MMEFlavorText.Text("'+key+'",' in line]

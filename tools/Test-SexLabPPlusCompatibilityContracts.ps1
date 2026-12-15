@@ -65,7 +65,7 @@ Assert-Contract ($registryEvents.Count -eq 14 -and $fnisEvents.Count -eq 14) 're
 foreach ($eventName in $registryEvents) {
     Assert-Contract ($fnisEvents -contains $eventName) "SLSB event $eventName has a matching FNIS behavior event"
 }
-Assert-Contract (Test-Path -LiteralPath (Join-Path $root 'docs\SEXLAB-PPLUS-COMPATIBILITY.md')) 'P+ credit, permission, and installation document is present'
+Assert-Contract (Test-Path -LiteralPath (Join-Path $root 'docs\compatibility\SEXLAB-PPLUS-COMPATIBILITY.md')) 'P+ credit, permission, and installation document is present'
 
 $stageHook = Get-Content -LiteralPath (Join-Path $choiceRoot 'Source\Scripts\MilkPlayerLoadGame.psc') -Raw | Remove-MMELocalizationWrappers
 $hookStart = $stageHook.Substring($stageHook.IndexOf('Event OnSexLabStart('))
