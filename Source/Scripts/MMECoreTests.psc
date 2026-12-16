@@ -4,6 +4,9 @@ Scriptname MMECoreTests Hidden
 ; Use temporary lists. The actor's saved data stays untouched.
 Int[] Function Run() Global
     Int[] results = new Int[2]
+    Check(results, MMEArmorConfirmation.Question("add:living") != MMEArmorConfirmation.Question("add:parasite") && MMEArmorConfirmation.Question("add:milk") != MMEArmorConfirmation.Question("add:dwemer"), "separate fitting offers")
+    Check(results, MMEArmorConfirmation.Question("remove:milk") != MMEArmorConfirmation.Question("remove") && MMEArmorConfirmation.Question("unlock") != MMEArmorConfirmation.Question("refit"), "separate armor services")
+    Check(results, MMEArmorConfirmation.Question("sell_all") == "" && !MMEArmorConfirmation.Valid(0), "only approved armor work")
     Check(results, MMEMilkTrade.Payout(31, 0, 10) == 15 && MMEMilkTrade.Payout(30, 5, 40) == 50 && MMEMilkTrade.Payout(1, 3, 20) == 0, "milk sale payment")
     Check(results, MMEVendorServices.Kind("milk") == 1 && MMEVendorServices.Kind("living") == 2 && MMEVendorServices.Kind("parasite") == 3 && MMEVendorServices.Kind("dwemer") == 4 && MMEVendorServices.Kind("all") == 0, "one fitting at a time")
     Check(results, MMEMaidDetails.Key("growthPerMilk") == "MME.MilkMaid.BoobIncr" && MMEMaidDetails.Key("scale") == "", "growth is separate from capacity")

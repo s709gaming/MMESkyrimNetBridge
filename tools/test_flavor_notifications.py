@@ -168,11 +168,12 @@ class ArmorServiceTests(unittest.TestCase):
             MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),
             MMEItemAttachments=NS(GetClassFast=lambda *_:kind,GetClass=lambda *_:kind,Tag=lambda *_:'tag'),
             MMEArmorContext=NS(Fitting=lambda k:'milk' if k else ''),
-            MMEExtensionsNative=NS(GetDwemerAttachmentTag=lambda *_:'tag' if kind else ''),
+            MMEExtensionsNative=NS(GetDwemerAttachmentTag=lambda *_:'tag' if kind else '', ArmorServiceAnswer=lambda *_:1),
+            MMEArmorConfirmation=NS(Ask=lambda *_:42),
             MMEArmorNotices=NS(Done=env['Done'],Blocked=env['Blocked']),
             MMEAlertsSkyrimNet=NS(ShareService=lambda helper,wearer,result:shared.append(result)),
             MMEArmorRemoval=NS(GetVerificationDelay=lambda:3), Utility=NS(Wait=lambda delay:None),
-            MMEOriginalSettings=NS(Failure=lambda *_:None),CheckedRequest=lambda *_:reply)
+            MMEOriginalSettings=NS(Failure=lambda *_:None),CheckedRequest=lambda *args:"ready" if args[-1]==0 else reply)
         for name,args in [('Setback','result'),('Speak','vendor,who,request,ally=False')]:
             exec(translate(name,args,source),env)
         success='stage=checked|verified=True'
@@ -182,7 +183,7 @@ class ArmorServiceTests(unittest.TestCase):
             ('remove',1,False,'stage=queued','removed_fitted'),('remove',0,False,'stage=queued','remove'),
             ('remove',1,True,'stage=queued','still_worn'),('detach',1,True,'stage=checked|verified=False','partial')]:
             with self.subTest(request=action,outcome=outcome):
-                locks=iter([True,False])
+                locks=iter([True,True,False])
                 env['MMETimedArmorLock'].IsLocked=lambda _:next(locks)
                 env['Speak']('Adrianne',who,action)
                 self.assertEqual(shared,[outcome])

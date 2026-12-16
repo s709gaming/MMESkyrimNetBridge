@@ -13,6 +13,54 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Services(unittest.TestCase):
+    def test_armor_question_matches_the_service(self):
+        player,ally,vendor="Player","Lydia","Adrianne"
+        env=dict(add=add, Game=NS(GetPlayer=lambda:player), MMELocalization=NS(Text=lambda text:text),
+                 MMEForcedMilkDrink=NS(GetActorName=str),
+                 MMEArmorNotices=NS(Owner=lambda who:"your" if who==player else who+"'s"),
+                 MMENarrationText=NS(Render=lambda line,k,v,k2,v2:line.format(**{k:v,k2:v2})),
+                 StringUtil=NS(Find=lambda s,t:s.find(t)), CanBecomeMaid=lambda _:True)
+        load(env,"MMEArmorConfirmation",dict(Question="request",Prompt="vendor,who,request,locked"))
+        prompt=env["Prompt"]
+        for kind in ("milk","dwemer","living","parasite"):
+            self.assertIn("Milk Maid", prompt(vendor,player,"add:"+kind,False))
+            line=prompt(vendor,ally,"add:"+kind,False)
+            self.assertIn("Lydia's",line)
+            self.assertNotIn("Milk Maid",line)
+            self.assertIn("releases the lock",prompt(vendor,player,"remove:"+kind,True))
+        env["CanBecomeMaid"]=lambda _:False
+        self.assertNotIn("Milk Maid",prompt(vendor,player,"add:milk",False))
+        self.assertIn("breathing room",prompt(vendor,player,"refit",False))
+        self.assertEqual(prompt(vendor,player,"sell_all",False),"")
+        self.assertIn("releases the lock",prompt(vendor,ally,"remove",True))
+        self.assertNotIn("releases the lock",prompt(vendor,player,"unlock",True))
+
+    def test_only_yes_keeps_the_armor_offer_open_for_commit(self):
+        released, alarms = [], []
+        def read(ticket, finish):
+            if finish:
+                released.append(ticket)
+                return 0
+            return next(answers,0)
+        env=dict(add=add, Prompt=lambda *_:"Confirm?", MMELocalization=NS(Text=str),
+                 MMEExtensionsNative=NS(AskArmorService=lambda *_:issued,ArmorServiceAnswer=read),
+                 UI=NS(IsMenuOpen=lambda menu:False), Utility=NS(WaitMenuMode=lambda _:None),
+                 MMELog=NS(MasterDiagnostic=lambda _:None), Failed=lambda *args:alarms.append(args))
+        load(env,"MMEArmorConfirmation",dict(Ask="vendor,who,item,request,locked",Valid="ticket"))
+        for issued,answer,expected in [(0,0,0),(-1,0,-1),(73,1,73),(73,2,-2),
+                                       (73,3,-3),(73,4,-3),(73,0,-3)]:
+            with self.subTest(issued=issued,answer=answer):
+                answers=iter([0,answer,answer])
+                released.clear()
+                alarms.clear()
+                value=env["Ask"]("Arcadia","Player","coat","add:living",False)
+                self.assertEqual(value,expected)
+                self.assertEqual(released,[73] if issued>0 and answer!=1 else [])
+                self.assertEqual(bool(alarms),issued<0 or (issued>0 and answer in (0,4)))
+                if value>0:
+                    self.assertTrue(env["Valid"](value))
+                    self.assertFalse(env["Valid"](value))
+
     def test_specialists_and_experienced_helpers(self):
         env = {}
         exec(translate("CanHelp", "request,kindId,smith,specialist,experienced", script("MMEVendorServices")), env)
@@ -80,7 +128,8 @@ class Services(unittest.TestCase):
         milk = NS(IsRunning=lambda:True, MilkSlaveFaction="slave")
         env = dict(add=add, Game=NS(GetPlayer=lambda:player), MMEState=NS(Milk=lambda:milk),
             MMEAlertsController=NS(IsExtensionsEnabled=lambda:True,IsDhlpSuspended=lambda:False),
-            MMEExtensionsNative=NS(GetNearbyActors=lambda radius:actors),
+            MMEExtensionsNative=NS(GetNearbyActors=lambda radius:actors,ArmorServiceAnswer=lambda *_:1),
+            MMEArmorConfirmation=NS(Ask=lambda *_:42, Valid=lambda ticket:ticket==42),
             MMEAlertsSkyrimNet=NS(ResolveActorName=lambda actor,fallback:actor.name,
                                   ShareService=lambda *args:events.append(args)),
             MMEArmorNotices=NS(Done=lambda *args:notices.append(args),Blocked=lambda why:None),
@@ -94,7 +143,7 @@ class Services(unittest.TestCase):
                 GetClassFast=lambda *a:0,GetClass=lambda a,i:writes[-1][2] if confirmed else 0),
             StorageUtil=NS(GetIntValue=lambda *a:0),MMEDwemerArmor=NS(GetSequenceKey=lambda:"busy"))
         load(env,"MMEVendorServices",dict(Kind="fitting",CanUseFittings="wearer,milk",
-             Qualified="vendor,who,milk,armorClass",CheckedRequest="who,request,vendor,previous,tag",
+             Qualified="vendor,who,milk,armorClass",CheckedRequest="who,request,vendor,previous,tag,ticket=-1",
              HasUniqueNearbyName="wearer",Setback="result",Speak="vendor,who,request,ally=False",
              CanHelp="request,kindId,smith,specialist,experienced"))
         env["Skilled"] = lambda v,r,k,m:env["CanHelp"](r,k,smith,not smith,False)
@@ -103,7 +152,25 @@ class Services(unittest.TestCase):
         def describe():
             return env["AllyOutfit"](ally,milk,ally.name,coat)
         self.assertIn("room for a fitting",describe())
+        # A refusal, busy prompt or changed garment must leave the ally untouched.
         confirmed = True
+        smith = True
+        for answer in (-2, 0, -3):
+            env["MMEArmorConfirmation"].Ask=lambda *_:answer
+            self.assertEqual(env["Speak"](vendor,ally,"add:milk",True),"stage=cancelled")
+            self.assertFalse(writes or notices)
+        self.assertEqual([e[2] for e in events],["declined","cancelled"])
+        events.clear()
+        def change_coat(*_):
+            nonlocal coat
+            coat = "another coat"
+            return 42
+        env["MMEArmorConfirmation"].Ask=change_coat
+        env["Speak"](vendor,ally,"add:milk",True)
+        self.assertFalse(writes or notices)
+        coat="coat"
+        events.clear()
+        env["MMEArmorConfirmation"].Ask=lambda *_:42
         for number,kind in enumerate(("milk","living","parasite","dwemer"),1):
             path = ROOT/"SkyrimNet/actions"/f"mme_fit_{kind}_to_ally.yaml"
             body = path.read_text()
@@ -252,6 +319,7 @@ class Services(unittest.TestCase):
         env = dict(MMETimedArmorLock=lock, MMEItemAttachments=NS(Tag=lambda a,i:"7"),
                    MMELog=NS(MasterDiagnostic=lambda s:None),
                    Skilled=lambda helper,*args:helper=="artisan", who="wearer", milk=True)
+        env.update(ticket=42,MMEArmorConfirmation=NS(Valid=lambda n:n==42))
         block = "Function CheckLock()\n" + guard + "Return True\nEndFunction"
         exec(translate("CheckLock","vendor,adding,item,tag",block),env)
         check = env["CheckLock"]
@@ -260,6 +328,11 @@ class Services(unittest.TestCase):
             self.assertIn("stage=blocked",check(*args))
         self.assertIs(check("artisan",False,"coat",""),True)  # No request to release a lock.
         self.assertEqual(calls,[])
+        for ticket in (0,99):
+            env["ticket"]=ticket
+            self.assertIn(check("artisan",False,"coat","7"),("ready","stage=blocked|reason=Armor changed"))
+            self.assertFalse(calls)
+        env["ticket"]=42
         self.assertIs(check("artisan",False,"coat","7"),True)
         self.assertEqual(calls,["wearer"])
 

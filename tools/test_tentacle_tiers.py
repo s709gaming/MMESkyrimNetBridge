@@ -41,7 +41,9 @@ def translate(name, parameters, source=SOURCE):
             text = 'return ' + text[7:]
         elif text == 'Return':
             text = 'return'
-        if ' as ' in text or re.search(r'\b(?:new|EndIf|EndWhile)\b', text):
+        # Dialogue can say "as a Milk Maid" without casting a value.
+        code = re.sub(r'"(?:\\.|[^"\\])*"', '""', text)
+        if ' as ' in code or re.search(r'\b(?:new|EndIf|EndWhile)\b', code):
             raise AssertionError('Unsupported Papyrus in probability test: '+text)
         lines.append('    '*indent + text)
         if text.endswith(':'):

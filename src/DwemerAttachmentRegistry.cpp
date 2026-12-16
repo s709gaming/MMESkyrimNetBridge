@@ -297,8 +297,60 @@ std::string Result(RE::StaticFunctionTag*,int token,bool cancel) {
  auto result=it->second.result.empty()?std::string("error|request cancelled before execution"):it->second.result;
  requests.erase(it);return result;
 }
+// One question at a time. A change of outfit voids the answer, even for two identical tunics.
+struct Offer {
+ int ticket{};
+ ID wearer{};
+ bool changed{};
+ int answer{};  // 0 waiting, 1 yes, 2 no, 3 changed, 4 unavailable
+};
+Offer offer;
+int lastOffer{};
+class Answer final : public RE::IMessageBoxCallback {
+ public:
+ explicit Answer(int id) : ticket(id) {}
+ void Run(std::uint8_t button) override {
+  std::scoped_lock lock(mutex);
+  if (offer.ticket==ticket && !offer.answer) offer.answer = offer.changed ? 3 : (button==1 ? 1 : 2);
+ }
+ private:
+ int ticket;
+};
+
+int Ask(RE::StaticFunctionTag*, RE::Actor* wearer, RE::TESObjectARMO* item, std::string text, std::string yes, std::string no) {
+ if (!wearer || text.empty() || yes.empty() || no.empty()) return -1;
+ std::scoped_lock lock(mutex);
+ if (offer.ticket) return 0;
+ if (lastOffer==INT_MAX) return -1;
+ const auto ticket=++lastOffer;
+ offer={ticket,wearer->GetFormID()};
+ const ID armor=item ? item->GetFormID() : 0;
+ SKSE::GetTaskInterface()->AddTask([ticket,armor,text,yes,no] {
+  std::scoped_lock taskLock(mutex);
+  if (offer.ticket!=ticket || offer.answer) return;
+  auto* actor=RE::TESForm::LookupByID<RE::Actor>(offer.wearer);
+  auto* worn=actor ? actor->GetWornArmor(RE::BIPED_MODEL::BipedObjectSlot::kBody) : nullptr;
+  if (offer.changed || !actor || (worn ? worn->GetFormID() : 0)!=armor) { offer.answer=3; return; }
+  RE::BSString body(text.c_str());
+  RE::BSTArray<RE::BSString> buttons;
+  // Put No first for keyboard and controller navigation.
+  buttons.emplace_back(no.c_str());
+  buttons.emplace_back(yes.c_str());
+  RE::BSTSmartPointer<RE::IMessageBoxCallback> callback(new Answer(ticket));
+  if (!RE::MessageBoxMenu::Create(body,callback,0,0,10,buttons)) offer.answer=4;
+ });
+ return ticket;
+}
+int AnswerFor(RE::StaticFunctionTag*, int ticket, bool finish) {
+ std::scoped_lock lock(mutex);
+ if (ticket<=0 || ticket!=offer.ticket) return 3;
+ const int answer=offer.answer;
+ if (finish) offer={};
+ return answer;
+}
+
 void Clear() {
- std::scoped_lock lock(mutex);++generation;records.clear();nextSerial=0;views.clear();refreshing.clear();requests.clear();failures.clear();usable=true;
+ std::scoped_lock lock(mutex);++generation;offer={};records.clear();nextSerial=0;views.clear();refreshing.clear();requests.clear();failures.clear();usable=true;
 }
 void Save(SKSE::SerializationInterface* io) {
  std::scoped_lock lock(mutex);
@@ -327,7 +379,17 @@ class Events final:public RE::BSTEventSink<RE::TESFormDeleteEvent>,public RE::BS
  }
  RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* e,RE::BSTEventSource<RE::TESEquipEvent>*) override {
   auto* armor=e?RE::TESForm::LookupByID<RE::TESObjectARMO>(e->baseObject):nullptr;
-  if(e && e->actor && armor && armor->GetSlotMask().any(RE::BIPED_MODEL::BipedObjectSlot::kBody)) {std::scoped_lock lock(mutex);const auto id=e->actor->GetFormID();views.erase(id);Refresh(id);}
+  if(e && e->actor && armor && armor->GetSlotMask().any(RE::BIPED_MODEL::BipedObjectSlot::kBody)) {
+   std::scoped_lock lock(mutex);
+   const auto id=e->actor->GetFormID();
+   if (offer.wearer==id) {
+    // Keep the slot until the player closes the old question.
+    offer.changed=true;
+    if (offer.answer==1) offer.answer=3;
+   }
+   views.erase(id);
+   Refresh(id);
+  }
   return RE::BSEventNotifyControl::kContinue;
  }
  RE::BSEventNotifyControl ProcessEvent(const RE::TESUniqueIDChangeEvent* e,RE::BSTEventSource<RE::TESUniqueIDChangeEvent>*) override {
@@ -360,6 +422,8 @@ void Register(RE::BSScript::IVirtualMachine* vm) {
  vm->RegisterFunction("IsWornAttachmentFromTrap","MMEExtensionsNative",IsTrap);
  vm->RegisterFunction("IsWornAttachmentTrapEligible","MMEExtensionsNative",TrapEligible);
  vm->RegisterFunction("GetWornItemAttachmentClass","MMEExtensionsNative",ItemClass);
+ vm->RegisterFunction("AskArmorService","MMEExtensionsNative",Ask);
+ vm->RegisterFunction("ArmorServiceAnswer","MMEExtensionsNative",AnswerFor);
  vm->RegisterFunction("QueueItemAttachment","MMEExtensionsNative",QueueClass);
  vm->RegisterFunction("CancelDwemerRequests","MMEExtensionsNative",Cancel);
  vm->RegisterFunction("GetDwemerAttachmentTag","MMEExtensionsNative",Tag);
@@ -375,5 +439,5 @@ void Initialize() {
  auto* holder=RE::ScriptEventSourceHolder::GetSingleton();
  holder->AddEventSink<RE::TESFormDeleteEvent>(&sink);holder->AddEventSink<RE::TESEquipEvent>(&sink);holder->AddEventSink<RE::TESUniqueIDChangeEvent>(&sink);holder->AddEventSink<RE::TESContainerChangedEvent>(&sink);
 }
-void Invalidate() {std::scoped_lock lock(mutex);++generation;views.clear();refreshing.clear();requests.clear();}
+void Invalidate() {std::scoped_lock lock(mutex);++generation;offer={};views.clear();refreshing.clear();requests.clear();}
 }

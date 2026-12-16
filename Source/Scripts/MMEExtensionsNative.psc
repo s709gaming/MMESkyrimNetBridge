@@ -91,6 +91,9 @@ Bool Function ApplyMaidBodyMorphs(Actor target, String[] names, Float[] values, 
 String Function GetMaidBodyFailureReason(Actor target, Int token) Global Native
 
 ; Individual artisan Dwemer attachments. Inventory access is queued to the game thread.
+; A ticket belongs to one outfit and expires on load.
+Int Function AskArmorService(Actor wearer, Armor item, String question, String yes, String no) Global Native
+Int Function ArmorServiceAnswer(Int ticket, Bool finish) Global Native
 String Function GetDwemerItemIdentity(Actor wearer, Armor item) Global Native
 Bool Function HasWornDwemerAttachment(Actor wearer, Armor item) Global Native
 Bool Function DwemerLabelNeedsUpdate(Actor wearer, Armor item) Global Native

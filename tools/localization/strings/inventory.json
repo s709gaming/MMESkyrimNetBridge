@@ -1,12 +1,14 @@
 {
+  "MMEAlert.esp": 74,
+  "Source\\MMECompatibilityOverrides\\MME_CheckForSpriggan.psc": 8,
   "Source\\MMECompatibilityOverrides\\MilkECON.psc": 13,
   "Source\\MMECompatibilityOverrides\\MilkMCM.psc": 78,
   "Source\\MMECompatibilityOverrides\\MilkPlayerLoadGame.psc": 4,
   "Source\\MMECompatibilityOverrides\\MilkQUEST.psc": 57,
-  "Source\\MMECompatibilityOverrides\\MME_CheckForSpriggan.psc": 8,
   "Source\\Scripts\\MMEAlchemistDialogue.psc": 1,
   "Source\\Scripts\\MMEAlertsMCM.psc": 764,
   "Source\\Scripts\\MMEAlertsSkyrimNet.psc": 11,
+  "Source\\Scripts\\MMEArmorConfirmation.psc": 13,
   "Source\\Scripts\\MMEArmorScript.psc": 1,
   "Source\\Scripts\\MMEAutoRelief.psc": 1,
   "Source\\Scripts\\MMEBlacksmithDialogue.psc": 1,
@@ -40,8 +42,7 @@
   "Source\\Scripts\\MMETimedArmorLock.psc": 1,
   "Source\\Scripts\\MMEToolNotifications.psc": 42,
   "Source\\Scripts\\MMETrapArmorDialogue.psc": 1,
-  "MMEAlert.esp": 74,
+  "fomod\\choices\\elsie-compatibility\\MME Extensions - Elsie LaVache Fix.esp": 8,
   "fomod\\choices\\maid-roster-ui\\MME Extensions - Maid Roster.esp": 1,
-  "fomod\\choices\\milk-leaks\\MME Extensions - Milk Leaks.esp": 1,
-  "fomod\\choices\\elsie-compatibility\\MME Extensions - Elsie LaVache Fix.esp": 8
+  "fomod\\choices\\milk-leaks\\MME Extensions - Milk Leaks.esp": 1
 }

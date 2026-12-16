@@ -1989,7 +1989,7 @@ Function NarrateDungeonTrap(Actor subject, String prompt, Bool completed = False
     MMEDungeonTrapReactions.Publish(subject, prompt, completed, kind)
 EndFunction
 
-; Give the conversation a short memory only after the service succeeds.
+; Tell the conversation what actually happened, including a declined offer.
 Function ShareService(Actor speaker, Actor wearer, String request) Global
     If !speaker || !wearer || !IsExtensionsEnabled() || !IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         Return
@@ -2001,6 +2001,10 @@ Function ShareService(Actor speaker, Actor wearer, String request) Global
         text = helper + " bought all the bottled milk " + client + " offered and paid in full."
     ElseIf request == "unlock"
         text = helper + " released the lock on " + client + "'s armor."
+    ElseIf request == "declined"
+        text = "The offer was declined. " + helper + " left " + client + "'s outfit alone."
+    ElseIf request == "cancelled"
+        text = helper + " stopped before making any changes to " + client + "'s outfit."
     ElseIf request == "removed_fitted"
         text = helper + " helped " + client + " take the garment off. The fitting is still attached to it."
     ElseIf request == "partial"

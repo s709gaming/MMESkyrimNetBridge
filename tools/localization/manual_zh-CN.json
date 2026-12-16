@@ -1763,5 +1763,16 @@
   "Milking gear resized. A perfect fit!": "挤奶装备尺寸改好了。正合适！",
   "The outfit came off, fitting and all!": "衣服连同配件一起脱下啦！",
   "That devious armor is off. Sweet freedom!": "磨人的盔甲脱下啦。自由真甜美！",
-  "Couldn't confirm a refit. Check the size before asking again.": "无法确认是否已调整。请先检查尺寸。"
+  "Couldn't confirm a refit. Check the size before asking again.": "无法确认是否已调整。请先检查尺寸。",
+  "{helper} wants to slip some milking equipment beneath {owner} armor. Shall we put the girls to work?": "{helper}想在{owner}的护甲下悄悄装上挤奶器。让姑娘们开工吗？",
+  "{helper} wants to tuck something alive beneath {owner} armor. It may get a little handsy. Proceed?": "{helper}想在{owner}的护甲下塞个活物。它的手可能不太老实。继续吗？",
+  "{helper} wants to slip a rather affectionate tentacle parasite beneath {owner} armor. What could possibly go wrong?": "{helper}想在{owner}的护甲下放一只格外黏人的触手寄生虫。能出什么岔子呢？",
+  "{helper} wants to install a Dwemer milking device beneath {owner} armor. Ancient technology, modern pleasures. Proceed?": "{helper}想在{owner}的护甲下安装锻莫挤奶器。古老的技术，现代的享受。继续吗？",
+  "{helper} wants to remove the attachment beneath {owner} armor. Had enough fun already?": "{helper}想拆下{owner}护甲下的附件。这就玩够了？",
+  "{helper} offers to unlock {owner} devious armor. Had enough of being under lock and tease?": "{helper}愿意解开{owner}的束缚护甲。被锁着逗弄的滋味，尝够了吗？",
+  "{helper} offers to tease {owner} devious armor off. Shall we let those clever fingers get to work?": "{helper}想慢慢脱下{owner}的束缚护甲。让这双巧手施展一下吗？",
+  "{helper} offers to give the girls a little more breathing room. Shall we loosen things up?": "{helper}想让姑娘们透口气。把带子松一松吗？",
+  "{helper} wants to slip a rather affectionate tentacle parasite beneath {owner} armor. Shall we give her something else to carry?": "{helper}想在{owner}的护甲下放一只格外黏人的触手寄生虫。让她再多背点东西吗？",
+  "This may also launch your career as a Milk Maid.": "这也许会开启你的奶女郎生涯。",
+  "This also releases the lock.": "这也会解开锁。"
 }
