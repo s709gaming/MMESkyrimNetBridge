@@ -91,10 +91,14 @@ class Menu(unittest.TestCase):
     def test_menu_coverage(self):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
-        self.assertEqual(sum(map(len, rows.values())), 254)
+        # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
+        self.assertEqual(sum(map(len, rows.values())), 253)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 261)
+        self.assertEqual(len(entries), 262)
+        self.assertIn(("milkLeakProvider", "enum", "Original MME", "Milk Leak System"), groups["body"])
+        self.assertIn(("enableMilkLeaks", "switch", "1", "Enable Milk Leaking"), groups["body"])
+        self.assertIn('MMEMenuCatalog.Request("body.milkLeakProvider", "set", choices[index], "MCM")', MENU)
         self.assertIn(("enableMCPNotifications", "switch", "1", "MCP Notifications"), groups["general"])
         self.assertIn(("landingSound", "enum", "Moan Slap (Random)", "Landing Sound"), groups["body"])
         self.assertIn('MMEMenuCatalog.Request("body.landingSound", "set", choices[index], "MCM")', MENU)

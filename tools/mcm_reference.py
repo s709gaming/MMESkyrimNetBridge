@@ -47,7 +47,8 @@ def tips(menu):
         "enableAutoSelfMilking": "Let the player and nearby Maids milk themselves when full.",
         "breastBounceIntervalHours": "Set the time between nearby Maid reactions.",
         "breastBounceMaximumDelaySeconds": "Set how long a nearby Maid may wait before reacting.",
-        "enableMilkLeaks": "Show a leak when a Maid reaches the threshold. Milk stays unchanged.",
+        "enableMilkLeaks": "Legacy switch for automatic fullness effects. Use Milk Leak System to select a provider.",
+        "milkLeakProvider": "Choose one installed provider. External only leaves sprays to other mods. Existing installs start with their available fullness provider.",
         "milkLeakThroughClothing": "Show lighter leaks through clothing. Turn off to stop leaks while covered.",
         "milkDrinkArousal": "Choose how much arousal drinking milk adds.",
         "enableArmorInjections": "Let living and parasite armor periodically add milk and arousal.",
@@ -177,6 +178,7 @@ def settings():
         rules[name] = choices(f'range|{numbers.get("0",0)}|{numbers["1"]}|{numbers.get("2",1)}|{unit}')
     rules.update(femaleReactionVoice="English / Anime", enableMMEExtensions="Read only",
                  fastTravelMilkMode=choices(re.search(r'choices = "(Produce normally[^"]+)"', source("MMEMenuCatalog"))[1]),
+                 milkLeakProvider=choices(re.search(r'Return "(External only[^"]+)"', source("MMEMilkLeakAPI"))[1]),
                  landingSound=choices(re.search(r'Return "(Off\|Slap[^"]+)"', source("MMEMovementSounds"))[1]))
     quick = source("MMEMCMSettings")
     quick_keys = re.findall(r'Return "([^"]+)"', quick.split("EndFunction")[0])

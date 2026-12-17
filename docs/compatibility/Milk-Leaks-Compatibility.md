@@ -1,5 +1,32 @@
 # Optional Milk Leaks
 
+## Choosing a system
+
+Open **MME Extensions → Body → Milk Leaking → Milk Leak System**.
+Only installed options appear. The selection is shared across saves.
+
+| Selection | Who starts the visual |
+| --- | --- |
+| External only | Other mods can still spray. MME skips new leak particles, stains and automatic fullness effects. |
+| Original MME | The original Milk Mod settings control particles and stains. |
+| Oninus Lactis NG | Extensions uses the Oninus meshes and the threshold and clothing settings below. |
+| Milk FX | Extensions requests effects at full capacity. Milk FX controls their appearance. |
+
+The selector leaves the original switches untouched. Disabling Extensions
+returns control to original MME. Changing providers stops tracked Extensions
+armor on its next update. Effects already sent to other mods can finish.
+
+For Oninus on its own, choose **External only**. Another mod must trigger it.
+Choosing **Oninus Lactis NG** enables the Extensions fullness effect, including
+the low-stage armor named MMELeakArmor0. Check Dripping When Aroused and Milk FX scene
+settings separately. Both can respond to the same climax. Extensions never
+turns off another mod's effects or changes milk awards through this setting.
+
+Before the first explicit selection, enabled fullness effects prefer Milk FX,
+then Oninus. Without either provider or with legacy fullness disabled, original
+MME settings apply. A missing explicitly selected provider yields to external
+effects until it is available again.
+
 ## Milk FX
 
 Install Milk FX separately and tick **Milk FX compatibility** beside Oninus in the installer.
@@ -13,16 +40,11 @@ These effects cost no milk. Milk FX controls clothing, sound and duration.
 Combat and active scenes can interrupt the checks. An effect already playing
 can finish after fullness drops. Milk FX has its own scene effects too.
 
-With both options installed, Milk FX handles fullness at 100% and respects
-the Milk Leaking switch. The adjustable threshold and taper below apply to
-Oninus only. If Milk FX fails to load, MME falls back to your Oninus setup.
-
 ## Oninus Lactis
 
 Requires Oninus Lactis NG 2.1 and its installed meshes/textures. The FOMOD
 recommends this option when OninusLactis.esp is active. Detection in Body > Milk
-Leaking reports plugin presence only. No original Oninus, DW or MME script or
-record is overridden. The optional ESL-flagged plugin contains three owned
+Leaking reports plugin presence only. The optional patch leaves Oninus and DW files unchanged. The optional ESL-flagged plugin contains three owned
 armor forms, six owned fixed-intensity armor addons and one lifecycle quest.
 It references the original visual assets instead of redistributing them.
 
@@ -66,9 +88,17 @@ no tracked leaks. No global tracking of unloaded NPCs is claimed.
 
 ## Settings and editable text
 
-Gameplay: SKSE/Plugins/StorageUtilData/MMEAlerts/Settings.json:
-enableMilkLeaks=1; milkLeakThroughClothing=1; milkLeakThreshold=100.
-Missing values are initialized without replacing existing user choices.
+The shared file is `SKSE/Plugins/StorageUtilData/MMEAlerts/Settings.json`.
+The menu writes `milkLeakProvider` when you choose a system. The stored values
+are 0 for External only, 1 for Original MME, 2 for Oninus and 3 for Milk FX.
+The old `enableMilkLeaks` setting applies only before that first choice.
+Oninus defaults to `milkLeakThroughClothing=1` and `milkLeakThreshold=100`.
+
+With Papyrus logging on, look for `[MME Leaks]` to see provider selection,
+per-actor decisions and Milk FX requests. A request does not confirm that a
+visual appeared. The existing `[MME Milk Leaks]` messages cover Oninus
+equipment, handoffs and cleanup. An unavailable selected provider raises
+a separate warning even with logging off.
 
 Leak-specific Skyrim.Net narration, MCM narration controls and Magelight entries
 are removed. Existing milk-full narration remains authoritative. Legacy saved
@@ -90,7 +120,7 @@ instead of the obsolete name in a commented-out reference script.
 
 ## Diagnostics and acceptance
 
-Routine footprints use [MME Milk Leaks], gated by the master Papyrus trace
+Routine footprints use [MME Leaks], [MME Milk FX] and [MME Milk Leaks], gated by the master Papyrus trace
 toggle, for eligibility/skip changes, start, stage/clothing changes, external
 requests, threshold exit and cleanup. Failures are deduplicated/rate-limited;
 normal disabled/missing optional mod/busy/full-slot outcomes are not alarms.
@@ -128,4 +158,4 @@ rechecks the actor/equipment afterward, without calling natives on the temporary
 reference after waiting. Offsets, scaling, threshold/taper and external ownership
 are unchanged. Invalid slot/form or failed removal has a rate-limited alarm;
 normal removals use the master-gated trace. Alarm rate limiting handles a new
-process's reset real-time clock. No new quest properties, settings or migration.
+process's reset real-time clock. No new quest properties are required.

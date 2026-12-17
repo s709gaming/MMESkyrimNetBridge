@@ -479,7 +479,7 @@
   "With fixed production, each game hour uses one stored Lactacid, including sleep and waiting. Inventory bottles stay untouched. Turn off for normal MME consumption.": "기본값은 켜져 있습니다. 저장된 Lactacid가 지속되는 동안 고정 우유 생산을 사용하는 배우만 선택한 보너스를 얻습니다. 수면/대기 따라잡기를 포함하여 시뮬레이션된 게임 시간당 1개의 저장된 단위를 소비합니다. 인벤토리 병을 마시지 않습니다. Off는 원래 MME 고정 모드 소비를 복원합니다. 동적 생산은 변경되지 않습니다.",
   "At +50%, fixed production gives 1.5 times the milk. Extra Lactacid lasts longer. Partial hours earn partial bonuses. At 0%, fuel still runs out.": "Lactacid가 0보다 큰 동안 추가 고정 모드 우유 생산: +50%는 일반 생산의 1.5배를 의미합니다. 추가 Lactacid는 중첩 강도 없이 지속 시간을 연장합니다. 연료가 0이 되면 생산이 정상으로 돌아옵니다. 부분적인 최종 시간은 비례 보너스를 받습니다. 0%에서도 연료는 여전히 시간당 고갈됩니다.",
   "Limit visible breast size for current Milk Maids. Zero removes the limit. Enable breast scaling in MME to see changes.": "원래 MME 시각적 유방 크기 제한. 0은 무제한을 의미합니다. MME의 일반 크기 계산을 사용하여 현재 우유 도우미를 새로 고칩니다. 성장을 확인하려면 MME에서 유방 스케일링을 활성화해야 합니다.",
-  "Shows whether Oninus Lactis is installed. For greyed-out controls, enable the Milk Leaks compatibility plugin and restart Skyrim.": "Oninus Lactis의 읽기 전용 감지. 누출 제어가 회색인 경우 Milk Leaks 호환성 플러그인을 설치하고 활성화한 다음 Skyrim을 다시 시작하세요. 감지는 시각적 정렬을 인증하지 않습니다.",
+  "For Oninus on its own, choose External only. To use the clothing and fullness controls, install the Milk Leaks patch and choose Oninus Lactis NG.": "Oninus만 사용하려면 외부 모드만 선택하세요. 의상과 충만도 설정을 사용하려면 Milk Leaks 패치를 설치하고 Oninus Lactis NG를 선택하세요.",
   "At the limit, leaks run High for five seconds, Medium for five, then Low. Interruptions resume at Low. Loading full restarts the sequence. Leaks stop below the limit.": "MME 우유 용량의 기본 100%입니다. 이 임계값 이상: 높음 5초, 중간 5초, 낮음 지속. 임계값 아래에서 중지됩니다. 중단된 누출 재개 낮음; 전체 로딩은 새로운 테이퍼를 시작합니다.",
   "Replace eligible chests with mimics when you enter an area. Loot and locks stay intact. Restore Mimic Chests brings back the originals.": "셀이 로드되면 적합한 상자에서 가역적인 미믹 교체를 활성화합니다. 전리품과 자물쇠 따기는 보존됩니다. 미믹 상자 복원은 새로운 교체품을 끄고 추적된 원본을 반환합니다.",
   "Normal and boss chests use these odds and the Chest Trap Mix. Fullness can raise the chance. Your first-time bonus skips one roll.": "일반 상자와 보스 상자가 이 확률과 함정 유형 비율을 공유합니다. 가능한 결과만 선택하며 모유 충만도에 따라 확률이 증가합니다. 플레이어 최초 보너스는 판정을 한 번 건너뜁니다.",
@@ -1057,5 +1057,11 @@
   "{helper} offers to give the girls a little more breathing room. Shall we loosen things up?": "{helper} 님이 두 아가씨에게 숨 쉴 틈을 주겠답니다. 끈을 조금 풀까요?",
   "{helper} wants to slip a rather affectionate tentacle parasite beneath {owner} armor. Shall we give her something else to carry?": "{helper} 님이 {owner} 갑옷 안에 유난히 살가운 촉수 기생체를 넣으려 합니다. 짐을 하나 더 맡길까요?",
   "This may also launch your career as a Milk Maid.": "이참에 밀크 메이드로 데뷔할 수도 있어요.",
-  "This also releases the lock.": "잠금도 함께 풀립니다."
+  "This also releases the lock.": "잠금도 함께 풀립니다.",
+  "Milk Leak System": "모유 누출 시스템",
+  "External only": "외부 모드만",
+  "Original MME": "기본 MME",
+  "Choose one leak system. External only leaves all sprays to other mods. Original MME uses its own settings. Clothing and fullness below apply only to Oninus.": "한 가지 방식을 선택하세요. 외부 모드만 선택하면 다른 모드에서만 분사합니다. 기본 MME는 자체 설정을 사용합니다. 아래 의상 및 충만도 설정은 Oninus에만 적용됩니다.",
+  "Oninus Lactis NG": "Oninus Lactis NG",
+  "Milk FX": "Milk FX"
 }

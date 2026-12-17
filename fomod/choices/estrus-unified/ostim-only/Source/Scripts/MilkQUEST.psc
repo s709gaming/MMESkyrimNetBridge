@@ -3010,7 +3010,7 @@ Function Modtoggle()
 EndFunction
 
 Function AddMilkFx(Actor akActor, int i)
-	If MilkLeakTextures
+	If MilkLeakTextures && MMEMilkLeakAPI.AllowOriginal(akActor, False)
 		If i == 1
 			akActor.AddSpell(MilkFx1,False)
 		else
@@ -3021,9 +3021,7 @@ EndFunction
 
 Function AddLeak(Actor akActor)
 	if MilkLeakToggle == true && MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") == false && PiercingCheck(akActor) != 2
-		If (akActor.GetWornForm(Armor.GetMaskForSlot(32)) == None || MilkLeakWearArm == true)
-			MilkLeak.cast(akActor)
-		ElseIf MME_Storage.getBreastRows(akActor) != 1
+		If (akActor.GetWornForm(Armor.GetMaskForSlot(32)) == None || MilkLeakWearArm || MME_Storage.getBreastRows(akActor) != 1) && MMEMilkLeakAPI.AllowOriginal(akActor, True)
 			MilkLeak.cast(akActor)
 		EndIf
 	EndIf

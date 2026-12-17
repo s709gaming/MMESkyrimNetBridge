@@ -57,7 +57,6 @@ Function Maintenance()
     While resetIndex < nearby.Length
         If nearby[resetIndex] != None
             StorageUtil.UnsetIntValue(nearby[resetIndex], "MMELeaks.ThresholdLatched")
-            StorageUtil.UnsetFloatValue(nearby[resetIndex], "MMELeaks.ExternalUntil")
         EndIf
         resetIndex += 1
     EndWhile
@@ -70,7 +69,7 @@ Function Maintenance()
 EndFunction
 
 Bool Function Enabled()
-    Return MMEMilkLeakAPI.IsDetected() && JsonUtil.GetIntValue(settings, "enableMMEExtensions", 1) == 1 && JsonUtil.GetIntValue(settings, "enableMilkLeaks", 1) == 1
+    Return JsonUtil.GetIntValue(settings, "enableMMEExtensions", 1) == 1 && MMEMilkLeakAPI.Provider() == 2
 EndFunction
 
 Int Function GetLeakSource(Actor target)
@@ -168,7 +167,7 @@ Function Observe(Actor[] nearby)
                     If GetLeakSource(target) > 0
                         reason = "existing spray"
                     EndIf
-                    If StorageUtil.GetFloatValue(target, "MMELeaks.ExternalUntil", 0.0) > Utility.GetCurrentRealTime()
+                    If MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
                         reason = "external spray pending"
                     EndIf
                     If target.GetWornForm(0x00000004) != None && JsonUtil.GetIntValue(settings, "milkLeakThroughClothing", 1) != 1
@@ -216,6 +215,10 @@ Function StartLeak(Actor target)
     RegisterForSingleUpdate(1.0)
 EndFunction
 
+Bool Function YieldVisual(Actor target)
+    Return !Enabled() || target.IsEquipped(ExternalArmor) || MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
+EndFunction
+
 Function Advance(Int slot)
     If busy[slot] || tracked[slot] == None
         Return
@@ -233,7 +236,7 @@ Function Advance(Int slot)
         reason = "feature/master/dependency disabled"
     ElseIf ExternalArmor != None && target.IsEquipped(ExternalArmor)
         reason = "yield to external spray"
-    ElseIf StorageUtil.GetFloatValue(target, "MMELeaks.ExternalUntil", 0.0) > Utility.GetCurrentRealTime()
+    ElseIf MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
         reason = "yield to external request"
     EndIf
     If reason == ""
@@ -282,6 +285,15 @@ Function Advance(Int slot)
         Else
             visuals[slot] = effectRef
             target.AddItem(effectRef, 1, True)
+            ; Adding the item can yield. Never equip over a spray that just started.
+            If epoch != requestEpoch || tracked[slot] != target || visuals[slot] != effectRef
+                Return
+            EndIf
+            If YieldVisual(target)
+                Cleanup(slot, "external request/disabled before equip")
+                busy[slot] = False
+                Return
+            EndIf
             target.EquipItem(effectArmor, False, True)
             Utility.Wait(0.15)
             ; Loading may have cleaned/reused this slot while this stack slept.
@@ -289,7 +301,7 @@ Function Advance(Int slot)
                 Return
             EndIf
             ; A latent equip may overlap an external request: recheck before accepting.
-            If !Enabled() || target.IsEquipped(ExternalArmor) || StorageUtil.GetFloatValue(target, "MMELeaks.ExternalUntil", 0.0) > Utility.GetCurrentRealTime()
+            If YieldVisual(target)
                 Cleanup(slot, "external request/disabled during setup")
             ElseIf !target.IsEquipped(effectArmor)
                 Alarm("equip", target, "own visual armor did not equip")
@@ -378,7 +390,7 @@ Function OnExternalRequest(Form who, Int duration, Int stage)
         Return
     EndIf
     ; Request reservation prevents races but is not exposed as an active leak.
-    StorageUtil.SetFloatValue(target, "MMELeaks.ExternalUntil", Utility.GetCurrentRealTime() + 3.0)
+    MMEMilkLeakAPI.Reserve(target, 3.0)
     Int slot = tracked.Find(target)
     If slot >= 0 && !busy[slot]
         Cleanup(slot, "external Oninus request; yield")

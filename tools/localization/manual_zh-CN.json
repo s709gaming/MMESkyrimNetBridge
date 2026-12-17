@@ -1197,7 +1197,7 @@
   "With fixed production, each game hour uses one stored Lactacid, including sleep and waiting. Inventory bottles stay untouched. Turn off for normal MME consumption.": "默认开启。只有使用固定牛奶产量的角色才能在存储的 Lactacid 持续期间获得选定的奖励。每个模拟游戏小时消耗 1 个存储单位，包括睡眠/等待补时。不喝库存瓶。关闭恢复原来的MME固定模式消耗。动态生产不变。",
   "At +50%, fixed production gives 1.5 times the milk. Extra Lactacid lasts longer. Partial hours earn partial bonuses. At 0%, fuel still runs out.": "当 Lactacid 高于零时，额外的固定模式牛奶产量：+50% 是正常产量的 1.5 倍。额外的 Lactacid 可延长持续时间，而无需堆叠强度。当燃油为零时，生产恢复正常；部分最后一小时将获得按比例的奖金。在 0% 时，燃料仍然每小时消耗一次。",
   "Limit visible breast size for current Milk Maids. Zero removes the limit. Enable breast scaling in MME to see changes.": "独创MME视觉乳房尺寸限制。零意味着无限。使用MME的正常尺寸计算刷新当前的奶娘；必须在 MME 中启用乳房缩放才能看到生长。",
-  "Shows whether Oninus Lactis is installed. For greyed-out controls, enable the Milk Leaks compatibility plugin and restart Skyrim.": "Oninus Lactis 的只读检测。如果泄漏控制为灰色，请安装并启用 Milk Leaks 兼容性插件，然后重新启动 Skyrim。检测并不能证明视觉对准。",
+  "For Oninus on its own, choose External only. To use the clothing and fullness controls, install the Milk Leaks patch and choose Oninus Lactis NG.": "如需单独使用 Oninus，请选择“仅外部模组”。如需调整衣物和充盈度设置，请安装 Milk Leaks 补丁并选择 Oninus Lactis NG。",
   "At the limit, leaks run High for five seconds, Medium for five, then Low. Interruptions resume at Low. Loading full restarts the sequence. Leaks stop below the limit.": "默认 MME 奶量的 100%。等于或高于此阈值：5 秒高，5 秒中，然后持续低。停止在阈值以下。中断的泄漏恢复为低；满载开始新的锥度。",
   "Replace eligible chests with mimics when you enter an area. Loot and locks stay intact. Restore Mimic Chests brings back the originals.": "进入区域时，允许将符合条件的宝箱临时替换为拟态怪。保留战利品和开锁状态。“还原拟态宝箱”会关闭新替换，并还原已记录的原宝箱。",
   "Normal and boss chests use these odds and the Chest Trap Mix. Fullness can raise the chance. Your first-time bonus skips one roll.": "普通与首领宝箱共用此几率和陷阱权重。只会抽取符合条件的结果。乳量充盈可提高几率。玩家首次奖励可跳过一次判定。",
@@ -1774,5 +1774,11 @@
   "{helper} offers to give the girls a little more breathing room. Shall we loosen things up?": "{helper}想让姑娘们透口气。把带子松一松吗？",
   "{helper} wants to slip a rather affectionate tentacle parasite beneath {owner} armor. Shall we give her something else to carry?": "{helper}想在{owner}的护甲下放一只格外黏人的触手寄生虫。让她再多背点东西吗？",
   "This may also launch your career as a Milk Maid.": "这也许会开启你的奶女郎生涯。",
-  "This also releases the lock.": "这也会解开锁。"
+  "This also releases the lock.": "这也会解开锁。",
+  "Milk Leak System": "乳汁溢出系统",
+  "External only": "仅外部模组",
+  "Original MME": "原版 MME",
+  "Choose one leak system. External only leaves all sprays to other mods. Original MME uses its own settings. Clothing and fullness below apply only to Oninus.": "选择一种溢出系统。仅外部模组表示由其他模组控制喷乳。原版 MME 使用自身设置。下方的衣物和充盈度设置仅适用于 Oninus。",
+  "Oninus Lactis NG": "Oninus Lactis NG",
+  "Milk FX": "Milk FX"
 }

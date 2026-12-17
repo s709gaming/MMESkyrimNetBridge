@@ -6,7 +6,7 @@ Bool Function Detect() Global
         Return False
     EndIf
     If SKSE.GetPluginVersion("MilkFX") < 0
-        MMELog.Alarm("[MME Milk FX] startup | Milk FX is missing or failed to load. Using normal leak settings.")
+        MMELog.Alarm("[MME Milk FX] startup | Milk FX is missing or failed to load. Check the selected leak system.")
         Return False
     EndIf
     MMELog.MasterDiagnostic("[MME Milk FX] fullness effects ready")
@@ -30,23 +30,22 @@ Bool Function IsNearbyMaid(Actor target, Actor player, Float radius, MilkQUEST m
     Return target.GetDistance(player) <= radius && MMEArmorScript.IsMMEMilkMaid(target, milk)
 EndFunction
 
-Bool Function CanShow(Actor target, MMEMilkLeaks oninus) Global
+String Function BlockReason(Actor target, MMEMilkLeaks oninus) Global
     If target.IsInCombat() || target.GetCurrentScene() != None || MMEOStimIntegration.IsActorBusy(target)
-        Return False
+        Return "combat or scene"
+    ElseIf MMEMilkLeakAPI.Reserved(target)
+        Return "effect pending"
+    ElseIf MMEMilkLeakAPI.ExternalBusy(target) || (oninus != None && oninus.GetLeakSource(target) != 0)
+        Return "existing spray"
     EndIf
-    If oninus != None
-        If oninus.GetLeakSource(target) != 0 || StorageUtil.GetFloatValue(target, "MMELeaks.ExternalUntil", 0.0) > Utility.GetCurrentRealTime()
-            Return False
-        EndIf
-    EndIf
-    Return MMESelfMilking.GetInvalidReason(target, True, False, True) == ""
+    Return MMESelfMilking.GetInvalidReason(target, True, False, True)
 EndFunction
 
 ; Forget actors who leave range. Let short effects expire without stopping another mod's spray.
 Actor[] Function Observe(Actor[] below, Float radius) Global
     Actor[] nextBelow = new Actor[128]
     MMEMilkLeaks oninus = MMEMilkLeakAPI.Manager()
-    If !MMEAlertsController.IsExtensionsEnabled() || (oninus != None && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkLeaks", 1) != 1)
+    If !MMEAlertsController.IsExtensionsEnabled() || MMEMilkLeakAPI.Provider() != 3
         Return nextBelow
     EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
@@ -65,11 +64,18 @@ Actor[] Function Observe(Actor[] below, Float radius) Global
             If capacity > 0.0 && amount < capacity
                 nextBelow[count] = target
                 count += 1
-            ElseIf capacity > 0.0 && CanShow(target, oninus)
-                String request = Effect(amount, capacity, below.Find(target) >= 0)
-                target.SendModEvent(request)
-                If request == "MilkFX_Spurt"
-                    MMELog.MasterDiagnostic("[MME Milk FX] reached capacity | actor=" + target + " | requested spurt")
+            ElseIf capacity > 0.0
+                String reason = BlockReason(target, oninus)
+                If reason == ""
+                    String request = Effect(amount, capacity, below.Find(target) >= 0)
+                    If MMEMilkLeakAPI.Provider() != 3 || !MMEAlertsController.IsExtensionsEnabled()
+                        Return nextBelow
+                    EndIf
+                    MMEMilkLeakAPI.Reserve(target, 5.0)
+                    target.SendModEvent(request)
+                    MMEMilkLeakAPI.TraceDecision(target, "requested " + request)
+                Else
+                    MMEMilkLeakAPI.TraceDecision(target, "Milk FX skipped for " + reason)
                 EndIf
             EndIf
         EndIf

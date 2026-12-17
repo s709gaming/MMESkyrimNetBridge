@@ -213,6 +213,10 @@ Function InitializeController(Bool reportStatus = False)
     EndIf
     UnregisterForModEvent("MMEExtensions_Lifecycle")
     RegisterForModEvent("MMEExtensions_Lifecycle", "OnNativeLifecycle")
+    UnregisterForModEvent("OLactis.Lactating")
+    If MMEMilkLeakAPI.IsDetected() && MMEMilkLeakAPI.Manager() == None
+        RegisterForModEvent("OLactis.Lactating", "OnLactisRequest")
+    EndIf
     UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
     RegisterForModEvent("MMEExtensions_MMEEffectApplied", "OnMMEEffectApplied")
     UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
@@ -2060,7 +2064,7 @@ EndFunction
 
 ; Synchronizes optional capacity polling with its persisted MCM toggle.
 ; A saved timer can fire before load recovery. Check the installer once per game load.
-Bool Function UseMilkFX()
+Bool Function HasMilkFX()
     Int session = MMEExtensionsNative.GetMovementSlapSession()
     If session != MilkFXSession
         MilkFXReady = MMEMilkFX.Detect()
@@ -2070,6 +2074,49 @@ Bool Function UseMilkFX()
         MilkFXSession = session
     EndIf
     Return MilkFXReady
+EndFunction
+
+Bool Function UseMilkFX()
+    Return MMEMilkLeakAPI.Provider() == 3
+EndFunction
+
+Function RefreshLeakProvider()
+    MilkFXBelow = new Actor[128]
+    ConfigureLeakDeadline(Utility.GetCurrentRealTime())
+    If IsExtensionsEnabled()
+        ScheduleNextUpdate()
+    EndIf
+EndFunction
+
+Function ConfigureLeakDeadline(Float now)
+    NextMilkLeakUpdate = 0.0
+    Int provider = MMEMilkLeakAPI.Provider()
+    If IsExtensionsEnabled()
+        Int requested = JsonUtil.GetIntValue("/MMEAlerts/Settings", "milkLeakProvider", -1)
+        If requested > 0 && provider == 0
+            If StorageUtil.GetIntValue(Self, "MMELeaks.Missing", 0) != requested
+                StorageUtil.SetIntValue(Self, "MMELeaks.Missing", requested)
+                MMELog.Alarm("[MME Leaks] select | provider=" + requested + " unavailable | automatic effects paused")
+            EndIf
+        Else
+            StorageUtil.UnsetIntValue(Self, "MMELeaks.Missing")
+        EndIf
+        If provider == 3
+            NextMilkLeakUpdate = now + 5.0
+        ElseIf provider == 2
+            NextMilkLeakUpdate = now + 15.0
+        EndIf
+    EndIf
+    MMELog.MasterDiagnostic("[MME Leaks] provider=" + provider + " | next=" + NextMilkLeakUpdate)
+EndFunction
+
+; Also receive requests on Milk FX installs without the optional Oninus quest.
+Function OnLactisRequest(Form who, Int duration, Int stage)
+    Actor target = who as Actor
+    If target != None && IsExtensionsEnabled()
+        MMEMilkLeakAPI.Reserve(target, 3.0)
+        MMELog.MasterDiagnostic("[MME Leaks] external request | actor=" + target + " | stage=" + stage)
+    EndIf
 EndFunction
 
 Function UpdatePolling()
@@ -2105,12 +2152,7 @@ Function UpdatePolling()
     Else
         NextCapacityUpdate = 0.0
     EndIf
-    NextMilkLeakUpdate = 0.0
-    If UseMilkFX()
-        NextMilkLeakUpdate = now + 5.0
-    ElseIf MMEMilkLeakAPI.Manager() != None
-        NextMilkLeakUpdate = now + 15.0
-    EndIf
+    ConfigureLeakDeadline(now)
     If MMEArousalEffects.IsEnabled()
         NextArousalEffectUpdate = now + MMEArousalEffects.GetScanInterval()
         MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] scheduler armed | interval=" + MMEArousalEffects.GetScanInterval() + " seconds")
@@ -2442,7 +2484,7 @@ Event OnUpdate()
     If milkLeakDue || capacityDue || arousalEffectDue || tentacleDiscoveryDue
         ScanNearbyMilkMaids(False, capacityDue, False, arousalEffectDue)
     EndIf
-    If milkLeakDue
+    If milkLeakDue && MMEMilkLeakAPI.Provider() == 2
         NextMilkLeakUpdate = now + 15.0
     EndIf
     If tentacleDiscoveryDue
@@ -2658,7 +2700,7 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     ; Keep publishSkyrimNet for older callers. Prompts read their own data.
     Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(NearbyRange)
     MMETentacleTiers.Observe(nearbyActors)
-    If !UseMilkFX()
+    If MMEMilkLeakAPI.Provider() == 2
         MMEMilkLeakAPI.Observe(nearbyActors)
     EndIf
     MMEArmorFamiliarity.Observe(nearbyActors)

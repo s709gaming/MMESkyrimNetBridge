@@ -75,7 +75,9 @@ String Function BlockReason(String field) Global
         Return "needs_arousal"
     ElseIf field == "enableMilkFullnessIdles" && !MMEFullnessState.IsAddonInstalled()
         Return "needs_idles"
-    ElseIf field == "enableMilkLeaks" && (!MMEMilkLeakAPI.IsDetected() || MMEMilkLeakAPI.Manager() == None)
+    ElseIf field == "enableMilkLeaks" && !MMEMilkLeakAPI.HasOninus() && !MMEMilkLeakAPI.HasFX()
+        Return "needs_leaks"
+    ElseIf (field == "milkLeakThroughClothing" || field == "milkLeakThreshold") && MMEMilkLeakAPI.Provider() != 2
         Return "needs_leaks"
     ElseIf field == "enableShoutBreastfeeding" && (!MMEShoutBreastfeedingBridge.IsAvailable() || !MMEAlertsController.IsExtensionsEnabled())
         Return "needs_shout"
@@ -145,6 +147,9 @@ String Function Request(String settingKey, String operation, String value, Strin
     MilkQUEST milk
     If kind == "switch" || kind == "toggle"
         current = MMEMCMSettings.SwitchText(JsonUtil.GetIntValue(file, field, fallback as Int) == 1)
+        If field == "enableMilkLeaks"
+            current = MMEMCMSettings.SwitchText(MMEMilkLeakAPI.Provider() >= 2)
+        EndIf
         fallback = MMEMCMSettings.SwitchText(fallback == "1")
         If kind == "switch"
             choices = "Off|On"
@@ -154,6 +159,14 @@ String Function Request(String settingKey, String operation, String value, Strin
         If field == "fastTravelMilkMode"
             choices = "Produce normally|Pause production|Self-milk during travel"
             selected = MMEFastTravelProduction.Mode()
+        ElseIf field == "milkLeakProvider"
+            choices = MMEMilkLeakAPI.Options()
+            String[] providers = StringUtil.Split(choices, "|")
+            selected = providers.Find(MMEMilkLeakAPI.ProviderName())
+            If selected < 0
+                Return "not_ready"
+            EndIf
+            fallback = providers[providers.Length - 1]
         ElseIf field == "landingSound"
             choices = MMEMovementSounds.LandingOptions()
             selected = MMEMovementSounds.Landing()
@@ -223,7 +236,14 @@ String Function Request(String settingKey, String operation, String value, Strin
         EndIf
         value = number as String
     EndIf
-    If current == value
+    If field == "milkLeakProvider"
+        String[] allProviders = StringUtil.Split(MMEMilkLeakAPI.Names(), "|")
+        number = allProviders.Find(value)
+        If number < 0
+            Return "invalid"
+        EndIf
+    EndIf
+    If current == value && field != "milkLeakProvider"
         Return current
     EndIf
     If kind == "original"
@@ -236,6 +256,12 @@ String Function Request(String settingKey, String operation, String value, Strin
         If menu == None
             Return "not_ready"
         EndIf
+        If field == "enableMilkLeaks"
+            field = "milkLeakProvider"
+            If number == 1
+                number = MMEMilkLeakAPI.Resolve(-1, True, MMEMilkLeakAPI.HasOninus(), MMEMilkLeakAPI.HasFX())
+            EndIf
+        EndIf
         String failedSave = "MME.Menu.SaveFailed"
         If !SavePreference(file, field, kind == "float_slider", number)
             If StorageUtil.GetIntValue(None, failedSave, 0) == 0
@@ -247,7 +273,12 @@ String Function Request(String settingKey, String operation, String value, Strin
         If StorageUtil.GetIntValue(None, failedSave, 0) != 0
             StorageUtil.UnsetIntValue(None, failedSave)
         EndIf
-        If origin != "MCM"
+        If field == "milkLeakProvider"
+            MMEAlertsController controller = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEAlertsController
+            If controller != None
+                controller.RefreshLeakProvider()
+            EndIf
+        ElseIf origin != "MCM"
             menu.PreferenceChanged(field, number == 1)
             If field == "enableSkyrimNetMilkStatuses" || field == "enableNearbyMilkArmorStatus" || field == "enableNippleSoreness"
                 MMEActorPromptState.Initialize()
@@ -370,7 +401,7 @@ String Function Page(String section) Global
         entries += "|movementSoundSneakVolume~float_slider~50.0~Sneak Volume Multiplier|landingVolume~float_slider~200.0~Landing Volume|enableMovementSlapNotifications~switch~1~Movement Sound Notifications|movementSlapNotificationCooldownHours~float_slider~8.0~Notification Cooldown|enableNippleSoreness~switch~1~Track Nipple Soreness"
         entries += "|sorenessNotifications~switch~1~Soreness Notifications|sorenessMoans~switch~1~Soreness Moans|sorenessHourlyCap~switch~1~One Maid per Game Hour|sorenessNippleLength~switch~0~Scale Nipple Length with Soreness|sorenessRecoveryHours~int_slider~1~Recovery Interval"
         entries += "|sorenessDelay~int_slider~5~Feedback Delay|sorenessRadius~int_slider~100~Soreness Radius|sorenessOpacity2~int_slider~25~Level 2 Redness|sorenessOpacity3~int_slider~50~Level 3 Redness|sorenessOpacity4~int_slider~75~Level 4 Redness"
-        entries += "|enableMilkLeaks~switch~1~Enable Milk Leaking|milkLeakThroughClothing~switch~1~Leak Through Clothing|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold|landingSound~enum~Moan Slap (Random)~Landing Sound"
+        entries += "|milkLeakThroughClothing~switch~1~Leak Through Clothing|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold|enableMilkLeaks~switch~1~Enable Milk Leaking|milkLeakProvider~enum~Original MME~Milk Leak System|landingSound~enum~Moan Slap (Random)~Landing Sound"
         Return entries
     ElseIf section == "arousal"
         String entries = "enableMilkDrinkArousal~switch~1~Milk Raises Arousal|milkDrinkArousal~float_slider~10.0~Arousal Per Milk|enableArousalEffects~switch~1~Enable Arousal Reactions|enableArousalEffectNotifications~switch~1~Show Arousal Notifications|enableArousalEffectSounds~switch~1~Arousal Sounds"

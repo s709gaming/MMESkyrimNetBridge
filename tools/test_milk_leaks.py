@@ -6,6 +6,102 @@ from test_tentacle_tiers import translate
 ROOT=Path(__file__).resolve().parents[1]
 def read(path):return (ROOT/path).read_text(encoding='utf-8-sig')
 class MilkLeakSafety(unittest.TestCase):
+    def test_exclusive_provider_matrix(self):
+        import itertools
+        ns={}
+        source=read('Source/Scripts/MMEMilkLeakAPI.psc')
+        exec(translate('Resolve','choice,enabled,oninus,fx',source),ns)
+        for enabled,oninus,fx in itertools.product([False,True],repeat=3):
+            preferred=3 if fx else 2 if oninus else 1
+            for choice,want in [(-1,preferred if enabled else 1),(0,0),(1,1),
+                                (2,2 if oninus else 0),(3,3 if fx else 0),(42,0)]:
+                self.assertEqual(ns['Resolve'](choice,enabled,oninus,fx),want)
+
+    def test_actor_reservation_and_original_yield(self):
+        data={}
+        clock=[0.0,42]
+        events=[]
+        ns=dict(StorageUtil=NS(GetIntValue=lambda a,k,d:data.get((a,k),d),
+                GetFloatValue=lambda a,k,d:data.get((a,k),d),
+                SetFloatValue=lambda a,k,v:data.update({(a,k):v}),
+                SetIntValue=lambda a,k,v:data.update({(a,k):v})),
+                Utility=NS(GetCurrentRealTime=lambda:clock[0]),
+                MMEExtensionsNative=NS(GetMovementSlapSession=lambda:clock[1]),
+                MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),
+                TraceDecision=lambda a,r: events.append(r),Provider=lambda:1,GetLeakSource=lambda a:0,ExternalBusy=lambda a:False,
+                MMELog=NS(MasterDiagnostic=events.append))
+        source=read('Source/Scripts/MMEMilkLeakAPI.psc')
+        for name,args in [('Reserve','target,seconds'),('Reserved','target'),('AllowOriginal','target,particles')]:
+            exec(translate(name,args,source).replace('+ particles)', '+ str(particles))'),ns)
+        cast=ns['AllowOriginal']
+        self.assertTrue(cast('A',True))
+        self.assertFalse(cast('A',True))
+        self.assertTrue(cast('B',True))
+        clock[0]+=1
+        self.assertTrue(cast('A',True))
+        ns['Reserve']('A',5)
+        ns['Reserve']('A',3)
+        clock[0]+=3
+        self.assertFalse(cast('A',True))
+        clock[1]+=1
+        self.assertTrue(cast('A',False))
+        for mode in (0,2,3):
+            ns['Provider']=lambda:mode
+            self.assertFalse(cast('A',True))
+            self.assertFalse(cast('A',False))
+        ns['Provider']=lambda:1
+        ns['ExternalBusy']=lambda a:True
+        self.assertFalse(cast('A',True))
+
+    def test_decision_traces_are_gated_and_deduplicated(self):
+        logs,states,logging=[],{},[False]
+        ns=dict(MMELog=NS(IsDiagnosticEnabled=lambda:logging[0],MasterDiagnostic=logs.append),
+                StorageUtil=NS(GetStringValue=lambda a,k,d:states.get((a,k),d),
+                               SetStringValue=lambda a,k,v:states.update({(a,k):v})))
+        exec(translate('TraceDecision','target,reason',read('Source/Scripts/MMEMilkLeakAPI.psc')),ns)
+        trace=ns['TraceDecision']
+        trace('A','blocked')
+        self.assertFalse(logs or states)
+        logging[0]=True
+        for _ in range(50): trace('A','blocked')
+        trace('B','blocked')
+        trace('A','requested')
+        self.assertEqual(len(logs),3)
+
+    def test_handoff_checks_both_sides_of_equip(self):
+        service=read('Source/Scripts/MMEMilkLeaks.psc')
+        body=service.split('Function Advance(',1)[1].split('EndFunction',1)[0]
+        self.assertRegex(body,r'(?s)AddItem.*YieldVisual.*EquipItem.*Utility.Wait.*YieldVisual')
+        ns=dict(Enabled=lambda:True,ExternalArmor='spray',MMEMilkLeakAPI=NS(Reserved=lambda a:False),
+                StorageUtil=NS(GetIntValue=lambda a,k,d:0))
+        exec(translate('YieldVisual','target',service),ns)
+        handoff=ns['YieldVisual']
+        actor=NS(IsEquipped=lambda item:False)
+        self.assertFalse(handoff(actor))
+        self.assertTrue(handoff(NS(IsEquipped=lambda item:True)))
+        ns['MMEMilkLeakAPI'].Reserved=lambda a:True
+        self.assertTrue(handoff(actor))
+        ns['MMEMilkLeakAPI'].Reserved=lambda a:False
+        ns['StorageUtil'].GetIntValue=lambda a,k,d:int(k=='ECU.milk.active')
+        self.assertTrue(handoff(actor))
+        ns['StorageUtil'].GetIntValue=lambda a,k,d:0
+        ns['Enabled']=lambda:False
+        self.assertTrue(handoff(actor))
+
+    def test_no_unowned_cleanup_or_unconditional_visual_dispatch(self):
+        for base in ('Source/MMECompatibilityOverrides','fomod/choices/ostim-only/Source/Scripts',
+                     'fomod/choices/estrus-unified/standard/Source/Scripts',
+                     'fomod/choices/estrus-unified/ostim-only/Source/Scripts'):
+            source=read(base+'/MilkQUEST.psc')
+            self.assertIn('MMEMilkLeakAPI.AllowOriginal(akActor, True)',source)
+            self.assertIn('MMEMilkLeakAPI.AllowOriginal(akActor, False)',source)
+        fx=read('Source/Scripts/MMEMilkFX.psc')
+        self.assertIn('MMEMilkLeakAPI.Provider() != 3',fx)
+        self.assertIn('MMEMilkLeakAPI.ExternalBusy(target)',fx)
+        self.assertIn('MMEMilkLeakAPI.Reserved(target)',fx)
+        self.assertIn('MMEMilkLeakAPI.Provider() == 2',read('Source/Scripts/MMEMilkLeaks.psc'))
+        self.assertIn('body.milkLeakProvider',read('Source/Scripts/MMEAlertsMCM.psc'))
+
     def test_visual_leaks_allow_furniture_but_keep_busy_guards(self):
         service=read('Source/Scripts/MMEMilkLeaks.psc')
         self.assertNotIn('bInFurniture',service)
@@ -92,7 +188,8 @@ class MilkLeakSafety(unittest.TestCase):
         self.assertLess(scan.index('MMEMilkLeakAPI.Observe'),scan.index('If !processReactions'))
         self.assertIn('If milkLeakDue || capacityDue',controller)
         polling=re.search(r'(?ms)^Function UpdatePolling\(\)\n(.*?)^EndFunction',controller).group(1)
-        self.assertIn('If MMEMilkLeakAPI.Manager() != None\n        NextMilkLeakUpdate = now + 15.0',polling)
+        self.assertIn('ConfigureLeakDeadline(now)',polling)
+        self.assertIn('ElseIf provider == 2\n            NextMilkLeakUpdate = now + 15.0',controller)
         service=read('Source/Scripts/MMEMilkLeaks.psc')
         self.assertIn('MMELog.MasterDiagnostic("[MME Milk Leaks]',service)
         self.assertIn('>= 60.0',service)
@@ -100,6 +197,52 @@ class MilkLeakSafety(unittest.TestCase):
         self.assertNotRegex(service,r'(tracked|visuals|started|maximumStages|visibleStages|busy)\s*==\s*None')
         self.assertIn('scanNow - lastScanTrace >= 60.0',service)
         self.assertIn('MMELeaks.ThresholdState',service)
+    def test_milk_fx_dispatch_and_interruption(self):
+        # Run the dispatch loop with two actors, including a duplicate roster slot.
+        class Actors(list):
+            def Find(self,actor):
+                return self.index(actor) if actor in self else -1
+        sent=[]
+        def actor(name,amount):
+            return NS(name=name,amount=amount,pending=False,external=False,source=0,
+                      scene=None,milking=False,IsInCombat=lambda:False,GetCurrentScene=lambda:None,
+                      SendModEvent=lambda effect:sent.append((name,effect)))
+        a,b=actor('A',9),actor('B',10)
+        mode=[3]
+        manager=NS(GetLeakSource=lambda t:t.source)
+        api=NS(Manager=lambda:manager,Provider=lambda:mode[0],Reserved=lambda t:t.pending,
+               ExternalBusy=lambda t:t.external,Reserve=lambda t,s:setattr(t,'pending',True),
+               TraceDecision=lambda t,r:None)
+        ns=dict(Actors=Actors,MMEMilkLeakAPI=api,Game=NS(GetPlayer=lambda:a),
+                MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),
+                Quest=NS(GetQuest=lambda q:NS(MilkMaid=Actors([a,b,b,None]))),
+                MME_Storage=NS(getMilkMaximum=lambda t:10,getMilkCurrent=lambda t:t.amount),
+                IsNearbyMaid=lambda *args:True,MMEOStimIntegration=NS(IsActorBusy=lambda t:t.scene),
+                MMESelfMilking=NS(GetInvalidReason=lambda t,*args:'milking' if t.milking else ''))
+        code=read('Source/Scripts/MMEMilkFX.psc').replace('new Actor[128]','Actors([None]*128)')
+        code=code.replace('MMEMilkLeaks oninus =','oninus =')
+        for f,args in [('Effect','amount,capacity,wasBelow'),('BlockReason','target,oninus'),('Observe','below,radius')]:
+            exec(translate(f,args,code),ns)
+        observe=ns['Observe']
+        below=observe(Actors(),2000)
+        self.assertEqual(sent,[('B','MilkFX_Leak')])
+        a.amount=10
+        below=observe(below,2000)
+        self.assertEqual(sent,[('B','MilkFX_Leak'),('A','MilkFX_Spurt')])
+        a.pending=False
+        sent.clear()
+        for flag in ('scene','external','milking','source'):
+            setattr(a,flag,True)
+            below=observe(below,2000)
+            setattr(a,flag,False)
+        for mode[0] in (0,1,2):
+            observe(below,2000)
+        # A provider change between roster lookup and dispatch cancels the send.
+        reads=iter([3,0])
+        api.Provider=lambda:next(reads)
+        observe(below,2000)
+        self.assertFalse(sent)
+
     def test_milk_fx_fullness(self):
         ns={}
         source=read('Source/Scripts/MMEMilkFX.psc')
@@ -133,10 +276,10 @@ class MilkLeakSafety(unittest.TestCase):
         for prefix in ('','fomod/choices/ostim-only/'):
             controller=read(prefix+'Source/Scripts/MMEAlertsController.psc')
             polling=controller.split('Function UpdatePolling()',1)[1].split('EndFunction',1)[0]
-            self.assertIn('If UseMilkFX()',polling)
+            self.assertIn('ConfigureLeakDeadline(now)',polling)
             self.assertIn('If milkLeakDue && UseMilkFX()',controller)
-            self.assertRegex(controller,r'If !UseMilkFX\(\)\s+MMEMilkLeakAPI.Observe')
-            choice=controller.split('Bool Function UseMilkFX()',1)[1].split('EndFunction',1)[0]
+            self.assertRegex(controller,r'If MMEMilkLeakAPI.Provider\(\) == 2\s+MMEMilkLeakAPI.Observe')
+            choice=controller.split('Bool Function HasMilkFX()',1)[1].split('EndFunction',1)[0]
             self.assertIn('If session != MilkFXSession',choice)
             self.assertIn('MilkFXReady = MMEMilkFX.Detect()',choice)
             self.assertIn('MilkFXBelow = new Actor[128]',choice)

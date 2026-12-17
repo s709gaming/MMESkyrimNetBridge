@@ -69,7 +69,7 @@ enableMaidLevelSpeedScaling enableMovementSlap enableMovementSoundPolling enable
 movementSoundNPCVolume movementSoundSneakVolume landingVolume enableMovementSlapNotifications
 movementSlapNotificationCooldownHours enableNippleSoreness sorenessNotifications sorenessMoans
 sorenessHourlyCap sorenessNippleLength sorenessRecoveryHours sorenessDelay sorenessRadius
-sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 enableMilkLeaks milkLeakThroughClothing
+sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 milkLeakThroughClothing
 milkLeakThreshold enableMilkDrinkArousal milkDrinkArousal enableArousalEffects
 enableArousalMilkMaidRoute enableArousalMilkDrinkRoute enableArousalEveryoneRoute arousalEffectDelay
 arousalEffectCooldown arousalEffectCooldownVariation arousalLowThreshold arousalMediumThreshold
@@ -191,6 +191,9 @@ def controls(menu):
         ("Duration", "original", "5", "Milking Cycle Duration"),
         ("Prices", "original", "1", "Milk Price Multiplier"),
     ])
+    # Keep the old switch accessible to existing MCP clients.
+    groups["body"].append(("enableMilkLeaks", "switch", "1", "Enable Milk Leaking"))
+    groups["body"].append(("milkLeakProvider", "enum", "Original MME", "Milk Leak System"))
     groups["body"].append(("landingSound", "enum", "Moan Slap (Random)", "Landing Sound"))
     return groups, limits
 

@@ -6238,10 +6238,10 @@ Function DrawMilkLeakOptions()
     AddHeaderOption(MMELocalization.Text("Milk Leaking"))
     AddToggleOptionST("LeakDetected", MMELocalization.Text("Oninus Lactis Detected"), MMEMilkLeakAPI.IsDetected(), OPTION_FLAG_DISABLED)
     Int flags = OPTION_FLAG_NONE
-    If !MMEMilkLeakAPI.IsDetected() || MMEMilkLeakAPI.Manager() == None
+    AddMenuOptionST("LeakProviderMenu", MMELocalization.Text("Milk Leak System"), MMELocalization.Text(MMEMilkLeakAPI.ProviderName()))
+    If MMEMilkLeakAPI.Provider() != 2
         flags = OPTION_FLAG_DISABLED
     EndIf
-    AddToggleOptionST("LeakEnabled", MMELocalization.Text("Enable Milk Leaking"), JsonUtil.GetIntValue(SettingsFile, "enableMilkLeaks", 1) == 1, flags)
     AddToggleOptionST("LeakClothing", MMELocalization.Text("Leak Through Clothing"), JsonUtil.GetIntValue(SettingsFile, "milkLeakThroughClothing", 1) == 1, flags)
     AddSliderOptionST("LeakThreshold", MMELocalization.Text("Milk Fullness Threshold"), JsonUtil.GetFloatValue(SettingsFile, "milkLeakThreshold", 100.0), "{0}%", flags)
 EndFunction
@@ -6338,19 +6338,35 @@ EndState
 
 State LeakDetected
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Shows whether Oninus Lactis is installed. For greyed-out controls, enable the Milk Leaks compatibility plugin and restart Skyrim."))
+        SetInfoText(MMELocalization.Text("For Oninus on its own, choose External only. To use the clothing and fullness controls, install the Milk Leaks patch and choose Oninus Lactis NG."))
     EndEvent
 EndState
 
 
-State LeakEnabled
-    Event OnSelectST()
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkLeaks", 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkLeaks", 1))
-        JsonUtil.Save(SettingsFile, False)
-        SetToggleOptionValueST(JsonUtil.GetIntValue(SettingsFile, "enableMilkLeaks", 1) == 1)
+State LeakProviderMenu
+    Event OnMenuOpenST()
+        String[] choices = StringUtil.Split(MMEMilkLeakAPI.Options(), "|")
+        Int current = choices.Find(MMEMilkLeakAPI.ProviderName())
+        Int i = 0
+        While i < choices.Length
+            choices[i] = MMELocalization.Text(choices[i])
+            i += 1
+        EndWhile
+        SetMenuDialogOptions(choices)
+        SetMenuDialogStartIndex(current)
+        SetMenuDialogDefaultIndex(choices.Length - 1)
     EndEvent
+
+    Event OnMenuAcceptST(Int index)
+        String[] choices = StringUtil.Split(MMEMilkLeakAPI.Options(), "|")
+        If index >= 0 && index < choices.Length
+            MMEMenuCatalog.Request("body.milkLeakProvider", "set", choices[index], "MCM")
+            ForcePageReset()
+        EndIf
+    EndEvent
+
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Optional visual-only leaks for the player and nearby MME Milk Maids. One burst per fullness crossing; no milk is removed. Existing Oninus sprays take priority."))
+        SetInfoText(MMELocalization.Text("Choose one leak system. External only leaves all sprays to other mods. Original MME uses its own settings. Clothing and fullness below apply only to Oninus."))
     EndEvent
 EndState
 
