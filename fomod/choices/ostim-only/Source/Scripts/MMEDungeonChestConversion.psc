@@ -5,11 +5,13 @@ Scriptname MMEDungeonChestConversion Hidden
 ; DLL identifies curated boss and ordinary treasure families; this script owns
 ; category settings, chance, per-reference one-shot state, and conversion.
 Int Function HandleActivation(Actor targetActor, String chestIdentity, Bool bossChest) Global
-    Return HandleActivationInternal(targetActor, chestIdentity, bossChest, False, None)
+    String[] results = new String[3]
+    Return HandleActivationInternal(targetActor, chestIdentity, bossChest, False, None, results)
 EndFunction
 
 Int Function HandlePoolActivation(Actor targetActor, String chestIdentity, Actor target, Bool boss = False) Global
-    Return HandleActivationInternal(targetActor, chestIdentity, boss, True, target)
+    String[] results = new String[3]
+    Return HandleActivationInternal(targetActor, chestIdentity, boss, True, target, results)
 EndFunction
 
 Int Function HandleActivationInternal(Actor targetActor, String chestIdentity, Bool bossChest, Bool poolSelected, Actor poolTarget, String[] results = None) Global

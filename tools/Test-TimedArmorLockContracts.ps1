@@ -88,7 +88,7 @@ Assert-Match $chestTargets 'GetIntValue\(settings, "enableTrapAllies", 1\)' "All
 foreach ($setting in 'enableArmorTrapNearbyAllies', 'enableMilkMaidTrapNearbyAllies', 'enableMilkDrinkTrapNearbyAllies', 'enableAttachmentTrapNearbyAllies', 'enableWormTrapNearbyAllies') {
     Assert-Match $chestTargets ('GetIntValue\(settings, "' + $setting + '"') "Shared target migration must read $setting."
 }
-Assert-Match $chestTargets 'If !allowNearbyAllies[\s\S]*If playerEligible[\s\S]*Return playerActor[\s\S]*Return None' "Player-only scope must select only an eligible player and otherwise decline."
+Assert-Match $chestTargets 'Bool allies = !playerOnly && AreNearbyAlliesEnabled[\s\S]*If PlayerEnabled\(\) && CommonTarget[\s\S]*If allies && center == playerActor[\s\S]*ElseIf allies && center != playerActor' "Player-only scope must select only an eligible player and otherwise decline."
 Assert-Match $chestTargets 'unknown target-selection mode' "Unknown chest target modes need a smoke alarm."
 
 Write-Host "Timed armor lock contracts passed."

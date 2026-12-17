@@ -24,16 +24,20 @@ class Harness:
    'Utility':NS(GetCurrentRealTime=lambda:self.now,GetCurrentGameTime=lambda:self.day,RandomInt=random),
    'Game':NS(GetPlayer=lambda:'player'),'MMEExtensionsAPI':NS(IsMilkMaid=lambda _:False),'MMEExtensionsNative':NS(GetMovementSlapSession=lambda:1),
    'WormChestAllowed':lambda _:True,'IsTestChest':lambda _:False,'ResourcesAvailable':lambda:True,'MixWeights':lambda:[1,1,1,1,0], 'ArmorAvailable':lambda *a:True,'HasCapacity':lambda _:True,
-   'MMEChestTrapTargets':NS(SelectTarget=lambda *a:'ally',IsEligible=lambda *a:True),
+   'MMEChestTrapTargets':NS(Snapshot=lambda opener,bonus:['player' if bonus else 'ally'],SelectFrom=lambda candidates,mode:candidates[0],SelectTarget=lambda *a:'ally',IsEligible=lambda *a:True),
    'MMEChestArmorTrap':NS(HandlePoolActivation=lambda *a:outcome(0,*a)),
    'MMEDungeonChestConversion':NS(HandlePoolActivation=lambda *a:outcome(1,*a)),
    'MMEChestMilkTrap':NS(SelectExoticMilk=lambda:object(),HandlePoolActivation=lambda *a:outcome(2,*a)),
-   'MMEArmorTrapPool':NS(Available=lambda *a:True,Prepare=lambda *a:['player' if a[2] else 'ally']+[None]*6,PreparedActor=lambda a:a[0],DispatchPrepared=lambda *a:outcome(0,*a)),
+   'MMEArmorTrapPool':NS(Available=lambda *a:True,PrepareFrom=lambda center,dwemer,candidates,first,end:[candidates[0]]+[None]*6,Prepare=lambda *a:['player' if a[2] else 'ally']+[None]*6,PreparedActor=lambda a:a[0],DispatchPrepared=lambda *a:outcome(0,*a)),
    'MMETrapChance':NS(Roll=chance),
-   'StartCreature':lambda *a:outcome(3,*a),'MMELog':NS(Alarm=lambda _:None)}
+   'StartCreature':lambda *a:outcome(3,*a),'MMELog':NS(IsDiagnosticEnabled=lambda:False,Alarm=lambda _:None)}
   source=SOURCE.replace('ObjectReference chest','Actor chest').replace('new Actor[5]','new Int[5]').replace('new Actor[7]','new Int[7]')
   exec(translate('ChestEnabled',"boss,settings='/MMEAlerts/Settings'",SOURCE),self.ns)
-  exec(translate('HandleActivation','opener,identity,dwemer,boss=False',source),self.ns)
+  exec(translate('TotalWeight','weights',SOURCE),self.ns)
+  exec(translate('PickCategory','weights,ticket',SOURCE),self.ns)
+  from test_trap_chance import load
+  self.ns['Observe']=lambda detail:None
+  load(self.ns,'HandleActivation','opener,identity,dwemer,boss=False',source.replace('Trace(', 'Observe('))
  def run(self,chest='chest'):self.ns['HandleActivation']('player',chest,False)
 
 class PoolBehavior(unittest.TestCase):
@@ -42,6 +46,62 @@ class PoolBehavior(unittest.TestCase):
    eligible=[i for i in range(4) if mask&(1<<i)]
    for index,expected in enumerate(eligible):
     h=Harness(mask,index=index);h.run();self.assertEqual(h.selected,[expected],(mask,index))
+ def test_one_snapshot_across_unavailable_families(self):
+  h=Harness()
+  scopes=[];modes=[]
+  def snapshot(opener,bonus):
+   scopes.append((opener,bonus))
+   return ['ally']
+  def select(people,mode):
+   modes.append(mode)
+   return people[0] if mode==5 else None
+  h.ns['MMEChestTrapTargets'].Snapshot=snapshot
+  h.ns['MMEChestTrapTargets'].SelectFrom=select
+  h.ns['MMEArmorTrapPool'].PreparedActor=lambda _:None
+  h.run()
+  self.assertEqual(scopes,[('player',False)])
+  self.assertEqual(modes,[2,4,3,5])
+  self.assertEqual((h.selected,h.rolls),([3],1))
+ def test_drink_only_never_prepares_armor_or_checks_worm(self):
+  h=Harness()
+  h.ns['MixWeights']=lambda:[0,0,100,0,0]
+  h.ns['MMEArmorTrapPool'].PrepareFrom=lambda *_:self.fail('armor prepared')
+  h.ns['WormChestAllowed']=lambda *_:self.fail('worm checked')
+  h.ns['MMEChestTrapTargets'].SelectFrom=lambda candidates,mode:candidates[0] if mode==3 else self.fail('other family')
+  h.run()
+  self.assertEqual(h.selected,[2])
+ def test_lost_ownership_cannot_fire_or_resolve(self):
+  for passed in [True,False]:
+   h=Harness()
+   def roll(*args):
+    h.store.AdjustIntValue(None,'MMEExtensions.ChestPool.Token',1)
+    return passed
+   h.ns['MMETrapChance'].Roll=roll
+   h.run()
+   self.assertEqual(h.selected,[])
+   self.assertEqual(h.store.GetIntValue('chest','MMEExtensions.ChestPool.Resolved'),0)
+   self.assertEqual(h.store.GetFloatValue(None,'MMEExtensions.ChestPool.Pending'),h.now)
+ def test_unavailable_share_is_redistributed_exactly(self):
+  from fractions import Fraction
+  ns=Harness().ns
+  for mix in [(12,25,25,25,13),(0,25,15,0,10),(1,2,3,4,90),(0,0,0,0,0)]:
+   for mask in range(32):
+    counts=[Fraction(0)]*5
+    def visit(weights,prob):
+     total=ns['TotalWeight'](weights)
+     for i,weight in enumerate(weights):
+      if not weight: continue
+      first=sum(weights[:i])+1
+      self.assertEqual(ns['PickCategory'](weights,first),i)
+      self.assertEqual(ns['PickCategory'](weights,first+weight-1),i)
+      share=prob*weight/total
+      if mask & (1<<i):counts[i]+=share
+      else:
+       remaining=list(weights);remaining[i]=0
+       visit(remaining,share)
+    visit(mix,Fraction(1))
+    eligible=[w if mask & (1<<i) else 0 for i,w in enumerate(mix)]
+    self.assertEqual(counts,[Fraction(w,sum(eligible) or 1) for w in eligible])
  def test_failed_roll_consumes_chest(self):
   h=Harness(roll=100);h.run();h.now+=31;h.run();self.assertEqual(h.selected,[]);self.assertEqual(h.rolls,1)
  def test_execution_failure_does_not_fall_through_or_consume(self):
@@ -120,7 +180,7 @@ class WeightedMix(unittest.TestCase):
    h=Harness(index=ticket)
    h.ns['MixWeights']=lambda:[10,20,15,25,30]
    armor=h.ns['MMEArmorTrapPool']
-   armor.Prepare=lambda center,dwemer,bonus,first,end:[first]
+   armor.PrepareFrom=lambda center,dwemer,candidates,first,end:[first]
    armor.PreparedActor=lambda prepared:'ally'
    armor.DispatchPrepared=lambda center,identity,dwemer,p:h.selected.append(p[0]) or True
    h.run()

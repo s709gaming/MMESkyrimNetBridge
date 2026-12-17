@@ -1,54 +1,73 @@
 Scriptname MMEChestTrapTargets Hidden
 
-; One bounded same-cell scan shared by every treasure-chest outcome.
-; mode: 1 timed armor, 2 new Milk Maid, 3 forced milk drink.
-Actor Function SelectTarget(Actor center, Int mode, Float radius = -1.0) Global
+; Every family shares the same people. Only the chosen trap checks their equipment.
+Actor[] Function Snapshot(Actor center, Bool playerOnly = False, Float radius = -1.0) Global
+    Actor[] candidates = new Actor[128]
     If center == None
-        Return None
+        Return candidates
     EndIf
     If radius < 0.0
         radius = AllyRange()
     EndIf
     Actor playerActor = Game.GetPlayer()
-    EnsureSettings()
-    Bool playerEligible = IsEligible(playerActor, center, mode, radius)
-    Bool allowNearbyAllies = AreNearbyAlliesEnabled(mode)
-    Trace("scope | family=" + AllyKey(mode) + " | player allowed=" + PlayerEnabled() + " | mode=" + mode + " | range=" + radius + " | nearby allies=" + allowNearbyAllies + " | player eligible=" + playerEligible)
-    If !allowNearbyAllies
-        If playerEligible
-            Trace("selected | mode=" + mode + " | scope=player only | actor=" + GetActorName(playerActor))
-            Return playerActor
-        EndIf
-        Trace("no target | mode=" + mode + " | scope=player only | player ineligible")
-        Return None
-    EndIf
-    Actor[] candidates = new Actor[128]
+    Bool allies = !playerOnly && AreNearbyAlliesEnabled(1)
     Int count = 0
-    If playerEligible
-        candidates[count] = playerActor
-        count += 1
+    If PlayerEnabled() && CommonTarget(playerActor, center, playerActor, radius)
+        candidates[0] = playerActor
+        count = 1
     EndIf
-    Cell currentCell = center.GetParentCell()
-    If currentCell != None
-        Int refs = currentCell.GetNumRefs(43)
-        Int index = 0
-        While index < refs && count < 128
-            Actor candidate = currentCell.GetNthRef(index, 43) as Actor
-            If candidate != None && candidate != playerActor && IsEligible(candidate, center, mode, radius)
-                candidates[count] = candidate
+    If allies && center == playerActor && radius > 0.0
+        ; The native list is centered on the player and already skips distant and dead actors.
+        Actor[] nearby = MMEExtensionsNative.GetNearbyActors(radius)
+        Int i = 0
+        While i < nearby.Length && count < 128
+            Actor other = nearby[i]
+            If other != None && other != playerActor && CommonTarget(other, center, playerActor, radius)
+                candidates[count] = other
                 count += 1
             EndIf
-            index += 1
+            i += 1
         EndWhile
+    ElseIf allies && center != playerActor
+        ; An NPC may open a chest beyond the player's search radius.
+        Cell currentCell = center.GetParentCell()
+        If currentCell != None
+            Int refs = currentCell.GetNumRefs(43)
+            Int index = 0
+            While index < refs && count < 128
+                Actor candidate = currentCell.GetNthRef(index, 43) as Actor
+                If candidate != None && candidate != playerActor && CommonTarget(candidate, center, playerActor, radius)
+                    candidates[count] = candidate
+                    count += 1
+                EndIf
+                index += 1
+            EndWhile
+        EndIf
     EndIf
-    Trace("scan | mode=" + mode + " | center=" + GetActorName(center) + " | eligible allied females=" + count)
-    If count <= 0
-        Return None
+    Return candidates
+EndFunction
+
+Actor Function SelectTarget(Actor center, Int mode, Float radius = -1.0) Global
+    Return SelectFrom(Snapshot(center, False, radius), mode)
+EndFunction
+
+; Draw without replacement. Stop at the first match, keeping every eligible actor equally likely.
+Actor Function SelectFrom(Actor[] candidates, Int mode) Global
+    Int count = candidates.Find(None)
+    If count < 0
+        count = candidates.Length
     EndIf
-    Actor selected = candidates[Utility.RandomInt(0, count - 1)]
-    Bool maidFallback = selected != playerActor && !selected.IsPlayerTeammate() && selected.GetRelationshipRank(playerActor) < 1
-    Trace("selected | family=" + AllyKey(mode) + " | actor=" + GetActorName(selected) + " | distance=" + center.GetDistance(selected) + " | range=" + radius + " | qualified by Milk Maid status=" + maidFallback)
-    Return selected
+    While count > 0
+        Int pick = Utility.RandomInt(0, count - 1)
+        Actor candidate = candidates[pick]
+        If FitsTrap(candidate, mode)
+            Return candidate
+        EndIf
+        count -= 1
+        candidates[pick] = candidates[count]
+        candidates[count] = candidate
+    EndWhile
+    Return None
 EndFunction
 
 Int Function AllyRange(String settings = "/MMEAlerts/Settings") Global
@@ -120,22 +139,36 @@ Bool Function IsEligible(Actor candidate, Actor center, Int mode, Float radius =
     If radius < 0.0
         radius = AllyRange()
     EndIf
-    If !MMEForcedMilkDrink.IsEligibleActor(candidate) || center == None \
-        || candidate.GetParentCell() != center.GetParentCell() || !WithinRange(candidate == center, center.GetDistance(candidate), radius)
-        Return False
-    EndIf
-    ActorBase baseInfo = candidate.GetLeveledActorBase()
-    If baseInfo == None || baseInfo.GetSex() != 1
-        Return False
-    EndIf
     Actor playerActor = Game.GetPlayer()
     If (candidate == playerActor && !PlayerEnabled()) || (candidate != playerActor && !AreNearbyAlliesEnabled(mode))
         Return False
     EndIf
-    Bool trusted = candidate == playerActor || candidate.IsPlayerTeammate() || candidate.GetRelationshipRank(playerActor) >= 1
-    If !SocialTargetAllowed(candidate.IsHostileToActor(playerActor), trusted, !trusted && MMEExtensionsAPI.IsMilkMaid(candidate))
+    Return CommonTarget(candidate, center, playerActor, radius) && FitsTrap(candidate, mode)
+EndFunction
+
+Bool Function CommonTarget(Actor candidate, Actor center, Actor playerActor, Float radius) Global
+    If candidate == None || center == None || playerActor == None
         Return False
     EndIf
+    ; Skip strangers before checking race, equipment or other actor state.
+    If candidate != playerActor
+        Bool trusted = candidate.IsPlayerTeammate() || candidate.GetRelationshipRank(playerActor) >= 1
+        If !SocialTargetAllowed(candidate.IsHostileToActor(playerActor), trusted, !trusted && MMEExtensionsAPI.IsMilkMaid(candidate))
+            Return False
+        EndIf
+    EndIf
+    If candidate != center && (candidate.GetParentCell() != center.GetParentCell() || !WithinRange(False, center.GetDistance(candidate), radius))
+        Return False
+    EndIf
+    If !MMEForcedMilkDrink.IsEligibleActor(candidate)
+        Return False
+    EndIf
+    ActorBase baseInfo = candidate.GetLeveledActorBase()
+    Return baseInfo != None && baseInfo.GetSex() == 1
+EndFunction
+
+; 1 suit, 2 new Maid, 3 drink, 4 surge, 5 worm, 14-16 attachments.
+Bool Function FitsTrap(Actor candidate, Int mode) Global
     If mode == 3
         Return !MMEForcedMilkDrink.RejectMannequin(candidate)
     ElseIf mode >= 14

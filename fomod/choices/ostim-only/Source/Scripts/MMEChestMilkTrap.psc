@@ -5,11 +5,13 @@ Scriptname MMEChestMilkTrap Hidden
 ; Failed chance rolls and unavailable candidates do not consume the shared
 ; cooldown; only a verified potion consumption starts it.
 Bool Function HandleActivation(Actor sourceActor, String chestIdentity, Bool bossChest) Global
-    Return HandleActivationInternal(sourceActor, chestIdentity, bossChest, False, None)
+    String[] results = new String[3]
+    Return HandleActivationInternal(sourceActor, chestIdentity, bossChest, False, None, results)
 EndFunction
 
 Bool Function HandlePoolActivation(Actor sourceActor, String chestIdentity, Actor target, Bool boss = False) Global
-    Return HandleActivationInternal(sourceActor, chestIdentity, boss, True, target)
+    String[] results = new String[3]
+    Return HandleActivationInternal(sourceActor, chestIdentity, boss, True, target, results)
 EndFunction
 
 Bool Function HandleActivationInternal(Actor sourceActor, String chestIdentity, Bool bossChest, Bool poolSelected, Actor poolTarget, String[] results = None) Global

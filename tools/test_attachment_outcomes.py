@@ -16,7 +16,6 @@ class Tests(unittest.TestCase):
   source=source.replace('new Actor[7]','[None] * 7')
   source='\n'.join(x for x in source.splitlines() if 'MMELog.' not in x)
   ns={'PreparationAlarm':lambda *a:None,'Enabled':lambda i,*_:bool(mask&(1<<i)), 'Pieces':lambda _: [Item() for _ in range(variants)]+[None],
-   'Target':lambda _,i:'actor'+str(i) if eligible else None,
    'Game':NS(GetPlayer=lambda:'player'),'Utility':NS(RandomInt=random),
    'MMEChestTrapTargets':NS(IsEligible=lambda *_:eligible),
    'MMEChestAttachmentTrap':NS(RegisterTrapWearer=lambda _:None,Apply=lambda a,c,ch:calls.append(('attachment',c,a)) or True),
@@ -24,9 +23,10 @@ class Tests(unittest.TestCase):
    'MMETimedArmorLock':NS(TryLock=lambda *a:calls.append(('addon',a[0])) or True)}
   class Actor(str):
    def GetItemCount(self,_):return 1
-  ns['Target']=lambda _,i:Actor('actor'+str(i)) if eligible else None
   ns['Game'].GetPlayer=lambda:Actor('player')
-  for name,args in [('Prepare','center,dwemer,playerOnly=False,first=0,end=7'),('DispatchPrepared','center,identity,dwemer,prepared'),('Dispatch','center,identity,dwemer,playerOnly=False')]:
+  ns['MMEChestTrapTargets'].Snapshot=lambda center,playerOnly: [Actor('player') if playerOnly else Actor('actor')] if eligible else []
+  ns['MMEChestTrapTargets'].SelectFrom=lambda actors,mode: actors[0] if actors else None
+  for name,args in [('PrepareFrom','center,dwemer,candidates,first,end'),('Prepare','center,dwemer,playerOnly=False,first=0,end=7'),('DispatchPrepared','center,identity,dwemer,prepared'),('Dispatch','center,identity,dwemer,playerOnly=False')]:
    exec(translate(name,args,source),ns)
   if regional is not None:
    dwemer,mora=regional

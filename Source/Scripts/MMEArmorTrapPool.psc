@@ -47,7 +47,54 @@ Armor Function Resolve(String entry, Int outcome) Global
     Return None
 EndFunction
 
+; Only installed suits are stable across openings. Never save a wearer or an MCM choice.
+Function WarmCatalogs() Global
+    String cache = "/MMEAlerts/Session/TrapSuits"
+    Int epoch = MMEExtensionsNative.GetMovementSlapSession()
+    If JsonUtil.GetIntValue(cache, "ready", -1) == epoch || JsonUtil.GetIntValue(cache, "building", -1) == epoch
+        Return
+    EndIf
+    JsonUtil.SetIntValue(cache, "building", epoch)
+    Int outcome = 0
+    While outcome < 4
+        Armor[] items = ResolvePieces(outcome)
+        If epoch != MMEExtensionsNative.GetMovementSlapSession()
+            Return
+        EndIf
+        String listName = "suits" + outcome
+        JsonUtil.FormListClear(cache, listName)
+        Int i = 0
+        While i < items.Length && items[i] != None
+            JsonUtil.FormListAdd(cache, listName, items[i])
+            i += 1
+        EndWhile
+        outcome += 1
+    EndWhile
+    If epoch == MMEExtensionsNative.GetMovementSlapSession()
+        JsonUtil.SetIntValue(cache, "ready", epoch)
+        MMELog.MasterDiagnostic("[MME Armor Pool] suit catalogs ready")
+    EndIf
+EndFunction
+
 Armor[] Function Pieces(Int outcome) Global
+    String cache = "/MMEAlerts/Session/TrapSuits"
+    If JsonUtil.GetIntValue(cache, "ready", -1) != MMEExtensionsNative.GetMovementSlapSession()
+        Return ResolvePieces(outcome)
+    EndIf
+    Armor[] items = new Armor[128]
+    If JsonUtil.FormListCount(cache, "suits" + outcome) == 0
+        Return items
+    EndIf
+    Form[] forms = JsonUtil.FormListToArray(cache, "suits" + outcome)
+    Int i = 0
+    While i < forms.Length && i < 128
+        items[i] = forms[i] as Armor
+        i += 1
+    EndWhile
+    Return items
+EndFunction
+
+Armor[] Function ResolvePieces(Int outcome) Global
     Armor[] items = new Armor[128]
     String[] entries = JsonUtil.PathStringElements(Catalog(outcome), ".trap_armor_forms")
     Int i = 0
@@ -90,6 +137,15 @@ Bool Function Available(Actor center, Bool dwemer) Global
 EndFunction
 
 Actor[] Function Prepare(Actor center, Bool dwemer, Bool playerOnly = False, Int first = 0, Int end = 7) Global
+    Return PrepareFrom(center, dwemer, MMEChestTrapTargets.Snapshot(center, playerOnly), first, end)
+EndFunction
+
+Actor[] Function PrepareFrom(Actor center, Bool dwemer, Actor[] candidates, Int first, Int end) Global
+    ; All suits share a wearer rule. All attachments share another.
+    Bool suitChecked = False
+    Bool attachmentChecked = False
+    Actor suit = None
+    Actor attachment = None
     Int[] outcomes = new Int[7]
     Actor[] actors = new Actor[7]
     Int count = 0
@@ -104,16 +160,18 @@ Actor[] Function Prepare(Actor center, Bool dwemer, Bool playerOnly = False, Int
             EndIf
             Actor targetActor = None
             If resource
-                If playerOnly
-                    Int mode = 1
-                    If i >= 4
-                        mode = 10 + i
+                If i >= 4
+                    If !attachmentChecked
+                        attachment = MMEChestTrapTargets.SelectFrom(candidates, 10 + i)
+                        attachmentChecked = True
                     EndIf
-                    If MMEChestTrapTargets.IsEligible(Game.GetPlayer(), center, mode)
-                        targetActor = Game.GetPlayer()
-                    EndIf
+                    targetActor = attachment
                 Else
-                    targetActor = Target(center, i)
+                    If !suitChecked
+                        suit = MMEChestTrapTargets.SelectFrom(candidates, 1)
+                        suitChecked = True
+                    EndIf
+                    targetActor = suit
                 EndIf
             EndIf
             Bool preferred = False
@@ -129,7 +187,6 @@ Actor[] Function Prepare(Actor center, Bool dwemer, Bool playerOnly = False, Int
                 actors[count] = targetActor
                 count += 1
             EndIf
-            MMELog.MasterDiagnostic("[MME Armor Pool] eligibility | outcome=" + i + " | resource=" + resource + " | actor=" + targetActor)
         EndIf
         i += 1
     EndWhile

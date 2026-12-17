@@ -39,6 +39,16 @@ Int[] Function Run() Global
     Check(results, "ally on boundary", MMEChestTrapTargets.WithinRange(False, 2000.0, 2000.0))
     Check(results, "ally beyond boundary", !MMEChestTrapTargets.WithinRange(False, 2001.0, 2000.0))
     Check(results, "zero only permits opener", MMEChestTrapTargets.WithinRange(True, 0.0, 0.0) && !MMEChestTrapTargets.WithinRange(False, 0.0, 0.0))
+    Int[] mix = new Int[5]
+    mix[1] = 2
+    mix[4] = 3
+    Check(results, "ignore zero shares", MMEChestEventPool.PickCategory(mix, 1) == 1)
+    Check(results, "last ticket of first share", MMEChestEventPool.PickCategory(mix, 2) == 1)
+    Check(results, "next share starts at three", MMEChestEventPool.PickCategory(mix, 3) == 4)
+    mix[1] = 0
+    Check(results, "skip unavailable curse", MMEChestEventPool.TotalWeight(mix) == 3 && MMEChestEventPool.PickCategory(mix, 1) == 4)
+    mix[4] = 0
+    Check(results, "no eligible trap", MMEChestEventPool.TotalWeight(mix) == 0)
     JsonUtil.Unload(file, False)
     Return results
 EndFunction

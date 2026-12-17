@@ -88,11 +88,13 @@ EndFunction
 ; Return 1 only after an armor is equipped and synchronously locked. A zero
 ; lets the controller continue to conversion and milk-drink outcomes.
 Int Function HandleActivation(Actor opener, String chestIdentity, Bool inDwemerRuin) Global
-    Return HandleActivationInternal(opener, chestIdentity, inDwemerRuin, False, None)
+    String[] results = new String[3]
+    Return HandleActivationInternal(opener, chestIdentity, inDwemerRuin, False, None, results)
 EndFunction
 
 Int Function HandlePoolActivation(Actor opener, String chestIdentity, Bool inDwemerRuin, Actor target) Global
-    Return HandleActivationInternal(opener, chestIdentity, inDwemerRuin, True, target)
+    String[] results = new String[3]
+    Return HandleActivationInternal(opener, chestIdentity, inDwemerRuin, True, target, results)
 EndFunction
 
 Int Function HandleActivationInternal(Actor opener, String chestIdentity, Bool inDwemerRuin, Bool poolSelected, Actor poolTarget, String[] results = None) Global

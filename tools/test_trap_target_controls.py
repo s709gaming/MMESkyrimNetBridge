@@ -27,12 +27,42 @@ class TargetControls(unittest.TestCase):
             (True, True, False, ally), (False, False, False, None),
             (True, True, True, ally), (True, False, True, None)
         ]:
-            scope = dict(Game=NS(GetPlayer=lambda: player), EnsureSettings=lambda: None,
-                         IsEligible=lambda who, *_: who is ally or (pc and not male),
+            scope = dict(Game=NS(GetPlayer=lambda: player),
                          AreNearbyAlliesEnabled=lambda _: allies,
                          Utility=NS(RandomInt=lambda low, high: high))
+            scans = []
+            scope.update(PlayerEnabled=lambda:pc, CommonTarget=lambda who,*_: who is ally or not male,
+                         MMEExtensionsNative=NS(GetNearbyActors=lambda r:scans.append(r) or [player,ally]),
+                         FitsTrap=lambda *_:True)
+            exec(translate("Snapshot","center,playerOnly=False,radius=-1",code),scope)
+            exec(translate("SelectFrom","candidates,mode",code.replace('candidates.Find(None)','candidates.index(None) if None in candidates else -1')),scope)
             exec(translate("SelectTarget", "center,mode,radius", code), scope)
             self.assertIs(scope["SelectTarget"](player, 3, 1500), expected)
+            self.assertEqual(scans,[1500] if allies else [])
+            scope["Snapshot"](player,True,1500)
+            self.assertEqual(len(scans),int(allies))
+            # NPC openers search their own cell. The player-centered list cannot replace it.
+            self.assertIs(scope["SelectTarget"](ally,3,1500),expected)
+            self.assertEqual(len(scans),int(allies))
+
+    def test_skipping_a_wearer_preserves_candidates_for_other_families(self):
+        from types import SimpleNamespace as NS
+        code = (SRC / "MMEChestTrapTargets.psc").read_text().replace(
+            'candidates.Find(None)', 'candidates.index(None) if None in candidates else -1')
+        checked = []
+        def fits(actor, mode):
+            checked.append(actor)
+            return mode == 3 or actor == "wearer"
+        scope = dict(FitsTrap=fits, Utility=NS(RandomInt=lambda low, high:low))
+        exec(translate("SelectFrom","candidates,mode",code), scope)
+        for padding in ([], [None]*126):
+            people = ["locked","wearer"]+padding
+            checked.clear()
+            self.assertEqual(scope["SelectFrom"](people,14),"wearer")
+            self.assertEqual(checked,["locked","wearer"])
+            self.assertCountEqual(people, ["locked","wearer"]+padding)
+            self.assertIn(scope["SelectFrom"](people,3), ("locked","wearer"))
+        self.assertIsNone(scope["SelectFrom"]([None]*128,3))
 
     def test_mimic_player_opt_out_keeps_volunteers(self):
         mimic = (SRC / "MMEDungeonSurprise.psc").read_text().split("Event OnActivate(")[1].split("EndEvent")[0]
@@ -80,15 +110,20 @@ class TargetControls(unittest.TestCase):
         scope["MMEChestTrapTargets"] = NS(**scope)
         exec(translate("BossChance","category,settings",(SRC / "MMEChestEventPool.psc").read_text()),scope)
         exec(translate("ChestEnabled","boss,settings",(SRC / "MMEChestEventPool.psc").read_text()),scope)
-        scope["MMEChestEventPool"] = NS(BossChance=scope["BossChance"],ChestEnabled=scope["ChestEnabled"])
+        for name,args in [("PickCategory","weights,ticket"),("TotalWeight","weights")]:
+            exec(translate(name,args,(SRC / "MMEChestEventPool.psc").read_text()),scope)
+        scope["MMEChestEventPool"] = NS(**scope)
         scope["MMELog"] = NS(Alarm=self.fail)
         for name,args in [("Check","results,label,passed"),("Run","")]:
             exec(translate(name,args,suite),scope)
-        self.assertEqual(scope["Run"](), [21, 0])
+        self.assertEqual(scope["Run"](), [26, 0])
 
     def test_pool_and_menu_wiring(self):
         pool = (SRC / "MMEChestEventPool.psc").read_text()
-        self.assertIn("targets[3] = MMEChestTrapTargets.SelectTarget(opener, 5", pool)
+        activation = pool.split("Function HandleActivation(")[1].split("EndFunction")[0]
+        self.assertEqual(activation.count("MMEChestTrapTargets.Snapshot("), 1)
+        self.assertNotIn("MMEChestTrapTargets.SelectTarget(", activation)
+        self.assertIn("mode = 5",activation)
         page = (SRC / "MMEAlertsMCM.psc").read_text().split("Function DrawTrapsPage()")[1].split("SetCursorPosition(1)")[0]
         controls = page.split('Text("Trap Targets & Effects")')[1]
         labels = ["Target Player", "Target Nearby Allies", "Nearby Ally Range", "Traps Can Create Milk Maids", "Narrate Milk Maid Creation & Curses", "Trap Cooldown", "Chest Trap Mix"]

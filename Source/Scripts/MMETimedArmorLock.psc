@@ -583,6 +583,8 @@ Function RecoverAfterLoad() Global
     EndWhile
     Trace("load recovery complete | active actors=" + StorageUtil.FormListCount(None, GetActorListKey()))
     RefreshScheduling()
+    ; Older saves can reach this through the native load event without running the catalog audit.
+    MMEArmorTrapPool.WarmCatalogs()
 EndFunction
 
 Function AuditCatalog(String configFile) Global

@@ -43,123 +43,114 @@ Function HandleActivation(Actor opener, String identity, Bool dwemer, Bool boss 
     StorageUtil.SetFloatValue(None, "MMEExtensions.ChestPool.Pending", now)
     Int token = StorageUtil.AdjustIntValue(None, "MMEExtensions.ChestPool.Token", 1)
     Int epoch = MMEExtensionsNative.GetMovementSlapSession()
-    Bool bonus = JsonUtil.GetIntValue(settings, "enableChestPoolFirstBonus", 1) == 1 && !MMEExtensionsAPI.IsMilkMaid(Game.GetPlayer()) && StorageUtil.GetIntValue(Game.GetPlayer(), "MMEExtensions.ChestPool.FirstUsed", 0) == 0 && MMEChestTrapTargets.IsEligible(Game.GetPlayer(), opener, 3)
-    Actor[] targets = new Actor[5]
-    targets[0] = MMEChestTrapTargets.SelectTarget(opener, 1)
-    targets[1] = MMEChestTrapTargets.SelectTarget(opener, 2)
-    If targets[1] == None && JsonUtil.GetIntValue(settings, "milkMaidCurseSurgePercent", 50) > 0
-        targets[1] = MMEChestTrapTargets.SelectTarget(opener, 4)
-    EndIf
-    If targets[1] != None && !HasCapacity(targets[1]) && JsonUtil.GetIntValue(settings, "milkMaidCurseSurgePercent", 50) > 0
-        targets[1] = MMEChestTrapTargets.SelectTarget(opener, 4)
-    EndIf
-    targets[2] = MMEChestTrapTargets.SelectTarget(opener, 3)
-    targets[3] = MMEChestTrapTargets.SelectTarget(opener, 5)
-    ; A first-time player bonus must not be redirected to a nearby ally.
-    If bonus
-        Int i = 0
-        While i < 4
-            Int mode = 3
-            If i == 0
-                mode = 1
-            ElseIf i == 3
-                mode = 5
-            ElseIf i == 1
-                mode = 2
-            EndIf
-            If MMEChestTrapTargets.IsEligible(Game.GetPlayer(), opener, mode)
-                targets[i] = Game.GetPlayer()
-            Else
-                targets[i] = None
-            EndIf
-            i += 1
-        EndWhile
+    Bool logging = MMELog.IsDiagnosticEnabled()
+    If logging
+        Trace("activation | chest=" + identity + " | boss=" + boss)
     EndIf
     Int[] weights = MixWeights()
-    Actor[] suits = new Actor[7]
-    Actor[] attachments = new Actor[7]
-    If JsonUtil.GetIntValue(settings, "enableChestArmorTrap", 1) == 1 && weights[0] > 0
-        suits = MMEArmorTrapPool.Prepare(opener, dwemer, bonus, 0, 4)
-        targets[0] = MMEArmorTrapPool.PreparedActor(suits)
-    Else
-        targets[0] = None
+    If JsonUtil.GetIntValue(settings, "enableChestArmorTrap", 1) != 1
+        weights[0] = 0
     EndIf
-    If weights[4] > 0
-        attachments = MMEArmorTrapPool.Prepare(opener, dwemer, bonus, 4, 7)
-        targets[4] = MMEArmorTrapPool.PreparedActor(attachments)
+    If JsonUtil.GetIntValue(settings, "enableMilkMaidCurseTrap", 1) != 1
+        weights[1] = 0
     EndIf
-    If JsonUtil.GetIntValue(settings, "enableMilkMaidCurseTrap", 1) != 1 || targets[1] == None || !HasCapacity(targets[1])
-        targets[1] = None
+    If JsonUtil.GetIntValue(settings, "enableChestMilkTrap", 1) != 1
+        weights[2] = 0
     EndIf
-    If JsonUtil.GetIntValue(settings, "enableChestMilkTrap", 1) != 1 || MMEChestMilkTrap.SelectExoticMilk() == None
-        targets[2] = None
+    If JsonUtil.GetIntValue(settings, "enableDungeonWorm", 1) != 1 || !ResourcesAvailable()
+        weights[3] = 0
     EndIf
-    If JsonUtil.GetIntValue(settings, "enableDungeonWorm", 1) != 1 || !ResourcesAvailable() || !WormChestAllowed(chest)
-        targets[3] = None
+    If JsonUtil.GetIntValue(settings, "enableHiddenArmorTraps", 1) != 1
+        weights[4] = 0
     EndIf
-    Int total = 0
-    Int category = 0
-    While category < 5
-        If targets[category] != None
-            total += weights[category]
-        EndIf
-        category += 1
-    EndWhile
+    Int total = TotalWeight(weights)
+    Bool bonus = False
     Bool success = False
     Int selected = -1
-    ; Mimics are prepared on cell load, never spawned from an opening roll.
+    Actor target = None
+    Actor[] prepared = new Actor[7]
+    Int mode = 3
     If total > 0
+        Actor player = Game.GetPlayer()
+        bonus = JsonUtil.GetIntValue(settings, "enableChestPoolFirstBonus", 1) == 1 && StorageUtil.GetIntValue(player, "MMEExtensions.ChestPool.FirstUsed", 0) == 0 && !MMEExtensionsAPI.IsMilkMaid(player) && MMEChestTrapTargets.IsEligible(player, opener, 3)
+        Actor[] candidates = MMEChestTrapTargets.Snapshot(opener, bonus)
+        If logging
+            Trace("targets ready | chest=" + identity + " | seconds=" + (Utility.GetCurrentRealTime() - now))
+        EndIf
+        ; Skip unavailable families without changing the relative odds of the others.
+        While total > 0 && target == None && candidates[0] != None
+            selected = PickCategory(weights, Utility.RandomInt(1, total))
+            total -= weights[selected]
+            weights[selected] = 0
+            If selected == 0
+                prepared = MMEArmorTrapPool.PrepareFrom(opener, dwemer, candidates, 0, 4)
+                target = MMEArmorTrapPool.PreparedActor(prepared)
+            ElseIf selected == 4
+                prepared = MMEArmorTrapPool.PrepareFrom(opener, dwemer, candidates, 4, 7)
+                target = MMEArmorTrapPool.PreparedActor(prepared)
+            ElseIf selected == 1
+                mode = 2
+                target = MMEChestTrapTargets.SelectFrom(candidates, mode)
+                If target != None && !HasCapacity(target)
+                    target = None
+                EndIf
+                If target == None && !bonus && JsonUtil.GetIntValue(settings, "milkMaidCurseSurgePercent", 50) > 0
+                    mode = 4
+                    target = MMEChestTrapTargets.SelectFrom(candidates, mode)
+                    If target != None && !HasCapacity(target)
+                        target = None
+                    EndIf
+                EndIf
+            ElseIf selected == 2
+                mode = 3
+                If MMEChestMilkTrap.SelectExoticMilk() != None
+                    target = MMEChestTrapTargets.SelectFrom(candidates, mode)
+                EndIf
+            ElseIf WormChestAllowed(chest)
+                mode = 5
+                target = MMEChestTrapTargets.SelectFrom(candidates, mode)
+            EndIf
+        EndWhile
+    EndIf
+    ; Once a target is chosen, a miss or a failed effect never gets a second roll.
+    Bool missed = False
+    If target != None
         Int chance = JsonUtil.GetIntValue(settings, "chestEventPoolChance", 10)
         If chance < 0
             chance = 0
         ElseIf chance > 100
             chance = 100
         EndIf
-        Int ticket = Utility.RandomInt(1, total)
-        selected = 0
-        While selected < 4 && (targets[selected] == None || ticket > weights[selected])
-            If targets[selected] != None
-                ticket -= weights[selected]
+        If logging
+            Trace("selected before roll | chest=" + identity + " | category=" + selected + " | actor=" + target + " | seconds=" + (Utility.GetCurrentRealTime() - now))
+        EndIf
+        If !MMETrapChance.Roll(chance, target, "chest trap mix", identity, bonus)
+            missed = True
+        ElseIf selected != 0 && selected != 4 && !MMEChestTrapTargets.IsEligible(target, opener, mode)
+            Trace("skip | eligibility changed before handoff")
+        ElseIf token == StorageUtil.GetIntValue(None, "MMEExtensions.ChestPool.Token", 0) && epoch == MMEExtensionsNative.GetMovementSlapSession()
+            If logging
+                Trace("effect handoff | chest=" + identity + " | category=" + selected + " | seconds=" + (Utility.GetCurrentRealTime() - now))
             EndIf
-            selected += 1
-        EndWhile
-        Trace("selected before roll | chest=" + identity + " | category=" + selected + " | available weight=" + total)
-        If targets[selected] != None && MMETrapChance.Roll(chance, targets[selected], "chest trap mix", identity, bonus)
-            Int mode = 3
-            If selected == 0
-                mode = 1
-            ElseIf selected == 3
-                mode = 5
+            If selected == 0 || selected == 4
+                success = MMEArmorTrapPool.DispatchPrepared(opener, identity, dwemer, prepared)
             ElseIf selected == 1
-                mode = 2
-                If MMEExtensionsAPI.IsMilkMaid(targets[selected])
-                    mode = 4
-                EndIf
-            EndIf
-            If selected != 0 && selected != 4 && !MMEChestTrapTargets.IsEligible(targets[selected], opener, mode)
-                Trace("skip | eligibility changed before handoff")
-                success = False
-            ElseIf selected == 0
-                success = MMEArmorTrapPool.DispatchPrepared(opener, identity, dwemer, suits)
-            ElseIf selected == 4
-                success = MMEArmorTrapPool.DispatchPrepared(opener, identity, dwemer, attachments)
-            ElseIf selected == 1
-                success = MMEDungeonChestConversion.HandlePoolActivation(opener, identity, targets[1], boss) == 1
+                success = MMEDungeonChestConversion.HandlePoolActivation(opener, identity, target, boss) == 1
             ElseIf selected == 2
-                success = MMEChestMilkTrap.HandlePoolActivation(opener, identity, targets[2], boss)
+                success = MMEChestMilkTrap.HandlePoolActivation(opener, identity, target, boss)
             ElseIf selected == 3
-                success = StartCreature(chest, targets[3], 1)
+                success = StartCreature(chest, target, 1)
             EndIf
-        ElseIf targets[selected] != None
-            StorageUtil.SetIntValue(chest, resolved, 1)
         EndIf
     EndIf
     If token != StorageUtil.GetIntValue(None, "MMEExtensions.ChestPool.Token", 0) || epoch != MMEExtensionsNative.GetMovementSlapSession()
         Trace("skip | stale admission discarded")
         Return
     EndIf
-    If success
+    If missed || success
         StorageUtil.SetIntValue(chest, resolved, 1)
+    EndIf
+    If success
         Float cooldown = JsonUtil.GetFloatValue(settings, "chestArmorTrapCooldownHours", 4.0)
         If cooldown < 0.0
             cooldown = 0.0
@@ -172,7 +163,35 @@ Function HandleActivation(Actor opener, String identity, Bool dwemer, Bool boss 
         EndIf
     EndIf
     StorageUtil.UnsetFloatValue(None, "MMEExtensions.ChestPool.Pending")
-    Trace("result | chest=" + identity + " | category=" + selected + " | success=" + success + " | one-shot=" + StorageUtil.GetIntValue(chest, resolved, 0))
+    If logging
+        Trace("result | chest=" + identity + " | category=" + selected + " | success=" + success + " | one-shot=" + StorageUtil.GetIntValue(chest, resolved, 0))
+    EndIf
+EndFunction
+
+Int Function TotalWeight(Int[] weights) Global
+    Int total = 0
+    Int i = 0
+    While i < weights.Length
+        If weights[i] > 0
+            total += weights[i]
+        EndIf
+        i += 1
+    EndWhile
+    Return total
+EndFunction
+
+Int Function PickCategory(Int[] weights, Int ticket) Global
+    Int i = 0
+    While i < weights.Length
+        If weights[i] > 0
+            ticket -= weights[i]
+            If ticket <= 0
+                Return i
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    Return -1
 EndFunction
 
 Int Function BossChance(Int category, String settings = "/MMEAlerts/Settings") Global

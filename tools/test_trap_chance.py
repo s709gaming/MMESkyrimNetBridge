@@ -92,18 +92,24 @@ class Calculation(unittest.TestCase):
 class ArmorPreparation(unittest.TestCase):
     def harness(self):
         applied=[];scans=[];eligible={'value':True};victims=['other','fullmaid'];selection=[1]
-        ns={'PreparationAlarm':lambda *a:None,'Enabled':lambda i,*a:i in (4,6),'Target':lambda center,i:scans.append(i) or victims[0 if i==4 else 1],
+        ns={'PreparationAlarm':lambda *a:None,'Enabled':lambda i,*a:i in (4,6),
             'Game':NS(GetPlayer=lambda:'player'),'Utility':NS(RandomInt=lambda a,b:selection[0]),
             'MMELog':NS(MasterDiagnostic=lambda *_:None,Alarm=lambda *_:None),
             'MMEChestTrapTargets':NS(IsEligible=lambda *a:eligible['value']),
             'MMEChestAttachmentTrap':NS(Apply=lambda actor,kind,chest:applied.append((actor,kind,chest)) or True)}
-        for name,args in [('Prepare','center,dwemer,playerOnly=False,first=0,end=7'),('PreparedActor','prepared'),('DispatchPrepared','center,identity,dwemer,prepared')]:load(ns,name,args,ARMOR)
+        ns['MMEChestTrapTargets'].Snapshot=lambda center,playerOnly: ['player'] if playerOnly else victims
+        def select(candidates,mode):
+            if candidates==['player']:return 'player'
+            scans.append(mode)
+            return candidates[-1]
+        ns['MMEChestTrapTargets'].SelectFrom=select
+        for name,args in [('PrepareFrom','center,dwemer,candidates,first,end'),('Prepare','center,dwemer,playerOnly=False,first=0,end=7'),('PreparedActor','prepared'),('DispatchPrepared','center,identity,dwemer,prepared')]:load(ns,name,args,ARMOR)
         return ns,applied,scans,eligible,victims,selection
     def test_selected_victim_retained_without_second_scan(self):
         n,applied,scans,e,v,sel=self.harness();prepared=n['Prepare']('opener',False)
-        self.assertEqual(n['PreparedActor'](prepared),'fullmaid');self.assertEqual(scans,[4,6])
+        self.assertEqual(n['PreparedActor'](prepared),'fullmaid');self.assertEqual(scans,[14])
         v[1]='replacement';self.assertTrue(n['DispatchPrepared']('opener','chest',False,prepared))
-        self.assertEqual(applied,[('fullmaid',4,'chest')]);self.assertEqual(scans,[4,6])
+        self.assertEqual(applied,[('fullmaid',4,'chest')]);self.assertEqual(scans,[14])
     def test_changed_eligibility_does_not_retarget(self):
         n,a,scans,e,*_=self.harness();p=n['Prepare']('opener',False);e['value']=False
         self.assertFalse(n['DispatchPrepared']('opener','chest',False,p));self.assertEqual(a,[])
