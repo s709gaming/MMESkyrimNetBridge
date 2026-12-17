@@ -136,16 +136,45 @@ Bool Function Reserved(Actor target) Global
     Return StorageUtil.GetIntValue(target, "MMELeaks.Session", -1) == MMEExtensionsNative.GetMovementSlapSession() && StorageUtil.GetFloatValue(target, "MMELeaks.Until", 0.0) > Utility.GetCurrentRealTime()
 EndFunction
 
-Bool Function ExternalBusy(Actor target) Global
-    If StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
+Bool Function HasDW() Global
+    Return Game.GetModByName("DW.esp") != 255
+EndFunction
+
+; DW NG 2.0.6 casts DW_Milkleak_Spell if it cannot send an Oninus request.
+; Either side can be active. A scene, installed plugin or enabled setting alone
+; is never evidence that the actor actually received the effect.
+Bool Function DWActive(Actor target) Global
+    If target == None || !HasDW()
+        Return False
+    EndIf
+    MagicEffect leftEffect = Game.GetFormFromFile(0x8B5, "DW.esp") as MagicEffect
+    If leftEffect != None && target.HasMagicEffect(leftEffect)
         Return True
+    EndIf
+    MagicEffect rightEffect = Game.GetFormFromFile(0x8B6, "DW.esp") as MagicEffect
+    Return rightEffect != None && target.HasMagicEffect(rightEffect)
+EndFunction
+
+Bool Function ExternalBusy(Actor target) Global
+    Return ExternalReason(target) != ""
+EndFunction
+
+String Function ExternalReason(Actor target) Global
+    If target == None
+        Return ""
+    ElseIf StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
+        Return "Estrus milk effect"
+    ElseIf DWActive(target)
+        Return "DW milk effect"
     EndIf
     If IsDetected()
         ; Oninus NG 2.1 original spray. Direct callers can bypass its mod event.
         Armor spray = Game.GetFormFromFile(0xD6B, "OninusLactis.esp") as Armor
-        Return spray != None && target.IsEquipped(spray)
+        If spray != None && target.IsEquipped(spray)
+            Return "Oninus spray"
+        EndIf
     EndIf
-    Return False
+    Return ""
 EndFunction
 
 ; Only guard presentation. The original caller still owns milk, trade and progression.
@@ -160,7 +189,12 @@ Bool Function AllowOriginal(Actor target, Bool particles) Global
         TraceDecision(target, "original skipped by provider")
         Return False
     EndIf
-    If Reserved(target) || ExternalBusy(target) || GetLeakSource(target) != 0
+    String reason = ExternalReason(target)
+    If reason != ""
+        TraceDecision(target, "original skipped for " + reason)
+        Return False
+    EndIf
+    If Reserved(target) || GetLeakSource(target) != 0
         TraceDecision(target, "original skipped for active or pending effect")
         Return False
     EndIf

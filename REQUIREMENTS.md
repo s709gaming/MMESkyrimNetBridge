@@ -96,6 +96,15 @@ MME Extensions can raise arousal for men and women through drinking milk and oth
 
 The arousal ecosystem is much bigger than this short list. **These additions are optional; you do not need them for Extensions' own brief arousal reactions.** Dripping When Aroused NG has its own requirements, including SKSE, PapyrusUtil, and SPID. Without a compatible arousal framework, Extensions skips its optional arousal effects.
 
+### Milk leak compatibility
+
+**Dripping When Aroused NG** can trigger Oninus during scenes or use its own
+milk effect. Choose **External only (DW)** in the Milk Leak System menu to
+leave leaks to other mods. **Milk FX** can also trigger at climax. Enable
+that effect in just one mod to avoid duplicates.
+See [Milk leak compatibility](docs/compatibility/Milk-Leaks-Compatibility.md)
+for the fullness and scene options.
+
 ### Oninus Lactis NG (Milk Leaking)
 
 [Oninus Lactis NG](https://www.loverslab.com/topic/250239-oninus-lactis-ng/) supplies the visual effects used by Extensions' optional **Milk Leaks** installer option. Full Milk Maids can leak milk, with clothing-aware effects and adjustable fullness settings.

@@ -6,6 +6,61 @@ from test_tentacle_tiers import translate
 ROOT=Path(__file__).resolve().parents[1]
 def read(path):return (ROOT/path).read_text(encoding='utf-8-sig')
 class MilkLeakSafety(unittest.TestCase):
+    def test_dw_fallback_and_other_external_effects(self):
+        code=read('Source/Scripts/MMEMilkLeakAPI.psc')
+        code=code.replace('MagicEffect leftEffect =','leftEffect =').replace('MagicEffect rightEffect =','rightEffect =')
+        code=code.replace(' as MagicEffect','').replace('Armor spray =','spray =')
+        forms={0x8B5:'left',0x8B6:'right',0xD6B:'oninus'}
+        lookups=[]
+        def lookup(fid,plugin):
+            lookups.append((fid,plugin))
+            self.assertEqual(plugin,'OninusLactis.esp' if fid==0xD6B else 'DW.esp')
+            return forms.get(fid)
+        active=set()
+        actor=NS(HasMagicEffect=lambda effect:effect in active,IsEquipped=lambda item:item in active)
+        other=NS(HasMagicEffect=lambda effect:False,IsEquipped=lambda item:False)
+        ns=dict(Game=NS(GetModByName=lambda name:255,GetFormFromFile=lookup),
+                StorageUtil=NS(GetIntValue=lambda *args:0))
+        for name in ['IsDetected','HasDW','DWActive','ExternalReason','ExternalBusy']:
+            args='' if name in ('IsDetected','HasDW') else 'target'
+            exec(translate(name,args,code),ns)
+        self.assertFalse(ns['ExternalBusy'](actor))
+        self.assertEqual(lookups,[])
+        ns['Game'].GetModByName=lambda name:1 if name=='DW.esp' else 255
+        for side in ('left','right'):
+            active.add(side)
+            self.assertEqual(ns['ExternalReason'](actor),'DW milk effect')
+            self.assertFalse(ns['ExternalBusy'](other))
+            active.remove(side)
+            self.assertFalse(ns['ExternalBusy'](actor))
+        del forms[0x8B5]
+        active.add('right')
+        self.assertTrue(ns['DWActive'](actor))
+        del forms[0x8B6]
+        self.assertFalse(ns['DWActive'](actor))
+        ns['Game'].GetModByName=lambda name:1
+        active.add('oninus')
+        self.assertEqual(ns['ExternalReason'](actor),'Oninus spray')
+        ns['StorageUtil'].GetIntValue=lambda *args:1
+        self.assertEqual(ns['ExternalReason'](other),'Estrus milk effect')
+        self.assertNotIn('.DispelSpell(',code)
+        service=read('Source/Scripts/MMEMilkLeaks.psc')
+        for fn in ('Observe','Advance','YieldVisual'):
+            self.assertIn('MMEMilkLeakAPI.DWActive(target)',service.split('Function '+fn+'(',1)[1].split('EndFunction',1)[0])
+
+    def test_dw_menu_uses_external_id_even_after_removal(self):
+        menu=read('Source/Scripts/MMEAlertsMCM.psc')
+        ns=dict(MMEMilkLeakAPI=NS(HasDW=lambda:True),MMELocalization=NS(Text=lambda x:x))
+        exec(translate('LeakProviderLabel','provider',menu),ns)
+        self.assertEqual(ns['LeakProviderLabel']('External only'),'External only (DW)')
+        for name in ('Original MME','Oninus Lactis NG','Milk FX'):
+            self.assertEqual(ns['LeakProviderLabel'](name),name)
+        ns['MMEMilkLeakAPI'].HasDW=lambda:False
+        self.assertEqual(ns['LeakProviderLabel']('External only'),'External only')
+        accept=menu.split('State LeakProviderMenu',1)[1].split('Event OnMenuAcceptST',1)[1].split('EndEvent',1)[0]
+        self.assertIn('StringUtil.Split(MMEMilkLeakAPI.Options()',accept)
+        self.assertNotIn('LeakProviderLabel',accept)
+
     def test_exclusive_provider_matrix(self):
         import itertools
         ns={}
@@ -28,7 +83,7 @@ class MilkLeakSafety(unittest.TestCase):
                 Utility=NS(GetCurrentRealTime=lambda:clock[0]),
                 MMEExtensionsNative=NS(GetMovementSlapSession=lambda:clock[1]),
                 MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),
-                TraceDecision=lambda a,r: events.append(r),Provider=lambda:1,GetLeakSource=lambda a:0,ExternalBusy=lambda a:False,
+                TraceDecision=lambda a,r: events.append(r),Provider=lambda:1,GetLeakSource=lambda a:0,ExternalReason=lambda a:'',
                 MMELog=NS(MasterDiagnostic=events.append))
         source=read('Source/Scripts/MMEMilkLeakAPI.psc')
         for name,args in [('Reserve','target,seconds'),('Reserved','target'),('AllowOriginal','target,particles')]:
@@ -50,7 +105,7 @@ class MilkLeakSafety(unittest.TestCase):
             self.assertFalse(cast('A',True))
             self.assertFalse(cast('A',False))
         ns['Provider']=lambda:1
-        ns['ExternalBusy']=lambda a:True
+        ns['ExternalReason']=lambda a:'DW milk effect'
         self.assertFalse(cast('A',True))
 
     def test_decision_traces_are_gated_and_deduplicated(self):
@@ -72,7 +127,7 @@ class MilkLeakSafety(unittest.TestCase):
         service=read('Source/Scripts/MMEMilkLeaks.psc')
         body=service.split('Function Advance(',1)[1].split('EndFunction',1)[0]
         self.assertRegex(body,r'(?s)AddItem.*YieldVisual.*EquipItem.*Utility.Wait.*YieldVisual')
-        ns=dict(Enabled=lambda:True,ExternalArmor='spray',MMEMilkLeakAPI=NS(Reserved=lambda a:False),
+        ns=dict(Enabled=lambda:True,ExternalArmor='spray',MMEMilkLeakAPI=NS(Reserved=lambda a:False,DWActive=lambda a:False),
                 StorageUtil=NS(GetIntValue=lambda a,k,d:0))
         exec(translate('YieldVisual','target',service),ns)
         handoff=ns['YieldVisual']
@@ -85,6 +140,9 @@ class MilkLeakSafety(unittest.TestCase):
         ns['StorageUtil'].GetIntValue=lambda a,k,d:int(k=='ECU.milk.active')
         self.assertTrue(handoff(actor))
         ns['StorageUtil'].GetIntValue=lambda a,k,d:0
+        ns['MMEMilkLeakAPI'].DWActive=lambda a:True
+        self.assertTrue(handoff(actor))
+        ns['MMEMilkLeakAPI'].DWActive=lambda a:False
         ns['Enabled']=lambda:False
         self.assertTrue(handoff(actor))
 
@@ -97,7 +155,7 @@ class MilkLeakSafety(unittest.TestCase):
             self.assertIn('MMEMilkLeakAPI.AllowOriginal(akActor, False)',source)
         fx=read('Source/Scripts/MMEMilkFX.psc')
         self.assertIn('MMEMilkLeakAPI.Provider() != 3',fx)
-        self.assertIn('MMEMilkLeakAPI.ExternalBusy(target)',fx)
+        self.assertIn('MMEMilkLeakAPI.ExternalReason(target)',fx)
         self.assertIn('MMEMilkLeakAPI.Reserved(target)',fx)
         self.assertIn('MMEMilkLeakAPI.Provider() == 2',read('Source/Scripts/MMEMilkLeaks.psc'))
         self.assertIn('body.milkLeakProvider',read('Source/Scripts/MMEAlertsMCM.psc'))
@@ -211,7 +269,7 @@ class MilkLeakSafety(unittest.TestCase):
         mode=[3]
         manager=NS(GetLeakSource=lambda t:t.source)
         api=NS(Manager=lambda:manager,Provider=lambda:mode[0],Reserved=lambda t:t.pending,
-               ExternalBusy=lambda t:t.external,Reserve=lambda t,s:setattr(t,'pending',True),
+               ExternalReason=lambda t:'DW milk effect' if t.external else '',Reserve=lambda t,s:setattr(t,'pending',True),
                TraceDecision=lambda t,r:None)
         ns=dict(Actors=Actors,MMEMilkLeakAPI=api,Game=NS(GetPlayer=lambda:a),
                 MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),

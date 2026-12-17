@@ -169,6 +169,8 @@ Function Observe(Actor[] nearby)
                     EndIf
                     If MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
                         reason = "external spray pending"
+                    ElseIf reason == "" && MMEMilkLeakAPI.DWActive(target)
+                        reason = "DW milk effect"
                     EndIf
                     If target.GetWornForm(0x00000004) != None && JsonUtil.GetIntValue(settings, "milkLeakThroughClothing", 1) != 1
                         reason = "covered; clothing leaks disabled"
@@ -216,7 +218,7 @@ Function StartLeak(Actor target)
 EndFunction
 
 Bool Function YieldVisual(Actor target)
-    Return !Enabled() || target.IsEquipped(ExternalArmor) || MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
+    Return !Enabled() || target.IsEquipped(ExternalArmor) || MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1 || MMEMilkLeakAPI.DWActive(target)
 EndFunction
 
 Function Advance(Int slot)
@@ -238,6 +240,8 @@ Function Advance(Int slot)
         reason = "yield to external spray"
     ElseIf MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
         reason = "yield to external request"
+    ElseIf reason == "" && MMEMilkLeakAPI.DWActive(target)
+        reason = "yield to DW milk effect"
     EndIf
     If reason == ""
         ; Verified original getters read these exact keys. Keep MME's upgrade

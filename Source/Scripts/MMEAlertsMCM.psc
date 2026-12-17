@@ -6234,11 +6234,19 @@ String Function InstalledBackendLabel()
 EndFunction
 
 
+; Keep the saved ID and tool-facing name stable when DW is added or removed.
+String Function LeakProviderLabel(String provider)
+    If provider == "External only" && MMEMilkLeakAPI.HasDW()
+        Return MMELocalization.Text("External only (DW)")
+    EndIf
+    Return MMELocalization.Text(provider)
+EndFunction
+
 Function DrawMilkLeakOptions()
     AddHeaderOption(MMELocalization.Text("Milk Leaking"))
     AddToggleOptionST("LeakDetected", MMELocalization.Text("Oninus Lactis Detected"), MMEMilkLeakAPI.IsDetected(), OPTION_FLAG_DISABLED)
     Int flags = OPTION_FLAG_NONE
-    AddMenuOptionST("LeakProviderMenu", MMELocalization.Text("Milk Leak System"), MMELocalization.Text(MMEMilkLeakAPI.ProviderName()))
+    AddMenuOptionST("LeakProviderMenu", MMELocalization.Text("Milk Leak System"), LeakProviderLabel(MMEMilkLeakAPI.ProviderName()))
     If MMEMilkLeakAPI.Provider() != 2
         flags = OPTION_FLAG_DISABLED
     EndIf
@@ -6349,7 +6357,7 @@ State LeakProviderMenu
         Int current = choices.Find(MMEMilkLeakAPI.ProviderName())
         Int i = 0
         While i < choices.Length
-            choices[i] = MMELocalization.Text(choices[i])
+            choices[i] = LeakProviderLabel(choices[i])
             i += 1
         EndWhile
         SetMenuDialogOptions(choices)
@@ -6366,6 +6374,10 @@ State LeakProviderMenu
     EndEvent
 
     Event OnHighlightST()
+        If MMEMilkLeakAPI.HasDW()
+            SetInfoText(MMELocalization.Text("DW means Dripping When Aroused NG. External only leaves scene leaks to other mods. For one effect at climax, enable it in either DW or Milk FX. Fullness and clothing below apply only to Oninus."))
+            Return
+        EndIf
         SetInfoText(MMELocalization.Text("Choose one leak system. External only leaves all sprays to other mods. Original MME uses its own settings. Clothing and fullness below apply only to Oninus."))
     EndEvent
 EndState

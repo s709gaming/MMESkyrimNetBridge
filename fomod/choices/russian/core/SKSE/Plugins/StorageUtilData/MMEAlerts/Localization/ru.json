@@ -3646,6 +3646,8 @@
     "Choose one leak system. External only leaves all sprays to other mods. Original MME uses its own settings. Clothing and fullness below apply only to Oninus.": "Выберите одну систему. Внешние эффекты оставляют брызги другим модам. Оригинальная MME использует свои настройки. Одежда и порог ниже относятся только к Oninus.",
     "Oninus Lactis NG": "Oninus Lactis NG",
     "Milk FX": "Milk FX",
+    "External only (DW)": "Только внешние эффекты (DW)",
+    "DW means Dripping When Aroused NG. External only leaves scene leaks to other mods. For one effect at climax, enable it in either DW or Milk FX. Fullness and clothing below apply only to Oninus.": "DW означает Dripping When Aroused NG. В режиме внешних эффектов за утечки в сценах отвечают другие моды. Чтобы эффекты при оргазме не дублировались, включите их только в DW или только в Milk FX. Настройки наполненности и одежды ниже относятся лишь к Oninus.",
     "MME Share of External Mimics": "MME Share of External Mimics",
     "Chance to use an MME encounter at a new eligible external mimic. At 0% all stay with their original mod.": "Chance to use an MME encounter at a new eligible external mimic. At 0% all stay with their original mod.",
     "Turn on Papyrus Logging and Verbose Papyrus Logging. Close the menu and reproduce the bug. Return here and select Create Bug Report. Attach the saved file to your report.": "Turn on Papyrus Logging and Verbose Papyrus Logging. Close the menu and reproduce the bug. Return here and select Create Bug Report. Attach the saved file to your report.",

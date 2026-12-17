@@ -7,7 +7,7 @@ Only installed options appear. The selection is shared across saves.
 
 | Selection | Who starts the visual |
 | --- | --- |
-| External only | Other mods can still spray. MME skips new leak particles, stains and automatic fullness effects. |
+| External only / External only (DW) | Other mods can still spray. MME skips new leak particles, stains and automatic fullness effects. |
 | Original MME | The original Milk Mod settings control particles and stains. |
 | Oninus Lactis NG | Extensions uses the Oninus meshes and the threshold and clothing settings below. |
 | Milk FX | Extensions requests effects at full capacity. Milk FX controls their appearance. |
@@ -18,14 +18,38 @@ armor on its next update. Effects already sent to other mods can finish.
 
 For Oninus on its own, choose **External only**. Another mod must trigger it.
 Choosing **Oninus Lactis NG** enables the Extensions fullness effect, including
-the low-stage armor named MMELeakArmor0. Check Dripping When Aroused and Milk FX scene
-settings separately. Both can respond to the same climax. Extensions never
-turns off another mod's effects or changes milk awards through this setting.
+the low-stage armor named MMELeakArmor0. Extensions leaves other mods' settings
+and milk awards unchanged.
 
 Before the first explicit selection, enabled fullness effects prefer Milk FX,
 then Oninus. Without either provider or with legacy fullness disabled, original
 MME settings apply. A missing explicitly selected provider yields to external
 effects until it is available again.
+
+## Dripping When Aroused NG (DW)
+
+**External only (DW)** leaves scene effects to other mods. This is the same
+saved choice as External only. It does not start a DW effect when a Maid
+becomes full or enable DW for an actor.
+
+| Trigger | Who starts it | How Extensions responds |
+| --- | --- | --- |
+| Fullness | Selected MME system | External only skips automatic leaks. Other systems wait while a DW milk effect is active. |
+| Scene climax | DW or Milk FX | Both can react independently. Enable climax leaks in just one of them. |
+| DW requests Oninus | Oninus | Extensions briefly reserves the actor, then checks the equipped spray. Other callers can send the same request. |
+| DW casts its fallback spell | DW | Either active milk effect blocks new MME visuals. Extensions removes its own tracked visual on the next check. |
+
+For DW scene leaks with Milk FX fullness, select **Milk FX** in Extensions
+and turn off **Climax** in Milk FX. For Milk FX scene leaks, turn off DW's
+milk leak options for the player and NPCs and check individual NPC overrides.
+The dropdown cannot stop two independent mods from responding to the same
+event. Effects already sent to Milk FX can finish.
+
+With master logging enabled, look for `DW milk effect` when the fallback
+blocks a visual. The check uses the two effects on DW NG 2.0.6's
+`DW_Milkleak_Spell`. An actor can have either effect for up to 30 seconds.
+Other DW effects do not count as milk leaks. The public Oninus armor queries
+remain specific to equipped visuals.
 
 ## Milk FX
 
@@ -72,8 +96,7 @@ reserves the actor briefly and ends only our own effect. It is not advertised
 as an active spray until the original armor is equipped. We never invoke
 Oninus cleanup or stop functions, change its model paths, or remove its armor.
 Original nipple-position/scale preferences are read for our visual alignment.
-DW's separate fallback shader is not tracked by this version. The optional
-Oninus leak skin shader is not added by our route.
+The optional Oninus leak skin shader is not added by our route.
 
 ## Public API
 
@@ -130,6 +153,8 @@ Live acceptance must check player/NPC, mixed intensities on multiple actors,
 clothing on/off mid-burst, feature/master off, loaded-full save, threshold
 rearm, combat/milking/scene entry, external takeover during setup and each
 stage, dependency absence, sustained Low and threshold exit/rearm, and quiet logging off.
+Test DW with and without Oninus, including the 30-second fallback after a
+scene, a second unaffected actor, and resuming after the effect ends.
 Do not claim particles rendered merely because an armor equipped.
 
 When removing the optional FOMOD option, use the mod manager's Replace install

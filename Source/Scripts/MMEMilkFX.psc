@@ -35,7 +35,11 @@ String Function BlockReason(Actor target, MMEMilkLeaks oninus) Global
         Return "combat or scene"
     ElseIf MMEMilkLeakAPI.Reserved(target)
         Return "effect pending"
-    ElseIf MMEMilkLeakAPI.ExternalBusy(target) || (oninus != None && oninus.GetLeakSource(target) != 0)
+    EndIf
+    String reason = MMEMilkLeakAPI.ExternalReason(target)
+    If reason != ""
+        Return reason
+    ElseIf oninus != None && oninus.GetLeakSource(target) != 0
         Return "existing spray"
     EndIf
     Return MMESelfMilking.GetInvalidReason(target, True, False, True)

@@ -4,6 +4,17 @@ Scriptname MMEMilkFXTests Hidden
 Int[] Function Run() Global
     Int[] result = new Int[2]
     result[0] = 12
+    ; Verify the optional DW spell links before relying on its two effect IDs.
+    If MMEMilkLeakAPI.HasDW()
+        result[0] = result[0] + 1
+        Spell dwLeak = Game.GetFormFromFile(0x8B7, "DW.esp") as Spell
+        MagicEffect dwLeft = Game.GetFormFromFile(0x8B5, "DW.esp") as MagicEffect
+        MagicEffect dwRight = Game.GetFormFromFile(0x8B6, "DW.esp") as MagicEffect
+        If dwLeak == None || dwLeft == None || dwRight == None || dwLeak.GetNumEffects() < 2 || dwLeak.GetNthEffectMagicEffect(0) != dwLeft || dwLeak.GetNthEffectMagicEffect(1) != dwRight
+            result[1] = result[1] + 1
+            MMELog.MasterDiagnostic("[MME Regression] DW milk spell or effect IDs differ")
+        EndIf
+    EndIf
     ; Selection tests do not touch the player's settings or equipped armor.
     If MMEMilkLeakAPI.Resolve(-1, True, True, True) != 3
         result[1] = result[1] + 1
