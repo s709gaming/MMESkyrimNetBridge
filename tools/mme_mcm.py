@@ -787,6 +787,20 @@ def build_server(server):
                              key=key, value=value, mode=mode, items=items, slot=slot, ticket=ticket, confirm=confirm)
 
     @mcp.tool(annotations=READ)
+    async def mme_leak_status(actor: Character = "player") -> dict[str, Any]:
+        """Inspect a loaded actor's leak provider, DW override and scene triggers. Separate actual effects, pending requests and climax conflicts. Milk FX rendering is unknown."""
+        return await support("mme_leak_status", actor=actor)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_leak_trigger(
+        trigger: Annotated[Literal["dw_player","dw_npc","fx_climax","fx_spank","fx_breastplay"], Field(description="DW affects this save. Milk FX affects all saves and reloads its tuning file in about a second.")],
+        value: Annotated[Literal["on","off"], Field(description="Turn one trigger on or off. Turn off the other climax source before enabling.")],
+        confirm: Confirm,
+    ) -> dict[str, Any]:
+        """Change one DW or Milk FX scene trigger after checking mme_leak_status. NPC overrides remain in place."""
+        return await support("mme_leak_trigger", trigger=trigger, value=value, confirm=confirm)
+
+    @mcp.tool(annotations=READ)
     async def mme_milk_market() -> dict[str, Any]:
         """Compare Sell All prices and demand in ten markets for the player's bottled milk. No sale."""
         return await support("mme_milk_market")

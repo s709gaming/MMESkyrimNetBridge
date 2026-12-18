@@ -1,4 +1,5 @@
 #include "../include/ToolBridge.h"
+#include "../include/MilkFXTriggers.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
 #include "../include/ArmorEventGate.h"
@@ -991,6 +992,13 @@ namespace
         return MME::Tools::Finish(name.c_str(), arguments.c_str(), values, log).c_str();
     }
 
+    std::int32_t MilkFXTriggers(RE::StaticFunctionTag*, std::int32_t index, std::int32_t state)
+    {
+        const auto directory = SKSE::log::log_directory();
+        if (!directory) return -2;
+        return MME::MilkFX::access("Data/SKSE/Plugins/MilkFX.ini", *directory / "MilkFX_Tuning.ini", index, state);
+    }
+
     RE::BSFixedString ExportPapyrusLog(RE::StaticFunctionTag*)
     {
         static std::mutex exportMutex;
@@ -1122,6 +1130,7 @@ namespace
         vm->RegisterFunction("IsSafeWormChest", "MMEExtensionsNative", MME::MimicSafety::WormEligible);
         vm->RegisterFunction("InspectFeeding", "MMEExtensionsNative", MME::Feeding::Inspect);
         // A session check only reads the atomic counter. It doesn't need the game thread.
+        vm->RegisterFunction("MilkFXTriggers", "MMEExtensionsNative", MilkFXTriggers);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);
         vm->RegisterFunction("BeginActorPromptRefresh", "MMEExtensionsNative", BeginActorPromptRefresh);
         vm->RegisterFunction("EndActorPromptRefresh", "MMEExtensionsNative", EndActorPromptRefresh);
@@ -1340,6 +1349,13 @@ namespace
             if (sourceFile && _stricmp(sourceFile->GetFilename().data(), "MilkModNEW.esp") == 0) {
                 g_pendingMMEEffects[event->target->GetFormID()] = effect->GetFormID();
                 SendMMEEffectEvent(event->target.get(), effect);
+            } else if (sourceFile && _stricmp(sourceFile->GetFilename().data(), "DW.esp") == 0 &&
+                       (effect->GetLocalFormID() == 0x8B5 || effect->GetLocalFormID() == 0x8B6)) {
+                if (auto* source = SKSE::GetModCallbackEventSource()) {
+                    SKSE::ModCallbackEvent signal{RE::BSFixedString("MMEExtensions_DWMilk"), RE::BSFixedString("DW.esp"),
+                                                   0.0F, event->target.get()};
+                    source->SendEvent(&signal);
+                }
             }
             return RE::BSEventNotifyControl::kContinue;
         }

@@ -13,6 +13,8 @@ Load a save and use SkyLink or SkyrimNet. No extra server is needed.
 | Check one character | Use `mme_troubleshoot`. Find NPC IDs with `mme_roster`. |
 | Adjust milk, level or soreness | Use `mme_preview_change` first. To clear soreness, set `soreness` to `1`. |
 | Fix stuck armor | Check `mme_armor_status`. In `mme_recover`, `unlock` ends a timed lock and `armor` requests removal. |
+| Check leak conflicts | Run `mme_leak_status` for the player or a loaded NPC. Compare active effects, pending requests and the two climax triggers. |
+| Change a scene trigger | Use `mme_leak_trigger` with one trigger, `on` or `off` and confirmation. See [trigger scopes](docs/compatibility/Milk-Leaks-Compatibility.md#checking-leaks-through-mcp) before changing another mod. |
 | Check the roster | Set `include_summary` to true in `mme_roster`. Use `mme_status` for the next slot. |
 | Check one Maid | In `mme_actor_status`, choose `body`, `equipment`, `milk_type` or `production`. |
 | Change breast growth | Preview `breastBase`, `breastAdjust`, `growthPerMilk` or `growthPerLevel`. Use `growth` with `reset` to restore defaults. |

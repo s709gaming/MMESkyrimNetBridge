@@ -19,7 +19,9 @@ String Function Dispatch(String selectedKey, String operation, String value) Glo
     EndIf
     MMELog.MasterDiagnostic("[MME Tools] start " + operation + " target=" + selectedKey)
     String result = "stage=blocked|reason=Unknown action"
-    If operation == "adjust_maid"
+    If operation == "leak_trigger"
+        result = MMELeakTools.SetTrigger(selectedKey, value)
+    ElseIf operation == "adjust_maid"
         result = Adjust(selectedKey, value, True)
     ElseIf operation == "convert_armor" || operation == "service_armor"
         result = MMEVendorServices.ArmorRequest(MMEActions.Resolve(selectedKey), value, None)

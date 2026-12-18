@@ -8,7 +8,7 @@ Scriptname MMEToolNotifications Hidden
 ; MCP could not start breastfeeding. Danica is busy.
 
 Bool Function IsWrite(String tool) Global
-    Return tool == "mme_armor_conversion" || tool == "mme_armor_service" || tool == "mme_milk_transaction" || tool == "mme_set_setting" || tool == "mme_adjust_maid" || tool == "mme_recover" || tool == "mme_chest" || tool == "mme_request_action" || tool == "mme_settings_apply" || tool == "mme_scene_start" || tool == "mme_scene_cancel" || tool == "mme_bug_report" || tool == "mme_regression"
+    Return tool == "mme_leak_trigger" || tool == "mme_armor_conversion" || tool == "mme_armor_service" || tool == "mme_milk_transaction" || tool == "mme_set_setting" || tool == "mme_adjust_maid" || tool == "mme_recover" || tool == "mme_chest" || tool == "mme_request_action" || tool == "mme_settings_apply" || tool == "mme_scene_start" || tool == "mme_scene_cancel" || tool == "mme_bug_report" || tool == "mme_regression"
 EndFunction
 
 Bool Function Enabled() Global

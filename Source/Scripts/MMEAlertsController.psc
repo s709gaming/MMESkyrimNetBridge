@@ -212,10 +212,7 @@ Function InitializeController(Bool reportStatus = False)
     EndIf
     UnregisterForModEvent("MMEExtensions_Lifecycle")
     RegisterForModEvent("MMEExtensions_Lifecycle", "OnNativeLifecycle")
-    UnregisterForModEvent("OLactis.Lactating")
-    If MMEMilkLeakAPI.IsDetected() && MMEMilkLeakAPI.Manager() == None
-        RegisterForModEvent("OLactis.Lactating", "OnLactisRequest")
-    EndIf
+    RegisterLeakEvents()
     UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
     RegisterForModEvent("MMEExtensions_MMEEffectApplied", "OnMMEEffectApplied")
     UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
@@ -1824,6 +1821,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
     EndIf
     If reason == "load"
         ; Existing saves do not reliably rerun quest/effect initialization.
+        RegisterLeakEvents()
         RefreshFeedingAction(False)
         MMEAutoRelief.Recover()
         RegisterForModEvent("MMEExtensions_AutoPatronOutcome", "OnAutoPatronOutcome")
@@ -2147,12 +2145,37 @@ Function ConfigureLeakDeadline(Float now)
     MMELog.MasterDiagnostic("[MME Leaks] provider=" + provider + " | next=" + NextMilkLeakUpdate)
 EndFunction
 
+Function RegisterLeakEvents()
+    UnregisterForModEvent("MMEExtensions_DWMilk")
+    If MMEMilkLeakAPI.HasDW()
+        RegisterForModEvent("MMEExtensions_DWMilk", "OnDWMilk")
+    EndIf
+    UnregisterForModEvent("OLactis.Lactating")
+    If MMEMilkLeakAPI.IsDetected() && MMEMilkLeakAPI.Manager() == None
+        RegisterForModEvent("OLactis.Lactating", "OnLactisRequest")
+    EndIf
+    MMELog.MasterDiagnostic("[MME Leaks] listeners refreshed | DW=" + MMEMilkLeakAPI.HasDW())
+EndFunction
+
+; DW's fallback can apply both sides in the same frame. Let the engine
+; finish attaching them before checking the actor and yielding our cast.
+Event OnDWMilk(String eventName, String pluginName, Float value, Form sender)
+    Actor target = sender as Actor
+    If target != None && IsExtensionsEnabled()
+        Utility.Wait(0.1)
+        If MMEMilkLeakAPI.DWActive(target)
+            MMEMilkLeakAPI.YieldOriginal(target)
+        EndIf
+    EndIf
+EndEvent
+
 ; Also receive requests on Milk FX installs without the optional Oninus quest.
 Function OnLactisRequest(Form who, Int duration, Int stage)
     Actor target = who as Actor
     If target != None && IsExtensionsEnabled()
         MMEMilkLeakAPI.Reserve(target, 3.0)
         MMELog.MasterDiagnostic("[MME Leaks] external request | actor=" + target + " | stage=" + stage)
+        MMEMilkLeakAPI.FinishReservation(target, 3.0)
     EndIf
 EndFunction
 

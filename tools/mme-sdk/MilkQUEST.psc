@@ -139,6 +139,7 @@ Int Property ExhaustionSleepMod Auto
 
 Bool Property CuirassSellsMilk Auto
 
+Spell Property MilkLeak Auto
 Bool Property MilkLeakToggle Auto
 
 Bool Property MilkLeakTextures Auto

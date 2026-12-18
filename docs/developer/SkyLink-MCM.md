@@ -13,7 +13,7 @@ to a location outside Skyrim. The installer skips it.
 - **AI clients** can use either connection below directly, or launch the
   optional `mme_mcm.py` tool set. Use one route at a time.
 
-## Use the 27 operations without another MCP server
+## Use the 29 operations without another MCP server
 
 Install the matching MME Extensions DLL and scripts together. Start the game,
 load a save and use either existing connection. No Python setup is needed.
@@ -132,6 +132,8 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | `mme_regression` | Run the in-game checks on a test save with Dev Quick Start enabled. |
 | `mme_bug_report` | Export the entire Papyrus log to the same local file as Create Bug Report. Replaces the previous report. Review before sharing. |
 | `mme_trap_status` | Check the current MME mimic or worm, actor, stage, story pause and release. A blocker describes this instant and can clear. |
+| `mme_leak_status` | Pass `actor` or omit it for the player. Check active effects, pending requests, NPC overrides and `climaxConflict`. Milk FX rendering is unknown. |
+| `mme_leak_trigger` | Set one `trigger` to `value` (`on` or `off`) with `confirm=true`. DW uses `dw_player` and `dw_npc` in this save. Milk FX uses `fx_climax`, `fx_spank` and `fx_breastplay` across saves. Disable the competing climax source first. |
 | `mme_armor_status` | Inspect the player's chest armor or pass an actor reference. Check the timed lock and whether dungeon traps may strip this item. |
 | `mme_event_stats` | Count recent armor detections, trap failures and releases in the local Skyrim SE log. Use SkyLink's `stack_report` for live stacks. |
 | `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
@@ -308,7 +310,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-To register 27 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
+To register 29 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.

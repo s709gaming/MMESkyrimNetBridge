@@ -51,6 +51,40 @@ blocks a visual. The check uses the two effects on DW NG 2.0.6's
 Other DW effects do not count as milk leaks. The public Oninus armor queries
 remain specific to equipped visuals.
 
+## Checking leaks through MCP
+
+Run `mme_leak_status` with no arguments for the player or pass a loaded
+NPC reference as `actor`. No change is made. Use `mme_mcm` with
+`body.milkLeakProvider` to change the fullness provider.
+
+- `climaxConflict` flags a potential DW and Milk FX collision for this actor.
+  DW overrides use the same base name as DW. The override value is -1 for
+  default, 0 for disabled or 1 for enabled. Conditions such as chance, clothing
+  and scene type can still prevent either effect.
+- `observedOverlap` counts simultaneous original MME particles, DW milk
+  effects, Oninus spray armor and Extensions armor. Each pair of left and
+  right effects counts once. A request, an Estrus signal and Milk FX
+  rendering are separate. Milk FX does not expose live rendering status.
+  Check MilkFX.log when verifying requests.
+- Original particles can persist for 60 seconds. Extensions checks the
+  actual effect before starting another leak. When DW takes over or Oninus
+  requests a spray, Extensions can end its own original MME particle cast.
+  It leaves other mods' spells and inventory alone.
+
+Use `mme_leak_trigger` with `trigger`, `value` (`on` or `off`) and
+`confirm=true` only for requested changes.
+
+| Trigger | Applies to |
+| --- | --- |
+| `dw_player`, `dw_npc` | DW milk settings in the current save. Individual NPC overrides stay intact. |
+| `fx_climax`, `fx_spank`, `fx_breastplay` | Milk FX tuning in Documents, shared across saves. Only the requested switch changes. |
+
+Disable the competing climax trigger first. Check enabled NPC overrides in
+DW before enabling Milk FX climax. Verified writes confirm the setting was
+read back. Allow Milk FX to reload the file before the next scene, usually
+about a second. Check again after changing saves. The guard covers MCP
+writes and cannot prevent independent changes made through another menu.
+
 ## Milk FX
 
 Install Milk FX separately and tick **Milk FX compatibility** beside Oninus in the installer.

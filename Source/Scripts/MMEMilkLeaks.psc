@@ -79,10 +79,14 @@ Int Function GetLeakSource(Actor target)
     If ExternalArmor != None && target.IsEquipped(ExternalArmor)
         Return 2
     EndIf
-    If (LowArmor != None && target.IsEquipped(LowArmor)) || (MediumArmor != None && target.IsEquipped(MediumArmor)) || (HighArmor != None && target.IsEquipped(HighArmor))
+    If OwnVisual(target)
         Return 1
     EndIf
     Return 0
+EndFunction
+
+Bool Function OwnVisual(Actor target)
+    Return (LowArmor != None && target.IsEquipped(LowArmor)) || (MediumArmor != None && target.IsEquipped(MediumArmor)) || (HighArmor != None && target.IsEquipped(HighArmor))
 EndFunction
 
 Int Function GetLeakIntensity(Actor target)
@@ -171,6 +175,8 @@ Function Observe(Actor[] nearby)
                         reason = "external spray pending"
                     ElseIf reason == "" && MMEMilkLeakAPI.DWActive(target)
                         reason = "DW milk effect"
+                    ElseIf reason == "" && MMEMilkLeakAPI.OriginalActive(target)
+                        reason = "Original MME effect"
                     EndIf
                     If target.GetWornForm(0x00000004) != None && JsonUtil.GetIntValue(settings, "milkLeakThroughClothing", 1) != 1
                         reason = "covered; clothing leaks disabled"
@@ -218,7 +224,7 @@ Function StartLeak(Actor target)
 EndFunction
 
 Bool Function YieldVisual(Actor target)
-    Return !Enabled() || target.IsEquipped(ExternalArmor) || MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1 || MMEMilkLeakAPI.DWActive(target)
+    Return !Enabled() || target.IsEquipped(ExternalArmor) || MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1 || MMEMilkLeakAPI.DWActive(target) || MMEMilkLeakAPI.OriginalActive(target)
 EndFunction
 
 Function Advance(Int slot)
@@ -242,6 +248,8 @@ Function Advance(Int slot)
         reason = "yield to external request"
     ElseIf reason == "" && MMEMilkLeakAPI.DWActive(target)
         reason = "yield to DW milk effect"
+    ElseIf reason == "" && MMEMilkLeakAPI.OriginalActive(target)
+        reason = "yield to Original MME effect"
     EndIf
     If reason == ""
         ; Verified original getters read these exact keys. Keep MME's upgrade
@@ -400,6 +408,7 @@ Function OnExternalRequest(Form who, Int duration, Int stage)
         Cleanup(slot, "external Oninus request; yield")
     EndIf
     Trace("external request | actor=" + target + " | stage=" + stage + " | pending; not confirmed")
+    MMEMilkLeakAPI.FinishReservation(target, 3.0)
 EndFunction
 
 Function OnExternalEnd(Form who)

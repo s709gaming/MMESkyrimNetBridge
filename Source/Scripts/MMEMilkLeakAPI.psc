@@ -123,16 +123,40 @@ EndFunction
 ; A request is only a temporary reservation. The actor may never equip a spray.
 ; Real-time deadlines from a different load must never suppress a new session.
 Function Reserve(Actor target, Float seconds) Global
+    ; Real time advances in a paused menu, but Oninus cannot equip until
+    ; gameplay resumes. Hold this actor through the unpaused startup window.
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Float started = Utility.GetCurrentRealTime()
+    StorageUtil.SetIntValue(target, "MMELeaks.OninusSession", session)
+    StorageUtil.SetFloatValue(target, "MMELeaks.OninusStart", started)
+    ReserveRequest(target, seconds, "Oninus request")
+    YieldOriginal(target)
+EndFunction
+
+Function FinishReservation(Actor target, Float seconds) Global
+    Float started = StorageUtil.GetFloatValue(target, "MMELeaks.OninusStart", -1.0)
+    Utility.Wait(seconds)
+    If StorageUtil.GetFloatValue(target, "MMELeaks.OninusStart", -1.0) == started
+        StorageUtil.UnsetIntValue(target, "MMELeaks.OninusSession")
+        StorageUtil.UnsetFloatValue(target, "MMELeaks.OninusStart")
+    EndIf
+EndFunction
+
+Function ReserveRequest(Actor target, Float seconds, String source) Global
     Int session = MMEExtensionsNative.GetMovementSlapSession()
     Float deadline = Utility.GetCurrentRealTime() + seconds
     If StorageUtil.GetIntValue(target, "MMELeaks.Session", -1) == session && StorageUtil.GetFloatValue(target, "MMELeaks.Until", 0.0) >= deadline
         Return
     EndIf
     StorageUtil.SetIntValue(target, "MMELeaks.Session", session)
+    StorageUtil.SetStringValue(target, "MMELeaks.Request", source)
     StorageUtil.SetFloatValue(target, "MMELeaks.Until", deadline)
 EndFunction
 
 Bool Function Reserved(Actor target) Global
+    If StorageUtil.GetIntValue(target, "MMELeaks.OninusSession", -1) == MMEExtensionsNative.GetMovementSlapSession()
+        Return True
+    EndIf
     Return StorageUtil.GetIntValue(target, "MMELeaks.Session", -1) == MMEExtensionsNative.GetMovementSlapSession() && StorageUtil.GetFloatValue(target, "MMELeaks.Until", 0.0) > Utility.GetCurrentRealTime()
 EndFunction
 
@@ -155,6 +179,40 @@ Bool Function DWActive(Actor target) Global
     Return rightEffect != None && target.HasMagicEffect(rightEffect)
 EndFunction
 
+; MilkModNEW's two leak effects can run for 60 seconds. The one-second
+; reservation only covers the gap between asking for a cast and its application.
+Bool Function OriginalActive(Actor target) Global
+    MilkQUEST milk = MMEState.Milk()
+    If milk == None || milk.MilkLeak == None
+        Return False
+    EndIf
+    Int i = milk.MilkLeak.GetNumEffects()
+    While i > 0
+        i -= 1
+        MagicEffect effect = milk.MilkLeak.GetNthEffectMagicEffect(i)
+        If effect != None && target.HasMagicEffect(effect)
+            Return True
+        EndIf
+    EndWhile
+    Return False
+EndFunction
+
+; Leave all external spells and armor alone. Only end an original particle cast
+; we allowed in this session when a scene effect needs the same actor.
+Function YieldOriginal(Actor target) Global
+    If target == None || StorageUtil.GetIntValue(target, "MMELeaks.OriginalSession", -1) != MMEExtensionsNative.GetMovementSlapSession()
+        Return
+    EndIf
+    If MMEAlertsController.IsExtensionsEnabled() && OriginalActive(target)
+        MilkQUEST milk = MMEState.Milk()
+        If milk != None && milk.MilkLeak != None
+            StorageUtil.UnsetIntValue(target, "MMELeaks.OriginalSession")
+            target.DispelSpell(milk.MilkLeak)
+            TraceDecision(target, "original ended for external effect")
+        EndIf
+    EndIf
+EndFunction
+
 Bool Function ExternalBusy(Actor target) Global
     Return ExternalReason(target) != ""
 EndFunction
@@ -167,14 +225,21 @@ String Function ExternalReason(Actor target) Global
     ElseIf DWActive(target)
         Return "DW milk effect"
     EndIf
+    If OninusActive(target)
+        Return "Oninus spray"
+    ElseIf OriginalActive(target)
+        Return "Original MME effect"
+    EndIf
+    Return ""
+EndFunction
+
+Bool Function OninusActive(Actor target) Global
     If IsDetected()
         ; Oninus NG 2.1 original spray. Direct callers can bypass its mod event.
         Armor spray = Game.GetFormFromFile(0xD6B, "OninusLactis.esp") as Armor
-        If spray != None && target.IsEquipped(spray)
-            Return "Oninus spray"
-        EndIf
+        Return spray != None && target.IsEquipped(spray)
     EndIf
-    Return ""
+    Return False
 EndFunction
 
 ; Only guard presentation. The original caller still owns milk, trade and progression.
@@ -194,12 +259,13 @@ Bool Function AllowOriginal(Actor target, Bool particles) Global
         TraceDecision(target, "original skipped for " + reason)
         Return False
     EndIf
-    If Reserved(target) || GetLeakSource(target) != 0
+    If Reserved(target) || GetLeakSource(target) != 0 || MMEOStimIntegration.IsActorBusy(target)
         TraceDecision(target, "original skipped for active or pending effect")
         Return False
     EndIf
     If particles
-        Reserve(target, 1.0)
+        StorageUtil.SetIntValue(target, "MMELeaks.OriginalSession", MMEExtensionsNative.GetMovementSlapSession())
+        ReserveRequest(target, 1.0, "Original MME")
         TraceDecision(target, "original cast allowed")
     EndIf
     Return True

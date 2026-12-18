@@ -1,4 +1,5 @@
 #include "../include/ToolBridge.h"
+#include "../include/MilkFXTriggers.h"
 #include <nlohmann/json.hpp>
 #include <cassert>
 #include <fstream>
@@ -53,7 +54,7 @@ int main(int argc, char** argv) {
         }
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 27 && catalog["api"] == 31 && names.contains("mme_mcm"));
+    assert(names.size() == 29 && catalog["api"] == 31 && names.contains("mme_mcm"));
     for (auto old : {"mme_list_settings","mme_get_setting","mme_set_setting","mme_settings_preview","mme_settings_apply","mme_settings_result"})
         assert(names.insert(old).second);
     std::ofstream("catalog.json") << catalog.dump(2);
@@ -120,6 +121,30 @@ int main(int argc, char** argv) {
     run("mme_scene_start",scene,{"stage=accepted"+suffix},"scene_start");
     run("mme_scene_cancel",scene,{"stage=aborted"+suffix},"scene_cancel");
     run("mme_trap_status",empty,{"stage=idle"},"trap_status");
+    run("mme_leak_status",empty,{"stage=checked|id=20|climaxConflict=True|pending=none"},"leak_status");
+    run("mme_leak_trigger",{{"trigger","dw_player"},{"value","off"},{"confirm",true}},changed,"leak_trigger");
+    reject("mme_leak_trigger",R"({"trigger":"fx_climax","value":"off"})");
+    reject("mme_leak_trigger",R"({"trigger":"file","value":"on","confirm":true})");
+    reject("mme_leak_trigger",R"({"trigger":"dw_npc","value":"yes","confirm":true})");
+    reject("mme_leak_status",R"({"actor":"00000000"})");
+    {
+        const std::filesystem::path base="fixture-base.ini", user="fixture-tuning.ini";
+        const std::string defaults="[General]\nEnabled=true\nSkipPlayer=false\nSexLab=true\n[Triggers]\nClimax=true\nSpank=true\nBreastPlay=true\n";
+        std::ofstream(base,std::ios::binary)<<defaults;
+        std::filesystem::remove(user);
+        auto flags=[&](int index=-1,int state=-1){return MME::MilkFX::access(base,user,index,state);};
+        assert(flags()==47 && !std::filesystem::exists(user));
+        assert(flags(0,0)==46 && flags()==46 && flags(1,0)==44 && flags(2,0)==40);
+        assert(flags(2,1)==44 && flags(3,1)==-2);
+        std::string prefix="; personal settings\r\n[General]\r\nLanguage = fr\r\n[Triggers]\r\n cLiMaX = ";
+        std::string iniSuffix=" ; note\r\nChance=80\r\n";
+        std::ofstream(user,std::ios::binary)<<prefix<<"false"<<iniSuffix;
+        assert(flags(0,1)==47 && MME::MilkFX::read(user)==prefix+"true"+iniSuffix);
+        std::ofstream(user,std::ios::app)<<"Climax=false\n";
+        assert(flags(0,0)==-2 && MME::MilkFX::read(base)==defaults);
+        std::filesystem::remove(base);
+        std::filesystem::remove(user);
+    }
     run("mme_armor_status",empty,{"chestArmorId=-2|armorLocked=True"},"armor_status");
     assert(run("mme_regression",yes,{"Regression tests: 138 passed, 0 failed."},"regression")["total"] == 138);
     assert(run("mme_bug_report",yes,{"path=C:/report.log"},"bug_report")["saved"] == true);
@@ -187,5 +212,5 @@ int main(int argc, char** argv) {
     run("mme_mcm",{{"action","apply"},{"mode","undo"},{"confirm",true}},{"stage=queued|ticket=g2.4"},"apply_group");
     run("mme_mcm",{{"action","result"},{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
     assert(exercised==names);
-    std::cout << "PASS: 27 tools and six legacy commands, validation, confirmations and reply checks\n";
+    std::cout << "PASS: 29 tools and six legacy commands, validation, confirmations and reply checks\n";
 }

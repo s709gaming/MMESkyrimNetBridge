@@ -75,7 +75,7 @@ Actor[] Function Observe(Actor[] below, Float radius) Global
                     If MMEMilkLeakAPI.Provider() != 3 || !MMEAlertsController.IsExtensionsEnabled()
                         Return nextBelow
                     EndIf
-                    MMEMilkLeakAPI.Reserve(target, 5.0)
+                    MMEMilkLeakAPI.ReserveRequest(target, 5.0, request)
                     target.SendModEvent(request)
                     MMEMilkLeakAPI.TraceDecision(target, "requested " + request)
                 Else

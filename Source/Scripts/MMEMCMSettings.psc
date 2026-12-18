@@ -113,6 +113,10 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return coordinator.QueueSettings(settingKey, value, operation == "apply_group")
     ElseIf operation == "body" || operation == "equipment" || operation == "milk_type"
         Return MMEMaidDetails.Report(MMEActions.Resolve(settingKey), operation)
+    ElseIf operation == "leak_status" && origin == "Tool"
+        Return MMELeakTools.Status(MMEActions.Resolve(settingKey))
+    ElseIf operation == "leak_trigger" && origin == "Tool"
+        Return MMESupport.Dispatch(settingKey, operation, value)
     ElseIf operation == "milk_market"
         MMEAlertsMCM marketHost = MMEActions.Host()
         If marketHost == None

@@ -27,7 +27,7 @@ For a read-only player check use `MMEExtensionsAPI.RunTool("mme_troubleshoot", "
 Check the API version first. The functions work directly in Papyrus without an MCP client.
 Read the connection guide below for field names, side effects and the settings ticket workflow.
 
-Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 27 operations.
+Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 29 operations.
 Use `MMEExtensionsAPI.RunTool("mme_status", "{}")` to read MME status.
 Both return JSON text. Check for an error or blocked result before continuing.
 For SkyLink and SkyrimNet examples see [the connection guide](SkyLink-MCM.md).
@@ -67,7 +67,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `27` for this release. Versions through 26 keep their existing signatures.
+Returns `31` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
 
 ### Actions and actor details in version 27
 
