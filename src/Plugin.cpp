@@ -22,6 +22,7 @@
 #include <RE/C/ContainerMenu.h>
 #include <RE/E/EffectSetting.h>
 #include <RE/M/MenuOpenCloseEvent.h>
+#include <RE/S/SkyrimVM.h>
 #include <RE/M/MenuTopicManager.h>
 #include <RE/M/Misc.h>
 #include <RE/N/NativeFunction.h>
@@ -92,6 +93,30 @@ namespace
     std::int32_t GetMovementSlapSession(RE::StaticFunctionTag*)
     {
         return static_cast<std::int32_t>(gMovementSlapSession.load() & 0x7FFFFFFFU);
+    }
+
+    // Use the same unpaused millisecond clock as Papyrus Wait. A long pause
+    // cannot free an actor while their particle system is frozen.
+    float MilkLeakTime(RE::StaticFunctionTag*)
+    {
+        auto* vm = RE::SkyrimVM::GetSingleton();
+        if (!vm) return 0.0F;
+        auto& data = vm->GetVMRuntimeData();
+        const RE::BSSpinLockGuard lock(data.currentVMTimeLock);
+        return static_cast<float>(data.currentVMMenuModeTime) * 0.001F;
+    }
+
+    // Separate from prompt refreshes. A concurrent leak request is dropped, never replayed.
+    MME::PromptRefresh::Gate gMilkLeakGate;
+    std::int32_t BeginMilkLeak(RE::StaticFunctionTag*, RE::Actor* actor)
+    {
+        auto* ui = RE::UI::GetSingleton();
+        if (!ui || ui->GameIsPaused()) return 0;
+        return gMilkLeakGate.Begin(actor ? actor->GetFormID() : 0, gMovementSlapSession.load());
+    }
+    void EndMilkLeak(RE::StaticFunctionTag*, RE::Actor* actor, std::int32_t token)
+    {
+        gMilkLeakGate.End(actor ? actor->GetFormID() : 0, token, gMovementSlapSession.load(), false);
     }
 
     MME::PromptRefresh::Gate gPromptRefreshGate;
@@ -1132,6 +1157,9 @@ namespace
         // A session check only reads the atomic counter. It doesn't need the game thread.
         vm->RegisterFunction("MilkFXTriggers", "MMEExtensionsNative", MilkFXTriggers);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);
+        vm->RegisterFunction("MilkLeakTime", "MMEExtensionsNative", MilkLeakTime);
+        vm->RegisterFunction("BeginMilkLeak", "MMEExtensionsNative", BeginMilkLeak);
+        vm->RegisterFunction("EndMilkLeak", "MMEExtensionsNative", EndMilkLeak);
         vm->RegisterFunction("BeginActorPromptRefresh", "MMEExtensionsNative", BeginActorPromptRefresh);
         vm->RegisterFunction("EndActorPromptRefresh", "MMEExtensionsNative", EndActorPromptRefresh);
         vm->RegisterFunction("GetArousalFrameworkKind", "MMEExtensionsNative", GetArousalFrameworkKind);
@@ -1510,6 +1538,7 @@ namespace
             MME::MovementPlayback::Reset();
             MME::DwemerAttachments::Invalidate();
             gMovementSlapSession.fetch_add(1);
+            gMilkLeakGate.Reset(gMovementSlapSession.load());
             gPromptRefreshGate.Reset(gMovementSlapSession.load());
             MME::LockProtection::ResetSession();
             MME::NarrationEditor::ResetSession();

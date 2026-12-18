@@ -3,7 +3,7 @@ Scriptname MMEExtensionsNative Hidden
 ; Use MMEExtensionsAPI.GetToolCatalog and RunTool from other mods.
 Bool Function SameToolValue(String left, String right) Global Native
 Bool Function ToolValueAllowed(String value, String choices) Global Native
-; Read with (-1,-1). Writes change only Climax (0), Spank (1), BreastPlay (2) or SexLab (5).
+; Read flags with (-1,-1) or leak guard seconds with (-2,-1). Writes change only Climax (0), Spank (1), BreastPlay (2) or SexLab (5).
 Int Function MilkFXTriggers(Int index, Int newValue) Global Native
 String Function ToolCatalog() Global Native
 String[] Function PlanTool(String toolName, String arguments) Global Native
@@ -156,3 +156,7 @@ Sound Function GetMovementSoundForm(Int soundID) Global Native
 
 Int Function BeginActorPromptRefresh(Actor target) Global Native
 Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global Native
+
+Float Function MilkLeakTime() Global Native
+Int Function BeginMilkLeak(Actor target) Global Native
+Function EndMilkLeak(Actor target, Int token) Global Native

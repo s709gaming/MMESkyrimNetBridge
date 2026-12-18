@@ -252,7 +252,7 @@ String Function Features() Global
     result += "|creationAllowed=" + (JsonUtil.GetIntValue(file, "enableCreateMilkMaidAction", 1) == 1)
     result += "|arousalInstalled=" + MMEArousalBridge.IsAvailable()
     result += "|leaksInstalled=" + (MMEMilkLeakAPI.HasOninus() || MMEMilkLeakAPI.HasFX())
-    result += "|leaksEnabled=" + (MMEMilkLeakAPI.Provider() >= 2)
+    result += "|leaksEnabled=" + (MMEMilkLeakAPI.Provider() > 0)
     result += "|idlesInstalled=" + MMEFullnessState.IsAddonInstalled()
     result += "|idlesEnabled=" + (JsonUtil.GetIntValue(file, "enableMilkFullnessIdles", 1) == 1)
     Return result + "|skyrimNetInstalled=" + MMEAlertsSkyrimNet.IsAvailable()

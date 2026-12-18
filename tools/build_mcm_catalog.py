@@ -69,7 +69,7 @@ enableMaidLevelSpeedScaling enableMovementSlap enableMovementSoundPolling enable
 movementSoundNPCVolume movementSoundSneakVolume landingVolume enableMovementSlapNotifications
 movementSlapNotificationCooldownHours enableNippleSoreness sorenessNotifications sorenessMoans
 sorenessHourlyCap sorenessNippleLength sorenessRecoveryHours sorenessDelay sorenessRadius
-sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 milkLeakThroughClothing
+sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 leakAtFullness milkLeakThroughClothing
 milkLeakThreshold enableMilkDrinkArousal milkDrinkArousal enableArousalEffects
 enableArousalMilkMaidRoute enableArousalMilkDrinkRoute enableArousalEveryoneRoute arousalEffectDelay
 arousalEffectCooldown arousalEffectCooldownVariation arousalLowThreshold arousalMediumThreshold
@@ -127,8 +127,8 @@ def slider(menu, line, field, number, default):
 
         handler, accept = branch("Open"), branch("Accept")
     setter = f'JsonUtil.Set{number}Value(SettingsFile, "{field}", value'
-    if field == "landingVolume":
-        assert 'MMEMenuCatalog.Request("body.landingVolume", "set"' in accept
+    if field in ("landingVolume", "milkLeakThreshold"):
+        assert f'MMEMenuCatalog.Request("body.{field}", "set"' in accept
     elif setter not in accept and field not in {
             "autoSelfMilkingPatronChance", "trapMilkFullnessBonusPercent",
             "sorenessRadius", "movementSoundSneakVolume", "armorStripHeavyMilk",
@@ -193,7 +193,7 @@ def controls(menu):
     ])
     # Keep the old switch accessible to existing MCP clients.
     groups["body"].append(("enableMilkLeaks", "switch", "1", "Enable Milk Leaking"))
-    groups["body"].append(("milkLeakProvider", "enum", "Original MME", "Milk Leak System"))
+    groups["body"].append(("milkLeakProvider", "enum", "Original MME", "Milk Leak Effect"))
     groups["body"].append(("landingSound", "enum", "Moan Slap (Random)", "Landing Sound"))
     return groups, limits
 

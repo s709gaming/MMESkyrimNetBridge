@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 320 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 321 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -133,10 +133,11 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Level 2 Redness<br>`body.sorenessOpacity2` | Opacity of the redness at soreness level 2. Set to 0% to hide it at this level. | 25 | 0–100 %, step 5 | Shared |
 | Level 3 Redness<br>`body.sorenessOpacity3` | Opacity of the redness at soreness level 3. Set to 0% to hide it at this level. | 50 | 0–100 %, step 5 | Shared |
 | Level 4 Redness<br>`body.sorenessOpacity4` | Opacity of the redness at soreness level 4. Set to 0% to hide it at this level. | 75 | 0–100 %, step 5 | Shared |
-| Leak Through Clothing<br>`body.milkLeakThroughClothing` | Show lighter leaks through clothing. Turn off to stop leaks while covered. Requires the milk leak add-on. | On | Off / On | Shared |
-| Milk Fullness Threshold<br>`body.milkLeakThreshold` | At the limit, leaks run High for five seconds, Medium for five, then Low. Interruptions resume at Low. Loading full restarts the sequence. Leaks stop below the limit. | 100.0 | 1–100 %, step 1 | Shared |
-| Enable Milk Leaking<br>`body.enableMilkLeaks` | Legacy switch for automatic fullness effects. Use Milk Leak System to select a provider. Requires the milk leak add-on. | On | Off / On | Shared |
-| Milk Leak System<br>`body.milkLeakProvider` | Choose one installed provider. External only leaves sprays to other mods. Existing installs start with their available fullness provider. | Original MME | External only / Original MME / Oninus Lactis NG / Milk FX | Shared |
+| Leak at Fullness<br>`body.leakAtFullness` | Milk Maids leak when they reach the chosen fullness level. | On | Off / On | Shared |
+| Milk Fullness Threshold<br>`body.milkLeakThreshold` | Choose how full a Milk Maid must be before leaking. 100% means completely full. | 100.0 | 1–100 %, step 1 | Shared |
+| Leak Through Clothing<br>`body.milkLeakThroughClothing` | Allow milk to leak even when wearing clothing or armor. | On | Off / On | Shared |
+| Enable Milk Leaking<br>`body.enableMilkLeaks` | Legacy provider shortcut. Use Milk Leak Effect and Leak at Fullness instead. | On | Off / On | Shared |
+| Milk Leak Effect<br>`body.milkLeakProvider` | Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods. | Original MME | Off / Original MME / Oninus Lactis NG / Milk FX | Shared |
 | Landing Sound<br>`body.landingSound` | Plays once when you land after a jump or fall. Only affects your character. | Moan Slap (Random) | Off / Slap / Flop / Plop / Moan Slap (Random) | Shared |
 
 ## Arousal

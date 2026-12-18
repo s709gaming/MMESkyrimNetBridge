@@ -135,7 +135,15 @@ int main(int argc, char** argv) {
         std::ofstream(base,std::ios::binary)<<defaults;
         std::filesystem::remove(user);
         auto flags=[&](int index=-1,int state=-1){return MME::MilkFX::access(base,user,index,state);};
-        assert(flags()==47 && !std::filesystem::exists(user));
+        assert(flags()==47 && flags(-2)==6 && flags(-2,1)==-2 && !std::filesystem::exists(user));
+        std::ofstream(base,std::ios::binary)<<defaults<<"[Leak]\nSeconds=7.1\n";
+        assert(flags(-2)==9);
+        std::ofstream(user,std::ios::binary)<<"[Leak]\nSeconds = 11 ; custom\n";
+        assert(flags(-2)==12 && flags()==47);
+        std::ofstream(user,std::ios::binary)<<"[Leak]\nSeconds = nan\n";
+        assert(flags(-2)==9);
+        std::filesystem::remove(user);
+        std::ofstream(base,std::ios::binary)<<defaults;
         assert(flags(0,0)==46 && flags()==46 && flags(1,0)==44 && flags(2,0)==40);
         assert(flags(2,1)==44 && flags(3,1)==-2);
         assert(flags(4,0)==-2 && flags(6,1)==-2);
@@ -210,7 +218,7 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 320);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 321);
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
     for (auto menuAction : {"get","set","apply","preview","result"})

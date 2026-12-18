@@ -107,6 +107,13 @@ String Function Status(Actor target) Global
         pending = StorageUtil.GetStringValue(target, "MMELeaks.Request", "unknown")
     EndIf
     String result = "stage=checked|id=" + target.GetFormID() + "|provider=" + MMEMilkLeakAPI.ProviderName() + "|extensionsEnabled=" + MMEAlertsController.IsExtensionsEnabled()
+    result += "|leakAtFullness=" + MMEMilkLeakAPI.Automatic() + "|threshold=" + MMEMilkLeakAPI.Threshold() + "|throughClothing=" + MMEMilkLeakAPI.ThroughClothing()
+    result += "|fullnessPercent=" + MMEMilkLeakAPI.Percent(target) + "|covered=" + (target.GetWornForm(4) != None)
+    If StorageUtil.GetIntValue(target, "MMELeaks.LastSession", -1) == MMEExtensionsNative.GetMovementSlapSession()
+        result += "|lastTrigger=" + StorageUtil.GetStringValue(target, "MMELeaks.Trigger") + "|lastIntensity=" + StorageUtil.GetIntValue(target, "MMELeaks.Intensity")
+    EndIf
+    result += "|requestedProviderId=" + JsonUtil.GetIntValue("/MMEAlerts/Settings", "milkLeakProvider", -1)
+    result += "|oninusAvailable=" + MMEMilkLeakAPI.HasOninus() + "|milkFXAvailable=" + MMEMilkLeakAPI.HasFX()
     result += "|originalEffect=" + original + "|extensionsArmor=" + owned + "|oninusArmor=" + oninus + "|dwEffect=" + dw + "|estrusSignal=" + estrus
     result += "|pending=" + pending + "|fxRendering=unknown|observedCount=" + observed + "|observedOverlap=" + (observed > 1)
     result += "|dwInstalled=" + MMEMilkLeakAPI.HasDW() + "|dwPlayer=" + IsOn(pc) + "|dwNpc=" + IsOn(npc) + "|dwOverride=" + overrideValue + "|dwActorEnabled=" + dwEnabled + "|dwAnyOverrideOn=" + AnyOverride()

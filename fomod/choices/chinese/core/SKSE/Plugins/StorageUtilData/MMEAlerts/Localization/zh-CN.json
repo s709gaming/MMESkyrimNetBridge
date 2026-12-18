@@ -3733,6 +3733,12 @@
     "in ": "in ",
     "in the province of Solstheim": "in the province of Solstheim",
     "with the Khajiit Caravaneers": "with the Khajiit Caravaneers",
-    "with the Orcish Strongholds": "with the Orcish Strongholds"
+    "with the Orcish Strongholds": "with the Orcish Strongholds",
+    "Milk Leak Effect": "溢乳效果",
+    "Leak at Fullness": "达到阈值时溢乳",
+    "Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods.": "选择溢乳的视觉效果。所有效果的触发条件相同。选择「关闭」即可交由其他模组处理。",
+    "Milk Maids leak when they reach the chosen fullness level.": "奶牛达到所选的乳量百分比时开始溢乳。",
+    "Choose how full a Milk Maid must be before leaking. 100% means completely full.": "选择开始溢乳所需的乳量百分比。100% 表示完全充满。",
+    "Allow milk to leak even when wearing clothing or armor.": "穿着衣服或护甲时也允许溢乳。"
   }
 }

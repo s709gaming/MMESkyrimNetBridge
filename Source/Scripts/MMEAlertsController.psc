@@ -64,6 +64,7 @@ String AutoSelfMilkingDispatchKey = "MMEExtensions.AutoSelfMilking.Dispatched"
 Float NearbyRange = 2000.0
 Float NextCapacityUpdate = 0.0
 Float NextMilkLeakUpdate = 0.0
+Float NextOriginalCleanup = 0.0
 Int MilkFXSession = -1
 Bool MilkFXReady = False
 Actor[] MilkFXBelow
@@ -213,6 +214,7 @@ Function InitializeController(Bool reportStatus = False)
     UnregisterForModEvent("MMEExtensions_Lifecycle")
     RegisterForModEvent("MMEExtensions_Lifecycle", "OnNativeLifecycle")
     RegisterLeakEvents()
+    MilkFXBelow = new Actor[128]
     UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
     RegisterForModEvent("MMEExtensions_MMEEffectApplied", "OnMMEEffectApplied")
     UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
@@ -1822,6 +1824,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
     If reason == "load"
         ; Existing saves do not reliably rerun quest/effect initialization.
         RegisterLeakEvents()
+        MilkFXBelow = new Actor[128]
         RefreshFeedingAction(False)
         MMEAutoRelief.Recover()
         RegisterForModEvent("MMEExtensions_AutoPatronOutcome", "OnAutoPatronOutcome")
@@ -2103,19 +2106,21 @@ Bool Function HasMilkFX()
     Int session = MMEExtensionsNative.GetMovementSlapSession()
     If session != MilkFXSession
         MilkFXReady = MMEMilkFX.Detect()
-        If MilkFXReady
-            MilkFXBelow = new Actor[128]
-        EndIf
         MilkFXSession = session
     EndIf
     Return MilkFXReady
 EndFunction
 
-Bool Function UseMilkFX()
-    Return MMEMilkLeakAPI.Provider() == 3
+Function ArmLeakCleanup()
+    Float deadline = Utility.GetCurrentRealTime() + 1.0
+    If NextOriginalCleanup <= 0.0 || NextOriginalCleanup > deadline
+        NextOriginalCleanup = deadline
+        ScheduleNextUpdate()
+    EndIf
 EndFunction
 
 Function RefreshLeakProvider()
+    MMEMilkLeakAPI.CheckOriginals()
     MilkFXBelow = new Actor[128]
     ConfigureLeakDeadline(Utility.GetCurrentRealTime())
     If IsExtensionsEnabled()
@@ -2136,10 +2141,8 @@ Function ConfigureLeakDeadline(Float now)
         Else
             StorageUtil.UnsetIntValue(Self, "MMELeaks.Missing")
         EndIf
-        If provider == 3
+        If provider > 0 && MMEMilkLeakAPI.Automatic()
             NextMilkLeakUpdate = now + 5.0
-        ElseIf provider == 2
-            NextMilkLeakUpdate = now + 15.0
         EndIf
     EndIf
     MMELog.MasterDiagnostic("[MME Leaks] provider=" + provider + " | next=" + NextMilkLeakUpdate)
@@ -2190,7 +2193,11 @@ Function UpdatePolling()
     ; recurring capacity checks; armor checks remain
     ; event-driven one-shots inserted into the same deadline set.
     UnregisterForUpdate()
+    If MMEMilkLeakAPI.OriginalsPending()
+        MMEMilkLeakAPI.CheckOriginals()
+    EndIf
     If !IsExtensionsEnabled()
+        NextOriginalCleanup = 0.0
         NextCapacityUpdate = 0.0
         NextMilkLeakUpdate = 0.0
         NextArousalEffectUpdate = 0.0
@@ -2307,6 +2314,15 @@ Function ScheduleNextUpdate()
             candidate = 0.01
         EndIf
         delay = candidate
+    EndIf
+    If NextOriginalCleanup > 0.0
+        candidate = NextOriginalCleanup - now
+        If candidate < 0.01
+            candidate = 0.01
+        EndIf
+        If delay <= 0.0 || candidate < delay
+            delay = candidate
+        EndIf
     EndIf
     If NextMilkLeakUpdate > 0.0
         candidate = NextMilkLeakUpdate - now
@@ -2535,17 +2551,25 @@ Event OnUpdate()
     If armorRemovalDue
         MMEArmorRemoval.ResolveDueVerifications(now)
     EndIf
-    ; Milk FX needs only the roster. Leave nearby prompts and armor checks on their own schedule.
-    If milkLeakDue && UseMilkFX()
-        NextMilkLeakUpdate = now + 5.0
-        MilkFXBelow = MMEMilkFX.Observe(MilkFXBelow, NearbyRange)
-        milkLeakDue = False
+    ; Leak deadlines never force a world scan or a prompt update.
+    If NextOriginalCleanup > 0.0 && now >= NextOriginalCleanup
+        NextOriginalCleanup = 0.0
+        MMEMilkLeakAPI.CheckOriginals()
+        If MMEMilkLeakAPI.OriginalsPending()
+            NextOriginalCleanup = Utility.GetCurrentRealTime() + 1.0
+        EndIf
     EndIf
-    If milkLeakDue || capacityDue || arousalEffectDue || tentacleDiscoveryDue
+    If milkLeakDue
+        NextMilkLeakUpdate = 0.0
+        If MMEMilkLeakAPI.Automatic() && MMEMilkLeakAPI.Provider() > 0
+            MilkFXBelow = MMEMilkLeakAPI.Observe(MilkFXBelow, NearbyRange)
+        EndIf
+        If IsExtensionsEnabled() && MMEMilkLeakAPI.Automatic() && MMEMilkLeakAPI.Provider() > 0
+            NextMilkLeakUpdate = Utility.GetCurrentRealTime() + 5.0
+        EndIf
+    EndIf
+    If capacityDue || arousalEffectDue || tentacleDiscoveryDue
         ScanNearbyMilkMaids(False, capacityDue, False, arousalEffectDue)
-    EndIf
-    If milkLeakDue && MMEMilkLeakAPI.Provider() == 2
-        NextMilkLeakUpdate = now + 15.0
     EndIf
     If tentacleDiscoveryDue
         NextTentacleDiscovery = 0.0
@@ -2760,9 +2784,6 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     ; Keep publishSkyrimNet for older callers. Prompts read their own data.
     Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(NearbyRange)
     MMETentacleTiers.Observe(nearbyActors)
-    If MMEMilkLeakAPI.Provider() == 2
-        MMEMilkLeakAPI.Observe(nearbyActors)
-    EndIf
     MMEArmorFamiliarity.Observe(nearbyActors)
     String caller = "scheduled"
     If processReactions

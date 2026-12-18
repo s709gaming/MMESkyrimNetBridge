@@ -542,7 +542,11 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 					debug.Notification(MaidName + MMELocalization.Text("'s breasts has started lactating."))
 					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					AddMilkFx(akActor, 1)
-					AddLeak(akActor)
+					If MMEAlertsController.IsExtensionsEnabled()
+						MMEMilkLeakAPI.RequestLeak(akActor, "lactation", 1, 10.0)
+					Else
+						AddLeak(akActor)
+					EndIf
 				else
 					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					debug.Notification(MaidName + MMELocalization.Text("'s lactation has increased."))
@@ -742,7 +746,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			endIf
 			MilkCnt -= bottles
 		endif
-		if akActor.IsNearPlayer()
+		if akActor.IsNearPlayer() && !MMEAlertsController.IsExtensionsEnabled()
 			AddMilkFx(akActor, 1)
 			AddLeak(akActor)
 		endif
@@ -3020,8 +3024,14 @@ Function AddMilkFx(Actor akActor, int i)
 EndFunction
 
 Function AddLeak(Actor akActor)
+    ; Overflow is observed by the shared threshold scan. Other original events
+    ; can still request one short visual, independently of the fullness switch.
+    If MMEAlertsController.IsExtensionsEnabled()
+        MMEMilkLeakAPI.RequestLeak(akActor, "milking", 1, 10.0)
+        Return
+    EndIf
 	if MilkLeakToggle == true && MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") == false && PiercingCheck(akActor) != 2
-		If (akActor.GetWornForm(Armor.GetMaskForSlot(32)) == None || MilkLeakWearArm || MME_Storage.getBreastRows(akActor) != 1) && MMEMilkLeakAPI.AllowOriginal(akActor, True)
+		If (akActor.GetWornForm(Armor.GetMaskForSlot(32)) == None || MilkLeakWearArm || MME_Storage.getBreastRows(akActor) != 1)
 			MilkLeak.cast(akActor)
 		EndIf
 	EndIf

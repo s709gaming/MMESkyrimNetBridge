@@ -8,6 +8,8 @@
 #include <string>
 #include <algorithm>
 #include <cctype>
+#include <charconv>
+#include <cmath>
 
 // Milk FX reloads its Documents override. Keep the base INI read-only and never
 // serialize unrelated settings from our copy of the defaults.
@@ -35,6 +37,7 @@ inline Text read(const fs::path& file) {
 
 struct Ini {
     Text text;
+    std::optional<float> leakSeconds;
     std::array<std::optional<bool>,keys.size()> values{};
     std::array<size_t,keys.size()> positions{}, sizes{};
     size_t triggerStart = Text::npos;
@@ -62,6 +65,15 @@ struct Ini {
             }
             auto eq=line.find('=');
             if (eq==Text::npos) continue;
+            if (section=="leak" && token(line.substr(0,eq))=="seconds") {
+                const auto v=token(line.substr(eq+1));
+                float seconds=0;
+                const auto endValue=v.data()+v.size();
+                auto result=std::from_chars(v.data(),endValue,seconds);
+                if (result.ec==std::errc{} && result.ptr==endValue && seconds>0 && seconds<=86400)
+                    leakSeconds=seconds;
+                continue;
+            }
             for (size_t i=0;i<keys.size();++i) {
                 if (section!=(i<3 ? "triggers":"general") || token(line.substr(0,eq))!=token(keys[i])) continue;
                 auto v=token(line.substr(eq+1));
@@ -97,15 +109,20 @@ inline int flags(const Ini& base,const Ini& user) {
     return bits;
 }
 
-// Index -1 is a read. Only the three Triggers flags and General.SexLab are writable.
+// Index -1 reads flags. Index -2 reads the light leak guard in seconds. Only the three Triggers flags and General.SexLab are writable.
 inline int access(const fs::path& basePath,const fs::path& path,int index,int state) noexcept {
     static std::mutex lock;
     const std::lock_guard guard(lock);
     try {
-        if (index < -1 || (index>2 && index!=5) || (index==-1 ? state!=-1 : state!=0 && state!=1)) return -2;
+        if (index < -2 || (index>2 && index!=5) || (index<0 ? state!=-1 : state!=0 && state!=1)) return -2;
         const Ini base(read(basePath));
         const bool present=fs::exists(path);
         const Ini user(present ? read(path) : Text{});
+        if (index==-2) {
+            // The last particle can finish a fraction of a second after emission ends.
+            const auto seconds=user.leakSeconds.value_or(base.leakSeconds.value_or(5.0f));
+            return std::max(6,static_cast<int>(std::ceil(seconds))+1);
+        }
         const int current=flags(base,user);
         if (index==-1 || ((current>>index)&1)==state) return current;
         if (fs::is_symlink(path)) return -2;

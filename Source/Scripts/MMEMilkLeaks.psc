@@ -12,7 +12,8 @@ Int[] visibleStages
 Bool[] busy
 Bool initialized = False
 Int epoch = 0
-Float lastScanTrace = -300.0
+Float[] durations
+String[] triggers
 String settings = "/MMEAlerts/Settings"
 
 Event OnInit()
@@ -52,14 +53,8 @@ Function Maintenance()
         EndWhile
     EndIf
     MMEMilkLeakAPI.EnsureDefaults()
-    Actor[] nearby = MMEExtensionsNative.GetNearbyActors(2000.0)
-    Int resetIndex = 0
-    While resetIndex < nearby.Length
-        If nearby[resetIndex] != None
-            StorageUtil.UnsetIntValue(nearby[resetIndex], "MMELeaks.ThresholdLatched")
-        EndIf
-        resetIndex += 1
-    EndWhile
+    durations = new Float[32]
+    triggers = new String[32]
     UnregisterForModEvent("OLactis.Lactating")
     RegisterForModEvent("OLactis.Lactating", "OnExternalRequest")
     UnregisterForModEvent("OLactis.Unequipped")
@@ -100,26 +95,6 @@ Int Function GetLeakIntensity(Actor target)
     Return 0
 EndFunction
 
-String Function BlockReason(Actor target)
-    If target == None
-        Return "missing actor"
-    EndIf
-    If target.IsChild() || target.IsDead() || target.IsDisabled() || !target.Is3DLoaded() || target.GetDistance(Game.GetPlayer()) > 2000.0
-        Return "actor unavailable"
-    EndIf
-    ; Leaks are visual-only: ordinary sitting/leaning does not block them.
-    If target.IsInCombat()
-        Return "in combat"
-    EndIf
-    If target.GetCurrentScene() != None
-        Return "scene active"
-    EndIf
-    If MMEOStimIntegration.IsActorBusy(target)
-        Return "framework scene"
-    EndIf
-    Return MMESelfMilking.GetInvalidReason(target, True, False, True)
-EndFunction
-
 Function TraceEligibility(Actor target, String reason)
     If target == None
         Return
@@ -133,94 +108,32 @@ Function TraceEligibility(Actor target, String reason)
     EndIf
 EndFunction
 
-Function Observe(Actor[] nearby)
-    If !initialized || !Enabled()
-        Return
+Bool Function StartLeak(Actor target, Int intensity, Float duration, String cause)
+    If !initialized || durations.Length == 0 || tracked.Find(target) >= 0
+        Return False
     EndIf
-    Float scanNow = Utility.GetCurrentRealTime()
-    If scanNow - lastScanTrace >= 60.0
-        lastScanTrace = scanNow
-        Trace("scan delivered | nearby=" + nearby.Length)
-    EndIf
-    Int i = 0
-    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    If milk == None
-        Alarm("observe", None, "MME controller missing")
-        Return
-    EndIf
-    While i < nearby.Length
-        Actor target = nearby[i]
-        If target != None && !target.IsChild() && MMEArmorScript.IsMMEMilkMaid(target, milk)
-            Float capacity = MME_Storage.getMilkMaximum(target)
-            If capacity > 0.0
-                Float percent = 100.0 * MME_Storage.getMilkCurrent(target) / capacity
-                Float threshold = Threshold()
-                String latch = "MMELeaks.ThresholdLatched"
-                Int thresholdState = 0
-                If percent >= threshold
-                    thresholdState = 1
-                EndIf
-                If StorageUtil.GetIntValue(target, "MMELeaks.ThresholdState", -1) != thresholdState
-                    StorageUtil.SetIntValue(target, "MMELeaks.ThresholdState", thresholdState)
-                    Trace("threshold | actor=" + target + " | fullness=" + percent + " | threshold=" + threshold + " | reached=" + thresholdState)
-                EndIf
-                If percent < threshold
-                    StorageUtil.UnsetIntValue(target, latch)
-                ElseIf tracked.Find(target) < 0
-                    String reason = BlockReason(target)
-                    If GetLeakSource(target) > 0
-                        reason = "existing spray"
-                    EndIf
-                    If MMEMilkLeakAPI.Reserved(target) || StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
-                        reason = "external spray pending"
-                    ElseIf reason == "" && MMEMilkLeakAPI.DWActive(target)
-                        reason = "DW milk effect"
-                    ElseIf reason == "" && MMEMilkLeakAPI.OriginalActive(target)
-                        reason = "Original MME effect"
-                    EndIf
-                    If target.GetWornForm(0x00000004) != None && JsonUtil.GetIntValue(settings, "milkLeakThroughClothing", 1) != 1
-                        reason = "covered; clothing leaks disabled"
-                    EndIf
-                    TraceEligibility(target, reason)
-                    If reason == ""
-                        Trace("entry | actor=" + target + " | fullness=" + percent + " | eligible=True")
-                        StartLeak(target)
-                    EndIf
-                EndIf
-            EndIf
-        EndIf
-        i += 1
-    EndWhile
-EndFunction
-
-Function StartLeak(Actor target)
     Int requestEpoch = epoch
     Int slot = tracked.Find(None)
     If slot < 0
         Trace("skip | actor=" + target + " | all leak slots occupied")
-        Return
+        Return False
     EndIf
     If LowArmor == None || MediumArmor == None || HighArmor == None || ExternalArmor == None
         Alarm("start", target, "required effect armor missing")
-        Return
+        Return False
     EndIf
     tracked[slot] = target
-    started[slot] = Utility.GetCurrentRealTime()
-    If StorageUtil.GetIntValue(target, "MMELeaks.ThresholdLatched", 0) == 1
-        ; Interrupted leaks resume Low instead of repeating the initial taper.
-        started[slot] = started[slot] - 10.0
-    EndIf
-    ; Fixed taper; legacy intensity settings are retained but no longer read.
-    maximumStages[slot] = 2
+    started[slot] = MMEExtensionsNative.MilkLeakTime()
+    maximumStages[slot] = intensity
+    durations[slot] = duration
+    triggers[slot] = cause
     visibleStages[slot] = -1
     Advance(slot)
     If requestEpoch != epoch || tracked[slot] != target
-        Return
-    EndIf
-    If tracked[slot] != None && GetLeakSource(target) == 1
-        StorageUtil.SetIntValue(target, "MMELeaks.ThresholdLatched", 1)
+        Return False
     EndIf
     RegisterForSingleUpdate(1.0)
+    Return GetLeakSource(target) == 1
 EndFunction
 
 Bool Function YieldVisual(Actor target)
@@ -234,13 +147,15 @@ Function Advance(Int slot)
     busy[slot] = True
     Int requestEpoch = epoch
     Actor target = tracked[slot]
-    Float elapsed = Utility.GetCurrentRealTime() - started[slot]
+    Float elapsed = MMEExtensionsNative.MilkLeakTime() - started[slot]
     Int stage = maximumStages[slot] - Math.Floor(elapsed / 5.0)
     If stage < 0
         stage = 0
     EndIf
-    String reason = BlockReason(target)
-    If !Enabled()
+    String reason = MMEMilkLeakAPI.BlockReason(target, triggers[slot] == "milking")
+    If elapsed >= durations[slot]
+        reason = "duration elapsed"
+    ElseIf !Enabled()
         reason = "feature/master/dependency disabled"
     ElseIf ExternalArmor != None && target.IsEquipped(ExternalArmor)
         reason = "yield to external spray"
@@ -251,18 +166,8 @@ Function Advance(Int slot)
     ElseIf reason == "" && MMEMilkLeakAPI.OriginalActive(target)
         reason = "yield to Original MME effect"
     EndIf
-    If reason == ""
-        ; Verified original getters read these exact keys. Keep MME's upgrade
-        ; initialization, but avoid its unconditional traces on every active tick.
-        If !StorageUtil.HasFloatValue(target, "MME.MilkMaid.MilkMaximum")
-            MME_Storage.getMilkMaximum(target)
-        EndIf
-        Float capacity = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", 0.0)
-        If capacity <= 0.0
-            reason = "invalid milk capacity"
-            Alarm("sustain", target, reason)
-        ElseIf 100.0 * StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", 0.0) / capacity < Threshold()
-            StorageUtil.UnsetIntValue(target, "MMELeaks.ThresholdLatched")
+    If reason == "" && triggers[slot] == "fullness"
+        If !MMEMilkLeakAPI.Automatic() || MMEMilkLeakAPI.Percent(target) < MMEMilkLeakAPI.Threshold()
             reason = "fullness below threshold"
         EndIf
     EndIf
@@ -417,15 +322,4 @@ Function OnExternalEnd(Form who)
         MMEActorPromptState.Refresh(target)
         Trace("external removal event | actor=" + target + " | source now=" + GetLeakSource(target))
     EndIf
-EndFunction
-
-
-Float Function Threshold()
-    Float value = JsonUtil.GetFloatValue(settings, "milkLeakThreshold", 100.0)
-    If value < 1.0
-        Return 1.0
-    ElseIf value > 100.0
-        Return 100.0
-    EndIf
-    Return value
 EndFunction

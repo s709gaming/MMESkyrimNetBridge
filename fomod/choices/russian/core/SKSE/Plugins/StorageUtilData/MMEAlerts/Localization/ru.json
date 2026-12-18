@@ -3733,6 +3733,12 @@
     "in ": "in ",
     "in the province of Solstheim": "in the province of Solstheim",
     "with the Khajiit Caravaneers": "with the Khajiit Caravaneers",
-    "with the Orcish Strongholds": "with the Orcish Strongholds"
+    "with the Orcish Strongholds": "with the Orcish Strongholds",
+    "Milk Leak Effect": "Эффект подтекания молока",
+    "Leak at Fullness": "Подтекание при наполнении",
+    "Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods.": "Выберите вид подтекания молока. Условия одинаковы для всех эффектов. Выберите «Выкл.», чтобы оставить подтекание другим модам.",
+    "Milk Maids leak when they reach the chosen fullness level.": "Молоко начинает подтекать, когда грудь доярки наполнится до выбранного уровня.",
+    "Choose how full a Milk Maid must be before leaking. 100% means completely full.": "Выберите уровень наполнения, при котором молоко начинает подтекать. 100% означает полное наполнение.",
+    "Allow milk to leak even when wearing clothing or armor.": "Разрешить подтекание молока даже в одежде или доспехах."
   }
 }

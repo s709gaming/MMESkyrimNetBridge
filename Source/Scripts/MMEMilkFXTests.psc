@@ -3,7 +3,7 @@ Scriptname MMEMilkFXTests Hidden
 ; No actors or live effects needed.
 Int[] Function Run() Global
     Int[] result = new Int[2]
-    result[0] = 17
+    result[0] = 20
     ; Neither scene trigger depends on the other. An absent framework
     ; cannot produce a SexLab event even when the INI default is on.
     If MMELeakTools.SceneTriggers(40, True) != 32
@@ -54,19 +54,28 @@ Int[] Function Run() Global
     If MMEMilkLeakAPI.Resolve(3, False, False, True) != 3
         result[1] = result[1] + 1
     EndIf
-    If MMEMilkFX.Effect(9.99, 10.0, True) != ""
+    If MMEMilkLeakAPI.FullnessStage(9.99, 10.0, 100.0, True) != -1
         result[1] = result[1] + 1
     EndIf
-    If MMEMilkFX.Effect(10.0, 10.0, True) != "MilkFX_Spurt"
+    If MMEMilkLeakAPI.FullnessStage(10.0, 10.0, 100.0, True) != 2
         result[1] = result[1] + 1
     EndIf
-    If MMEMilkFX.Effect(10.0, 10.0, False) != "MilkFX_Leak"
+    If MMEMilkLeakAPI.FullnessStage(10.0, 10.0, 100.0, False) != 0
         result[1] = result[1] + 1
     EndIf
-    If MMEMilkFX.Effect(12.0, 10.0, False) != "MilkFX_Leak"
+    If MMEMilkLeakAPI.FullnessStage(12.0, 10.0, 100.0, False) != 0
         result[1] = result[1] + 1
     EndIf
-    If MMEMilkFX.Effect(0.0, 0.0, True) != ""
+    If MMEMilkLeakAPI.FullnessStage(0.0, 0.0, 100.0, True) != -1
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMilkLeakAPI.FullnessStage(5.0, 10.0, 50.0, True) != 2
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMilkLeakAPI.FullnessStage(4.99, 10.0, 50.0, True) != -1
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMilkLeakAPI.FullnessStage(5.0, 10.0, 50.0, False) != 0
         result[1] = result[1] + 1
     EndIf
     If result[1] > 0

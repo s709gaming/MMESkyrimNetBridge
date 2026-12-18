@@ -3733,6 +3733,12 @@
     "in ": "in ",
     "in the province of Solstheim": "in the province of Solstheim",
     "with the Khajiit Caravaneers": "with the Khajiit Caravaneers",
-    "with the Orcish Strongholds": "with the Orcish Strongholds"
+    "with the Orcish Strongholds": "with the Orcish Strongholds",
+    "Milk Leak Effect": "모유 누출 효과",
+    "Leak at Fullness": "차오르면 모유 누출",
+    "Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods.": "모유가 새는 모습을 선택합니다. 모든 효과의 발동 조건은 같습니다. 끄면 다른 모드에서만 처리합니다.",
+    "Milk Maids leak when they reach the chosen fullness level.": "젖소의 모유가 설정한 수준까지 차오르면 새기 시작합니다.",
+    "Choose how full a Milk Maid must be before leaking. 100% means completely full.": "모유가 얼마나 차야 새기 시작할지 선택합니다. 100%는 가득 찬 상태입니다.",
+    "Allow milk to leak even when wearing clothing or armor.": "옷이나 방어구를 착용해도 모유가 샐 수 있습니다."
   }
 }

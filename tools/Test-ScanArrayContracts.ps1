@@ -40,11 +40,11 @@ try {
                 throw "Invalid None-to-array cast in ${scriptName}: $($line.Trim())"
             }
             if ($scriptName -eq 'MMEAlertsController' -and $line -match '^\s*CallStatic\s+MMEMilkLeakAPI\s+Observe\b') {
-                if ($functionName -ne 'ScanNearbyMilkMaids') { throw "Leak dispatch compiled into wrong function: $functionName" }
+                if ($functionName -ne 'OnUpdate') { throw "Leak dispatch compiled into wrong function: $functionName" }
                 $leakDispatchCount += 1
             }
         }
-        if ($scriptName -eq 'MMEAlertsController' -and $leakDispatchCount -ne 1) { throw 'Expected exactly one compiled leak dispatch in the shared scan' }
+        if ($scriptName -eq 'MMEAlertsController' -and $leakDispatchCount -ne 1) { throw 'Expected exactly one compiled leak dispatch in the periodic update' }
         Write-Host "PASS: $scriptName scan/content functions have no None-to-array casts"
     }
 } finally {

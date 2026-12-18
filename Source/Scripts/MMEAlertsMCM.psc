@@ -6230,24 +6230,12 @@ String Function InstalledBackendLabel()
 EndFunction
 
 
-; Keep the saved ID and tool-facing name stable when DW is added or removed.
-String Function LeakProviderLabel(String provider)
-    If provider == "External only" && MMEMilkLeakAPI.HasDW()
-        Return MMELocalization.Text("External only (DW)")
-    EndIf
-    Return MMELocalization.Text(provider)
-EndFunction
-
 Function DrawMilkLeakOptions()
     AddHeaderOption(MMELocalization.Text("Milk Leaking"))
-    AddToggleOptionST("LeakDetected", MMELocalization.Text("Oninus Lactis Detected"), MMEMilkLeakAPI.IsDetected(), OPTION_FLAG_DISABLED)
-    Int flags = OPTION_FLAG_NONE
-    AddMenuOptionST("LeakProviderMenu", MMELocalization.Text("Milk Leak System"), LeakProviderLabel(MMEMilkLeakAPI.ProviderName()))
-    If MMEMilkLeakAPI.Provider() != 2
-        flags = OPTION_FLAG_DISABLED
-    EndIf
-    AddToggleOptionST("LeakClothing", MMELocalization.Text("Leak Through Clothing"), JsonUtil.GetIntValue(SettingsFile, "milkLeakThroughClothing", 1) == 1, flags)
-    AddSliderOptionST("LeakThreshold", MMELocalization.Text("Milk Fullness Threshold"), JsonUtil.GetFloatValue(SettingsFile, "milkLeakThreshold", 100.0), "{0}%", flags)
+    AddMenuOptionST("LeakProviderMenu", MMELocalization.Text("Milk Leak Effect"), MMELocalization.Text(MMEMilkLeakAPI.ProviderName()))
+    AddToggleOptionST("LeakAtCapacity", MMELocalization.Text("Leak at Fullness"), JsonUtil.GetIntValue(SettingsFile, "leakAtFullness", 1) == 1)
+    AddSliderOptionST("LeakThreshold", MMELocalization.Text("Milk Fullness Threshold"), JsonUtil.GetFloatValue(SettingsFile, "milkLeakThreshold", 100.0), "{0}%")
+    AddToggleOptionST("LeakClothing", MMELocalization.Text("Leak Through Clothing"), JsonUtil.GetIntValue(SettingsFile, "milkLeakThroughClothing", 1) == 1)
 EndFunction
 
 String[] Function TravelModes()
@@ -6340,12 +6328,15 @@ State LandingSoundMenu
     EndEvent
 EndState
 
-State LeakDetected
+State LeakAtCapacity
+    Event OnSelectST()
+        MMEMenuCatalog.Request("body.leakAtFullness", "flip", "", "MCM")
+        SetToggleOptionValueST(MMEMilkLeakAPI.Automatic())
+    EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("For Oninus on its own, choose External only. To use the clothing and fullness controls, install the Milk Leaks patch and choose Oninus Lactis NG."))
+        SetInfoText(MMELocalization.Text("Milk Maids leak when they reach the chosen fullness level."))
     EndEvent
 EndState
-
 
 State LeakProviderMenu
     Event OnMenuOpenST()
@@ -6353,7 +6344,7 @@ State LeakProviderMenu
         Int current = choices.Find(MMEMilkLeakAPI.ProviderName())
         Int i = 0
         While i < choices.Length
-            choices[i] = LeakProviderLabel(choices[i])
+            choices[i] = MMELocalization.Text(choices[i])
             i += 1
         EndWhile
         SetMenuDialogOptions(choices)
@@ -6370,22 +6361,17 @@ State LeakProviderMenu
     EndEvent
 
     Event OnHighlightST()
-        If MMEMilkLeakAPI.HasDW()
-            SetInfoText(MMELocalization.Text("DW means Dripping When Aroused NG. External only leaves scene leaks to other mods. For one effect at climax, enable it in either DW or Milk FX. Fullness and clothing below apply only to Oninus."))
-            Return
-        EndIf
-        SetInfoText(MMELocalization.Text("Choose one leak system. External only leaves all sprays to other mods. Original MME uses its own settings. Clothing and fullness below apply only to Oninus."))
+        SetInfoText(MMELocalization.Text("Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods."))
     EndEvent
 EndState
 
 State LeakClothing
     Event OnSelectST()
-        JsonUtil.SetIntValue(SettingsFile, "milkLeakThroughClothing", 1 - JsonUtil.GetIntValue(SettingsFile, "milkLeakThroughClothing", 1))
-        JsonUtil.Save(SettingsFile, False)
-        SetToggleOptionValueST(JsonUtil.GetIntValue(SettingsFile, "milkLeakThroughClothing", 1) == 1)
+        MMEMenuCatalog.Request("body.milkLeakThroughClothing", "flip", "", "MCM")
+        SetToggleOptionValueST(MMEMilkLeakAPI.ThroughClothing())
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Slot 32 occupied means covered: Low intensity throughout. Removing clothing reveals the current taper stage. When disabled, covering the chest stops our leak."))
+        SetInfoText(MMELocalization.Text("Allow milk to leak even when wearing clothing or armor."))
     EndEvent
 EndState
 
@@ -6404,12 +6390,11 @@ State LeakThreshold
         ElseIf value > 100.0
             value = 100.0
         EndIf
-        JsonUtil.SetFloatValue(SettingsFile, "milkLeakThreshold", value)
-        JsonUtil.Save(SettingsFile, False)
-        SetSliderOptionValueST(value, "{0}%")
+        MMEMenuCatalog.Request("body.milkLeakThreshold", "set", (value as Int) as String, "MCM")
+        SetSliderOptionValueST(MMEMilkLeakAPI.Threshold(), "{0}%")
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("At the limit, leaks run High for five seconds, Medium for five, then Low. Interruptions resume at Low. Loading full restarts the sequence. Leaks stop below the limit."))
+        SetInfoText(MMELocalization.Text("Choose how full a Milk Maid must be before leaking. 100% means completely full."))
     EndEvent
 EndState
 

@@ -92,11 +92,12 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 253)
+        self.assertEqual(sum(map(len, rows.values())), 254)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 262)
-        self.assertIn(("milkLeakProvider", "enum", "Original MME", "Milk Leak System"), groups["body"])
+        self.assertEqual(len(entries), 263)
+        self.assertIn(("leakAtFullness", "switch", "1", "Leak at Fullness"), groups["body"])
+        self.assertIn(("milkLeakProvider", "enum", "Original MME", "Milk Leak Effect"), groups["body"])
         self.assertIn(("enableMilkLeaks", "switch", "1", "Enable Milk Leaking"), groups["body"])
         self.assertIn('MMEMenuCatalog.Request("body.milkLeakProvider", "set", choices[index], "MCM")', MENU)
         self.assertIn(("enableMCPNotifications", "switch", "1", "MCP Notifications"), groups["general"])
@@ -105,7 +106,7 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 160)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 161)
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
         self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},
                          {field for fields in limits.values() for field in fields} | LINKED)

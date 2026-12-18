@@ -2,39 +2,41 @@
 
 ## Choosing a system
 
-Open **MME Extensions → Body → Milk Leaking → Milk Leak System**.
-Only installed options appear. The selection is shared across saves.
+Open **MME Extensions → Body → Milk Leaking → Milk Leak Effect**.
+The same settings apply to the player and nearby adult Milk Maids across saves.
 
-| Selection | Who starts the visual |
+| Selection | What plays |
 | --- | --- |
-| External only / External only (DW) | Other mods can still spray. MME skips new leak particles, stains and automatic fullness effects. |
-| Original MME | The original Milk Mod settings control particles and stains. |
-| Oninus Lactis NG | Extensions uses the Oninus meshes and the threshold and clothing settings below. |
-| Milk FX | Extensions requests effects at full capacity. Milk FX controls their appearance. |
+| Off | Other mods can still start their own effects. |
+| Original MME | The original milk spray spell. |
+| Oninus Lactis NG | The optional Extensions patch uses Oninus assets. |
+| Milk FX | A short spurt or light leak, rendered by Milk FX. |
 
-The selector leaves the original switches untouched. Disabling Extensions
-returns control to original MME. Changing providers stops tracked Extensions
-armor on its next update. Effects already sent to other mods can finish.
+**Leak at Fullness** starts automatic leaks at **Milk Fullness Threshold**
+(default 100%). Turn it off to keep event requests, including milking.
+**Leak Through Clothing** allows requests when the chest is covered. Individual
+effects can still have their own clothing restrictions. These controls change
+visuals only. Original MME still owns milk amounts, inventory and progression.
 
-For Oninus on its own, choose **External only**. Another mod must trigger it.
-Choosing **Oninus Lactis NG** enables the Extensions fullness effect, including
-the low-stage armor named MMELeakArmor0. Extensions leaves other mods' settings
-and milk awards unchanged.
+A shared five-second check watches the roster while automatic leaks are enabled.
+Seeing a Maid go from below the limit to the limit or higher requests a strong
+leak. Loading already full, switching effects or returning to range starts light.
+Remaining above the limit allows occasional light leaks. Falling below it rearms
+the next crossing. Changing providers ends owned effects. Milk FX bursts already
+sent can finish. Disabling Extensions restores original MME behavior.
 
 Before the first explicit selection, enabled fullness effects prefer Milk FX,
-then Oninus. Without either provider or with legacy fullness disabled, original
-MME settings apply. A missing explicitly selected provider yields to external
-effects until it is available again.
+then Oninus, then Original MME. If the chosen add-on is missing, new effects
+pause until it returns or another option is selected.
 
 ## Dripping When Aroused NG (DW)
 
-**External only (DW)** leaves scene effects to other mods. This is the same
-saved choice as External only. It does not start a DW effect when a Maid
-becomes full or enable DW for an actor.
+Off was previously called External only. DW remains independent. Selecting
+Off does not enable DW or make it respond to MME fullness.
 
 | Trigger | Who starts it | How Extensions responds |
 | --- | --- | --- |
-| Fullness | Selected MME system | External only skips automatic leaks. Other systems wait while a DW milk effect is active. |
+| Fullness | Selected MME system | Off skips managed leaks. Other systems wait while a DW milk effect is active. |
 | Scene climax | DW or Milk FX | Both can react independently. Enable climax leaks in just one of them. |
 | DW requests Oninus | Oninus | Extensions briefly reserves the actor, then checks the equipped spray. Other callers can send the same request. |
 | DW casts its fallback spell | DW | Either active milk effect blocks new MME visuals. Extensions removes its own tracked visual on the next check. |
@@ -57,7 +59,7 @@ remain specific to equipped visuals.
 
 Run `mme_leak_status` with no arguments for the player or pass a loaded
 NPC reference as `actor`. No change is made. Use `mme_mcm` with
-`body.milkLeakProvider` to change the fullness provider.
+`body.milkLeakProvider` to change the effect for all Extensions requests.
 
 - `climaxConflict` flags a potential DW and Milk FX collision for this actor.
   Check `ostimConflict` for the Climax trigger and `sexLabConflict` for the
@@ -110,42 +112,24 @@ no DW scripts.
 ## Milk FX
 
 Install Milk FX separately and tick **Milk FX compatibility** beside Oninus in the installer.
-MME checks the player and nearby adult Milk Maids every few seconds.
-Checks can take longer in busy areas, leaving gaps between leaks.
-Reaching 100% triggers one spurt. Staying full triggers short leaks.
-Loading a save already full starts with a leak. Once MME sees fullness drop,
-the next fill can trigger another spurt.
-
 These effects cost no milk. Milk FX controls clothing, sound and duration.
-Combat and active scenes can interrupt the checks. An effect already playing
+The guard for a light leak reads `[Leak] Seconds` from Milk FX, including the
+Documents override. It rounds up and adds one second for the final particles,
+with a six-second minimum. Extensions ignores new requests while the game is
+paused. Combat and active scenes can interrupt the checks. An effect already playing
 can finish after fullness drops. Milk FX has its own scene effects too.
 
 ## Oninus Lactis
 
 Requires Oninus Lactis NG 2.1 and its installed meshes/textures. The FOMOD
-recommends this option when OninusLactis.esp is active. Detection in Body > Milk
-Leaking reports plugin presence only. The optional patch leaves Oninus and DW files unchanged. The optional ESL-flagged plugin contains three owned
+recommends this option when OninusLactis.esp is active. The patch leaves Oninus and DW files unchanged.
+The optional ESL-flagged plugin contains three owned
 armor forms, six owned fixed-intensity armor addons and one lifecycle quest.
 It references the original visual assets instead of redistributing them.
 
-The player and nearby loaded adult MME Milk Maids can leak at the selected
-MME fullness percentage (default 100). First observing an already-full actor
-starts the taper, then Low continues at or above the threshold. Going below
-the threshold stops the effect and rearms the actor. Save loading
-cleans owned effects and rearms nearby actors. No milk, levels, inventory
-rewards, animations, movement locks or Milk Maid conversion are changed.
-
-Uncovered leaks use a fixed taper: five seconds High, five Medium, then sustained Low.
-There is no intensity slider. Timings are approximate Papyrus
-deadlines; suspended menus or VM latency can delay changes. A body/chest item
-in slot 32 caps the current stage at Low. Clothing leaks default On; disabling
-them stops/prevents a covered leak. Removing clothes does not restart time.
-
-Combat, scenes and active milking prevent our route. Native shared nearby
-actor scans supply discovery, including a 15-second deadline when ordinary
-capacity polling is disabled. One-second checks run only while owned effects
-are active, detecting clothing changes and external takeover. Up to 32 owned
-effects can be tracked. Leaving range/unloading ends owned effects.
+A strong uncovered effect tapers from High to Medium to Low in five-second
+steps. Covered effects use Low. A one-second check watches clothing, range,
+duration, the automatic threshold and other effects on up to 32 actors.
 
 External Oninus sprays have priority. An external OLactis.Lactating request
 reserves the actor briefly and ends only our own effect. It is not advertised
@@ -155,6 +139,15 @@ Original nipple-position/scale preferences are read for our visual alignment.
 The optional Oninus leak skin shader is not added by our route.
 
 ## Public API
+
+Call `MMEMilkLeakAPI.RequestLeak(target, cause, intensity, duration)`.
+Use a short cause name. The manager reserves `fullness` for its threshold
+check and `milking` for an active milking event. Other names use the normal
+safety checks. Intensities 0, 1 and 2 mean light, medium and strong. Duration
+is in seconds, greater than zero and at most 60. Providers approximate intensity
+and duration according to their capabilities. A true result means a request
+was accepted. Milk FX rendering cannot be confirmed by Papyrus.
+
 
 MMEMilkLeakAPI.IsDetected(): plugin detection only.
 IsLeaking(actor): currently equipped owned or external Oninus spray.
@@ -169,9 +162,9 @@ no tracked leaks. No global tracking of unloaded NPCs is claimed.
 
 The shared file is `SKSE/Plugins/StorageUtilData/MMEAlerts/Settings.json`.
 The menu writes `milkLeakProvider` when you choose a system. The stored values
-are 0 for External only, 1 for Original MME, 2 for Oninus and 3 for Milk FX.
+are 0 for Off, 1 for Original MME, 2 for Oninus and 3 for Milk FX.
 The old `enableMilkLeaks` setting applies only before that first choice.
-Oninus defaults to `milkLeakThroughClothing=1` and `milkLeakThreshold=100`.
+Shared defaults are `leakAtFullness=1`, `milkLeakThroughClothing=1` and `milkLeakThreshold=100`.
 
 With Papyrus logging on, look for `[MME Leaks]` to see provider selection,
 per-actor decisions and Milk FX requests. A request does not confirm that a
@@ -217,16 +210,14 @@ When removing the optional FOMOD option, use the mod manager's Replace install
 to avoid stale plugin/source/compiled/SEQ files. Disable the feature and allow
 owned effects to clean up before removing the dependency in a live save.
 
-The legacy milkLeakIntensity JSON value is preserved but ignored. Scan delivery
-is traced at most once per minute; threshold state changes get actor-specific
-master-gated footprints. Discovery is in ScanNearbyMilkMaids, never conditional
-on the tentacle injection timer.
+The legacy milkLeakIntensity value is preserved but ignored. Logging records changes in the per-actor decision.
 
 Ordinary sitting and leaning are allowed for visual-only leaks. Furniture is
 not a blocking condition; combat/scenes/framework milking guards remain.
 Eligibility changes include actor, exact reason, sit state and furniture
 reference only behind master logging, once per changed result. No animation
 graph variable named bInFurniture is queried.
+
 ## Temporary visual cleanup safety
 
 Cleanup clears its owned reference/stage tracking before changing inventory,

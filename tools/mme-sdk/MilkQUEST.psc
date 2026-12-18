@@ -158,3 +158,7 @@ Bool Function isWerewolf(Actor akActor)
 EndFunction
 Bool Function isPregnant(Actor akActor)
 EndFunction
+
+Bool Function MMEExtDDCheck(Actor target, String operation)
+    Return False
+EndFunction
