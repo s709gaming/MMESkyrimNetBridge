@@ -41,6 +41,37 @@ class FullnessAddon(unittest.TestCase):
   self.assertEqual(folder.get('destination'),'')
   marker=ROOT/'fomod/choices/milk-fullness-idles/SKSE/Plugins/StorageUtilData/MMEAlerts/FullnessIdleAddon.json'
   self.assertTrue(json.loads(marker.read_text())['installed'])
+ def test_idle_preference_independent_of_marker(self):
+  scripts=ROOT/'Source/Scripts'
+  mcm=(scripts/'MMEAlertsMCM.psc').read_text()
+  state=(scripts/'MMEFullnessState.psc').read_text()
+  catalog=(scripts/'MMEMenuCatalog.psc').read_text()
+  # Execute the Body row, shared menu guard and native preference update.
+  row=mcm.split('AddHeaderOption(MMELocalization.Text("Milk Fullness Reactions"))',1)[1].split('    capacityOption =',1)[0]
+  ns={'OPTION_FLAG_NONE':0,'OPTION_FLAG_DISABLED':1,'SettingsFile':'/MMEAlerts/Settings',
+      'MMELocalization':NS(Text=str),'MMEAlertsController':NS(IsExtensionsEnabled=lambda:True)}
+  exec(translate('IsAddonInstalled','',state),ns)
+  exec(translate('Configure','',state),ns)
+  exec(translate('BlockReason','field',catalog),ns)
+  ns['MMEFullnessState']=NS(IsAddonInstalled=ns['IsAddonInstalled'])
+  exec(translate('Draw','','Function Draw()'+row+'EndFunction'),ns)
+  key='enableMilkFullnessIdles'
+  for installed in (False,True):
+   for initial in (None,1,0):
+    with self.subTest(installed=installed,initial=initial):
+     values={} if initial is None else {key:initial}
+     rows=[];enabled=[]
+     ns.update(JsonUtil=NS(JsonExists=lambda f:installed,GetIntValue=lambda f,k,d:values.get(k,d)),
+               AddToggleOption=lambda label,value,flag=0:rows.append((value,flag)),
+               MMEExtensionsNative=NS(SetMilkFullnessIdlesEnabled=enabled.append))
+     ns['Draw']()
+     self.assertEqual(rows,[(initial!=0,0)])
+     self.assertEqual(ns['BlockReason'](key),'')
+     self.assertEqual(ns['IsAddonInstalled'](),installed)
+     ns['Configure']()
+     values[key]=0
+     ns['Configure']()
+     self.assertEqual(enabled,[initial!=0,False])
  def test_publisher_never_reads_milk_for_nonmaids(self):
   source=(ROOT/'Source/Scripts/MMEFullnessState.psc').read_text()
   source=re.sub(r'\s*MMELog\.MasterDiagnostic\([^\n]*\)', '\n        Trace("log")',source)

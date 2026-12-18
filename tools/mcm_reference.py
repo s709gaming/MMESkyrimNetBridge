@@ -59,7 +59,7 @@ def tips(menu):
         "enableHiddenArmorTrap5": "Allow traps to add parasite fittings.",
         "enableHiddenArmorTrap6": "Allow traps to add Dwemer fittings.",
         "enableChestArmorTrap": "Allow trapped treasure chests to equip special armor.",
-        "enableMilkFullnessIdles": "Use different idle poses as Maids fill up.",
+        "enableMilkFullnessIdles": "Allow OAR fullness poses as Maids fill up. You can turn them off even if the add-on is not detected.",
         "maidRosterUiEnabled": "Show the Milk Maid dashboard.",
         "enableMovementSoundPolling": "Check for missing footstep sounds while moving.",
         "enableMovementSoundNPC": "Let nearby NPCs make movement sounds too.",
@@ -192,7 +192,7 @@ def settings():
     help_text = tips(menu)
     requirements = dict(re.findall(r'field == "(\w+)"[^\n]*\n +Return "needs_(\w+)"',source("MMEMenuCatalog")))
     requirements["enableArousalEffects"] = "arousal"
-    addons = dict(ostim="OStim", arousal="an arousal mod", idles="fullness idles", leaks="the milk leak add-on",
+    addons = dict(ostim="OStim", arousal="an arousal mod", leaks="the milk leak add-on",
                   shout="the breastfeeding shout and MME Extensions", skyrimnet="SkyrimNet")
     for page, group in groups.items():
         for field, kind, default, label in group:

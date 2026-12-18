@@ -88,7 +88,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 
 | Setting and key | What it does | Default | Options | Scope |
 |---|---|---|---|---|
-| Milk Fullness Idles<br>`body.enableMilkFullnessIdles` | Use different idle poses as Maids fill up. Requires fullness idles. | On | Off / On | Shared |
+| Milk Fullness Idles<br>`body.enableMilkFullnessIdles` | Allow OAR fullness poses as Maids fill up. You can turn them off even if the add-on is not detected. | On | Off / On | Shared |
 | Enable 50% Capacity Reactions<br>`body.enableCapacityReactions` | React when a Milk Maid reaches half capacity. | On | Off / On | Shared |
 | Enable Capacity Notifications<br>`body.enableCapacityNotifications` | Show capacity reaction notifications. | On | Off / On | Shared |
 | Milk Fullness Moans<br>`body.enableFullnessMoans` | Play moans when a Milk Maid crosses half or full capacity. | On | Off / On | Shared |

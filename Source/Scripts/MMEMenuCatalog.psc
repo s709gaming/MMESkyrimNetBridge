@@ -73,8 +73,6 @@ String Function BlockReason(String field) Global
         Return "needs_ostim"
     ElseIf (field == "enableMilkDrinkArousal" || field == "enableArousalEffects") && !MMEArousalBridge.IsAvailable()
         Return "needs_arousal"
-    ElseIf field == "enableMilkFullnessIdles" && !MMEFullnessState.IsAddonInstalled()
-        Return "needs_idles"
     ElseIf field == "enableMilkLeaks" && !MMEMilkLeakAPI.HasOninus() && !MMEMilkLeakAPI.HasFX()
         Return "needs_leaks"
     ElseIf (field == "milkLeakThroughClothing" || field == "milkLeakThreshold") && MMEMilkLeakAPI.Provider() != 2

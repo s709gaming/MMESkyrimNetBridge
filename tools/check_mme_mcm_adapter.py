@@ -112,6 +112,25 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("patch", result["reason"])
         self.assertEqual(request.await_count, 5)
 
+    async def test_fullness_idles_can_be_disabled_without_an_addon_check(self):
+        key = "body.enableMilkFullnessIdles"
+        request = AsyncMock(side_effect=["enableMilkFullnessIdles~switch~1~Milk Fullness Idles", "Off", "Off"])
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with patch.object(menu, "connect", connect):
+            server = menu.build_server(None)
+            _, listing = await server.call_tool("mme_list_settings", {"page": "body"})
+            row, = listing["result"]
+            self.assertEqual(row["key"], key)
+            self.assertTrue(row["writable"])
+            _, saved = await server.call_tool("mme_set_setting", {"key": key, "value": "Off"})
+            self.assertTrue(saved["verified"])
+            self.assertEqual(saved["current"], "Off")
+        self.assertEqual([c.args[1] for c in request.await_args_list], ["page", "set", "get"])
+
     async def test_scene_diagnostics_is_one_read(self):
         ticket = "S101.1000001.-2.20.OStim.Shadowman"
         request = AsyncMock(return_value="stage=ready|requestId=" + ticket +

@@ -35,7 +35,7 @@ ERRORS = {
 }
 # Only these switches need a live add-on check. Keep page browsing to one call otherwise.
 REQUIRES_ADDON = {
-    "general.enableostimbreastfeeding", "body.enablemilkfullnessidles", "body.enablemilkleaks",
+    "general.enableostimbreastfeeding", "body.enablemilkleaks",
     "arousal.enablemilkdrinkarousal", "arousal.enablearousaleffects",
     "drinking.enableshoutbreastfeeding", "skyrimnet.enableselfmilkingaction",
 }

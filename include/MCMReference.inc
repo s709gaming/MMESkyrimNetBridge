@@ -63,7 +63,7 @@
 {"drinking", "drinking.enableShoutBreastfeedingEffects", "Milk Maid Breastfeeding Effects", "Apply the normal breastfeeding drink bonuses when a shout-triggered MME scene completes. Requires Breastfeeding Gives Milk. Source milk processing follows normal MME rules. Default on.", ""},
 {"drinking", "drinking.enableShoutBreastfeedingNotifications", "Shout Notifications", "Show one directional shout notification at startup. Edit its text in Magelight. Default on.", ""},
 {"drinking", "drinking.enableShoutBreastfeedingNarration", "Shout Reactions", "With SkyrimNet enabled, the giver can comment during feeding and you can comment after drinking. Edit prompts in Magelight. Default on.", ""},
-{"body", "body.enableMilkFullnessIdles", "Milk Fullness Idles", "Use different idle poses as Maids fill up. Requires fullness idles.", ""},
+{"body", "body.enableMilkFullnessIdles", "Milk Fullness Idles", "Allow OAR fullness poses as Maids fill up. You can turn them off even if the add-on is not detected.", ""},
 {"body", "body.enableCapacityReactions", "Enable 50% Capacity Reactions", "React when a Milk Maid reaches half capacity.", ""},
 {"body", "body.enableCapacityNotifications", "Enable Capacity Notifications", "Show capacity reaction notifications.", ""},
 {"body", "body.enableFullnessMoans", "Milk Fullness Moans", "Play moans when a Milk Maid crosses half or full capacity.", ""},

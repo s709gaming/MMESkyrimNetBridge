@@ -65,7 +65,9 @@ ordinary replacement rules. Other custom packs can use different priorities.
 Body MCM **Milk Fullness Idles** defaults on only as a missing preference; disabling
 sets native eligibility false immediately and preserves the public status API.
 OAR releases the replacement on its next eligibility reevaluation. The preference
-survives reloads/upgrades. The control is disabled when addon marker is absent.
+survives reloads and upgrades. Both the MCM and MCP can change it even when
+the add-on marker is missing. The marker only supplies the `idlesInstalled`
+diagnostic. OAR still needs the animation files to play the poses.
 Cooperative MME animation owners, milking, and accepted breastfeeding requests
 block idles separately, with request-specific tokens for both participants.
 

@@ -5223,11 +5223,7 @@ Function DrawBodyPage()
     MMEOriginalSettings.DrawBody(Self)
     DrawMilkLeakOptions()
     AddHeaderOption(MMELocalization.Text("Milk Fullness Reactions"))
-    Int fullnessIdleFlags = OPTION_FLAG_NONE
-    If !MMEFullnessState.IsAddonInstalled()
-        fullnessIdleFlags = OPTION_FLAG_DISABLED
-    EndIf
-    milkFullnessIdlesOption = AddToggleOption(MMELocalization.Text("Milk Fullness Idles"), JsonUtil.GetIntValue(SettingsFile, "enableMilkFullnessIdles", 1) == 1, fullnessIdleFlags)
+    milkFullnessIdlesOption = AddToggleOption(MMELocalization.Text("Milk Fullness Idles"), JsonUtil.GetIntValue(SettingsFile, "enableMilkFullnessIdles", 1) == 1)
     capacityOption = AddToggleOption(MMELocalization.Text("Enable 50% Capacity Reactions"), JsonUtil.GetIntValue(SettingsFile, "enableCapacityReactions", 1) == 1)
     notificationOption = AddToggleOption(MMELocalization.Text("Enable Capacity Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableCapacityNotifications", 1) == 1)
     fullnessMoansOption = AddToggleOption(MMELocalization.Text("Milk Fullness Moans"), JsonUtil.GetIntValue(SettingsFile, "enableFullnessMoans", 1) == 1)
