@@ -898,7 +898,11 @@ foreach ($relativeAnimation in $arousalAnimationFiles) {
 
 # Ship the project overview. Keep the generically named LICENSE file out of the
 # game Data package because unrelated mods commonly use the same root filename.
-Copy-Item -LiteralPath (Join-Path $projectRoot "README.md") -Destination $stageDir
+# Keep the packaged status in sync with the installer, including beta builds.
+$packageVersion = ([xml](Get-Content -LiteralPath (Join-Path $stageDir 'fomod/info.xml') -Raw -Encoding UTF8)).fomod.Version
+$overview = [IO.File]::ReadAllText((Join-Path $projectRoot 'README.md'))
+$overview = $overview -replace '(?m)^Release status: [^\\\r\n]+', "Release status: $packageVersion"
+[IO.File]::WriteAllText((Join-Path $stageDir 'README.md'), $overview, [Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $projectRoot "MME-MCP-START-HERE.md") -Destination $stageDir
 
 $spidConfig = Join-Path $projectRoot "MMEAlert_DISTR.ini"
