@@ -40,7 +40,9 @@ becomes full or enable DW for an actor.
 | DW casts its fallback spell | DW | Either active milk effect blocks new MME visuals. Extensions removes its own tracked visual on the next check. |
 
 For DW scene leaks with Milk FX fullness, select **Milk FX** in Extensions
-and turn off **Climax** in Milk FX. For Milk FX scene leaks, turn off DW's
+and turn off both **Climax** and **SexLab** in Milk FX. Milk FX 1.0.0
+reads SexLab P+ counts independently. Turning off Climax alone still
+allows a second effect in P+ scenes. For Milk FX scene leaks, turn off DW's
 milk leak options for the player and NPCs and check individual NPC overrides.
 The dropdown cannot stop two independent mods from responding to the same
 event. Effects already sent to Milk FX can finish.
@@ -58,6 +60,8 @@ NPC reference as `actor`. No change is made. Use `mme_mcm` with
 `body.milkLeakProvider` to change the fullness provider.
 
 - `climaxConflict` flags a potential DW and Milk FX collision for this actor.
+  Check `ostimConflict` for the Climax trigger and `sexLabConflict` for the
+  independent SexLab listener. A missing SexLab.esm makes its listener inactive.
   DW overrides use the same base name as DW. The override value is -1 for
   default, 0 for disabled or 1 for enabled. Conditions such as chance, clothing
   and scene type can still prevent either effect.
@@ -65,7 +69,8 @@ NPC reference as `actor`. No change is made. Use `mme_mcm` with
   effects, Oninus spray armor and Extensions armor. Each pair of left and
   right effects counts once. A request, an Estrus signal and Milk FX
   rendering are separate. Milk FX does not expose live rendering status.
-  Check MilkFX.log when verifying requests.
+  Check MilkFX.log when verifying requests. A false `observedOverlap`
+  cannot rule out an emitter that only Milk FX can see.
 - Original particles can persist for 60 seconds. Extensions checks the
   actual effect before starting another leak. When DW takes over or Oninus
   requests a spray, Extensions can end its own original MME particle cast.
@@ -77,13 +82,30 @@ Use `mme_leak_trigger` with `trigger`, `value` (`on` or `off`) and
 | Trigger | Applies to |
 | --- | --- |
 | `dw_player`, `dw_npc` | DW milk settings in the current save. Individual NPC overrides stay intact. |
-| `fx_climax`, `fx_spank`, `fx_breastplay` | Milk FX tuning in Documents, shared across saves. Only the requested switch changes. |
+| `fx_climax`, `fx_sexlab`, `fx_spank`, `fx_breastplay` | Milk FX tuning in Documents, shared across saves. Only the requested switch changes. |
 
-Disable the competing climax trigger first. Check enabled NPC overrides in
-DW before enabling Milk FX climax. Verified writes confirm the setting was
+For DW, turn off `fx_climax` and `fx_sexlab`. For Milk FX, turn off
+`dw_player` and `dw_npc` and check DW's individual NPC overrides before
+enabling either trigger. `fx_sexlab` controls the entire Milk FX SexLab
+integration in the General section. Verified writes confirm the setting was
 read back. Allow Milk FX to reload the file before the next scene, usually
 about a second. Check again after changing saves. The guard covers MCP
 writes and cannot prevent independent changes made through another menu.
+
+## Optional DW NG 2.0.6 patch for SexLab P+
+
+DW can send two Oninus requests when SexLab P+ sends both a scene-wide
+and a per-actor event. The separate DW patch uses only the per-actor
+event for milk on P+. It preserves the other DW effects, the OStim path
+and the standard SexLab path. It does not change Milk FX settings.
+
+From the repository root, run
+`py -B tools/build_dw_pplus_patch.py "path to the Dripping When Aroused NG mod"`.
+The builder checks the original DW script and source before compiling.
+Install the resulting ZIP from `build/dw-pplus` separately, after DW.
+Keep it disabled if you use another DW version or a different DW_SL override.
+Remove the patch when updating DW. The main Extensions package includes
+no DW scripts.
 
 ## Milk FX
 

@@ -6,6 +6,69 @@ from test_tentacle_tiers import translate
 ROOT=Path(__file__).resolve().parents[1]
 def read(path):return (ROOT/path).read_text(encoding='utf-8-sig')
 class MilkLeakSafety(unittest.TestCase):
+    def test_scene_trigger_exclusion_and_independent_sexlab_switch(self):
+        source=read('Source/Scripts/MMELeakTools.psc').replace('GlobalVariable setting =','setting =')
+        source=source.replace('GlobalVariable pc =','pc =').replace('GlobalVariable npc =','npc =')
+        switches=[0,0]
+        flags=[40]
+        written=[]
+        def switch(player):
+            i=int(player)
+            return NS(SetValue=lambda v:switches.__setitem__(i,v),GetValue=lambda:switches[i])
+        def change(i,v):
+            written.append(i)
+            flags[0]=(flags[0] & ~(1 << i)) | v << i
+            return flags[0]
+        ns=dict(Math=NS(LogicalAnd=lambda a,b:a&b,LeftShift=lambda a,b:a<<b),
+                Game=NS(GetModByName=lambda name:2),DWSwitch=switch,AnyOverride=lambda:False,
+                MMEExtensionsNative=NS(MilkFXTriggers=change),FXFlags=lambda:flags[0],
+                MMEMilkLeakAPI=NS(HasDW=lambda:True))
+        for fn,args in [('Flag','flags,mask'),('SceneTriggers','flags,hasSexLab'),('IsOn','setting'),
+                        ('SetTrigger','triggerName,value')]:
+            code=translate(fn,args,source.replace('enabled as Int','enabled'))
+            exec(code.replace('+ verified','+ str(verified)'),ns)
+        trigger=ns['SetTrigger']
+        for key in ('dw_player','dw_npc'):
+            self.assertIn('blocked',trigger(key,'on'))
+        self.assertEqual(switches,[0,0])
+        self.assertIn('verified=True',trigger('fx_sexlab','off'))
+        self.assertEqual((written,flags),([5],[8]))
+        self.assertIn('verified=True',trigger('dw_player','on'))
+        for key in ('fx_sexlab','fx_climax'):
+            self.assertIn('blocked',trigger(key,'on'))
+        self.assertEqual(written,[5])
+        self.assertIn('verified=True',trigger('dw_player','off'))
+        ns['AnyOverride']=lambda:True
+        self.assertIn('blocked',trigger('fx_sexlab','on'))
+        ns['AnyOverride']=lambda:False
+        self.assertIn('verified=True',trigger('fx_sexlab','on'))
+        self.assertEqual(flags,[40])
+        self.assertEqual(ns['SceneTriggers'](40,False),0)
+        for flags[0] in (-2,9,40,41):
+            self.assertIn('blocked',trigger('dw_npc','on'))
+        self.assertEqual(switches,[0,0])
+
+    def test_dw_patch_only_changes_scene_wide_milk_path(self):
+        from build_dw_pplus_patch import patch
+        sample = """Event OnSexLabOrgasm(String e)
+      int idx = 0
+      Orgasm(actors[idx], _args)
+endEvent
+Event OnSexLabOrgasmSeparate(Form who, Int thread)
+  Orgasm(who, thread)
+endEvent
+Function Orgasm(Actor akActor, String _args)
+  if processMilk && eligible
+"""
+        fixed=patch(sample)
+        self.assertIn('SexLab.GetVersion() < 0x02000000',fixed)
+        self.assertIn('MMEProcessOrgasm(actors[idx], _args, legacyMilk)',fixed)
+        self.assertIn('Orgasm(who, thread)',fixed)
+        self.assertIn('MMEProcessOrgasm(akActor, _args, True)',fixed)
+        self.assertIn('if allowMilk && processMilk && eligible',fixed)
+        with self.assertRaises(ValueError):
+            patch(fixed)
+
     def test_dw_fallback_and_other_external_effects(self):
         code=read('Source/Scripts/MMEMilkLeakAPI.psc')
         code=code.replace('MagicEffect leftEffect =','leftEffect =').replace('MagicEffect rightEffect =','rightEffect =')

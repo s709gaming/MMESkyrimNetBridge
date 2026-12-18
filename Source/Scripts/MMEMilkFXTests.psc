@@ -3,7 +3,24 @@ Scriptname MMEMilkFXTests Hidden
 ; No actors or live effects needed.
 Int[] Function Run() Global
     Int[] result = new Int[2]
-    result[0] = 12
+    result[0] = 17
+    ; Neither scene trigger depends on the other. An absent framework
+    ; cannot produce a SexLab event even when the INI default is on.
+    If MMELeakTools.SceneTriggers(40, True) != 32
+        result[1] = result[1] + 1
+    EndIf
+    If MMELeakTools.SceneTriggers(40, False) != 0
+        result[1] = result[1] + 1
+    EndIf
+    If MMELeakTools.SceneTriggers(47, True) != 33
+        result[1] = result[1] + 1
+    EndIf
+    If MMELeakTools.SceneTriggers(15, True) != 1
+        result[1] = result[1] + 1
+    EndIf
+    If MMELeakTools.SceneTriggers(14, True) != 0
+        result[1] = result[1] + 1
+    EndIf
     ; Verify the optional DW spell links before relying on its two effect IDs.
     If MMEMilkLeakAPI.HasDW()
         result[0] = result[0] + 1

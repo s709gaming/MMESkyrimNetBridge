@@ -37,7 +37,8 @@ struct Ini {
     Text text;
     std::array<std::optional<bool>,keys.size()> values{};
     std::array<size_t,keys.size()> positions{}, sizes{};
-    size_t insertAt = Text::npos;
+    size_t triggerStart = Text::npos;
+    size_t generalStart = Text::npos;
 
     explicit Ini(Text input):text(std::move(input)) {
         Text section;
@@ -52,7 +53,8 @@ struct Ini {
             if (clean.front()=='[') {
                 if (clean.back()!=']') throw std::runtime_error("bad section");
                 section=token(clean.substr(1,clean.size()-2));
-                if (section=="triggers") {
+                if (section=="triggers" || section=="general") {
+                    auto& insertAt = section=="triggers" ? triggerStart : generalStart;
                     if (insertAt!=Text::npos) throw std::runtime_error("duplicate section");
                     insertAt=pos;
                 }
@@ -73,14 +75,15 @@ struct Ini {
     }
 
     Text changed(size_t index, bool enabled) const {
-        if (index>=3) throw std::runtime_error("unknown trigger");
+        if (index>=3 && index!=5) throw std::runtime_error("unknown trigger");
+        const auto insertAt = index==5 ? generalStart : triggerStart;
         Text out=text, flag=enabled ? "true":"false";
         if (values[index].has_value()) return out.replace(positions[index], sizes[index], flag);
         const Text nl=text.find("\r\n")==Text::npos ? "\n":"\r\n";
         Text addition=Text(keys[index])+" = "+flag+nl;
         if (insertAt!=Text::npos && insertAt<text.size()) return out.insert(insertAt,addition);
         if (!out.empty() && out.back()!='\n') out+=nl;
-        if (insertAt==Text::npos) out+="[Triggers]"+nl;
+        if (insertAt==Text::npos) out+=(index==5 ? "[General]" : "[Triggers]")+nl;
         return out+addition;
     }
 };
@@ -94,12 +97,12 @@ inline int flags(const Ini& base,const Ini& user) {
     return bits;
 }
 
-// Index -1 is a read. Only three individual trigger flags are writable.
+// Index -1 is a read. Only the three Triggers flags and General.SexLab are writable.
 inline int access(const fs::path& basePath,const fs::path& path,int index,int state) noexcept {
     static std::mutex lock;
     const std::lock_guard guard(lock);
     try {
-        if (index < -1 || index>2 || (index==-1 ? state!=-1 : state!=0 && state!=1)) return -2;
+        if (index < -1 || (index>2 && index!=5) || (index==-1 ? state!=-1 : state!=0 && state!=1)) return -2;
         const Ini base(read(basePath));
         const bool present=fs::exists(path);
         const Ini user(present ? read(path) : Text{});

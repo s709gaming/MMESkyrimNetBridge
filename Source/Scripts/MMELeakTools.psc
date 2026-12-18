@@ -12,6 +12,18 @@ Bool Function Flag(Int flags, Int mask) Global
     Return flags >= 0 && Math.LogicalAnd(flags, mask) != 0
 EndFunction
 
+; P+ increments its own per-actor count even with the OStim trigger off.
+; Bit 1 is Climax, bit 32 is the independent SexLab listener.
+Int Function SceneTriggers(Int flags, Bool hasSexLab) Global
+    If flags < 0
+        Return 0
+    EndIf
+    If hasSexLab
+        Return Math.LogicalAnd(flags, 33)
+    EndIf
+    Return Math.LogicalAnd(flags, 1)
+EndFunction
+
 GlobalVariable Function DWSwitch(Bool player) Global
     If !MMEMilkLeakAPI.HasDW()
         Return None
@@ -80,7 +92,9 @@ String Function Status(Actor target) Global
         dwEnabled = overrideValue == 1
     EndIf
     Int flags = FXFlags()
-    Bool clash = dwEnabled && Flag(flags, 8) && Flag(flags, 1) && !(player && Flag(flags, 16))
+    Bool hasSexLab = Game.GetModByName("SexLab.esm") != 255
+    Int triggers = SceneTriggers(flags, hasSexLab)
+    Bool clash = dwEnabled && Flag(flags, 8) && triggers != 0 && !(player && Flag(flags, 16))
     MMEMilkLeaks service = MMEMilkLeakAPI.Manager()
     Bool owned = service != None && service.OwnVisual(target)
     Bool oninus = MMEMilkLeakAPI.OninusActive(target)
@@ -101,13 +115,14 @@ String Function Status(Actor target) Global
         result += "|fxEnabled=" + Flag(flags, 8) + "|fxClimax=" + Flag(flags, 1) + "|fxSpank=" + Flag(flags, 2) + "|fxBreastPlay=" + Flag(flags, 4)
         result += "|fxSkipPlayer=" + Flag(flags, 16) + "|fxSexLab=" + Flag(flags, 32)
     EndIf
+    result += "|sexLabInstalled=" + hasSexLab
     If flags == -2 || (MMEMilkLeakAPI.HasDW() && (pc == None || npc == None))
-        result += "|climaxConflict=unknown"
+        result += "|climaxConflict=unknown|ostimConflict=unknown|sexLabConflict=unknown"
     Else
-        result += "|climaxConflict=" + clash
+        result += "|climaxConflict=" + clash + "|ostimConflict=" + (clash && Flag(triggers, 1)) + "|sexLabConflict=" + (clash && Flag(triggers, 32))
     EndIf
     If clash
-        result += "|advice=Disable fx_climax or the applicable DW milk trigger and check NPC overrides"
+        result += "|advice=Disable fx_climax and fx_sexlab or disable DW milk and check NPC overrides"
     EndIf
     Return result
 EndFunction
@@ -127,15 +142,18 @@ String Function SetTrigger(String triggerName, String value) Global
         If setting == None
             Return "stage=blocked|reason=DW switch unavailable"
         EndIf
-        If enabled && (flags == -2 || Flag(flags, 1))
-            Return "stage=blocked|reason=Verify Milk FX and disable fx_climax first"
+        If enabled && (flags == -2 || SceneTriggers(flags, Game.GetModByName("SexLab.esm") != 255) != 0)
+            Return "stage=blocked|reason=Check Milk FX and turn off fx_climax and fx_sexlab before enabling DW"
         EndIf
         setting.SetValue(enabled as Float)
         verified = IsOn(setting) == enabled
     Else
         Int index = -1
-        If triggerName == "fx_climax"
+        If triggerName == "fx_climax" || triggerName == "fx_sexlab"
             index = 0
+            If triggerName == "fx_sexlab"
+                index = 5
+            EndIf
             If enabled && MMEMilkLeakAPI.HasDW()
                 GlobalVariable pc = DWSwitch(True)
                 GlobalVariable npc = DWSwitch(False)

@@ -132,8 +132,8 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | `mme_regression` | Run the in-game checks on a test save with Dev Quick Start enabled. |
 | `mme_bug_report` | Export the entire Papyrus log to the same local file as Create Bug Report. Replaces the previous report. Review before sharing. |
 | `mme_trap_status` | Check the current MME mimic or worm, actor, stage, story pause and release. A blocker describes this instant and can clear. |
-| `mme_leak_status` | Pass `actor` or omit it for the player. Check active effects, pending requests, NPC overrides and `climaxConflict`. Milk FX rendering is unknown. |
-| `mme_leak_trigger` | Set one `trigger` to `value` (`on` or `off`) with `confirm=true`. DW uses `dw_player` and `dw_npc` in this save. Milk FX uses `fx_climax`, `fx_spank` and `fx_breastplay` across saves. Disable the competing climax source first. |
+| `mme_leak_status` | Pass `actor` or omit it for the player. Check active effects, pending requests, NPC overrides and `climaxConflict`. Check `ostimConflict` and `sexLabConflict` separately. Milk FX rendering is unknown. |
+| `mme_leak_trigger` | Set one `trigger` to `value` (`on` or `off`) with `confirm=true`. DW uses `dw_player` and `dw_npc` in this save. Milk FX uses `fx_climax`, `fx_sexlab`, `fx_spank` and `fx_breastplay` across saves. Disable both `fx_climax` and `fx_sexlab` before enabling DW. |
 | `mme_armor_status` | Inspect the player's chest armor or pass an actor reference. Check the timed lock and whether dungeon traps may strip this item. |
 | `mme_event_stats` | Count recent armor detections, trap failures and releases in the local Skyrim SE log. Use SkyLink's `stack_report` for live stacks. |
 | `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |

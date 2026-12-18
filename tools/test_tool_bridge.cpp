@@ -124,6 +124,8 @@ int main(int argc, char** argv) {
     run("mme_leak_status",empty,{"stage=checked|id=20|climaxConflict=True|pending=none"},"leak_status");
     run("mme_leak_trigger",{{"trigger","dw_player"},{"value","off"},{"confirm",true}},changed,"leak_trigger");
     reject("mme_leak_trigger",R"({"trigger":"fx_climax","value":"off"})");
+    run("mme_leak_trigger",{{"trigger","fx_sexlab"},{"value","off"},{"confirm",true}},changed,"leak_trigger");
+    reject("mme_leak_trigger",R"({"trigger":"fx_sexlab","value":"on"})");
     reject("mme_leak_trigger",R"({"trigger":"file","value":"on","confirm":true})");
     reject("mme_leak_trigger",R"({"trigger":"dw_npc","value":"yes","confirm":true})");
     reject("mme_leak_status",R"({"actor":"00000000"})");
@@ -136,6 +138,18 @@ int main(int argc, char** argv) {
         assert(flags()==47 && !std::filesystem::exists(user));
         assert(flags(0,0)==46 && flags()==46 && flags(1,0)==44 && flags(2,0)==40);
         assert(flags(2,1)==44 && flags(3,1)==-2);
+        assert(flags(4,0)==-2 && flags(6,1)==-2);
+        assert(flags(5,0)==12 && flags()==12 && flags(5,1)==44);
+        assert(MME::MilkFX::read(user).ends_with("[General]\nSexLab = true\n"));
+        std::ofstream(user,std::ios::binary)<<"[General]\r\nLanguage=fr\r\n[Triggers]\r\nClimax=false\r\n";
+        assert(flags(5,0)==14);
+        assert(MME::MilkFX::read(user)=="[General]\r\nSexLab = false\r\nLanguage=fr\r\n[Triggers]\r\nClimax=false\r\n");
+        std::ofstream(user,std::ios::binary)<<"[General]\nSexLab=1 ; custom\n";
+        assert(flags(5,0)==15 && MME::MilkFX::read(user)=="[General]\nSexLab=false ; custom\n");
+        std::ofstream(user,std::ios::app)<<"[GENERAL]\n";
+        assert(flags(5,1)==-2);
+        std::filesystem::remove(user);
+        assert(flags(5,0)==15 && MME::MilkFX::read(user)=="[General]\nSexLab = false\n");
         std::string prefix="; personal settings\r\n[General]\r\nLanguage = fr\r\n[Triggers]\r\n cLiMaX = ";
         std::string iniSuffix=" ; note\r\nChance=80\r\n";
         std::ofstream(user,std::ios::binary)<<prefix<<"false"<<iniSuffix;

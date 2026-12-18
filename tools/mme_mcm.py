@@ -793,8 +793,8 @@ def build_server(server):
 
     @mcp.tool(annotations=ACTION)
     async def mme_leak_trigger(
-        trigger: Annotated[Literal["dw_player","dw_npc","fx_climax","fx_spank","fx_breastplay"], Field(description="DW affects this save. Milk FX affects all saves and reloads its tuning file in about a second.")],
-        value: Annotated[Literal["on","off"], Field(description="Turn one trigger on or off. Turn off the other climax source before enabling.")],
+        trigger: Annotated[Literal["dw_player","dw_npc","fx_climax","fx_sexlab","fx_spank","fx_breastplay"], Field(description="DW affects this save. Milk FX affects all saves and reloads its tuning file in about a second.")],
+        value: Annotated[Literal["on","off"], Field(description="Turn one trigger on or off. Disable fx_climax and fx_sexlab before enabling DW. Disable DW and check NPC overrides before enabling either.")],
         confirm: Confirm,
     ) -> dict[str, Any]:
         """Change one DW or Milk FX scene trigger after checking mme_leak_status. NPC overrides remain in place."""

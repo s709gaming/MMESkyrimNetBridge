@@ -32,7 +32,7 @@ constexpr Tool tools[] = {
     {"mme_armor_conversion", "actor action kind", "Add or remove one fitting on worn clothing. Use action add or remove and kind milk, living, parasite or dwemer. Unlock first. Other copies stay unchanged.", true},
     {"mme_armor_service", "actor action days?", "Use refit, unlock, remove or lock. Only lock takes days (0.1 to 30 game days). Remove takes off special armor. To detach a fitting use mme_armor_conversion.", true},
     {"mme_leak_status", "actor=player", "Check one loaded actor for equipped leaks, DW overrides, pending requests and duplicate risks. Milk FX rendering is unknown."},
-    {"mme_leak_trigger", "trigger value", "Set dw_player or dw_npc for this save, or fx_climax, fx_spank or fx_breastplay for all saves. Use on or off. Check mme_leak_status first. Disable the other climax trigger before enabling.", true},
+    {"mme_leak_trigger", "trigger value", "Set dw_player or dw_npc for this save, or fx_climax, fx_sexlab, fx_spank or fx_breastplay for all saves. Use on or off. Check mme_leak_status first. Before enabling DW, disable fx_climax and fx_sexlab.", true},
     {"mme_milk_market", "", "Compare Sell All gold and demand across ten markets for the player's bottled milk. No sale or fees."},
     {"mme_milk_transaction", "action recipient?", "Use give with one nearby NPC recipient to gift one bottle, drink for the player, or sell_all after mme_milk_market. Confirm the sale in game. Check inventory before retrying.", true},
     {"mme_troubleshoot", "actor=player", "Start here for one character. Check milk, pain, soreness, movement, armor, traps and abilities."},
@@ -251,7 +251,7 @@ Strings plan(const Text& name, const Json& a) {
         add(reference(arg("actor")), "service_armor", action);
     } else if (name == "mme_leak_trigger") {
         const auto key=lower(arg("trigger")), value=lower(arg("value"));
-        require(key=="dw_player" || key=="dw_npc" || key=="fx_climax" || key=="fx_spank" || key=="fx_breastplay", "Unknown scene trigger.");
+        require(key=="dw_player" || key=="dw_npc" || key=="fx_climax" || key=="fx_sexlab" || key=="fx_spank" || key=="fx_breastplay", "Unknown scene trigger.");
         require(value=="on" || value=="off","Use on or off.");
         add(key,"leak_trigger",value);
     } else if (name == "mme_leak_status") add(reference(arg("actor")),"leak_status");
