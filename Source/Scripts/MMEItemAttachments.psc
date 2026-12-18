@@ -190,8 +190,12 @@ Bool Function FitItem(Actor wearer, Int armorClass, Bool adding, Bool playStory)
     Return FitWornItem(wearer, wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor, armorClass, adding, playStory)
 EndFunction
 
-; Keep the agreed garment through the final check, even if the wearer changes clothes.
 Bool Function FitWornItem(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory) Global
+    Return FitWithReply(wearer, item, armorClass, adding, playStory, "")
+EndFunction
+
+; Keep the agreed garment through the final check, even if the wearer changes clothes.
+Bool Function FitWithReply(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory, String vendorReply) Global
     Int expected = 2
     If adding
         expected = 1
@@ -213,6 +217,12 @@ Bool Function FitWornItem(Actor wearer, Armor item, Int armorClass, Bool adding,
     EndIf
     If !result
         Return False
+    EndIf
+    ; Let the vendor answer before the armor story takes over the screen.
+    If vendorReply != ""
+        Debug.MessageBox(vendorReply)
+        MMELog.MasterDiagnostic("[MME Fittings] reply shown | wearer=" + wearer + " | add=" + adding)
+        Utility.Wait(0.25)
     EndIf
     If adding && Identity(wearer, item) == identity
         MMECustomArmorRegistry.ApplyEquipEffects(wearer, item, False)

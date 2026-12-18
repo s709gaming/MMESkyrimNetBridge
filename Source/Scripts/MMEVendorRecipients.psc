@@ -305,7 +305,8 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
         Changed()
         Return
     EndIf
-    Bool success = MMEItemAttachments.FitWornItem(who, items[i], kind, adding, True)
+    String line = vendor.GetDisplayName() + "\n\n" + Reply(route, who == Game.GetPlayer(), who == vendor)
+    Bool success = MMEItemAttachments.FitWithReply(who, items[i], kind, adding, True, line)
     MMELog.MasterDiagnostic("[MME Fittings] vendor=" + vendor + " wearer=" + who + " route=" + route + " success=" + success)
     If !success
         Changed()
@@ -321,7 +322,6 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
     ElseIf kind == 3
         fitting = "parasite"
     EndIf
-    Debug.Notification(vendor.GetDisplayName() + ": " + Reply(route, who == Game.GetPlayer(), who == vendor))
     MMEArmorNotices.Done(vendor, who, request + fitting)
 EndFunction
 
