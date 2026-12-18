@@ -167,6 +167,12 @@ int main(int argc, char** argv) {
         std::filesystem::remove(base);
         std::filesystem::remove(user);
     }
+    assert((Plan("mme_armor_status", R"({"actor":"0001A67C","vendor":"0001A67C"})") == Strings{"108156","armor_status","108156"}));
+    reject("mme_armor_status", R"({"vendor":"player"})");
+    reject("mme_armor_status", R"({"vendor":"invalid"})");
+    auto selfFit = run("mme_armor_status", {{"actor","0001A67C"},{"vendor","0001A67C"}},
+                       {"vendorEligible=TRUE|vendorFitting=Milk|vendorAction=Add"}, "armor_status");
+    assert(selfFit["vendorEligible"] == true && selfFit["vendorFitting"] == "milk" && selfFit["vendorAction"] == "add");
     run("mme_armor_status",empty,{"chestArmorId=-2|armorLocked=True"},"armor_status");
     assert(run("mme_regression",yes,{"Regression tests: 138 passed, 0 failed."},"regression")["total"] == 138);
     assert(run("mme_bug_report",yes,{"path=C:/report.log"},"bug_report")["saved"] == true);

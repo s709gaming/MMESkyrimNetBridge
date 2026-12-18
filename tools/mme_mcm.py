@@ -288,6 +288,8 @@ def fields(text):
         key, value = pair.split("=", 1)
         if key in ("id", "trapId", "lockedArmorId", "chestArmorId", "recipientId", "itemId", "sourceId", "drinkerId"):
             value = hex_id(value)
+        elif key in ("vendorFitting", "vendorAction"):
+            value = value.lower()
         elif key == "cached":
             value = json.loads(value)
         elif key not in ("name", "itemName", "animationOwner", "chestArmor", "lockedArmor"):
@@ -603,10 +605,15 @@ def build_server(server):
             return fields(await request("-", "trap_status"))
 
     @mcp.tool(annotations=READ)
-    async def mme_armor_status(actor: Character = "player") -> dict[str, Any]:
-        """Check worn chest armor, trap protection and time left on a lock in game days."""
+    async def mme_armor_status(actor: Character = "player", vendor: Annotated[str | None, Field(description="Optional eight-digit vendor reference ID. Use the wearer’s ID for self-fitting.")] = None) -> dict[str, Any]:
+        """Check chest armor, trap protection and lock days. Add a vendor to check fitting eligibility and why a wearer is missing."""
         key = reference(actor)
         async with menu() as request:
+            if vendor is not None:
+                seller = reference(vendor)
+                if seller == "player":
+                    raise ValueError("Use the vendor's NPC reference ID.")
+                return fields(await request(key, "armor_status", seller))
             return fields(await request(key, "armor_status"))
 
     @mcp.tool(annotations=READ)

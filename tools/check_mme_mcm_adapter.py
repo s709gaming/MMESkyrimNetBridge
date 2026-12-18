@@ -302,6 +302,22 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         for call in request.await_args_list:
             self.assertEqual(call.args, ("-", "bug_report", "export"))
 
+    async def test_vendor_self_fitting(self):
+        request = AsyncMock(return_value="vendorEligible=true|vendorAction=Add|vendorFitting=Milk")
+
+        @asynccontextmanager
+        async def connect(_):
+            yield request
+
+        with patch.object(menu, "connect", connect):
+            server = menu.build_server(None)
+            _, info = await server.call_tool("mme_armor_status", {"actor":"0001A67C", "vendor":"0001A67C"})
+            request.assert_awaited_once_with("108156", "armor_status", "108156")
+            self.assertIs(info["vendorEligible"], True)
+            self.assertEqual((info["vendorAction"], info["vendorFitting"]), ("add", "milk"))
+            with self.assertRaisesRegex(Exception, "NPC reference"):
+                await server.call_tool("mme_armor_status", {"vendor":"player"})
+
     async def test_trap_and_armor_snapshots(self):
         request = AsyncMock(side_effect=[
             "stage=idle", "stage=holding|trapId=-2|id=20|creature=worm|releaseConfirmed=False|presses=5",

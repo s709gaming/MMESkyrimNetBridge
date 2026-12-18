@@ -98,6 +98,11 @@ Int[] Function RunVendorRescueSuite() Global
         result[0] = result[0] + 1
         armorClass += 1
     EndWhile
+    If MMEVendorRecipients.Check(None, None) == ""
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] missing vendor accepted")
+    EndIf
+    result[0] = result[0] + 1
     ; Mixed parties can request either service. Protected armor adds no choice.
     If MMEVendorRecipients.Merge(1, 2) != 7 || MMEVendorRecipients.Merge(2, 1) != 7 || MMEVendorRecipients.Merge(0, 1) != 5 || MMEVendorRecipients.Merge(3, 2) != 6 || MMEVendorRecipients.Merge(1, 3) != 1
         result[1] = result[1] + 1

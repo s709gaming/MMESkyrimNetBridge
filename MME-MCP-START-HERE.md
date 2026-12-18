@@ -21,6 +21,7 @@ Load a save and use SkyLink or SkyrimNet. No extra server is needed.
 | Remove one Maid | Preview `registration` with `remove`. This erases that Maid's progress. Ask before confirming. |
 | Sell bottled milk | Check `mme_milk_market`, then use `mme_milk_transaction` with `sell_all`. Confirm the price in game. Read `lastSale` for the last MCP or API offer. |
 | Gift or drink a bottle | Use `mme_milk_transaction`. Only `give` needs a nearby NPC recipient. |
+| Missing fitting choice | Use `mme_armor_status` with the wearer as `actor` and the artisan as `vendor`. For Adrianne herself, use `{"actor":"0001A67C","vendor":"0001A67C"}`. |
 | Change a fitting | Use `mme_armor_conversion` on the worn item. For locks, refits or taking armor off, use `mme_armor_service`. |
 | Change a menu setting | Use `mme_mcm` with `{}` for categories or search the [menu catalog](docs/developer/MCM-Catalog.md). |
 

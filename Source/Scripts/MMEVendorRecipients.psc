@@ -12,11 +12,109 @@ Bool Function Trades(Actor vendor, Int kind) Global
     Return kind == 3 && MMEVendorServices.InTrade(vendor, 0x05091E)
 EndFunction
 
-Bool Function Eligible(Actor who, Actor vendor, MilkQUEST milk) Global
-    If who == Game.GetPlayer()
-        Return MMEVendorServices.CanUseFittings(who, milk)
+; A Maid can ask for a fitting even if she has only just met the player.
+String Function WearerBlock(Actor who, Actor vendor, MilkQUEST milk) Global
+    If !who || !vendor || !milk
+        Return "Missing wearer, vendor or MME"
     EndIf
-    Return who.Is3DLoaded() && MMEVendorServices.FreeMaid(who, milk) && MMEFollowerArmorRescue.IsNearbyAlly(who, vendor) && MMEVendorServices.Nearby(who)
+    If !MMEVendorServices.CanUseFittings(who, milk)
+        Return "MME restricts fittings for this wearer"
+    EndIf
+    If who == Game.GetPlayer()
+        Return ""
+    EndIf
+    If !who.Is3DLoaded() || who.GetParentCell() != vendor.GetParentCell() || vendor.GetDistance(who) > 2000.0
+        Return "Bring the wearer closer to the vendor"
+    ElseIf !milk.MilkMaidFaction || !who.IsInFaction(milk.MilkMaidFaction)
+        Return "Register the wearer as a Milk Maid"
+    ElseIf !MMEVendorServices.Nearby(who)
+        Return "Wearer must be nearby, awake, non-hostile and out of combat"
+    EndIf
+    Return ""
+EndFunction
+
+Bool Function Eligible(Actor who, Actor vendor, MilkQUEST milk) Global
+    Return WearerBlock(who, vendor, milk) == ""
+EndFunction
+
+; Check the same choices as the dialogue without starting a service.
+String Function Check(Actor who, Actor vendor) Global
+    If !MMEAlertsController.IsExtensionsEnabled()
+        Return "MME Extensions is off"
+    ElseIf !vendor || !MMEVendorServices.Nearby(vendor)
+        Return "Choose a nearby available vendor"
+    EndIf
+    Int kind = 1
+    While kind <= 3 && !Trades(vendor, kind)
+        kind += 1
+    EndWhile
+    If kind > 3
+        Return "Choose a blacksmith, alchemist or court mage"
+    EndIf
+    MilkQUEST milk = MMEState.Milk()
+    String reason = WearerBlock(who, vendor, milk)
+    If reason != ""
+        Return reason
+    EndIf
+    Actor player = Game.GetPlayer()
+    Actor[] roster = milk.MilkMaid
+    If who != player && roster.Find(who) < 0
+        Return "Wearer is missing from the Milk Maid roster"
+    EndIf
+    Armor item = who.GetWornForm(0x4) as Armor
+    If !item
+        Return "Equip chest armor first"
+    ElseIf MMETimedArmorLock.IsLocked(who)
+        Return "Unlock the armor first"
+    EndIf
+    Int wanted = MMEItemAttachments.ServicePreviewState(who, kind)
+    If wanted == 3
+        If MMEItemAttachments.GetClassFast(who, item) > 0
+            Return "Another fitting is attached. Ask its original trade to remove it"
+        EndIf
+        Return "This armor is protected"
+    ElseIf wanted != 1 && wanted != 2
+        Return "Wearer is busy or unavailable"
+    EndIf
+    ; Equal distances follow roster order, just like the picker.
+    If who != player
+        Float distance = player.GetDistance(who)
+        Int ahead = 0
+        Int i = 0
+        Int ownSlot = roster.Find(who)
+        While i < roster.Length
+            Actor other = roster[i]
+            If other && other != player && other != who && other.Is3DLoaded() && roster.Find(other) == i
+                Float away = player.GetDistance(other)
+                If (away < distance || (away == distance && i < ownSlot)) && Eligible(other, vendor, milk) && MMEItemAttachments.ServicePreviewState(other, kind) == wanted
+                    ahead += 1
+                    If ahead >= 3
+                        Return "Three eligible Maids are closer. Stand nearer to the wearer"
+                    EndIf
+                EndIf
+            EndIf
+            i += 1
+        EndWhile
+    EndIf
+    String fitting = "milk"
+    If kind == 2
+        fitting = "living"
+    ElseIf kind == 3
+        fitting = "parasite"
+    EndIf
+    If wanted == 2
+        Return "|vendorAction=remove|vendorFitting=" + fitting
+    EndIf
+    Return "|vendorAction=add|vendorFitting=" + fitting
+EndFunction
+
+String Function Report(Actor who, Actor vendor) Global
+    String result = Check(who, vendor)
+    MMELog.MasterDiagnostic("[MME Fittings] check vendor=" + vendor + " wearer=" + who + " result=" + result)
+    If StringUtil.Find(result, "|") == 0
+        Return "|vendorEligible=true" + result
+    EndIf
+    Return "|vendorEligible=false|vendorReason=" + result
 EndFunction
 
 ; Keep the original player topics until at least one Maid can use this trade.

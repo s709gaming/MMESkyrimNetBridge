@@ -153,7 +153,12 @@ String Function Request(String settingKey, String operation, String value, Strin
     ElseIf operation == "trap_status"
         Return MMEGameInfo.TrapStatus()
     ElseIf operation == "armor_status"
-        Return MMEGameInfo.ArmorStatus(MMEActions.Resolve(settingKey))
+        Actor wearer = MMEActions.Resolve(settingKey)
+        String armorInfo = MMEGameInfo.ArmorStatus(wearer)
+        If value != "-" && value != ""
+            armorInfo += MMEVendorRecipients.Report(wearer, MMEActions.Resolve(value))
+        EndIf
+        Return armorInfo
     ElseIf operation == "status"
         Return MMEState.Status()
     ElseIf operation == "check"

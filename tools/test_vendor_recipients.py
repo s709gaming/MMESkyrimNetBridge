@@ -13,6 +13,21 @@ FRAGMENTS = (ROOT / "Source/Scripts/MMEBlacksmithDialogue.psc").read_text()
 
 
 class VendorRecipients(unittest.TestCase):
+    def test_neutral_maid(self):
+        from types import SimpleNamespace as NS
+        player, cell, faction = object(), object(), object()
+        milk = NS(MilkMaidFaction=faction)
+        maid = NS(Is3DLoaded=lambda: True, GetParentCell=lambda: cell,
+                  GetDistance=lambda other: 0, IsInFaction=lambda group: group is faction)
+        ns = dict(Game=NS(GetPlayer=lambda: player),
+                  MMEVendorServices=NS(CanUseFittings=lambda a,m: True, Nearby=lambda a: True))
+        exec(translate("WearerBlock", "who,vendor,milk", SOURCE), ns)
+        self.assertEqual(ns["WearerBlock"](maid, maid, milk), "")
+        self.assertNotIn("IsNearbyAlly", SOURCE)
+        maid.IsInFaction = lambda group: False
+        self.assertIn("Milk Maid", ns["WearerBlock"](maid, maid, milk))
+        self.assertEqual(ns["WearerBlock"](player, maid, milk), "")
+
     def test_mixed_party(self):
         ns = {}
         exec(translate("Merge", "current,maidState", SOURCE), ns)

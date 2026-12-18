@@ -61,7 +61,7 @@ constexpr Tool tools[] = {
     {"mme_regression", "", "Run checks only on a disposable save with Dev Quick Start already enabled.", true},
     {"mme_bug_report", "", "Replace the local report with the full Papyrus log. Review before sharing. Nothing is sent.", true},
     {"mme_trap_status", "", "Check the current mimic or worm trap and what prevents escape."},
-    {"mme_armor_status", "actor=player", "Check chest armor, trap protection and lock time in game days."},
+    {"mme_armor_status", "actor=player vendor?", "Check chest armor, trap protection and lock days. Pass the vendor reference ID to see which fitting they can add or remove and why a wearer is missing. Use the same ID twice for self-fitting."},
     {"mme_event_stats", "", "Count recent MME events in the Papyrus log. For live scripts use SkyLink stack_report."}
 };
 
@@ -294,7 +294,11 @@ Strings plan(const Text& name, const Json& a) {
         if (a.at("include_features").get<bool>()) add("-", "features");
         if (a.at("include_cooldowns").get<bool>()) add("-", "cooldowns");
     } else if (name == "mme_diagnostics") add("-", "check");
-    else if (name == "mme_armor_status") add(reference(arg("actor")), "armor_status");
+    else if (name == "mme_armor_status") {
+        const auto vendor = a.contains("vendor") ? reference(arg("vendor")) : "-";
+        require(vendor != "player", "Use the vendor's NPC reference ID.");
+        add(reference(arg("actor")), "armor_status", vendor);
+    }
     else if (name == "mme_trap_status") add("-", "trap_status");
     else if (name == "mme_event_stats") add("logging.papyrus", "get");
     else if (name == "mme_bug_report") add("-", "bug_report", "export");
@@ -390,6 +394,7 @@ Json fields(const Text& reply, bool roster = false) {
         else if (key == "id" || key == "trapId" || key == "sourceId" || key == "drinkerId" ||
                  key == "chestArmorId" || key == "lockedArmorId" || key == "itemId" || key == "recipientId")
             out[key] = hexID(value);
+        else if (key == "vendorFitting" || key == "vendorAction") out[key] = lower(value);
         else if (key == "cached") out[key] = Json::parse(value);
         else if (key == "available" || key == "missingFiles")
             out[key] = value.empty() ? Strings{} : split(value, ',');
