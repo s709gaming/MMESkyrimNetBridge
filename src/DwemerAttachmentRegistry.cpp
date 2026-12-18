@@ -302,20 +302,40 @@ struct Offer {
  int ticket{};
  ID wearer{};
  bool changed{};
- int answer{};  // 0 waiting, 1 yes, 2 no, 3 changed, 4 unavailable
+ int answer{};  // 0 waiting, 1 yes, 2 no, 3 changed, 4 unavailable, 10 cancel, 11-14 wearer
 };
 Offer offer;
 int lastOffer{};
 class Answer final : public RE::IMessageBoxCallback {
  public:
- explicit Answer(int id) : ticket(id) {}
+ explicit Answer(int id, bool list=false) : ticket(id), choosing(list) {}
  void Run(std::uint8_t button) override {
   std::scoped_lock lock(mutex);
-  if (offer.ticket==ticket && !offer.answer) offer.answer = offer.changed ? 3 : (button==1 ? 1 : 2);
+  if (offer.ticket==ticket && !offer.answer) offer.answer = choosing ? 10 + button : (offer.changed ? 3 : (button==1 ? 1 : 2));
  }
  private:
  int ticket;
+ bool choosing;
 };
+
+// Share the confirmation slot so a voice request cannot cover the recipient list.
+int ChooseWearer(RE::StaticFunctionTag*, std::string prompt, std::vector<std::string> labels) {
+ if (prompt.empty() || labels.size()<2 || labels.size()>5) return -1;
+ std::scoped_lock lock(mutex);
+ if (offer.ticket || lastOffer==INT_MAX) return 0;
+ const auto ticket=++lastOffer;
+ offer={ticket,0};
+ SKSE::GetTaskInterface()->AddTask([ticket,prompt,labels] {
+  std::scoped_lock taskLock(mutex);
+  if (offer.ticket!=ticket || offer.answer) return;
+  RE::BSString body(prompt.c_str());
+  RE::BSTArray<RE::BSString> buttons;
+  for (auto& label: labels) buttons.emplace_back(label.c_str());
+  RE::BSTSmartPointer<RE::IMessageBoxCallback> callback(new Answer(ticket,true));
+  if (!RE::MessageBoxMenu::Create(body,callback,0,0,10,buttons)) offer.answer=4;
+ });
+ return ticket;
+}
 
 int Ask(RE::StaticFunctionTag*, RE::Actor* wearer, RE::TESObjectARMO* item, std::string text, std::string yes, std::string no) {
  if (!wearer || text.empty() || yes.empty() || no.empty()) return -1;
@@ -422,6 +442,7 @@ void Register(RE::BSScript::IVirtualMachine* vm) {
  vm->RegisterFunction("IsWornAttachmentFromTrap","MMEExtensionsNative",IsTrap);
  vm->RegisterFunction("IsWornAttachmentTrapEligible","MMEExtensionsNative",TrapEligible);
  vm->RegisterFunction("GetWornItemAttachmentClass","MMEExtensionsNative",ItemClass);
+ vm->RegisterFunction("ChooseWearer","MMEExtensionsNative",ChooseWearer);
  vm->RegisterFunction("AskArmorService","MMEExtensionsNative",Ask);
  vm->RegisterFunction("ArmorServiceAnswer","MMEExtensionsNative",AnswerFor);
  vm->RegisterFunction("QueueItemAttachment","MMEExtensionsNative",QueueClass);

@@ -95,6 +95,8 @@ String Function GetMaidBodyFailureReason(Actor target, Int token) Global Native
 ; Individual artisan Dwemer attachments. Inventory access is queued to the game thread.
 ; A ticket belongs to one outfit and expires on load.
 Int Function AskArmorService(Actor wearer, Armor item, String question, String yes, String no) Global Native
+; Recipient buttons use 10 plus the button index. Cancel is first.
+Int Function ChooseWearer(String prompt, String[] labels) Global Native
 Int Function ArmorServiceAnswer(Int ticket, Bool finish) Global Native
 String Function GetDwemerItemIdentity(Actor wearer, Armor item) Global Native
 Bool Function HasWornDwemerAttachment(Actor wearer, Armor item) Global Native

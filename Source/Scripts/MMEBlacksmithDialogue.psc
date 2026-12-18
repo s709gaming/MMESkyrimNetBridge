@@ -1,7 +1,7 @@
 Scriptname MMEBlacksmithDialogue extends MME_Dialogues Hidden
 
 ; Transient choice state populated by the existing [MME] Hey there! opening:
-; 0 unavailable/invalid, 1 Add, 2 Remove, 3 protected, 4 registry full.
+; 0 unavailable/invalid, 1 Add, 2 Remove, 3 protected, 4 registry full. With Maids, 5 add, 6 remove, 7 both.
 ; The Global controls visibility only. Action fragments never trust it.
 GlobalVariable Property MMEExt_BlacksmithArmorState Auto
 GlobalVariable Property MMEExt_AlchemistLivingArmorState Auto
@@ -27,17 +27,16 @@ Function Fragment_RefreshBlacksmithArmorState(ObjectReference akSpeakerRef)
     MMEDwemerBlacksmithDialogue.SetDialogueState(MMEExt_DwemerBlacksmithArmorState, 0)
     SetMilkingEquipmentRefitState(0)
     SetFollowerArmorRescueState(0)
-    ; Preserve MME's complete opening behavior exactly once before its existing
-    ; linked choices and our two new choices evaluate their conditions.
+    ; Keep the original greeting before Skyrim checks the fitting topics.
     MMEDwemerBlacksmithDialogue.SetDialogueState(MMEExt_DwemerBlacksmithArmorState, MMEDwemerBlacksmithDialogue.GetLiveServiceState(akSpeakerRef as Actor))
     MMELog.MasterDiagnostic("[MME Vendor Timing] Dwemer preview published | seconds=" + (Utility.GetCurrentRealTime() - menuStarted))
     Parent.Fragment_00(akSpeakerRef)
     If MMEExt_MageReverseLevelAvailable != None && MMEMageDialogue.CanOfferReverseLeveling(akSpeakerRef as Actor)
         MMEExt_MageReverseLevelAvailable.SetValue(1.0)
     EndIf
-    SetDialogueState(GetLiveServiceState(akSpeakerRef as Actor))
-    MMEAlchemistDialogue.SetDialogueState(MMEExt_AlchemistLivingArmorState, MMEAlchemistDialogue.GetLiveServiceState(akSpeakerRef as Actor))
-    MMEMageDialogue.SetDialogueState(MMEExt_MageParasiteArmorState, MMEMageDialogue.GetLiveServiceState(akSpeakerRef as Actor))
+    SetDialogueState(MMEVendorRecipients.Preview(akSpeakerRef as Actor, 1, GetLiveServiceState(akSpeakerRef as Actor)))
+    MMEAlchemistDialogue.SetDialogueState(MMEExt_AlchemistLivingArmorState, MMEVendorRecipients.Preview(akSpeakerRef as Actor, 2, MMEAlchemistDialogue.GetLiveServiceState(akSpeakerRef as Actor)))
+    MMEMageDialogue.SetDialogueState(MMEExt_MageParasiteArmorState, MMEVendorRecipients.Preview(akSpeakerRef as Actor, 3, MMEMageDialogue.GetLiveServiceState(akSpeakerRef as Actor)))
     SetMilkingEquipmentRefitState(MMEMilkingEquipmentRefit.GetLiveServiceState(akSpeakerRef as Actor))
     ; The live trace records the published state here, before the controller's
     ; deferred snapshot checks whether Skyrim actually exposed the expected INFO.
@@ -248,4 +247,32 @@ Function Reject(String reason, Bool notifyPlayer = True)
         Debug.Notification(MMELocalization.Text("Armor state changed; no changes made"))
     EndIf
     MMELog.Diagnostic("[MME Extensions Blacksmith] REJECTED: " + reason, 1)
+EndFunction
+
+Function Fragment_AskWearer(ObjectReference akSpeakerRef)
+    MMELog.MasterDiagnostic("[MME Fittings] asking vendor=" + akSpeakerRef)
+EndFunction
+
+Function Fragment_PickAddMilkArmor(ObjectReference akSpeakerRef)
+    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 1, True)
+EndFunction
+
+Function Fragment_PickRemoveMilkArmor(ObjectReference akSpeakerRef)
+    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 1, False)
+EndFunction
+
+Function Fragment_PickAddLivingArmor(ObjectReference akSpeakerRef)
+    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 2, True)
+EndFunction
+
+Function Fragment_PickRemoveLivingArmor(ObjectReference akSpeakerRef)
+    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 2, False)
+EndFunction
+
+Function Fragment_PickAddParasiteArmor(ObjectReference akSpeakerRef)
+    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 3, True)
+EndFunction
+
+Function Fragment_PickRemoveParasiteArmor(ObjectReference akSpeakerRef)
+    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 3, False)
 EndFunction

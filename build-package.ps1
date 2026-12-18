@@ -67,6 +67,8 @@ if ($LASTEXITCODE) { throw "Optional framework guard regressions failed" }
 & (Join-Path $PSScriptRoot "tools/Test-FeedingEvidence.ps1")
 & python -B (Join-Path $PSScriptRoot "tools/test_dwemer_instance_facade.py")
 if ($LASTEXITCODE) { throw "Dwemer instance facade regression checks failed" }
+& python -B (Join-Path $PSScriptRoot "tools/test_vendor_recipients.py")
+if ($LASTEXITCODE) { throw "Vendor recipient checks failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_item_attachments.py")
 if ($LASTEXITCODE) { throw "Shared item attachment regressions failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_preferred_milk.py")
@@ -174,7 +176,7 @@ $scriptNames += @("MMEGroupShoutController", "MMEBreastfeedingSession", "MMEActo
 $scriptNames += "MMEFastTravelProduction", "MMEFastTravelProductionTests", "MMECoreFixes", "MMECoreTests"
 $scriptNames += "MMEOriginalSettings"
 $scriptNames += @("MMEToolNotifications", "MMEOriginalControls", "MMESupport", "MMESettingsGroup", "MMEMaidAdjustment")
-$scriptNames += "MMEMaidDetails", "MMEMilkTrade", "MMEVendorServices", "MMEArmorConfirmation"
+$scriptNames += "MMEMaidDetails", "MMEMilkTrade", "MMEVendorServices", "MMEArmorConfirmation", "MMEVendorRecipients"
 $scriptNames += "MMELocalization"
 $scriptNames += "MMEMilkingSource"
 $scriptNames += "MMEPostMilking"

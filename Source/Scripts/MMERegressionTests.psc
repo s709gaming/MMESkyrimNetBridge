@@ -98,6 +98,20 @@ Int[] Function RunVendorRescueSuite() Global
         result[0] = result[0] + 1
         armorClass += 1
     EndWhile
+    ; Mixed parties can request either service. Protected armor adds no choice.
+    If MMEVendorRecipients.Merge(1, 2) != 7 || MMEVendorRecipients.Merge(2, 1) != 7 || MMEVendorRecipients.Merge(0, 1) != 5 || MMEVendorRecipients.Merge(3, 2) != 6 || MMEVendorRecipients.Merge(1, 3) != 1
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] fitting topics failed")
+    EndIf
+    Float[] distances = new Float[4]
+    distances[1] = 10.0
+    distances[2] = 20.0
+    distances[3] = 30.0
+    If MMEVendorRecipients.Rank(distances, 5.0) != 1 || MMEVendorRecipients.Rank(distances, 20.0) != 3 || MMEVendorRecipients.Rank(distances, 40.0) != 4
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] nearest three failed")
+    EndIf
+    result[0] = result[0] + 2
     ; These requests leave different things on the wearer.
     If MMEArmorNotices.Pool("unlock") != "service_unlock" || MMEArmorNotices.Pool("remove") != "service_remove" || MMEArmorNotices.Pool("removed_fitted") != "service_removed_fitted"
         result[1] = result[1] + 1
