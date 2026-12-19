@@ -1,8 +1,8 @@
 Scriptname MMEBlacksmithDialogue extends MME_Dialogues Hidden
 
-; Transient choice state populated by the existing [MME] Hey there! opening:
+; "Hey there!" refreshes these choices before the menu opens.
 ; 0 unavailable/invalid, 1 Add, 2 Remove, 3 protected, 4 registry full. With Maids, 5 add, 6 remove, 7 both.
-; The Global controls visibility only. Action fragments never trust it.
+; Recheck the wearer and item when the player chooses a service.
 GlobalVariable Property MMEExt_BlacksmithArmorState Auto
 GlobalVariable Property MMEExt_AlchemistLivingArmorState Auto
 GlobalVariable Property MMEExt_MageParasiteArmorState Auto
@@ -38,8 +38,7 @@ Function Fragment_RefreshBlacksmithArmorState(ObjectReference akSpeakerRef)
     MMEAlchemistDialogue.SetDialogueState(MMEExt_AlchemistLivingArmorState, MMEVendorRecipients.Preview(akSpeakerRef as Actor, 2, MMEAlchemistDialogue.GetLiveServiceState(akSpeakerRef as Actor)))
     MMEMageDialogue.SetDialogueState(MMEExt_MageParasiteArmorState, MMEVendorRecipients.Preview(akSpeakerRef as Actor, 3, MMEMageDialogue.GetLiveServiceState(akSpeakerRef as Actor)))
     SetMilkingEquipmentRefitState(MMEMilkingEquipmentRefit.GetLiveServiceState(akSpeakerRef as Actor))
-    ; The live trace records the published state here, before the controller's
-    ; deferred snapshot checks whether Skyrim actually exposed the expected INFO.
+    ; Compare the offered services with the choices Skyrim displays.
     MMEDiagnostics.ObserveBlacksmithDialogueState(akSpeakerRef as Actor)
     MMEDiagnostics.ObserveAlchemistDialogueState(akSpeakerRef as Actor)
     MMEDiagnostics.ObserveMageDialogueState(akSpeakerRef as Actor)
@@ -53,9 +52,7 @@ Function Fragment_RescueFollowerArmor(ObjectReference akSpeakerRef)
     CompleteVendorService(akSpeakerRef, "Blacksmith/RescueFollowerArmor", MMEFollowerArmorRescue.TryRescueNearbyCompanions(akSpeakerRef as Actor))
 EndFunction
 
-; Skyrim can finish a response without dispatching its begin fragment on some
-; dialogue paths. The dedicated end fragment provides an idempotent fallback,
-; then preserves the shared vendor-animation completion bus.
+; If Skyrim skipped the start of the reply, run the rescue once at the end.
 Function Fragment_RescueFollowerArmorCompleted(ObjectReference akSpeakerRef)
     If !followerRescueAttempted
         MMELog.MasterDiagnostic("[MME Extensions Follower Armor Rescue] begin fragment was missed; end fallback dispatching service")
@@ -66,8 +63,7 @@ Function Fragment_RescueFollowerArmorCompleted(ObjectReference akSpeakerRef)
 EndFunction
 
 Function SetFollowerArmorRescueState(Int value)
-    ; Heal the persistent opening INFO script on saves created before this
-    ; property existed, matching the milking-refit upgrade path above.
+    ; Older saves may lack this property.
     If MMEExt_FollowerArmorRescueState == None
         MMEExt_FollowerArmorRescueState = Game.GetFormFromFile(0x0008AA, "MMEAlert.esp") as GlobalVariable
     EndIf
@@ -84,9 +80,7 @@ Function Fragment_RefitMilkingEquipment(ObjectReference akSpeakerRef)
 EndFunction
 
 Function SetMilkingEquipmentRefitState(Int value)
-    ; Older saves can retain the script instance created before this property
-    ; was correctly bound in the plugin. Resolve the local Global form once so
-    ; those saves heal without requiring a restart or clean save.
+    ; Look up the missing property once on older saves.
     If MMEExt_MilkingEquipmentRefitState == None
         MMEExt_MilkingEquipmentRefitState = Game.GetFormFromFile(0x0008A7, "MMEAlert.esp") as GlobalVariable
     EndIf
@@ -111,9 +105,7 @@ Function Fragment_RemoveTimedTrapArmor(ObjectReference akSpeakerRef)
 EndFunction
 
 Function SetTrapArmorDialogueState(Int value)
-    ; Existing saves can retain the opening INFO script instance from before
-    ; this property was bound. Resolve the local Global once, just like the
-    ; refit and follower-rescue state properties above.
+    ; Restore the missing binding on older saves.
     If MMEExt_TrapArmorRemovalState == None
         MMEExt_TrapArmorRemovalState = Game.GetFormFromFile(0x00089F, "MMEAlert.esp") as GlobalVariable
     EndIf

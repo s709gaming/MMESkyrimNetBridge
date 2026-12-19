@@ -1,6 +1,6 @@
 Scriptname MMEDwemerAttachment Hidden
 
-; Exact inventory item facade. Built-in Dwemer suits remain base-form compatibility.
+; Track the exact garment. Built-in Dwemer suits use their base armor record.
 ; Operations: -1 read/resolve, 0 capture, 1 install, 2 remove, 3 refit, 4 label.
 String Function Request(Actor wearer, Armor item, Int operation, String expected = "", Int fittedLevel = 0) Global
     If wearer == None || item == None || !MMEAlertsController.IsExtensionsEnabled()
@@ -26,6 +26,9 @@ String Function Request(Actor wearer, Armor item, Int operation, String expected
         result = MMEExtensionsNative.GetDwemerAttachmentResult(requestID, True)
     EndIf
     MMELog.MasterDiagnostic("[MME Dwemer Instance] result/cleanup | request=" + requestID + " | actor=" + wearer + " | " + result)
+    If operation >= 1 && operation <= 3 && StringUtil.Find(result, "ok|") == 0
+        MMEItemAttachments.NotifyFitting(wearer, operation, 4)
+    EndIf
     If StringUtil.Find(result, "error|") == 0
         Int generation = MMEExtensionsNative.GetMovementSlapSession()
         If StorageUtil.GetIntValue(wearer, "MME.DwemerInstance.Alarm", -1) != generation

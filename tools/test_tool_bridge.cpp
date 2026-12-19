@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
         }
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 31 && catalog["api"] == 32 && names.contains("mme_mcm"));
+    assert(names.size() == 31 && catalog["api"] == 33 && names.contains("mme_mcm"));
     for (auto old : {"mme_list_settings","mme_get_setting","mme_set_setting","mme_settings_preview","mme_settings_apply","mme_settings_result"})
         assert(names.insert(old).second);
     std::ofstream("catalog.json") << catalog.dump(2);

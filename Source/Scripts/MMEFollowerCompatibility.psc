@@ -1,6 +1,7 @@
 Scriptname MMEFollowerCompatibility Hidden
 
-; Check movement ownership separately from eligibility for the roster.
+; FollowerFacts flags are listed in MMEExtensionsNative. Check NFF first
+; because Sever Actions can track the same actor without directing her.
 String Function OwnerFromFlags(Int facts) Global
     If !Math.LogicalAnd(facts, 1)
         Return "unavailable"

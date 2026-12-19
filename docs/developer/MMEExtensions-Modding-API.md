@@ -1,12 +1,68 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **32**.
+for other Skyrim mods. The current API version is **33**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
 internal implementation details and may change while the public API remains
 compatible.
+
+## Followers, leaks and fittings (API 33)
+
+Check `MMEExtensionsAPI.GetAPIVersion() >= 33` before calling these functions.
+They read game state without issuing orders or starting effects.
+
+| Call | Result |
+|---|---|
+| `IsMilkMaidFollower(actor)` | Membership in the MME group, even when another mod leads her. |
+| `GetMilkMaidFollowers()` | A copy of the group in slot order, excluding empty slots and the player. |
+| `GetMilkMaidFollowerCount()` | 0 to 10, or -1 when the roster is unavailable. |
+| `GetFollowerMovementOwner(actor)` | Last observed owner. See the values below. |
+| `IsFollowerMovementActive(actor)` | True when the loaded actor is running the enabled MME follow package. She can still be standing nearby. |
+| `GetFollowerBlockReason(actor)` | An empty string when a remote invitation is allowed. Otherwise a reason such as `not_maid`, `no_sight`, `busy_actor`, `already_following` or `full`. |
+| `GetMilkLeakProvider()` | Effective selection after availability checks. Returns `Off`, `Original MME`, `Oninus Lactis NG` or `Milk FX`. |
+| `IsMilkLeaking(actor)` | Checks equipped sprays and active Original MME or DW effects on a loaded actor. A pending request does not count. Milk FX rendering cannot be confirmed. |
+
+[Milk Maid Followers](Milk-Maid-Followers.md) is optional. If missing, loading or changing,
+the roster can return an empty array and membership checks can return false.
+Check the count for -1 before treating an empty group as a dismissal.
+Keep actor references because slot numbers can be reused.
+
+Movement owners are `mme`, `nff`, `sever`, `vanilla` and `teammate`.
+`nff_reserved` means MME is leaving movement to NFF. A nonmember returns
+`none`. Missing data returns `unavailable`. During a handoff, the reported
+owner can change before Skyrim selects a package.
+
+### Change events
+
+Register with SKSE's `RegisterForModEvent`. The sender is the affected actor.
+The first three events use a slot number from 1 to 10. Each fitting event
+uses a fitting class instead.
+
+| Event | String argument | Number argument |
+|---|---|---|
+| `MMEExtensions_FollowerJoined` | Initial movement owner | Assigned slot |
+| `MMEExtensions_FollowerDismissed` | `order`, `dismiss_all` or the reason the actor became ineligible | Former slot |
+| `MMEExtensions_FollowerOwnerChanged` | New movement owner | Current slot |
+| `MMEExtensions_ArmorFittingChanged` | `add`, `remove` or `refit` | 1 milk, 2 living, 3 parasite, 4 Dwemer |
+
+Read the roster on load. Restoring an existing group does not replay joins or handoffs.
+Dismiss All reports each successful release. Deleted actors cannot send a dismissal.
+Fitting events describe individual successful changes. A trap that installs and
+then removes a fitting during recovery can send both events.
+
+```papyrus
+Actor LastMaidToJoin
+
+Event OnInit()
+    RegisterForModEvent("MMEExtensions_FollowerJoined", "OnMaidJoined")
+EndEvent
+
+Event OnMaidJoined(String eventName, String owner, Float slot, Form sender)
+    LastMaidToJoin = sender as Actor
+EndEvent
+```
 
 ## Menu settings (API 31)
 
@@ -19,7 +75,7 @@ Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, previe
 - GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
 - ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
 
-## Tool catalog (API 28 to 32)
+## Tool catalog (API 28 to 33)
 
 Version 32 adds `mme_follower_status` and `mme_follower` for [Milk Maid Followers](Milk-Maid-Followers.md). Check the returned stage before sending an order. The companion plugin is optional.
 
@@ -69,7 +125,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `32` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
+Returns `33` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
 
 ### Actions and actor details in version 27
 

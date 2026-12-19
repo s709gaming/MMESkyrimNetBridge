@@ -118,6 +118,127 @@ class Followers(unittest.TestCase):
         assignment = (SCRIPTS / "MMEActorAssignment.psc").read_text()
         exec(translate("ShowTiming", "requested, recorded", assignment), self.env)
 
+    def public_api(self):
+        env = self.env
+        manager = (SCRIPTS / "MMEActorManager.psc").read_text()
+        api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
+        env.update(PapyrusUtil=NS(ActorArray=lambda n: [None] * n, ResizeActorArray=lambda a, n: a[:n]),
+                   Owners=[""] * 11, Gates=[NS(GetValueInt=lambda: 1)] * 11,
+                   MovementGate=NS(GetValueInt=lambda: 1), DistanceMode=1, Expected=list(range(11)),
+                   CanInvite=lambda who: "no_sight")
+        for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"), ("SlotOf", "who"),
+                         ("FollowerSlot", "who"), ("FollowerCount", ""), ("Followers", ""),
+                         ("MovementOwner", "who"), ("MovementActive", "who"), ("InviteBlock", "who")):
+            exec(translate(fn, args, manager), env)
+        self.service = NS(**env)
+        env["MMEActorManagerAPI"] = NS(Get=lambda: self.service)
+        for fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider",
+                   "IsMilkMaidFollower", "GetFollowerMovementOwner", "IsFollowerMovementActive",
+                   "GetFollowerBlockReason", "IsMilkLeaking"):
+            args = "" if fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider") else "target"
+            exec(translate(fn, args, api.replace("MMEActorManager manager =", "manager =")), env)
+        return NS(**env)
+
+    def test_public_snapshot_and_movement(self):
+        api = self.public_api()
+        a = NS(Is3DLoaded=lambda: True, GetCurrentPackage=lambda: 10)
+        b = object()
+        self.roster[0].occupant = object()
+        self.roster[2].occupant = b
+        self.roster[10].occupant = a
+        api.Owners[10] = "mme"
+        self.assertEqual(api.GetMilkMaidFollowerCount(), 2)
+        snapshot = api.GetMilkMaidFollowers()
+        self.assertEqual(snapshot, [b, a])
+        snapshot.clear()
+        self.assertTrue(api.IsMilkMaidFollower(a))
+        self.assertFalse(api.IsMilkMaidFollower(None))
+        self.assertTrue(api.IsFollowerMovementActive(a))
+        self.assertEqual(api.GetFollowerMovementOwner(a), "mme")
+        api.Gates[10] = NS(GetValueInt=lambda: 0)
+        self.assertFalse(api.IsFollowerMovementActive(a))
+        api.Gates[10] = api.Gates[1]
+        a.GetCurrentPackage = lambda: 999
+        self.assertFalse(api.IsFollowerMovementActive(a))
+        for owner in ("nff", "sever", "vanilla", "teammate", "nff_reserved"):
+            api.Owners[10] = owner
+            self.assertEqual(api.GetFollowerMovementOwner(a), owner)
+            self.assertTrue(api.IsMilkMaidFollower(a))
+            self.assertFalse(api.IsFollowerMovementActive(a))
+        self.assertEqual(api.GetFollowerMovementOwner(object()), "none")
+        self.assertEqual(api.GetFollowerBlockReason(object()), "no_sight")
+        self.assertEqual(api.GetFollowerBlockReason(None), "invalid_actor")
+
+    def test_unavailable_and_changing_roster(self):
+        api = self.public_api()
+        self.roster[1].occupant = actor()
+        self.roster[5].GetActorRef = lambda: self.env.update(Revision=self.env["Revision"] + 1)
+        self.assertEqual(api.GetMilkMaidFollowers(), [])
+        self.assertEqual(api.GetMilkMaidFollowerCount(), -1)
+        self.env["Writing"] = True
+        self.assertEqual(api.GetFollowerBlockReason(actor()), "busy")
+        self.service = None
+        self.assertEqual(api.GetMilkMaidFollowers(), [])
+        self.assertEqual(api.GetMilkMaidFollowerCount(), -1)
+        self.assertFalse(api.IsMilkMaidFollower(actor()))
+        self.assertEqual(api.GetFollowerMovementOwner(actor()), "unavailable")
+        self.assertEqual(api.GetFollowerBlockReason(actor()), "unavailable")
+
+    def test_leaks_require_an_observed_effect(self):
+        api = self.public_api()
+        target = NS(Is3DLoaded=lambda: True)
+        sources = ("IsLeaking", "OninusActive", "OriginalActive", "DWActive")
+        for name in (*sources, "pending"):
+            checks = {key: (lambda who, k=key: k == name) for key in sources}
+            self.env["MMEMilkLeakAPI"] = NS(**checks, ProviderName=lambda: "Milk FX")
+            self.assertEqual(api.GetMilkLeakProvider(), "Milk FX")
+            self.assertEqual(api.IsMilkLeaking(target), name != "pending")
+        self.assertFalse(api.IsMilkLeaking(None))
+        self.assertFalse(api.IsMilkLeaking(NS(Is3DLoaded=lambda: False)))
+
+    def test_follower_events_require_a_committed_change(self):
+        api = self.public_api()
+        env = self.env
+        events = []
+        npc = NS(GetFormID=lambda: 42, IsDeleted=lambda: False)
+        def receive(name, value, slot):
+            self.assertFalse(env["Writing"])
+            events.append((name, value, slot))
+        npc.SendModEvent = receive
+        env.update(ShutdownPending=False, Controls=True, Utility=NS(GetCurrentRealTime=lambda: 1.0),
+                   ResetTiming=lambda: None, Wake=lambda: None, CanInvite=lambda *args: "",
+                   Bind=lambda *args: "stale", ReleaseSlot=lambda *args: "release_failed")
+        source = (SCRIPTS / "MMEActorManager.psc").read_text()
+        for fn, args in (("NotifyDismissed", "who,reason,slot"), ("RecordOwner", "i,who,owner,rev"),
+                         ("Order", "who,dismiss,rev,dialogue=False,clicked=-1"),
+                         ("DismissAll", "rev")):
+            code = translate(fn, args, source.replace("new Actor[11]", "PapyrusUtil.ActorArray(11)"))
+            if fn in ("Order", "DismissAll"):
+                code = code.replace("\n", "\n    global Writing, ShutdownPending\n", 1)
+            exec(code, env)
+        order = env["Order"]
+        self.assertEqual(order(npc, False, 1), "stale")
+        self.assertEqual(order(npc, True, 1), "release_failed")
+        self.assertEqual(events, [])
+        api.Owners[1] = "mme"
+        env["Bind"] = lambda *args: "following"
+        self.assertEqual(order(npc, False, 1), "following")
+        self.assertEqual(events.pop(), ("MMEExtensions_FollowerJoined", "mme", 1))
+        self.roster[1].occupant = npc
+        api.Owners[1] = ""
+        for owner in ("mme", "mme", "sever", "sever"):
+            env["RecordOwner"](1, npc, owner, 1)
+        env["RecordOwner"](1, npc, "nff", 99)
+        self.assertEqual(events, [("MMEExtensions_FollowerOwnerChanged", "sever", 1)])
+        events.clear()
+        env["ReleaseSlot"] = lambda *args: "dismissed"
+        self.assertEqual(order(npc, True, 1), "dismissed")
+        self.assertEqual(events.pop(), ("MMEExtensions_FollowerDismissed", "order", 1))
+        self.roster[2].occupant = object()
+        env["ReleaseSlot"] = lambda i, *_: "dismissed" if i == 1 else "release_failed"
+        self.assertEqual(env["DismissAll"](1), "release_failed")
+        self.assertEqual(events, [("MMEExtensions_FollowerDismissed", "dismiss_all", 1)])
+
     def test_ten_slots_toggle_dismiss_and_reuse(self):
         actors = [object() for _ in range(11)]
         for i, actor in enumerate(actors):
@@ -167,7 +288,7 @@ class Menu(unittest.TestCase):
     def test_tool_catalog_and_papyrus_agree(self):
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         version = int(api.split("Int Function GetAPIVersion()", 1)[1].split("Return", 1)[1].split()[0])
-        self.assertEqual(version, 32)
+        self.assertEqual(version, 33)
         self.assertIn('{"api",%d}' % version, (ROOT / "src/ToolBridge.cpp").read_text())
 
 

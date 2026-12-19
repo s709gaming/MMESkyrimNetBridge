@@ -7,9 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 32
+    Return 33
 EndFunction
 
+; Version 33 adds follower and leak queries, plus follower and fitting events.
 ; Version 32 adds optional Milk Maid Follower status and orders.
 ; Version 31 combines the menu tools in mme_mcm. Older calls still work.
 ; Read the catalog first. No other mod or AI connection is needed to call these functions.
@@ -545,6 +546,70 @@ Int Function GetMilkMaidCount() Global
     EndIf
     Actor[] members = MMEState.Members(controller)
     Return members.Length
+EndFunction
+
+; Membership includes followers led by another mod. False if the roster is unavailable.
+Bool Function IsMilkMaidFollower(Actor target) Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    Return target && manager && manager.FollowerSlot(target) > 0
+EndFunction
+
+; A copy in slot order, without gaps or the player. Empty if unavailable.
+Actor[] Function GetMilkMaidFollowers() Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        Return manager.Followers()
+    EndIf
+    Return PapyrusUtil.ActorArray(0)
+EndFunction
+
+; Returns -1 if Followers is missing, starting up or changing the roster.
+Int Function GetMilkMaidFollowerCount() Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager
+        Return -1
+    EndIf
+    Return manager.FollowerCount()
+EndFunction
+
+; Last observed owner of a follower. Returns none for a nonmember or unavailable during changes.
+String Function GetFollowerMovementOwner(Actor target) Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager
+        Return "unavailable"
+    EndIf
+    Return manager.MovementOwner(target)
+EndFunction
+
+; True while Skyrim is running our follow package. A nearby follower may stand still.
+Bool Function IsFollowerMovementActive(Actor target) Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    Return target && manager && manager.MovementActive(target)
+EndFunction
+
+; Check a remote invitation. An empty string means the actor can be invited now.
+String Function GetFollowerBlockReason(Actor target) Global
+    If !target
+        Return "invalid_actor"
+    EndIf
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager || !manager.Ready
+        Return "unavailable"
+    EndIf
+    Return manager.InviteBlock(target)
+EndFunction
+
+; Returns Off, Original MME, Oninus Lactis NG or Milk FX after checking availability.
+String Function GetMilkLeakProvider() Global
+    Return MMEMilkLeakAPI.ProviderName()
+EndFunction
+
+; Check equipped sprays and active MME or DW effects. Milk FX rendering is unknown.
+Bool Function IsMilkLeaking(Actor target) Global
+    If !target || !target.Is3DLoaded()
+        Return False
+    EndIf
+    Return MMEMilkLeakAPI.IsLeaking(target) || MMEMilkLeakAPI.OninusActive(target) || MMEMilkLeakAPI.OriginalActive(target) || MMEMilkLeakAPI.DWActive(target)
 EndFunction
 
 ; Read stored values for a living, registered actor. Missing values return -1.

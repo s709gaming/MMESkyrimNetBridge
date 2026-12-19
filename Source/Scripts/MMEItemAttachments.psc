@@ -1,7 +1,6 @@
 Scriptname MMEItemAttachments Hidden
 
-; Track the exact item in the wearer's inventory. Built-in Dwemer suits still use the
-; armor type.
+; Track the exact garment so identical copies keep their own fittings.
 ; Use -1 to find, 0 to capture, 1 to install, 2 to remove, 3 to refit or 4 to label.
 ; Use 5 to 7 for locks, 8 for a checked trap installation and 9 to recover an owned lock.
 String Function Request(Actor wearer, Armor item, Int operation, String expected = "", Int fittedLevel = 0, Int armorClass = 4) Global
@@ -34,6 +33,7 @@ String Function Request(Actor wearer, Armor item, Int operation, String expected
     EndIf
     ; A fitting can change without a new equip event.
     If (operation == 1 || operation == 2 || operation == 3 || operation == 8) && StringUtil.Find(result, "ok|") == 0
+        NotifyFitting(wearer, operation, armorClass)
         MMEArmorContext.Changed(wearer)
     EndIf
     If StringUtil.Find(result, "error|") == 0
@@ -44,6 +44,19 @@ String Function Request(Actor wearer, Armor item, Int operation, String expected
         EndIf
     EndIf
     Return result
+EndFunction
+
+; The trap and vendor paths both install a fitting.
+Function NotifyFitting(Actor wearer, Int operation, Int armorClass) Global
+    String change = "add"
+    If operation == 2
+        change = "remove"
+    ElseIf operation == 3
+        change = "refit"
+    ElseIf operation != 1 && operation != 8
+        Return
+    EndIf
+    wearer.SendModEvent("MMEExtensions_ArmorFittingChanged", change, armorClass)
 EndFunction
 
 String Function Identity(Actor wearer, Armor item) Global

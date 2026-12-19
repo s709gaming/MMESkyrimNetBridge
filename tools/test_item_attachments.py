@@ -22,9 +22,10 @@ class Shared(unittest.TestCase):
  def setUp(self):
   self.native=Backend();self.actor=Wearer('Player');self.enabled=True;self.locked=False;self.protected='';self.wornLiving=False;self.effects=[];self.alarms=[];self.store=Store()
   self.q=NS(MilkForSprigganPassive='passive');self.busy=''
-  self.refreshes=[]
+  self.refreshes=[];self.events=[]
+  self.actor.SendModEvent=lambda *args:self.events.append(args)
   self.ns={'MMEArmorContext':NS(Changed=self.refreshes.append),'MMEExtensionsNative':self.native,'MMEAlertsController':NS(IsExtensionsEnabled=lambda:self.enabled),'JsonUtil':NS(GetIntValue=lambda *a:1),'MMELog':NS(MasterDiagnostic=lambda *a:None,Alarm=self.alarms.append),'Utility':NS(WaitMenuMode=lambda *a:None),'StorageUtil':self.store,'Armor':NS(GetMaskForSlot=lambda _:4),'StringUtil':NS(Find=lambda s,k:s.find(k),Substring=lambda s,i:s[i:]),'MME_Storage':NS(getMaidLevel=lambda _:4),'Quest':NS(GetQuest=lambda _:self.q),'Game':NS(GetPlayer=lambda:self.actor),'MMETimedArmorLock':NS(IsLocked=lambda _:self.locked),'MMEAnimationSafety':NS(GetStartBlockReason=lambda *a:self.busy),'MMEArmorScript':NS(GetMMEArmorProtectionReason=lambda *a:self.protected,IsMMEMilkMaid=lambda *a:True),'MMECustomArmorRegistry':NS(ApplyEquipEffects=lambda *a:self.effects.append('equip'),HasWornLivingArmor=lambda *a:self.wornLiving),'MMEExtensionsAPI':NS(TryRepeatArmorEquipStory=lambda *a:self.effects.append('story')),'MMEArmorIntroduction':NS(TryIntroduction=lambda *a:self.effects.append('first-story'))}
-  functions=[('Request','wearer,item,operation,expected="",fittedLevel=0,armorClass=4'),('Identity','wearer,item'),('GetClass','wearer,item'),('GetClassFast','wearer,item'),('Has','wearer,item'),('Capture','wearer,item'),('Install','wearer,item,identity,armorClass=4'),('Remove','wearer,item,identity,armorClass=4'),('Tag','wearer,item'),('NeedsRefit','wearer,item'),('Refit','wearer,item'),('ResolveServiceState','wearer,armorClass,preview'),('ServiceState','wearer,armorClass'),('ServicePreviewState','wearer,armorClass'),('ApplyService','wearer,armorClass,adding'),('FitItem','wearer,armorClass,adding,playStory'),('FitWornItem','wearer,item,armorClass,adding,playStory'),('FitWithVendor','wearer,item,armorClass,adding,playStory,vendor,route'),('ToggleWorn','wearer,armorClass'),('Cleanup','wearer'),('Reconcile','wearer')]
+  functions=[('NotifyFitting','wearer,operation,armorClass'),('Request','wearer,item,operation,expected="",fittedLevel=0,armorClass=4'),('Identity','wearer,item'),('GetClass','wearer,item'),('GetClassFast','wearer,item'),('Has','wearer,item'),('Capture','wearer,item'),('Install','wearer,item,identity,armorClass=4'),('Remove','wearer,item,identity,armorClass=4'),('Tag','wearer,item'),('NeedsRefit','wearer,item'),('Refit','wearer,item'),('ResolveServiceState','wearer,armorClass,preview'),('ServiceState','wearer,armorClass'),('ServicePreviewState','wearer,armorClass'),('ApplyService','wearer,armorClass,adding'),('FitItem','wearer,armorClass,adding,playStory'),('FitWornItem','wearer,item,armorClass,adding,playStory'),('FitWithVendor','wearer,item,armorClass,adding,playStory,vendor,route'),('ToggleWorn','wearer,armorClass'),('Cleanup','wearer'),('Reconcile','wearer')]
   for name,args in functions:
    source=re.sub(r'(?m)^(\s*)Armor (\w+) =',r'\1Actor \2 =',SOURCE.replace('+ operation','+ str(operation)').replace('+ armorClass','+ str(armorClass)').replace('+ adding','+ str(adding)'))
    exec(translate(name,args,source),self.ns)
@@ -95,6 +96,14 @@ class Shared(unittest.TestCase):
   for operation in [0,1,2,3,4,8]:
    self.ns['Request'](self.actor,'armor',operation)
   self.assertEqual(self.refreshes,[self.actor]*4)
+  event='MMEExtensions_ArmorFittingChanged'
+  self.assertEqual(self.events,[(event,k,4) for k in ('add','remove','refit','add')])
+  self.native.result='skip|not installed'
+  self.ns['Request'](self.actor,'armor',2)
+  self.assertEqual(len(self.events),4)
+  self.native.result='ok|changed'
+  self.ns['Request'](self.actor,'armor',1,'ticket',0,2)
+  self.assertEqual(self.events[-1],(event,'add',2))
  def test_no_attachment_and_protected_or_locked(self):
   self.assertEqual(self.ns['ServiceState'](self.actor,1),1);self.locked=True;self.assertEqual(self.ns['ServiceState'](self.actor,1),3)
   self.locked=False;self.protected='dedicated suit';self.assertEqual(self.ns['ServiceState'](self.actor,1),3)

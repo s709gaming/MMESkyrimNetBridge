@@ -28,7 +28,14 @@ class Facade(unittest.TestCase):
   self.ns={'MMEExtensionsNative':self.native,'MMEAlertsController':NS(IsExtensionsEnabled=lambda:self.enabled),'JsonUtil':NS(GetIntValue=lambda *a:1),
    'MMELog':NS(MasterDiagnostic=lambda *a:None,Alarm=self.alarms.append),'Utility':NS(WaitMenuMode=lambda n:self.waits.append(n)),
    'StorageUtil':Store(),'Armor':NS(GetMaskForSlot=lambda _:4),'StringUtil':NS(Find=lambda s,k:s.find(k),Substring=lambda s,i:s[i:]),'MME_Storage':NS(getMaidLevel=lambda _:4)}
+  self.changes=[]
+  self.ns['MMEItemAttachments']=NS(NotifyFitting=lambda *args:self.changes.append(args))
   for name,args in [('Request','wearer,item,operation,expected="",fittedLevel=0'),('Identity','wearer,item'),('Has','wearer,item'),('Capture','wearer,item'),('Install','wearer,item,identity'),('Remove','wearer,item,identity'),('Tag','wearer,item'),('NeedsRefit','wearer,item'),('Refit','wearer,item')]:exec(translate(name,args,SOURCE.replace("+ operation", "+ str(operation)")),self.ns)
+ def test_dwemer_events_only_after_success(self):
+  for op in (-1,0,1,2,3,4):self.ns['Request'](self.actor,'armor',op)
+  self.native.result='skip|item changed'
+  self.ns['Request'](self.actor,'armor',2)
+  self.assertEqual(self.changes,[(self.actor,i,4) for i in (1,2,3)])
  def test_capture_and_menu_mode_wait(self):
   self.native.pending=2;self.assertEqual(self.ns['Capture'](self.actor,'armor'),'42/1:100:1');self.assertEqual(len(self.waits),2)
  def test_timeout_cancels_queued_work(self):

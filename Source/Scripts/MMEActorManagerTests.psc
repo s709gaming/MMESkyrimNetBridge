@@ -20,13 +20,21 @@ Int[] Function Run() Global
     Check(checks, MMEFollowerCompatibility.Block(33, True) == "different_cell" && MMEFollowerCompatibility.Block(33, False) == "", "speaker across cell edge")
     Check(checks, MMEFollowerCompatibility.Block(513, True) == "busy_actor" && MMEFollowerCompatibility.Block(513, False) == "", "workstation")
     Check(checks, MMEFollowerCompatibility.Block(17, False) == "busy_actor", "unsafe speaker")
+    Check(checks, MMEExtensionsAPI.GetAPIVersion() >= 33, "public follower API")
+    Check(checks, !MMEExtensionsAPI.IsMilkMaidFollower(None) && !MMEExtensionsAPI.IsFollowerMovementActive(None), "missing actor")
+    Check(checks, MMEExtensionsAPI.GetFollowerBlockReason(None) == "invalid_actor", "invalid invitation")
+    Check(checks, !MMEExtensionsAPI.IsMilkLeaking(None) && MMEExtensionsAPI.GetMilkLeakProvider() != "", "leak queries")
     MMEActorManager manager = MMEActorManagerAPI.Get()
+    Actor[] group = MMEExtensionsAPI.GetMilkMaidFollowers()
     If manager
+        Check(checks, group.Length == MMEExtensionsAPI.GetMilkMaidFollowerCount() && (group.Length == 0 || group.Find(playerRef) < 0), "follower snapshot")
+        Check(checks, MMEExtensionsAPI.GetFollowerMovementOwner(playerRef) == "none", "nonmember")
         Quest protection = Quest.GetQuest("MMEExt_FollowerProtection")
         Check(checks, protection && protection.IsRunning() && protection.GetAlias(1) && protection.GetAlias(10), "protection slots")
         Check(checks, manager.Ready && manager.Count() <= 10 && manager.SlotOf(playerRef) == 0, "manager roster")
         Check(checks, MMEActorManagerAPI.Tool("all", "dismiss_all", "expired") == "stage=stale", "stale request")
     Else
+        Check(checks, group.Length == 0 && MMEExtensionsAPI.GetMilkMaidFollowerCount() == -1, "missing follower plugin")
         Check(checks, MMEActorManagerAPI.Tool("all", "status", "") == "stage=unavailable", "optional component absent")
     EndIf
     Return checks
