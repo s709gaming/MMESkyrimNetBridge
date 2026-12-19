@@ -117,7 +117,7 @@ The arousal ecosystem is much bigger than this short list. **These additions are
 
 Choose one effect under **MCM → MME Extensions → Body → Milk Leaking → Milk Leak Effect**. You can install both add-ons and switch between them here. Choose **Off** to leave leaks to other mods.
 
-**Dripping When Aroused NG** and **Milk FX** can both trigger leaks at climax. Enable that effect in only one mod to avoid duplicates. See [Milk leak compatibility](docs/compatibility/Milk-Leaks-Compatibility.md) for the fullness and scene options.
+**Dripping When Aroused NG** and **Milk FX** can both trigger leaks at climax. Enable that effect in only one mod to avoid duplicates. Both patches include a guide to fullness and scene options in `Docs/Milk Leaks Compatibility.md`.
 
 ### Oninus Lactis NG (Milk Leaking)
 
