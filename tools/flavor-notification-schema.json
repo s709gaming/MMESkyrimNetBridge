@@ -316,5 +316,61 @@
       "helper",
       "owner"
     ]
+  },
+  "rescue_smith_player": {
+    "required": [
+      "helper"
+    ],
+    "allowed": [
+      "helper"
+    ]
+  },
+  "rescue_alchemist_player": {
+    "required": [
+      "helper"
+    ],
+    "allowed": [
+      "helper"
+    ]
+  },
+  "rescue_mage_player": {
+    "required": [
+      "helper"
+    ],
+    "allowed": [
+      "helper"
+    ]
+  },
+  "rescue_alchemist_single": {
+    "required": [
+      "actor"
+    ],
+    "allowed": [
+      "actor"
+    ]
+  },
+  "rescue_alchemist_group": {
+    "required": [
+      "count"
+    ],
+    "allowed": [
+      "count"
+    ]
+  },
+  "rescue_mage_single": {
+    "required": [
+      "actor"
+    ],
+    "allowed": [
+      "actor"
+    ]
+  },
+  "rescue_mage_group": {
+    "required": [
+      "count"
+    ],
+    "allowed": [
+      "count"
+    ]
   }
 }

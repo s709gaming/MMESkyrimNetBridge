@@ -3775,6 +3775,118 @@
         "owner": "Whose clothes, such as your or Lydia’s."
       },
       "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.rescue_smith_player": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 300,
+      "title": "Blacksmith Frees You",
+      "description": "The blacksmith freed you from devious armor.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": true,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the artisan who helped you."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.rescue_alchemist_player": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 301,
+      "title": "Alchemist Frees You",
+      "description": "The alchemist freed you from devious armor.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": true,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the artisan who helped you."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.rescue_mage_player": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 302,
+      "title": "Court Mage Frees You",
+      "description": "The court mage freed you from devious armor.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": true,
+      "note": "",
+      "tokenHelp": {
+        "helper": "Name of the artisan who helped you."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.rescue_alchemist_single": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 303,
+      "title": "Alchemist Frees One Companion",
+      "description": "The alchemist freed one companion from devious armor.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": true,
+      "note": "",
+      "tokenHelp": {
+        "actor": "Name of the affected character."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.rescue_alchemist_group": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 304,
+      "title": "Alchemist Frees Several Companions",
+      "description": "The alchemist freed several companions from devious armor.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": true,
+      "note": "",
+      "tokenHelp": {
+        "count": "Number of companions actually freed."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.rescue_mage_single": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 305,
+      "title": "Court Mage Frees One Companion",
+      "description": "The court mage freed one companion from devious armor.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": true,
+      "note": "",
+      "tokenHelp": {
+        "actor": "Name of the affected character."
+      },
+      "formatBadge": "Notification"
+    },
+    "Pools.FlavorNotifications.rescue_mage_group": {
+      "visible": true,
+      "section": "messages",
+      "feature": "Armor Locks",
+      "order": 306,
+      "title": "Court Mage Frees Several Companions",
+      "description": "The court mage freed several companions from devious armor.",
+      "badge": "On-Screen Message",
+      "shared": false,
+      "minor": true,
+      "note": "",
+      "tokenHelp": {
+        "count": "Number of companions actually freed."
+      },
+      "formatBadge": "Notification"
     }
   }
 }

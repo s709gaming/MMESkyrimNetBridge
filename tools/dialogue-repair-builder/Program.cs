@@ -564,7 +564,7 @@ static void AddTrapArmorDialogue(SkyrimMod mod)
     const string topicId = "MMEExt_TrapArmorRemovalTopic";
     const string infoId = "MMEExt_TrapArmorRemoval";
     const string prompt = "I'm stuck. Can you help get this off me?";
-    const string answer = "Defeated by your own wardrobe? Hold still. I know just where to tap.";
+    const string answer = "Defeated by your own wardrobe? Hold still. I've got a remarkably gentle touch for someone who swings a hammer.";
 
     if (mod.Globals.Any(x => x.EditorID == stateId)
         || mod.DialogTopics.Any(x => x.EditorID == topicId)
@@ -1001,7 +1001,7 @@ static void CheckFollowerArmorRescueDialogue(SkyrimMod mod)
         throw new InvalidDataException("Follower armor rescue INFO is missing its end-fragment fallback.");
     var prompt = shared ? "My followers'. Could you get them out of those clingy things?"
         : "Someone traveling with me had a rather embarrassing armor accident. Could you help?";
-    var answer = shared ? "Line them up. A tap here, a tug there. I do love a good strip of steel."
+    var answer = shared ? "Line them up. I've been getting people out of tight situations for years."
         : "An accident, naturally. The armor looks smitten, your friends look suspiciously delighted, and somehow I'm the one expected to separate them. Bring them over.";
     if (info.Prompt != prompt || info.Responses.Count != 1 || info.Responses[0].Text != answer)
         throw new InvalidDataException("Follower armor rescue dialogue text changed unexpectedly.");

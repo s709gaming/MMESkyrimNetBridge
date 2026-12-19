@@ -71,6 +71,59 @@ Function Done(Actor helper, Actor wearer, String request) Global
     Debug.Notification(line)
 EndFunction
 
+; Use the same trade order as the dialogue for vendors with two jobs.
+String Function Trade(Actor helper) Global
+    If MMEVendorServices.InTrade(helper, 0x05091D)
+        Return "smith"
+    ElseIf MMEVendorServices.InTrade(helper, 0x05091C)
+        Return "alchemist"
+    ElseIf MMEVendorServices.InTrade(helper, 0x05091E)
+        Return "mage"
+    EndIf
+    Return ""
+EndFunction
+
+; Keep a player's custom rescue message until they choose a more specific one.
+String Function RescueLine(String pool, String shared, String fallback, Actor wearer, String token, String value) Global
+    If MMENarrationOverrides.HasFileOverrides("/MMEAlerts/FlavorNotifications")
+        String[] chosenLines = MMENarrationOverrides.Values("Pools.FlavorNotifications." + pool)
+        If chosenLines.Length == 0
+            String[] prior = MMENarrationOverrides.Values("Pools.FlavorNotifications." + shared)
+            If prior.Length > 0
+                pool = shared
+            EndIf
+        EndIf
+    EndIf
+    String line = ""
+    If pool == "service_remove"
+        line = MMEFlavorText.Text(pool, fallback, wearer, token, value, "owner", Owner(wearer))
+    Else
+        line = MMEFlavorText.Text(pool, fallback, wearer, token, value)
+    EndIf
+    MMELog.MasterDiagnostic("[MME Armor] rescue notice | pool=" + pool + " subject=" + value)
+    If StringUtil.GetLength(line) > 90
+        Return fallback
+    EndIf
+    Return line
+EndFunction
+
+Function VendorRemoved(Actor helper, Actor wearer) Global
+    String job = Trade(helper)
+    If job == "" || wearer != Game.GetPlayer()
+        Done(helper, wearer, "remove")
+        Return
+    EndIf
+    ; Papyrus may change a job's capitalization. JSON keys must stay exact.
+    String pool = "rescue_smith_player"
+    If job == "alchemist"
+        pool = "rescue_alchemist_player"
+    ElseIf job == "mage"
+        pool = "rescue_mage_player"
+    EndIf
+    String name = MMEForcedMilkDrink.GetActorName(helper)
+    Debug.Notification(RescueLine(pool, "service_remove", ShortResult("remove"), wearer, "helper", name))
+EndFunction
+
 String Function Problem(String reason) Global
     If reason == "blocked_whole"
         Return MMELocalization.Text("There's no separate fitting to tease loose.")
@@ -143,6 +196,11 @@ Function ExpectRemoval(Actor who, Armor item) Global
 EndFunction
 
 Bool Function OwnsRemoval(Actor who, Form item) Global
+    ; A resisted removal can reach original MME before the armor is put back.
+    If item && MMETimedArmorLock.IsLocked(who) && MMETimedArmorLock.GetLockedArmor(who) == item
+        MMELog.MasterDiagnostic("[MME Armor] skipped release notice | still locked=" + item)
+        Return True
+    EndIf
     If !item || StorageUtil.GetFormValue(who, "MME.Armor.NoticeItem") != item
         Return False
     EndIf

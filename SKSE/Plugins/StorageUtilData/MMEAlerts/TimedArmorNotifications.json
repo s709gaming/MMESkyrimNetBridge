@@ -3,7 +3,7 @@
     "entries": {
       "stringList.unequip_resisted": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "A lock resists removal. Keep this playful enough for living, tentacle or Dwemer armor."
+        "intent": "The armor holds tight. Tease the wearer or suggest a blacksmith, alchemist or court mage."
       }
     }
   },
@@ -12,7 +12,10 @@
       "The armor gives you a teasing squeeze and refuses to let go.",
       "The device hums smugly—you’re not escaping that easily.",
       "The armor tightens around your body, apparently amused by the attempt.",
-      "A playful pulse reminds you that the armor decides when it comes off."
+      "A playful pulse reminds you that the armor decides when it comes off.",
+      "Still stuck? A blacksmith, alchemist or court mage might have the magic touch!",
+      "Your armor refuses to part ways. Perhaps an artisan could arrange a breakup?",
+      "Professional undressing may be required. Try a smith, alchemist or court mage!"
     ]
   }
 }

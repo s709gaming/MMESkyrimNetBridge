@@ -156,6 +156,34 @@
       "service_removed_fitted": {
         "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "The garment came off with its fitting still attached."
+      },
+      "rescue_smith_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The blacksmith freed you from devious armor."
+      },
+      "rescue_alchemist_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed you from devious armor."
+      },
+      "rescue_mage_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed you from devious armor."
+      },
+      "rescue_alchemist_single": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed one companion from devious armor."
+      },
+      "rescue_alchemist_group": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed several companions from devious armor."
+      },
+      "rescue_mage_single": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed one companion from devious armor."
+      },
+      "rescue_mage_group": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed several companions from devious armor."
       }
     }
   },
@@ -183,10 +211,10 @@
     "Your milking equipment now fits again"
   ],
   "armor_lock_player": [
-    "The armor magically wraps around you. Enjoy it for the next {days} days!"
+    "Your armor insists on a {days}-day embrace. How very forward!"
   ],
   "armor_lock_npc": [
-    "{actor} is trapped in the armor for {days} days!"
+    "{actor}'s armor insists on a {days}-day embrace!"
   ],
   "armor_released": [
     "The lock on {actor}'s armor clicks open. Such a satisfying little sound!"
@@ -283,5 +311,26 @@
   ],
   "service_removed_fitted": [
     "{helper} slips off {owner} clothes, fitting and all. How obliging!"
+  ],
+  "rescue_smith_player": [
+    "{helper} expertly teases off your devious armor. Such talented hands!"
+  ],
+  "rescue_alchemist_player": [
+    "{helper} remedies your rather intimate predicament. Sweet relief!"
+  ],
+  "rescue_mage_player": [
+    "{helper} magically undresses you. Now that's higher education!"
+  ],
+  "rescue_alchemist_single": [
+    "The alchemist cures {actor} of a rather clingy suit of armor!"
+  ],
+  "rescue_alchemist_group": [
+    "The alchemist cures {count} companions of overly affectionate armor!"
+  ],
+  "rescue_mage_single": [
+    "The court mage frees {actor} with a little magical undressing!"
+  ],
+  "rescue_mage_group": [
+    "The court mage undresses {count} companions in one spell. What a party trick!"
   ]
 }

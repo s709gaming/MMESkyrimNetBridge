@@ -181,7 +181,7 @@ class Notices(unittest.TestCase):
                                   GetFormValue=lambda who,key,default:store.get(key,default),
                                   UnsetStringValue=unset,UnsetFormValue=unset,UnsetFloatValue=unset,
                                   FormListRemove=lambda *a:None),
-                   MMEArmorNotices=NS(Done=lambda helper,target,action:self.messages.append((helper,action)),
+                   MMEArmorNotices=NS(VendorRemoved=lambda helper,target:self.messages.append((helper,"remove")),
                                       Blocked=self.messages.append))
         exec(translate("ClearVerification","target,removed",source),env)
         exec(translate("HandleArmorUnequipped","target,targetArmor",source),env)

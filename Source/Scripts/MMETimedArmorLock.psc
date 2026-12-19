@@ -322,9 +322,9 @@ Bool Function TryLock(Actor target, Armor targetArmor, Float durationDays = -1.0
     ; Tool requests have their own confirmation and notification switch.
     If source != "Requested lock"
         If target == Game.GetPlayer()
-            Debug.Notification(MMEFlavorText.Text("armor_lock_player", "The armor magically wraps around you. Enjoy it for the next " + shownDays + " days!", target, "days", shownDays as String))
+            Debug.Notification(MMEFlavorText.Text("armor_lock_player", "Your armor insists on a " + shownDays + "-day embrace. How very forward!", target, "days", shownDays as String))
         Else
-            Debug.Notification(MMEFlavorText.Text("armor_lock_npc", GetActorName(target) + " is trapped in the armor for " + shownDays + " days!", target, "actor", GetActorName(target), "days", shownDays as String))
+            Debug.Notification(MMEFlavorText.Text("armor_lock_npc", GetActorName(target) + "'s armor insists on a " + shownDays + "-day embrace!", target, "actor", GetActorName(target), "days", shownDays as String))
         EndIf
     EndIf
     Trace("lock complete | source=" + source + " | actor=" + GetActorName(target) + " | armor=" + targetArmor.GetName() + " | days=" + durationDays + " | deadline=" + deadline)

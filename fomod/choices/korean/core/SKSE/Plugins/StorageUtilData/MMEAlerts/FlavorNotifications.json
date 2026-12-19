@@ -156,6 +156,34 @@
       "service_removed_fitted": {
         "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "The garment came off with its fitting still attached."
+      },
+      "rescue_smith_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The blacksmith freed you from devious armor."
+      },
+      "rescue_alchemist_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed you from devious armor."
+      },
+      "rescue_mage_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed you from devious armor."
+      },
+      "rescue_alchemist_single": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed one companion from devious armor."
+      },
+      "rescue_alchemist_group": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed several companions from devious armor."
+      },
+      "rescue_mage_single": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed one companion from devious armor."
+      },
+      "rescue_mage_group": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed several companions from devious armor."
       }
     }
   },
@@ -183,10 +211,10 @@
     "귀하의 착유 장비가 이제 다시 적합해졌습니다"
   ],
   "armor_lock_player": [
-    "갑옷이 당신을 마법처럼 감싸줍니다. 다음 {days}일 동안 즐겨보세요!"
+    "갑옷이 {days}일 동안 안아 주겠대요. 꽤나 적극적이네요!"
   ],
   "armor_lock_npc": [
-    "{actor}는 {days}일 동안 갑옷 속에 갇혀있습니다!"
+    "{actor}의 갑옷이 {days}일 동안 꼭 안아 주겠대요!"
   ],
   "armor_released": [
     "{actor}의 갑옷 잠금이 찰칵 풀렸어요. 참 듣기 좋은 소리네요!"
@@ -283,5 +311,26 @@
   ],
   "service_removed_fitted": [
     "{helper} 덕분에 {owner} 옷이 부착물째 벗겨졌어요. 친절하기도 해라!"
+  ],
+  "rescue_smith_player": [
+    "{helper}의 능숙한 손길에 요망한 갑옷이 벗겨집니다. 솜씨도 좋네요!"
+  ],
+  "rescue_alchemist_player": [
+    "{helper} 덕에 은밀한 고민이 해결됐습니다. 살 것 같네요!"
+  ],
+  "rescue_mage_player": [
+    "{helper}의 마법에 옷이 벗겨집니다. 이게 바로 고등 교육이죠!"
+  ],
+  "rescue_alchemist_single": [
+    "연금술사가 {actor}의 집착 심한 갑옷을 치료했어요!"
+  ],
+  "rescue_alchemist_group": [
+    "연금술사가 동료 {count}명의 지나치게 다정한 갑옷을 치료했어요!"
+  ],
+  "rescue_mage_single": [
+    "궁정 마법사가 옷을 벗기는 마법으로 {actor}의 몸을 자유롭게 해 줬어요!"
+  ],
+  "rescue_mage_group": [
+    "궁정 마법사가 주문 하나로 동료 {count}명의 옷을 벗겼어요. 멋진 장기자랑이네요!"
   ]
 }

@@ -52,7 +52,7 @@ def generate():
     flavor=json.loads((DATA/'FlavorNotifications.json').read_text(encoding='utf-8-sig'))
     flavor={key:value for key,value in flavor.items() if not key.startswith('_')}
     flavor_schema=json.loads((ROOT/'tools/flavor-notification-schema.json').read_text(encoding='utf-8'))
-    assert set(flavor)==set(flavor_schema) and len(flavor)==39
+    assert set(flavor)==set(flavor_schema) and len(flavor)==46
     for key,contract in flavor_schema.items():
         value=flavor[key]
         assert isinstance(value,list) and value and all(isinstance(text,str) for text in value)
@@ -61,7 +61,7 @@ def generate():
         entries['Pools.FlavorNotifications.'+key]=dict(file='FlavorNotifications.json',path=[key],
             group='FlavorNotifications',label=label(key),family='Stories, thoughts & notifications',
             required=contract['required'],allowed=contract['allowed'],aliases=False,poolOnly=True,default=value)
-    assert len(entries)==235
+    assert len(entries)==242
     traps=json.loads((DATA/'DungeonTraps.json').read_text(encoding='utf-8-sig'))
     for category in ('narration','notifications'):
         for route,value in traps[category].items():

@@ -566,7 +566,10 @@
     "갑옷은 당신을 놀리듯 쥐어짜고 놓기를 거부합니다.",
     "장치가 윙윙거리는 소리를 냅니다. 쉽게 탈출할 수는 없습니다.",
     "갑옷이 당신의 몸을 조여주는데, 분명히 그 시도에 재미있어한 것 같습니다.",
-    "장난스러운 펄스는 갑옷이 벗겨지는 시기를 결정한다는 것을 상기시켜줍니다."
+    "장난스러운 펄스는 갑옷이 벗겨지는 시기를 결정한다는 것을 상기시켜줍니다.",
+    "아직도 안 벗겨지나요? 대장장이, 연금술사, 궁정 마법사의 손길이라면 될지도 몰라요!",
+    "갑옷이 헤어지기 싫대요. 장인에게 이별을 부탁해 볼까요?",
+    "전문가의 손길이 필요하겠어요. 대장장이, 연금술사, 궁정 마법사를 찾아보세요!"
   ],
   "Pools.ShoutBreastfeedingNotifications.player_suckles_npc": [
     "외침이 울리고 {actor}의 소녀들은 목마른 추종자를 얻습니다. 그녀는 낄낄거린다!",
@@ -721,10 +724,10 @@
     "귀하의 착유 장비가 이제 다시 적합해졌습니다"
   ],
   "Pools.FlavorNotifications.armor_lock_player": [
-    "갑옷이 당신을 마법처럼 감싸줍니다. 다음 {days}일 동안 즐겨보세요!"
+    "갑옷이 {days}일 동안 안아 주겠대요. 꽤나 적극적이네요!"
   ],
   "Pools.FlavorNotifications.armor_lock_npc": [
-    "{actor}는 {days}일 동안 갑옷 속에 갇혀있습니다!"
+    "{actor}의 갑옷이 {days}일 동안 꼭 안아 주겠대요!"
   ],
   "Pools.FlavorNotifications.armor_released": [
     "{actor}의 갑옷 잠금이 찰칵 풀렸어요. 참 듣기 좋은 소리네요!"
@@ -821,6 +824,27 @@
   ],
   "Pools.FlavorNotifications.service_removed_fitted": [
     "{helper} 덕분에 {owner} 옷이 부착물째 벗겨졌어요. 친절하기도 해라!"
+  ],
+  "Pools.FlavorNotifications.rescue_smith_player": [
+    "{helper}의 능숙한 손길에 요망한 갑옷이 벗겨집니다. 솜씨도 좋네요!"
+  ],
+  "Pools.FlavorNotifications.rescue_alchemist_player": [
+    "{helper} 덕에 은밀한 고민이 해결됐습니다. 살 것 같네요!"
+  ],
+  "Pools.FlavorNotifications.rescue_mage_player": [
+    "{helper}의 마법에 옷이 벗겨집니다. 이게 바로 고등 교육이죠!"
+  ],
+  "Pools.FlavorNotifications.rescue_alchemist_single": [
+    "연금술사가 {actor}의 집착 심한 갑옷을 치료했어요!"
+  ],
+  "Pools.FlavorNotifications.rescue_alchemist_group": [
+    "연금술사가 동료 {count}명의 지나치게 다정한 갑옷을 치료했어요!"
+  ],
+  "Pools.FlavorNotifications.rescue_mage_single": [
+    "궁정 마법사가 옷을 벗기는 마법으로 {actor}의 몸을 자유롭게 해 줬어요!"
+  ],
+  "Pools.FlavorNotifications.rescue_mage_group": [
+    "궁정 마법사가 주문 하나로 동료 {count}명의 옷을 벗겼어요. 멋진 장기자랑이네요!"
   ],
   "Pools.DungeonTraps.narration.mimic_begin": "미믹이 모유를 먹으려고 {actor} 님을 반쯤 삼켰습니다. {actor} 님은 숨을 고르며 즐겁게 웃습니다.",
   "Pools.DungeonTraps.narration.mimic_begin_new": "미믹이 {actor} 님을 반쯤 삼켰습니다. 마법으로 밀크 메이드가 된 그녀는 행복에 취해 있습니다.",

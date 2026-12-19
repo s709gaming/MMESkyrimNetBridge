@@ -357,11 +357,11 @@ String Function Reply(Int route, Bool player, Bool own) Global
         Return MMELocalization.Text("She does plenty for folks around here. I'll fit her collection pieces. On the house.")
     ElseIf route == 2
         If player
-            Return MMELocalization.Text("I'll strip the fittings off and leave the armor as it was. No charge for a milk maid.")
+            Return MMELocalization.Text("A little more breathing room for the girls? Consider it done. On the house.")
         ElseIf own
             Return MMELocalization.Text("Oh, thank the Divines. I was about to hammer around the problem.")
         EndIf
-        Return MMELocalization.Text("I'll strip her fittings off and leave the armor as it was. No charge for a Milk Maid.")
+        Return MMELocalization.Text("Her girls need a little breathing room? I'll take care of it. On the house.")
     ElseIf route == 3
         If player
             Return MMELocalization.Text("I know just the thing. A naughty little creature, very affectionate, and surprisingly good at helping a Milk Maid find relief.")

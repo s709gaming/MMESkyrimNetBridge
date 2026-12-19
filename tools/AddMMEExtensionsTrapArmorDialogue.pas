@@ -23,7 +23,7 @@ const
   DonorFragmentName = 'Fragment_RemoveParasiteArmor';
   ActionFragmentName = 'Fragment_RemoveTimedTrapArmor';
   PlayerPrompt = 'I''m stuck. Can you help get this off me?';
-  NPCResponse = 'Oh, look at you. Thoroughly defeated by your own wardrobe. Hold still, I''ll tease it off.';
+  NPCResponse = 'Defeated by your own wardrobe? Hold still. I''ve got a remarkably gentle touch for someone who swings a hammer.';
 
 var
   TargetFile, OpeningTopic, OpeningInfo, DonorTopic, DonorInfo: IInterface;

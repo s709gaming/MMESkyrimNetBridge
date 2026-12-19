@@ -61,25 +61,50 @@ EndFunction
 ; Living, tentacle parasite and Dwemer armor only. The wearer keeps the item.
 ; Taking a garment off leaves any fitting attached. A separate service detaches it.
 Bool Function RequestActorRemoval(Actor target, String source = "Internal", Bool requireSafety = True) Global
-    String failure = GetActorRemovalFailure(target, requireSafety)
+    Return RequestActorRemovalExact(target, source, requireSafety, None)
+EndFunction
+
+; A follower can change outfits while the service checks the party.
+Bool Function RequestActorRemovalExact(Actor target, String source, Bool requireSafety, Armor expected) Global
+    String failure = ActorBlock(target, requireSafety)
     If failure != ""
         Trace("request rejected | actor=" + GetActorName(target) + " | reason=" + failure + " | source=" + source)
         Return False
     EndIf
     Armor targetArmor = GetRemovableArmor(target)
+    If !targetArmor || (expected && targetArmor != expected) || !target.IsEquipped(targetArmor)
+        Trace("request rejected | outfit changed or unsupported | actor=" + target)
+        Return False
+    EndIf
     Bool ownedLock = MMETimedArmorLock.IsLocked(target) && MMETimedArmorLock.GetLockedArmor(target) == targetArmor
     If ownedLock
-        MMETimedArmorLock.ReleaseQuiet(target, source)
+        If !MMETimedArmorLock.ReleaseQuiet(target, source)
+            Return False
+        EndIf
     Else
         MMEArmorNotices.ExpectRemoval(target, targetArmor)
         target.UnequipItem(targetArmor, False, True)
     EndIf
-    QueueVerification(target, targetArmor, source)
+    ; The group also verifies every outfit. Schedule a second check only if still worn.
+    If !expected || target.IsEquipped(targetArmor)
+        QueueVerification(target, targetArmor, source)
+    EndIf
     Trace("removal accepted | actor=" + GetActorName(target) + " | armor=" + GetArmorName(targetArmor) + " | timed lock=" + ownedLock + " | source=" + source)
     Return True
 EndFunction
 
 String Function GetActorRemovalFailure(Actor target, Bool requireSafety = True) Global
+    String reason = ActorBlock(target, requireSafety)
+    If reason != ""
+        Return reason
+    EndIf
+    If GetRemovableArmor(target) == None
+        Return "no supported Living, Parasite, or Dwemer body armor"
+    EndIf
+    Return ""
+EndFunction
+
+String Function ActorBlock(Actor target, Bool requireSafety) Global
     If target == None || target.IsDead() || target.IsDisabled()
         Return "actor unavailable"
     ElseIf !MMEForcedMilkDrink.IsEligibleActor(target)
@@ -91,9 +116,6 @@ String Function GetActorRemovalFailure(Actor target, Bool requireSafety = True) 
         If busyReason != ""
             Return busyReason
         EndIf
-    EndIf
-    If GetRemovableArmor(target) == None
-        Return "no supported Living, Parasite, or Dwemer body armor"
     EndIf
     Return ""
 EndFunction
@@ -127,10 +149,11 @@ EndFunction
 
 Function VerifyVendorRemoval(Actor target, Armor item, Actor speaker) Global
     If !target.IsEquipped(item)
-        MMEArmorNotices.Done(speaker, target, "remove")
+        MMEArmorNotices.VendorRemoved(speaker, target)
         Return
     EndIf
     StorageUtil.SetFormValue(target, "MME.Armor.Helper", speaker)
+    ; Saved requests use this key for all three trades.
     QueueVerification(target, item, "Smith removal")
 EndFunction
 
@@ -222,7 +245,7 @@ Function ClearVerification(Actor target, Bool removed = False) Global
         Actor helper = StorageUtil.GetFormValue(target, "MME.Armor.Helper", None) as Actor
         StorageUtil.UnsetFormValue(target, "MME.Armor.Helper")
         If removed && helper
-            MMEArmorNotices.Done(helper, target, "remove")
+            MMEArmorNotices.VendorRemoved(helper, target)
         ElseIf !removed
             MMEArmorNotices.Blocked("still_worn")
         EndIf

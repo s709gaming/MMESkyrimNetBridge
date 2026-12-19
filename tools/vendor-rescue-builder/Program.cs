@@ -11,6 +11,9 @@ var release = SkyrimRelease.SkyrimSE;
 var mod = SkyrimMod.CreateFromBinary(args[0], release);
 var self = mod.DialogTopics.Single(t => t.EditorID == "MMEExt_TrapArmorRemovalTopic");
 var group = mod.DialogTopics.Single(t => t.EditorID == "MMEExt_FollowerArmorRescueTopic");
+var removeMilk = mod.DialogTopics.SelectMany(t => t.Responses)
+    .Single(i => i.EditorID == "MMEExt_BlacksmithRemoveMilkArmor");
+removeMilk.Responses.Single().Text = "A little more breathing room for the girls? Consider it done. On the house.";
 var openingKey = FormKey.Factory("06544B:MilkModNEW.esp");
 var opening = mod.DialogTopics.SelectMany(t => t.Responses).Single(i => i.FormKey == openingKey);
 var enabledKey = new FormKey(mod.ModKey, 0xFDE);
@@ -61,14 +64,14 @@ foreach (var faction in factions)
 // Keep the original smith INFOs and the same removal scripts for all three trades.
 string[] trades = ["", "Alchemist", "Mage"];
 string[] playerReplies = [
-    "Defeated by your own wardrobe? Hold still. I know just where to tap.",
-    "A drop of this under the clasp. If anyone asks, it's for stubborn jars.",
-    "One little unbinding spell. Do hold on to anything you'd like to keep on."
+    "Defeated by your own wardrobe? Hold still. I've got a remarkably gentle touch for someone who swings a hammer.",
+    "Oh, a rather intimate predicament! I've just the remedy for unwanted attachments.",
+    "A little magical undressing? How refreshing. Usually, they ask me to enchant their clothes."
 ];
 string[] followerReplies = [
-    "Line them up. A tap here, a tug there. I do love a good strip of steel.",
-    "Send them over. I've a cure for unhealthy attachments. Works on armor, too.",
-    "Gather them round. Last time I cast this, someone lost a perfectly good pair of trousers."
+    "Line them up. I've been getting people out of tight situations for years.",
+    "Send them over. I've a wonderful little remedy for excessively affectionate armor.",
+    "Gather them round. Last time I tried this, someone lost a perfectly good pair of trousers."
 ];
 foreach (var (topic, prompt, id, replies) in new[] {
     (self, selfPrompt, "MMEExt_TrapArmorRemoval", playerReplies),

@@ -46,7 +46,7 @@ const
   AddPrompt = 'Could you fit this armor for milking?';
   AddResponse = 'You Milk Maids do plenty for folks around here. I''ll fit the collection pieces. On the house.';
   RemovePrompt = 'Could you remove the milking fittings?';
-  RemoveResponse = 'I''ll strip the fittings off and leave the armor as it was. No charge for a milk maid.';
+  RemoveResponse = 'A little more breathing room for the girls? Consider it done. On the house.';
 
 var
   TargetFile, MMEFile, SkyrimFile: IInterface;

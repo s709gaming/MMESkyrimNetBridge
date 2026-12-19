@@ -82,8 +82,8 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  assert(!elements['editor-list'].children.some(c=>c.attributes['data-entry-id']==='Fullness.nearby_status_summary'),'internal assembly is hidden');
 
  elements['editor-messages'].listeners.click();assert.equal(elements['editor-list'].children.length,99);
- assert(elements['editor-minor-note'].textContent.includes('17 minor messages hidden'));
- elements['editor-minor'].checked=true;elements['editor-minor'].listeners.change();assert.equal(elements['editor-list'].children.length,116);
+ assert(elements['editor-minor-note'].textContent.includes('24 minor messages hidden'));
+ elements['editor-minor'].checked=true;elements['editor-minor'].listeners.change();assert.equal(elements['editor-list'].children.length,123);
  let minor=await open('Pools.FlavorNotifications.custom_living_remove');let minorField=descendants(minor,'textarea')[0];minorField.value='You escape {armorName}.';minorField.listeners.input();
  elements['editor-minor'].checked=false;elements['editor-minor'].listeners.change();assert.equal(elements['editor-list'].children.length,99);
  assert(elements['editor-changes'].textContent.includes('1 unsaved'),'hidden minor draft remains staged');
@@ -220,5 +220,5 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
   descendants(flavor,'button').find(b=>b.textContent==='Reset this entry').listeners.click();elements['editor-save'].listeners.click();await settle();assert(!Object.hasOwn(saved,id));
  }
  console.log('PASS: pencil rename/cancel, staged saves, literal Unicode title, translation exclusion, search and reset');
- console.log('PASS: actual dashboard JS: 94 AI/99 normal/116 expanded message entries, minor filtering/drafts/reset, lore-first order, shared badges, persistence, atomic save and session recovery.');
+ console.log('PASS: actual dashboard JS: 94 AI/99 normal/123 expanded message entries, minor filtering/drafts/reset, lore-first order, shared badges, persistence, atomic save and session recovery.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

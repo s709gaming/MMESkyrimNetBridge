@@ -14,6 +14,7 @@ Int Function GetLiveServiceState(Actor speaker) Global
 EndFunction
 
 Bool Function TryVendorRelease(Actor speaker) Global
+    Float started = Utility.GetCurrentRealTime()
     Trace("route=self | vendor=" + speaker + " | selected")
     Actor playerActor = Game.GetPlayer()
     String reason = GetEligibilityFailure(speaker, playerActor)
@@ -33,6 +34,7 @@ Bool Function TryVendorRelease(Actor speaker) Global
     EndIf
     ; Skyrim may finish taking the suit off after the reply has ended.
     MMEArmorRemoval.VerifyVendorRemoval(playerActor, lockedArmor, speaker)
+    Trace("vendor release | seconds=" + (Utility.GetCurrentRealTime() - started))
     Trace("release complete | speaker=" + GetActorName(speaker) + " | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
     Return True
 EndFunction

@@ -28,12 +28,10 @@ Bool Function TryRescueNearbyCompanions(Actor blacksmith) Global
         Return False
     EndIf
 
-    ; Validate the vendor above, but scan from the player. Followers can stand
-    ; in a neighboring exterior cell even while the blacksmith remains close
-    ; enough for dialogue; the MCM route already proved this anchor reliable.
-    ; Only a smith gets the smith's success line.
-    Bool smith = MMEVendorServices.InTrade(blacksmith, 0x05091D)
-    Return RescueNearbyCompanionsFromAnchor(Game.GetPlayer(), "Follower Vendor Assistance", smith)
+    ; Followers gather around the player, who may be across a cell boundary.
+    String job = MMEArmorNotices.Trade(blacksmith)
+    Trace("rescue selected | vendor=" + blacksmith + " trade=" + job)
+    Return RescueGroup(Game.GetPlayer(), "Follower Vendor Assistance", job)
 EndFunction
 
 Bool Function TryDebugRescueNearbyCompanions() Global
@@ -53,6 +51,14 @@ Bool Function TryDebugRescueNearbyCompanions() Global
 EndFunction
 
 Bool Function RescueNearbyCompanionsFromAnchor(Actor anchor, String source, Bool blacksmithMessages) Global
+    If blacksmithMessages
+        Return RescueGroup(anchor, source, "smith")
+    EndIf
+    Return RescueGroup(anchor, source, "")
+EndFunction
+
+Bool Function RescueGroup(Actor anchor, String source, String job) Global
+    Float started = Utility.GetCurrentRealTime()
     Actor playerActor = Game.GetPlayer()
     If playerActor == None || anchor == None
         Alarm(source + " could not resolve player, scan anchor, or cell")
@@ -74,24 +80,28 @@ Bool Function RescueNearbyCompanionsFromAnchor(Actor anchor, String source, Bool
     Int index = 0
     While index < refs
         Actor candidate = currentCell.GetNthRef(index, 43) as Actor
-        If candidate != None && candidate != playerActor && IsNearbyAlly(candidate, anchor)
-            String failure = GetCandidateFailure(candidate, anchor)
+        If candidate && candidate != playerActor
+            String failure = GetNearbyAllyFailure(candidate, anchor)
             If failure == ""
-                Armor targetArmor = GetRescuableArmor(candidate)
-                If RescueExactArmor(candidate, targetArmor, source)
-                    companions = PapyrusUtil.PushActor(companions, candidate)
-                    outfits = PapyrusUtil.PushForm(outfits, targetArmor)
-                    accepted += 1
+                If MMEForcedMilkDrink.IsEligibleActor(candidate)
+                    ; Capture the worn piece here. The shared removal checks its class once.
+                    Armor targetArmor = candidate.GetWornForm(0x4) as Armor
+                    If targetArmor && RescueExactArmor(candidate, targetArmor, source)
+                        companions = PapyrusUtil.PushActor(companions, candidate)
+                        outfits = PapyrusUtil.PushForm(outfits, targetArmor)
+                        accepted += 1
+                    EndIf
+                Else
+                    Trace("candidate skipped | actor=" + candidate + " | unavailable or not a loaded adult")
                 EndIf
-            Else
-                Trace("candidate skipped | actor=" + GetActorName(candidate) + " | reason=" + failure)
+            ElseIf failure != "not a teammate or friendly relationship"
+                Trace("known ally outside rescue scan | actor=" + GetActorName(candidate) + " | reason=" + failure)
             EndIf
-        ElseIf candidate != None && candidate != playerActor && IsKnownAlly(candidate)
-            Trace("known ally outside rescue scan | actor=" + GetActorName(candidate) + " | reason=" + GetNearbyAllyFailure(candidate, anchor))
         EndIf
         index += 1
     EndWhile
 
+    Trace("group scan | actors=" + refs + " accepted=" + accepted + " seconds=" + (Utility.GetCurrentRealTime() - started))
     ; Give delayed removals one shared grace period, even for a group.
     Int rescued = 0
     String rescuedName = ""
@@ -111,27 +121,47 @@ Bool Function RescueNearbyCompanionsFromAnchor(Actor anchor, String source, Bool
         EndIf
         index += 1
     EndWhile
+    String notice = ""
     If rescued > 0 && rescued < accepted
         Debug.Notification(MMENarrationText.Render(MMELocalization.Text("Freed {count} of {total} companions. Some clasps refuse to play along!"), "count", rescued as String, "total", accepted as String))
     ElseIf rescued == 1
-        If blacksmithMessages
-            Debug.Notification(MMEFlavorText.Text("rescue_blacksmith_single", "The smith teases " + rescuedName + " out of that clingy armor. Quite the expert!", None, "actor", rescuedName))
+        If job == "smith"
+            notice = MMEFlavorText.Text("rescue_blacksmith_single", "The smith teases " + rescuedName + " out of that clingy armor. Quite the expert!", None, "actor", rescuedName)
+        ElseIf job != ""
+            String singlePool = "rescue_alchemist_single"
+            If job == "mage"
+                singlePool = "rescue_mage_single"
+            EndIf
+            notice = MMEArmorNotices.RescueLine(singlePool, "rescue_direct_single", MMEArmorNotices.ShortResult("remove"), None, "actor", rescuedName)
         Else
-            Debug.Notification(MMEFlavorText.Text("rescue_direct_single", rescuedName + " slips free of that wonderfully clingy armor!", None, "actor", rescuedName))
+            notice = MMEFlavorText.Text("rescue_direct_single", rescuedName + " slips free of that wonderfully clingy armor!", None, "actor", rescuedName)
         EndIf
     ElseIf rescued > 1
-        If blacksmithMessages
-            Debug.Notification(MMEFlavorText.Text("rescue_blacksmith_group", "The smith frees " + rescued + " companions from their overly affectionate armor.", None, "count", rescued as String))
+        If job == "smith"
+            notice = MMEFlavorText.Text("rescue_blacksmith_group", "The smith frees " + rescued + " companions from their overly affectionate armor.", None, "count", rescued as String)
+        ElseIf job != ""
+            String groupPool = "rescue_alchemist_group"
+            If job == "mage"
+                groupPool = "rescue_mage_group"
+            EndIf
+            notice = MMEArmorNotices.RescueLine(groupPool, "rescue_direct_group", MMEArmorNotices.ShortResult("remove"), None, "count", rescued as String)
         Else
-            Debug.Notification(MMEFlavorText.Text("rescue_direct_group", rescued + " companions slip free of their overly affectionate armor!", None, "count", rescued as String))
+            notice = MMEFlavorText.Text("rescue_direct_group", rescued + " companions slip free of their overly affectionate armor!", None, "count", rescued as String)
         EndIf
     ElseIf accepted > 0
         MMEArmorNotices.Blocked("still_worn")
     Else
         Debug.Notification(MMELocalization.Text("Nobody nearby still needs rescuing."))
     EndIf
+    If notice != ""
+        If StringUtil.GetLength(notice) > 90
+            notice = MMEArmorNotices.ShortResult("remove")
+        EndIf
+        Debug.Notification(notice)
+    EndIf
+    Trace("group result | trade=" + job + " seconds=" + (Utility.GetCurrentRealTime() - started))
     Trace("service complete | source=" + source + " | anchor=" + GetActorName(anchor) + " | accepted=" + accepted + " | removed=" + rescued)
-    Return accepted > 0
+    Return rescued > 0
 EndFunction
 
 Int Function CountEligibleCompanions(Actor blacksmith, Bool traceSkips = True) Global
@@ -238,7 +268,7 @@ Bool Function RescueExactArmor(Actor candidate, Armor targetArmor, String source
         Trace("removal skipped after revalidation | actor=" + GetActorName(candidate))
         Return False
     EndIf
-    Return MMEArmorRemoval.RequestActorRemoval(candidate, source, True)
+    Return MMEArmorRemoval.RequestActorRemovalExact(candidate, source, True, targetArmor)
 EndFunction
 
 String Function GetActorName(Actor target) Global

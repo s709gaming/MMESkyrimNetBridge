@@ -3,7 +3,7 @@
     "entries": {
       "stringList.unequip_resisted": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "A lock resists removal. Keep this playful enough for living, tentacle or Dwemer armor."
+        "intent": "The armor holds tight. Tease the wearer or suggest a blacksmith, alchemist or court mage."
       }
     }
   },
@@ -12,7 +12,10 @@
       "盔甲会紧紧地挤压你，并且拒绝松开。",
       "设备发出得意的嗡嗡声——你没那么容易逃脱。",
       "盔甲在你的身体周围收紧，显然对你的尝试感到很有趣。",
-      "有趣的脉搏提醒您，盔甲决定何时脱落。"
+      "有趣的脉搏提醒您，盔甲决定何时脱落。",
+      "还脱不下来？铁匠、炼金术士或宫廷法师也许有双妙手！",
+      "铠甲舍不得分开。也许能请位手艺人帮忙分个手？",
+      "宽衣也得找行家。去找铁匠、炼金术士或宫廷法师吧！"
     ]
   }
 }

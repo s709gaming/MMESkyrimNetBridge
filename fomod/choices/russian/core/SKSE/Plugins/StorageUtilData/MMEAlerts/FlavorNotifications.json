@@ -156,6 +156,34 @@
       "service_removed_fitted": {
         "format": "Notification. Write a short message of up to 90 characters.",
         "intent": "The garment came off with its fitting still attached."
+      },
+      "rescue_smith_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The blacksmith freed you from devious armor."
+      },
+      "rescue_alchemist_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed you from devious armor."
+      },
+      "rescue_mage_player": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed you from devious armor."
+      },
+      "rescue_alchemist_single": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed one companion from devious armor."
+      },
+      "rescue_alchemist_group": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The alchemist freed several companions from devious armor."
+      },
+      "rescue_mage_single": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed one companion from devious armor."
+      },
+      "rescue_mage_group": {
+        "format": "Notification. Write a short message of up to 90 characters.",
+        "intent": "The court mage freed several companions from devious armor."
       }
     }
   },
@@ -183,10 +211,10 @@
     "Ваше доильное оборудование теперь снова подходит"
   ],
   "armor_lock_player": [
-    "Броня волшебным образом окутывает вас. Наслаждайтесь этим в течение следующих {days} дней!"
+    "Доспехи заключили тебя в объятия. Дней до свободы: {days}!"
   ],
   "armor_lock_npc": [
-    "{actor} заперт в броне на {days} дней!"
+    "Доспехи обнимают {actor}. Дней до свободы: {days}!"
   ],
   "armor_released": [
     "{actor} слышит щелчок открывшегося замка. Какой приятный звук!"
@@ -283,5 +311,26 @@
   ],
   "service_removed_fitted": [
     "{helper} помогает {owner} снять одежду вместе с насадкой. Какая забота!"
+  ],
+  "rescue_smith_player": [
+    "{helper} ловко снимает с тебя коварные доспехи. Какие умелые руки!"
+  ],
+  "rescue_alchemist_player": [
+    "{helper} избавляет тебя от щекотливой проблемы. Какое облегчение!"
+  ],
+  "rescue_mage_player": [
+    "{helper} раздевает тебя магией. Вот это высшее образование!"
+  ],
+  "rescue_alchemist_single": [
+    "Алхимик избавляет {actor} от навязчивых доспехов!"
+  ],
+  "rescue_alchemist_group": [
+    "Алхимик избавляет спутников от ласковых доспехов. Спасено: {count}!"
+  ],
+  "rescue_mage_single": [
+    "Придворный маг освобождает {actor} лёгким заклинанием раздевания!"
+  ],
+  "rescue_mage_group": [
+    "Придворный маг раздевает спутников одним заклинанием. Освобождено: {count}!"
   ]
 }

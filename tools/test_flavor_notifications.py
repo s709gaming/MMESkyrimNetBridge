@@ -89,6 +89,8 @@ class FacadeTests(unittest.TestCase):
         self.assertEqual(self.sources[-1][-1],'NPC')
 
 RESCUE_DEFAULTS = {
+    "armor_lock_player": "Your armor insists on a {days}-day embrace. How very forward!",
+    "armor_lock_npc": "{actor}'s armor insists on a {days}-day embrace!",
     "armor_released": "The lock on {actor}'s armor clicks open. Such a satisfying little sound!",
     "rescue_blacksmith_single": "The smith teases {actor} out of that clingy armor. Quite the expert!",
     "rescue_blacksmith_group": "The smith frees {count} companions from their overly affectionate armor.",
@@ -114,6 +116,47 @@ class ArmorServiceTests(unittest.TestCase):
         for name,args in [('Pool','request'),('ShortResult','request'),('Owner','wearer'),('Done','helper,wearer,request'),
                           ('Problem','reason'),('Blocked','reason'),('Dialogue','helper,route,success')]:
             exec(translate(name,args,script),env)
+
+        self.overrides={}
+        env.update(MMENarrationOverrides=NS(HasFileOverrides=lambda _:bool(self.overrides),
+                   Values=lambda key:self.overrides.get(key.split('.')[-1],[])),
+                   MMEVendorServices=NS(InTrade=lambda vendor,faction:faction in self.jobs.get(vendor,[])))
+        self.jobs={'Adrianne':[0x5091D],'Arcadia':[0x5091C],'Farengar':[0x5091E],
+                   'Mixed':[0x5091D,0x5091C,0x5091E]}
+        for name,args in [('Trade','helper'),('RescueLine','pool,shared,fallback,wearer,token,value'),
+                          ('VendorRemoved','helper,wearer')]:
+            exec(translate(name,args,script),env)
+
+    def test_artisan_rescue_and_legacy_overrides(self):
+        for vendor,job in [('Adrianne','smith'),('Arcadia','alchemist'),('Farengar','mage'),('Mixed','smith')]:
+            self.env['VendorRemoved'](vendor,'player')
+            self.assertEqual(self.lines.pop(),self.config['rescue_'+job+'_player'][0].format(helper=vendor))
+        self.overrides['service_remove']=['custom']
+        self.env['VendorRemoved']('Arcadia','player')
+        self.assertEqual(self.lines.pop(),self.config['service_remove'][0].format(helper='Arcadia',owner='your'))
+        self.overrides['rescue_alchemist_player']=['custom']
+        self.env['VendorRemoved']('Arcadia','player')
+        self.assertIn('remedies',self.lines.pop())
+        self.jobs['A'*100]=[0x5091D]
+        self.env['VendorRemoved']('A'*100,'player')
+        self.assertEqual(self.lines.pop(),self.env['ShortResult']('remove'))
+
+    def test_resisted_removal_never_announces_freedom(self):
+        script=(ROOT/'Source/Scripts/MMEArmorNotices.psc').read_text()
+        env=self.env
+        env.update(MMETimedArmorLock=NS(IsLocked=lambda _:True,GetLockedArmor=lambda _:'cuirass'),
+                   StorageUtil=NS(GetFormValue=lambda *a:None))
+        exec(translate('OwnsRemoval','who,item',script),env)
+        self.assertTrue(env['OwnsRemoval']('player','cuirass'))
+        self.assertFalse(env['OwnsRemoval']('player','boots'))
+        env['MMETimedArmorLock'].IsLocked=lambda _:False
+        self.assertFalse(env['OwnsRemoval']('player','cuirass'))
+
+    def test_rescue_json_keys_keep_exact_case(self):
+        for file in ('MMEArmorNotices','MMEFollowerArmorRescue'):
+            source=(ROOT/f'Source/Scripts/{file}.psc').read_text()
+            self.assertNotIn('"rescue_" + job',source)
+        self.assertEqual(len({key for key in self.config if key.startswith('rescue_')}),11)
 
     def test_service_outcomes_for_player_and_companion(self):
         requests=[action+':'+kind for kind in ('milk','living','parasite','dwemer') for action in ('add','remove')]
@@ -195,6 +238,26 @@ class ArmorServiceTests(unittest.TestCase):
                 self.lines.clear()
                 shared.clear()
 
+    def test_rescue_rechecks_outfit_before_releasing(self):
+        source=(ROOT/'Source/Scripts/MMEArmorRemoval.psc').read_text()
+        source=source.replace('Armor targetArmor =','Actor targetArmor =').replace('+ ownedLock','+ str(ownedLock)')
+        calls=[]
+        actor=NS(IsEquipped=lambda item:True)
+        env=dict(ActorBlock=lambda *a:'',GetRemovableArmor=lambda a:'new',
+                 MMETimedArmorLock=NS(IsLocked=lambda a:True,GetLockedArmor=lambda a:'new',
+                                     ReleaseQuiet=lambda *a:calls.append('release') or True),
+                 QueueVerification=lambda *a:calls.append('queue'))
+        exec(translate('RequestActorRemovalExact','target,source,requireSafety,expected',source),env)
+        remove=env['RequestActorRemovalExact']
+        self.assertFalse(remove(actor,'test',True,'old'))
+        self.assertEqual(calls,[])
+        self.assertTrue(remove(actor,'test',True,'new'))
+        self.assertEqual(calls,['release','queue'])
+        calls.clear()
+        env['MMETimedArmorLock'].ReleaseQuiet=lambda *a:setattr(actor,'IsEquipped',lambda _:False) or True
+        self.assertTrue(remove(actor,'test',True,'new'))
+        self.assertEqual(calls,[])
+
     def test_group_rescue_counts_only_removed_outfits(self):
         service=(ROOT/'Source/Scripts/MMEFollowerArmorRescue.psc').read_text(encoding='utf-8')
         body=service.split('    Int rescued = 0',1)[1].split('EndFunction',1)[0]
@@ -203,19 +266,20 @@ class ArmorServiceTests(unittest.TestCase):
         snippet="Function Report()\nInt rescued = 0\n"+body+"EndFunction"
         env=self.env
         env.update(GetActorName=lambda actor:actor.name,MMEArmorRemoval=NS(GetVerificationDelay=lambda:3),
-                   Utility=NS(WaitMenuMode=lambda seconds:waits.append(seconds)),MMEArmorNotices=NS(Blocked=env['Blocked']))
-        exec(translate('Report','accepted,companions,outfits,blacksmithMessages',snippet),env)
+                   Utility=NS(WaitMenuMode=lambda seconds:waits.append(seconds)),MMEArmorNotices=NS(Blocked=env['Blocked'],RescueLine=env['RescueLine'],ShortResult=env['ShortResult']))
+        exec(translate('Report','accepted,companions,outfits,job',snippet),env)
         for states,phrase in [(('off',),'Lydia'),(('late','late'),'2 companions'),(('off','stuck'),'1 of 2'),
                               (('stuck','stuck'),'still on'),((),'Nobody nearby')]:
-            for smith in (True,False):
+            for job in ('smith','alchemist','mage',''):
                 waits=[]
                 friends=[NS(name='Lydia',IsEquipped=lambda item,s=state:s=='stuck' or (s=='late' and not waits)) for state in states]
-                env['Report'](len(friends),friends,['coat']*len(friends),smith)
+                env['Report'](len(friends),friends,['coat']*len(friends),job)
                 self.assertEqual(len(self.lines),1)
                 message=self.lines.pop()
                 self.assertIn(phrase,message)
                 if states and set(states) <= {'off','late'}:
-                    self.assertEqual('smith' in message.lower(),smith)
+                    self.assertEqual('smith' in message.lower(),job=='smith')
+                    if job:self.assertIn(job,message.lower())
                 self.assertEqual(waits,[3] if set(states)-{'off'} else [])
 
     def test_setback_never_claims_removal(self):
@@ -235,7 +299,7 @@ class InventoryTests(unittest.TestCase):
         config=json.loads((ROOT/'SKSE/Plugins/StorageUtilData/MMEAlerts/FlavorNotifications.json').read_text(encoding='utf-8'))
         config={key:value for key,value in config.items() if not key.startswith('_')}
         schema=json.loads((ROOT/'tools/flavor-notification-schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(len(config),39)
+        self.assertEqual(len(config),46)
         self.assertEqual(set(config),set(schema))
         self.assertEqual(len(INVENTORY),26)
         self.assertEqual(sum(e['minor'] for e in INVENTORY),17)
@@ -259,7 +323,7 @@ class InventoryTests(unittest.TestCase):
             if key in RESCUE_DEFAULTS:
                 expected=re.sub(r'\{\w+\}', '{}', RESCUE_DEFAULTS[key])
                 body=matching[0].split('", ',1)[1].split(', None, ' if key.startswith('rescue_') else ', target, ')[0]
-                self.assertEqual(re.sub(r'GetActorName\(target\)|rescuedName|rescued','{}',body.replace('"','').replace(' + ','')),expected)
+                self.assertEqual(re.sub(r'GetActorName\(target\)|rescuedName|rescued|shownDays','{}',body.replace('"','').replace(' + ','')),expected)
             else:
                 self.assertIn(original,matching[0],key+' retains original rendered fallback')
         self.assertNotRegex(SOURCE,r'JsonUtil\.(Save|Set\w+)|RegisterFor|Utility\.Wait|MilkQUEST|SkyrimNetApi')

@@ -3,7 +3,7 @@
     "entries": {
       "stringList.unequip_resisted": {
         "format": "Notification. Write a short message of up to 90 characters.",
-        "intent": "A lock resists removal. Keep this playful enough for living, tentacle or Dwemer armor."
+        "intent": "The armor holds tight. Tease the wearer or suggest a blacksmith, alchemist or court mage."
       }
     }
   },
@@ -12,7 +12,10 @@
       "갑옷은 당신을 놀리듯 쥐어짜고 놓기를 거부합니다.",
       "장치가 윙윙거리는 소리를 냅니다. 쉽게 탈출할 수는 없습니다.",
       "갑옷이 당신의 몸을 조여주는데, 분명히 그 시도에 재미있어한 것 같습니다.",
-      "장난스러운 펄스는 갑옷이 벗겨지는 시기를 결정한다는 것을 상기시켜줍니다."
+      "장난스러운 펄스는 갑옷이 벗겨지는 시기를 결정한다는 것을 상기시켜줍니다.",
+      "아직도 안 벗겨지나요? 대장장이, 연금술사, 궁정 마법사의 손길이라면 될지도 몰라요!",
+      "갑옷이 헤어지기 싫대요. 장인에게 이별을 부탁해 볼까요?",
+      "전문가의 손길이 필요하겠어요. 대장장이, 연금술사, 궁정 마법사를 찾아보세요!"
     ]
   }
 }
