@@ -1,10 +1,11 @@
 Scriptname MMEActorAssignment Hidden
 
-; Index zero belongs to the player alias. Only slots 1 through 10 accept orders.
+; An old order must never affect a new occupant.
 Bool Function Matches(Actor expected, Actor actual, Int issued, Int current) Global
     Return expected != None && expected == actual && issued > 0 && issued == current
 EndFunction
 
+; MME can move a Maid to another slot. Always look her up again.
 String Function ValidateRole(Actor who, MilkQUEST milk) Global
     If !milk || !milk.IsRunning() || !milk.MilkFlag || !milk.MilkMaid.Length || !milk.MilkSlave.Length
         Return "roster_unavailable"
@@ -20,6 +21,10 @@ String Function ValidateRole(Actor who, MilkQUEST milk) Global
         Return "duplicate_maid"
     EndIf
     Return ""
+EndFunction
+
+Bool Function ShowTiming(Int requested, Int recorded) Global
+    Return requested == 0 || requested == recorded
 EndFunction
 
 Bool Function Slow(Float seconds, Float budget) Global

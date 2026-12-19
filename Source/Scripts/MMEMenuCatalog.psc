@@ -145,12 +145,16 @@ String Function Request(String settingKey, String operation, String value, Strin
     MilkQUEST milk
     If kind == "switch" || kind == "toggle"
         current = MMEMCMSettings.SwitchText(JsonUtil.GetIntValue(file, field, fallback as Int) == 1)
-        If field == "followerControls"
+        If field == "followerControls" || field == "essentialFollowers"
             manager = MMEActorManagerAPI.Get()
             If !manager || !manager.Ready
                 Return "not_ready"
             EndIf
-            current = MMEMCMSettings.SwitchText(manager.Controls)
+            If field == "essentialFollowers"
+                current = MMEMCMSettings.SwitchText(manager.EssentialFollowers)
+            Else
+                current = MMEMCMSettings.SwitchText(manager.Controls)
+            EndIf
         ElseIf field == "enableMilkLeaks"
             current = MMEMCMSettings.SwitchText(MMEMilkLeakAPI.Provider() >= 2)
         EndIf
@@ -250,7 +254,12 @@ String Function Request(String settingKey, String operation, String value, Strin
     If current == value && field != "milkLeakProvider"
         Return current
     EndIf
-    If field == "followerControls"
+    If field == "essentialFollowers"
+        If !manager.SetEssential(number == 1)
+            Return "not_ready"
+        EndIf
+        Return MMEMCMSettings.SwitchText(manager.EssentialFollowers)
+    ElseIf field == "followerControls"
         If !manager.SetControls(number == 1)
             Return "not_ready"
         EndIf
@@ -385,8 +394,8 @@ EndFunction
 String Function Page(String section) Global
     If section == "general"
         String entries = "enableMMEExtensions~toggle~1~Enable MME Extensions|enableOStimBreastfeeding~switch~0~Use OStim Breastfeeding|enablePatronEncounters~switch~1~Allow Milk Maids to Find Patrons|maidRosterUiEnabled~switch~1~Enable Milk Maid Dashboard|enableMCPNotifications~switch~1~MCP Notifications"
-        entries += "|enableReactionSounds~switch~1~Enable Sounds|reactionSoundVolume~float_slider~100.0~Sound Volume|followerControls~switch~1~Follower Controls|femaleReactionVoice~enum~English~Female Reaction Voice|fastTravelMilkMode~enum~Self-milk during travel~Milk during fast travel"
-        entries += "|Production~original~100~Milk Production Rate|Speed~original~10~Milking Speed|Duration~original~5~Milking Cycle Duration|Prices~original~1~Milk Price Multiplier"
+        entries += "|enableReactionSounds~switch~1~Enable Sounds|reactionSoundVolume~float_slider~100.0~Sound Volume|followerControls~switch~1~Follower Controls|essentialFollowers~switch~1~Essential Followers|femaleReactionVoice~enum~English~Female Reaction Voice"
+        entries += "|fastTravelMilkMode~enum~Self-milk during travel~Milk during fast travel|Production~original~100~Milk Production Rate|Speed~original~10~Milking Speed|Duration~original~5~Milking Cycle Duration|Prices~original~1~Milk Price Multiplier"
         Return entries
     ElseIf section == "drinking"
         String entries = "enableInnPalaceMilkDrinking~switch~1~Enable Inn and Palace Drinking|enableGuildTavernMilkDrinking~switch~1~Guild and Tavern Locations|enableJarlResidenceMilkDrinking~switch~1~Jarl Residences|enableTownMilkDrink~switch~1~Town Milk Drink|townMilkDrinkChance~int_slider~25~Town Drink Chance"

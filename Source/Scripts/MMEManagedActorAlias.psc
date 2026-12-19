@@ -1,6 +1,6 @@
 Scriptname MMEManagedActorAlias extends ReferenceAlias
 
-; Events are hints. Only the manager can release a verified live binding.
+; An event can arrive after dismissal. Let the manager check the current occupant.
 Function Changed()
     (GetOwningQuest() as MMEActorManager).Wake()
 EndFunction

@@ -123,7 +123,14 @@ int main(int argc, char** argv) {
     run("mme_trap_status",empty,{"stage=idle"},"trap_status");
     run("mme_leak_status",empty,{"stage=checked|id=20|climaxConflict=True|pending=none"},"leak_status");
     run("mme_follower_status",Json::object(), {"stage=checked|stamp=r1-1|count=0"}, "follower_status");
-    run("mme_follower",{{"action","follow"},{"stamp","r1-1"},{"actor","0001A67C"},{"confirm",true}}, {"stage=following"}, "follower_follow");
+    const Json follow = {{"action","follow"},{"stamp","r1-1"},{"actor","0001A67C"},{"confirm",true}};
+    assert(run("mme_follower",follow,{"stage=Following"},"follower_follow")["stage"] == "following");
+    assert(run("mme_follower",follow,{"stage=STALE"},"follower_follow").contains("hint"));
+    auto follower = run("mme_follower_status", {{"actor","0001A66E"}},
+        {"stage=checked|id=108142|lastOrderActor=108142|expected=-33441788|observed=-33441788|lastOrder=Following|essentialFollowers=True|protectedByMME=False|essential=True"}, "follower_status");
+    assert(follower["lastOrderActor"] == "0001A66E" && follower["expected"] == "FE01B804");
+    assert(follower["observed"] == follower["expected"] && follower["lastOrder"] == "following");
+    assert(follower["essentialFollowers"] == true && follower["essential"] == true && follower["protectedByMME"] == false);
     reject("mme_follower",R"({"action":"dismiss_all","stamp":"r1-1"})");
     reject("mme_follower",R"({"action":"dismiss","stamp":"r1-1","confirm":true})");
     reject("mme_follower",R"({"action":"dismiss_all","actor":"0001A67C","stamp":"r1-1","confirm":true})");
@@ -229,7 +236,7 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 322);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 323);
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
     for (auto menuAction : {"get","set","apply","preview","result"})
@@ -240,6 +247,10 @@ int main(int argc, char** argv) {
     reject("mme_mcm", R"({"action":"get","action":"set","confirm":true})");
     reject("mme_mcm", R"({"action":"set","key":"x.z","value":"1","page":"body","confirm":true})");
     run("mme_mcm",{{"action","set"},{"key","body.landingVolume"},{"value","5"},{"confirm",true}},{"5","5"},"set");
+    for (const auto* key : {"general.followerControls", "general.essentialFollowers"}) {
+        auto toggle = run("mme_mcm",{{"action","get"},{"key",key}},{"switch|Off|On|Followers|Off|On"},"describe");
+        assert(toggle["scope"] == "current save" && toggle["default"] == "On");
+    }
     run("mme_mcm",{{"action","get"},{"key","body.landingVolume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     run("mme_mcm",{{"action","preview"},{"mode","undo"}},{"stage=queued|ticket=g2.4"},"preview_group");
     run("mme_mcm",{{"action","apply"},{"mode","undo"},{"confirm",true}},{"stage=queued|ticket=g2.4"},"apply_group");

@@ -9,9 +9,13 @@ Int[] Function Run() Global
     Check(checks, !MMEActorAssignment.Matches(playerRef, playerRef, 1, 2), "old revision")
     Check(checks, MMEActorAssignment.Matches(playerRef, playerRef, 2, 2), "current identity")
     Check(checks, !MMEActorAssignment.Slow(0.499, 0.5) && MMEActorAssignment.Slow(0.5, 0.5), "response budget")
+    Check(checks, MMEActorAssignment.ShowTiming(0, 12) && MMEActorAssignment.ShowTiming(12, 12), "roster and actor timings")
+    Check(checks, !MMEActorAssignment.ShowTiming(12, 13) && !MMEActorAssignment.ShowTiming(12, 0), "other actor timings hidden")
     Check(checks, MMEActorAssignment.ValidateRole(playerRef, MMEState.Milk()) != "", "player excluded")
     MMEActorManager manager = MMEActorManagerAPI.Get()
     If manager
+        Quest protection = Quest.GetQuest("MMEExt_FollowerProtection")
+        Check(checks, protection && protection.IsRunning() && protection.GetAlias(1) && protection.GetAlias(10), "protection slots")
         Check(checks, manager.Ready && manager.Count() <= 10 && manager.SlotOf(playerRef) == 0, "manager roster")
         Check(checks, MMEActorManagerAPI.Tool("all", "dismiss_all", "expired") == "stage=stale", "stale request")
     Else

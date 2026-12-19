@@ -101,13 +101,13 @@ class Localization(unittest.TestCase):
    for backend in ('false','true'):
     for roster in ('false','true'):
      for leaks in ('false','true'):
-      for elsie in ('false','true'):
-       flags=dict(mmeLanguage=language,mmeNoSexLab=backend,mmeRoster=roster,mmeRussianLeaks=leaks,mmeRussianElsie=elsie)
+      for elsie,followers in (('false','false'),('false','true'),('true','false'),('true','true')):
+       flags=dict(mmeLanguage=language,mmeNoSexLab=backend,mmeRoster=roster,mmeRussianLeaks=leaks,mmeRussianElsie=elsie,mmeFollowers=followers)
        selected=[]
        for pattern in root.findall('./conditionalFileInstalls/patterns/pattern'):
         if all(flags.get(d.get('flag'))==d.get('value') for d in pattern.findall('./dependencies/flagDependency')):
          selected.extend(f.get('source') for f in pattern.findall('./files/folder') if '/russian/' in f.get('source') or '/chinese/' in f.get('source') or '/korean/' in f.get('source'))
        folder={'ru':'russian','zh-CN':'chinese','ko':'korean'}.get(language)
-       expected=[] if not folder else [f'fomod/choices/{folder}/{part}' for part,enabled in [('roster',roster),('leaks',leaks),('elsie',elsie)] if enabled=='true']
+       expected=[] if not folder else [f'fomod/choices/{folder}/{part}' for part,enabled in [('roster',roster),('leaks',leaks),('elsie',elsie),('followers',followers)] if enabled=='true']
        self.assertEqual(sorted(selected),sorted(expected))
 if __name__=='__main__':unittest.main()

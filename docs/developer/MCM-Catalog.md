@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 322 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 323 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -24,7 +24,8 @@ Defaults are starting values. Add-ons and other settings can change availability
 | MCP Notifications<br>`general.enableMCPNotifications` | Show when MCP changes something or an action fails. Checks stay quiet. | On | Off / On | Shared |
 | Enable Sounds<br>`general.enableReactionSounds` | Controls MME sounds and moans. SkyrimNet dialogue and independent scene voices use their own settings. | On | Off / On | Shared |
 | Sound Volume<br>`general.reactionSoundVolume` | Adjusts MME sound clips. SexLab controls the volume of its own voices. | 100.0 | 0–100 %, step 1 | Shared |
-| Follower Controls<br>`general.followerControls` | Show follower dialogue and commands. Turning this off keeps your current Milk Maids following you. Requires Milk Maid Followers. | On | Off / On | This save |
+| Follower Controls<br>`general.followerControls` | Show follower commands. Turning them off keeps your current followers. Requires Milk Maid Followers. | On | Off / On | This save |
+| Essential Followers<br>`general.essentialFollowers` | Your Milk Maid followers cannot die while following you. Requires Milk Maid Followers. | On | Off / On | This save |
 | Female Reaction Voice<br>`general.femaleReactionVoice` | Choose the voice used for female reaction sounds. | English | English / Anime | Shared |
 | Milk during fast travel<br>`general.fastTravelMilkMode` | Choose how milk builds up during fast travel. Waiting and sleeping are unchanged. | Self-milk during travel | Produce normally / Pause production / Self-milk during travel | Shared |
 | Milk Production Rate<br>`general.Production` | 100% is normal production. Zero stops it. | 100 | 0–200 %, step 10 | This save |
@@ -62,7 +63,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | New Milk Maid Moans<br>`drinking.enableNewMilkMaidMoans` | Play one high moan near the beginning of every confirmed new Milk Maid conversion. Default on and controlled by the master sound switch and volume. | On | Off / On | Shared |
 | Drinking Moans<br>`drinking.enableDrinkMoans` | Play a moan when the player drinks recognized milk. | On | Off / On | Shared |
 | Breastfeeding Gives Milk<br>`drinking.enableBreastfeedingMilkEffects` | After a validated OStim or SexLab breastfeeding scene completes, apply only the milk and milk-drink arousal bonuses to the drinker. | On | Off / On | Shared |
-| Elsie Breastfeeding Gives Milk<br>`drinking.enableElsieBreastfeedingMilkEffects` | After a completed Elsie ELV_Taste breastfeeding scene, give the drinker the normal MME Extensions breastfeeding milk effects. Also requires Breastfeeding Gives Milk above. Default on. | On | Off / On | Shared |
+| Elsie Breastfeeding Gives Milk<br>`drinking.enableElsieBreastfeedingMilkEffects` | Apply milk effects after breastfeeding with Elsie. Requires Breastfeeding Gives Milk. | On | Off / On | Shared |
 | OStim Breastfeeding Scene Duration<br>`drinking.ostimBreastfeedingDuration` | Set how long the dedicated fixed OStim breastfeeding scene runs. This is independent of MME milking completion. | 20.0 | 5–60 seconds, step 5 | Shared |
 | Free Jug for Give Milk<br>`drinking.enableGiveMilkEasyMode` | When Give Milk finds no eligible milk, supply and immediately consume one temporary HearthFires Jug of Milk. Lactacid is never used. Default on. | On | Off / On | Shared |
 | Player Drink Notifications<br>`drinking.enablePlayerDrinkNotifications` | Show a notification after you drink recognized milk. | On | Off / On | Shared |

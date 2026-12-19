@@ -87,6 +87,82 @@ class State(unittest.TestCase):
         self.assertIn("MMEStateTests.Check()", (SCRIPTS / "MMERegressionTests.psc").read_text())
 
 
+class Followers(unittest.TestCase):
+    def setUp(self):
+        class Alias:
+            occupant = None
+            refuse = False
+
+            def GetActorRef(self):
+                return self.occupant
+
+            def Clear(self):
+                self.occupant = None
+
+            def ForceRefTo(self, who):
+                if not self.refuse:
+                    self.occupant = who
+
+        self.roster = [Alias() for _ in range(11)]
+        self.shields = [Alias() for _ in range(11)]
+        self.alarms = []
+        self.env = dict(Slots=self.roster, Shields=self.shields, ProtectionOff=False,
+                        Writing=False, Ready=True, Revision=1,
+                        Alarm=lambda who, reason: self.alarms.append(who))
+        source = (SCRIPTS / "MMEActorManager.psc").read_text()
+        for name, args in (("Protect", "i, who"), ("ApplyProtection", ""), ("SetEssential", "value")):
+            code = translate(name, args, source).replace(' + i)', ' + str(i))')
+            if name == "SetEssential":
+                code = code.replace("value):", "value):\n    global Writing, ProtectionOff, Revision")
+            exec(code, self.env)
+        assignment = (SCRIPTS / "MMEActorAssignment.psc").read_text()
+        exec(translate("ShowTiming", "requested, recorded", assignment), self.env)
+
+    def test_ten_slots_toggle_dismiss_and_reuse(self):
+        actors = [object() for _ in range(11)]
+        for i, actor in enumerate(actors):
+            self.roster[i].occupant = actor
+        for enabled in (True, False, True):
+            self.assertTrue(self.env["SetEssential"](enabled))
+            self.assertIsNone(self.shields[0].occupant)
+            for i in range(1, 11):
+                self.assertIs(self.shields[i].occupant, actors[i] if enabled else None)
+                self.assertIs(self.roster[i].occupant, actors[i])
+        self.assertTrue(self.env["Protect"](10, None))
+        self.assertIsNone(self.shields[10].occupant)
+        replacement = object()
+        self.assertTrue(self.env["Protect"](10, replacement))
+        self.assertIs(self.shields[10].occupant, replacement)
+        self.assertEqual(self.alarms, [])
+
+    def test_failure_rolls_back_and_releases_write_lock(self):
+        self.roster[1].occupant = object()
+        self.roster[10].occupant = object()
+        self.shields[10].refuse = True
+        self.assertTrue(self.env["SetEssential"](False))
+        self.assertFalse(self.env["SetEssential"](True))
+        self.assertTrue(self.env["ProtectionOff"])
+        self.assertFalse(self.env["Writing"])
+        self.assertTrue(all(a.occupant is None for a in self.shields))
+        self.assertEqual(self.alarms, [self.roster[10].occupant])
+
+    def test_empty_slots_and_competing_changes(self):
+        self.shields[3].occupant = object()
+        self.assertTrue(self.env["ApplyProtection"]())
+        self.assertIsNone(self.shields[3].occupant)
+        self.env["Writing"] = True
+        self.assertFalse(self.env["SetEssential"](False))
+        self.assertFalse(self.env["ProtectionOff"])
+        self.assertEqual(self.env["Revision"], 1)
+
+    def test_order_timing_scope(self):
+        show = self.env["ShowTiming"]
+        self.assertTrue(show(0, 42))
+        self.assertTrue(show(42, 42))
+        self.assertFalse(show(42, 17))
+        self.assertFalse(show(42, 0))
+
+
 class Menu(unittest.TestCase):
     def test_tool_catalog_and_papyrus_agree(self):
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
@@ -102,7 +178,8 @@ class Menu(unittest.TestCase):
         self.assertEqual(sum(map(len, rows.values())), 254)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 264)
+        self.assertEqual(len(entries), 265)
+        self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
         self.assertIn(("leakAtFullness", "switch", "1", "Leak at Fullness"), groups["body"])
         self.assertIn(("milkLeakProvider", "enum", "Original MME", "Milk Leak Effect"), groups["body"])
@@ -114,7 +191,7 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 162)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 163)
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
         self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},
                          {field for fields in limits.values() for field in fields} | LINKED)

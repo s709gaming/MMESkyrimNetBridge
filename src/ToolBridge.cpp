@@ -31,8 +31,8 @@ constexpr Tool tools[] = {
      "Browse categories with {}. Search by everyday words, then get a key for its value and limits. Set one value or preview and apply a group. Only set and apply require confirm=true. Check result with the ticket."},
     {"mme_armor_conversion", "actor action kind", "Add or remove one fitting on worn clothing. Use action add or remove and kind milk, living, parasite or dwemer. Unlock first. Other copies stay unchanged.", true},
     {"mme_armor_service", "actor action days?", "Use refit, unlock, remove or lock. Only lock takes days (0.1 to 30 game days). Remove takes off special armor. To detach a fitting use mme_armor_conversion.", true},
-    {"mme_follower_status", "actor=all", "Read Milk Maid follower slots or check one NPC, including AI, blockers, response times in seconds and the current roster stamp. A negative time means unobserved."},
-    {"mme_follower", "action stamp actor?", "Use a fresh stamp from mme_follower_status. Choose follow, dismiss or recheck with an NPC reference. Omit actor for dismiss_all.", true},
+    {"mme_follower_status", "actor=all", "Read the roster and stamp, or check one NPC for protection, movement and delays. Negative times mean no sample."},
+    {"mme_follower", "action stamp actor?", "Copy the stamp from mme_follower_status. Use follow, dismiss or recheck for one NPC. Omit actor for dismiss_all.", true},
     {"mme_leak_status", "actor=player", "Check one loaded actor for equipped leaks, DW overrides, pending requests and duplicate risks. Milk FX rendering is unknown."},
     {"mme_leak_trigger", "trigger value", "Set dw_player or dw_npc for this save, or fx_climax, fx_sexlab, fx_spank or fx_breastplay for all saves. Use on or off. Check mme_leak_status first. Before enabling DW, disable fx_climax and fx_sexlab.", true},
     {"mme_milk_market", "", "Compare Sell All gold and demand across ten markets for the player's bottled milk. No sale or fees."},
@@ -426,7 +426,7 @@ Json setting(const Text& key, const Text& description) {
     const auto kind = lower(row[0]);
     auto rule = lower(row[4]);
     Json result{{"key",key},{"type",kind},{"current",row[1]},{"default",row[2]},{"description",row[3]},
-                {"scope",(kind == "original" || lower(key) == "general.followercontrols") ? "current save" : "shared across saves"}};
+                {"scope",(kind == "original" || lower(key) == "general.followercontrols" || lower(key) == "general.essentialfollowers") ? "current save" : "shared across saves"}};
     for (const auto& entry : menuRows) if (lower(Text(entry.key)) == lower(key)) {
         result["name"] = entry.label;
         result["description"] = entry.tip;
@@ -606,7 +606,22 @@ Json formatReply(const Text& name, const Json& args, const Strings& tasks, const
         return {{"stage",failed ? "failed" : "passed"},{"passed",passed},{"failed",failed},{"total",passed+failed}};
     }
     Json out = fields(first,name == "mme_roster");
-    if (name == "mme_follower_status") {
+    if (name == "mme_follower" || name == "mme_follower_status") {
+        const auto stage = lower(out.value("stage", ""));
+        require(!stage.empty(), "Missing follower result.");
+        out["stage"] = stage;
+        if (stage == "stale") out["hint"] = "Read mme_follower_status again and use the new stamp.";
+        if (stage == "disabled") out["hint"] = "Enable Follower Controls or use dismiss_all.";
+        if (stage == "unavailable") out["hint"] = "Check that Milk Maid Followers is installed and ready.";
+        if (stage == "busy") out["hint"] = "The roster is changing. Read it again.";
+        if (stage == "queued") out["hint"] = "Recheck requested. Read the NPC's status again.";
+        for (auto key : {"lastOrder", "assignment", "blocked"}) {
+            if (out.contains(key)) out[key] = lower(out[key].get<Text>());
+        }
+        // Papyrus returns signed form IDs, including negative light-plugin IDs.
+        for (auto key : {"lastOrderActor", "expected", "observed"}) {
+            if (out.contains(key)) out[key] = hexID(out[key].dump());
+        }
         for (int i = 1; i <= 10; ++i) {
             const auto key = "slot" + std::to_string(i);
             if (out.contains(key)) out[key] = hexID(out[key].is_string() ? out[key].get<Text>() : out[key].dump());

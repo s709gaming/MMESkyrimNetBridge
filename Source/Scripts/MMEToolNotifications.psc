@@ -196,6 +196,25 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
     If (tool == "mme_request_action" || tool == "mme_scene_start" || tool == "mme_scene_cancel") && StringUtil.Find(reply, "|requestId=") >= 0
         Return
     EndIf
+    ; Follower orders return a stage. Successful orders stay quiet.
+    If tool == "mme_follower"
+        If StringUtil.Find(answer, "\"error\":") >= 0
+            Rejected(tool)
+        ElseIf reply == "stage=following" || reply == "stage=dismissed" || reply == "stage=queued" || reply == "stage=already_following"
+            Return
+        ElseIf reply == "stage=stale"
+            Show(MMELocalization.Text("The follower list changed. Check it and try again."))
+        ElseIf reply == "stage=disabled"
+            Show(MMELocalization.Text("Follower commands are off."))
+        ElseIf reply == "stage=busy_actor"
+            Show(MMELocalization.Text("She's busy. Try again later."))
+        ElseIf reply == "stage=full"
+            Show(MMELocalization.Text("Your group is full. Let someone go first."))
+        Else
+            Rejected(tool)
+        EndIf
+        Return
+    EndIf
     If StringUtil.Find(reply, "stage=queued|") == 0
         Return
     EndIf

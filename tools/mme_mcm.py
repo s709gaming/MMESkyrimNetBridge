@@ -142,7 +142,7 @@ def unpack(key, description):
         raise ValueError("Incomplete setting information. Check the installed MME version.")
     rule = choices[0].casefold()
     details = dict(key=key, description=help_text, type=kind.casefold(), writable=rule not in ERRORS)
-    if kind.casefold() == "original":
+    if kind.casefold() == "original" or key.casefold() in ("general.followercontrols", "general.essentialfollowers"):
         details["scope"] = "current save"
     if note := NOTES.get(key.casefold()):
         details["note"] = note
@@ -151,8 +151,8 @@ def unpack(key, description):
         choices = []
     elif rule == "range":
         _, minimum, maximum, step, unit = choices
-        details.update(minimum=float(minimum), maximum=float(maximum), step=float(step), unit=unit,
-                       scope="current save" if kind.casefold() == "original" or key.casefold() == "general.followercontrols" else "settings file")
+        details.update(minimum=float(minimum), maximum=float(maximum), step=float(step), unit=unit)
+        details.setdefault("scope", "settings file")
         choices = []
 
     def canonical(value):
@@ -765,7 +765,7 @@ def build_server(server):
 
     @mcp.tool(annotations=WRITE)
     async def mme_set_setting(key: SettingKey, value: SettingValue) -> dict[str, Any]:
-        """Change one setting and verify it. Original settings and General's Production, Speed, Duration and Prices need a game save. Others can affect all saves."""
+        """Change one setting and verify it. Check its scope first. Shared changes affect all saves."""
         async with menu() as request:
             return await save(request, key, value)
 
@@ -795,7 +795,7 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_follower_status(actor: Annotated[str, Field(description="Use all for the roster or an eight-digit NPC reference ID for one Milk Maid.")] = "all") -> dict[str, Any]:
-        """Read the group or check one NPC reference for movement, delays and the current roster stamp."""
+        """Read the roster and stamp, or check one NPC for protection, movement and delays. Negative times mean no sample."""
         return await support("mme_follower_status", actor=actor)
 
     @mcp.tool(annotations=ACTION)
@@ -805,12 +805,12 @@ def build_server(server):
         confirm: Confirm,
         actor: Annotated[str | None, Field(description="NPC reference ID. Leave this out for dismiss_all.")] = None,
     ) -> dict[str, Any]:
-        """Use the stamp from mme_follower_status. Supply an NPC reference except for dismiss_all."""
+        """Use a fresh roster stamp. Recheck asks the manager to review the assignment. Read status again for the result."""
         return await support("mme_follower", action=action, stamp=stamp, actor=actor, confirm=confirm)
 
     @mcp.tool(annotations=READ)
     async def mme_leak_status(actor: Character = "player") -> dict[str, Any]:
-        """Inspect the selected effect, fullness, threshold, clothing, last request, DW override and scene triggers. Separate actual effects, pending requests and climax conflicts. Milk FX rendering is unknown."""
+        """Check active leaks, pending effects, clothing and trigger conflicts. Milk FX rendering is unknown."""
         return await support("mme_leak_status", actor=actor)
 
     @mcp.tool(annotations=ACTION)

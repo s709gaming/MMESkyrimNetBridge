@@ -55,6 +55,17 @@ class Notices(unittest.TestCase):
                 self.n.Result(name, [], "status", "{}")
                 self.assertEqual(self.messages, [])
 
+    def test_follower_receipts(self):
+        for stage in ("following", "dismissed", "already_following", "queued"):
+            self.n.Result("mme_follower", [], "stage="+stage, json.dumps({"stage":stage}))
+        self.assertEqual(self.messages, [])
+        self.n.Result("mme_follower", [], "stage=following", '{"error":"invalid reply"}')
+        self.assertIn("could not complete", self.messages.pop())
+        for stage, message in (("stale", "list changed"), ("disabled", "are off"), ("busy_actor", "busy"), ("release_failed", "could not complete")):
+            self.n.Result("mme_follower", [], "stage="+stage, "{}")
+            self.assertIn(message, self.messages.pop())
+        self.assertEqual(self.messages, [])
+
     def test_routes_send_one_notice_and_preserve_reply(self):
         env = self.env
         native = env["MMEExtensionsNative"]

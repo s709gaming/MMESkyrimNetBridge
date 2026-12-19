@@ -4,6 +4,7 @@ Int Function GetAPIVersion() Global
     Return 1
 EndFunction
 
+; The base mod can run without the Followers plugin.
 MMEActorManager Function Get() Global
     Return Quest.GetQuest("MMEExt_ActorManager") as MMEActorManager
 EndFunction
@@ -39,6 +40,7 @@ String Function Tool(String reference, String actionName, String stamp) Global
     If actionName == "status"
         Return service.Status(who)
     EndIf
+    ; Keep the same roster revision through validation and execution.
     Int revision = service.Revision
     If stamp != service.Stamp()
         Return "stage=stale"

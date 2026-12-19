@@ -88,6 +88,15 @@ for (int i = 1; i <= count; i++) {
     quest.Aliases.Add(slot);
     Bind(i, "MMEManagedActorAlias");
 }
+// Keep the published form IDs. Only the greeting needs an override.
+var core = SkyrimMod.CreateFromBinary(Path.Combine(output, "../../../MMEAlert.esp"), SkyrimRelease.SkyrimSE);
+var original = core.DialogTopics.Single(t => t.FormKey == FormKey.Factory("06544A:MilkModNEW.esp"));
+var greeting = original.DeepCopy();
+var opening = greeting.Responses.Single(r => r.FormKey == FormKey.Factory("06544B:MilkModNEW.esp"));
+greeting.Responses.Clear();
+greeting.Responses.Add(opening);
+var existing = opening.LinkTo.Select(x => x.FormKey).ToArray();
+mod.DialogTopics.Add(greeting);
 Dialogue(false, "Follow me on a milky adventure!", "Lead the way. I'll bring the milk.");
 Dialogue(true, "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
 
@@ -95,7 +104,7 @@ void Dialogue(bool dismiss, string prompt, string reply) {
     string action = dismiss ? "Dismiss" : "Invite";
     string name = "MMEExt_Follower" + action;
     var branch = new DialogBranch(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
-        EditorID = name + "Branch", Flags = DialogBranch.Flag.TopLevel, Quest = new FormLink<IQuestGetter>(quest.FormKey)
+        EditorID = name + "Branch", Flags = 0, Quest = new FormLink<IQuestGetter>(quest.FormKey)
     };
     var topic = new DialogTopic(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
         EditorID = name, Name = prompt, Priority = 55, SubtypeName = new RecordType("CUST"),
@@ -136,16 +145,39 @@ void Dialogue(bool dismiss, string prompt, string reply) {
     }
     topic.Responses.Add(info);
     mod.DialogTopics.Add(topic);
+    opening.LinkTo.Add(topic.FormKey);
 }
+// Clearing one of these aliases removes only our protection.
+var protection = new Quest(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
+    EditorID = "MMEExt_FollowerProtection", Flags = Quest.Flag.StartGameEnabled,
+    Priority = 45, NextAliasID = count + 1, QuestFormVersion = 46
+};
+for (int i = 1; i <= count; i++) {
+    protection.Aliases.Add(new QuestAlias {
+        ID = (uint)i, Name = $"MMEExt_Essential{i:D2}", Type = QuestAlias.TypeEnum.Reference,
+        Flags = QuestAlias.Flag.Optional | QuestAlias.Flag.AllowReserved | QuestAlias.Flag.Essential
+    });
+}
+mod.Quests.Add(protection);
 mod.WriteToBinary(path);
 var check = SkyrimMod.CreateFromBinary(path, SkyrimRelease.SkyrimSE);
-var q = check.Quests.Single();
+var q = check.Quests.Single(x => x.FormKey == quest.FormKey);
+var shields = check.Quests.Single(x => x.FormKey == protection.FormKey);
+var nested = check.DialogTopics.Single(t => t.FormKey == original.FormKey);
+var links = nested.Responses.Single().LinkTo.Select(x => x.FormKey).ToArray();
+var added = check.DialogTopics.Where(t => t.FormKey.ModKey == mod.ModKey).Select(t => t.FormKey).ToHashSet();
+var overrides = new HashSet<FormKey> { original.FormKey, opening.FormKey };
+if (nested.Responses.Single().FormKey != opening.FormKey || links.Length != existing.Length + 2 ||
+    !links.Take(existing.Length).SequenceEqual(existing) || !added.SetEquals(links.Skip(existing.Length)) ||
+    check.DialogBranches.Any(b => b.Flags.GetValueOrDefault().HasFlag(DialogBranch.Flag.TopLevel)) ||
+    check.Quests.Count != 2 || shields.Aliases.Count != count)
+    throw new InvalidDataException("Unexpected follower dialogue or protection change");
 if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
-    || check.EnumerateMajorRecords().Any(x => x.FormKey.ModKey != mod.ModKey || x.FormKey.ID > 0xFFF || x.IsDeleted)
+    || check.EnumerateMajorRecords().Any(x => x.IsDeleted || (x.FormKey.ModKey == mod.ModKey ? x.FormKey.ID > 0xFFF : !overrides.Contains(x.FormKey)))
     || !check.ModHeader.MasterReferences.Select(m => m.Master.FileName.String).ToHashSet().SetEquals(["Skyrim.esm", "MilkModNEW.esp", "MMEAlert.esp"])
     || q.Aliases.Count != count + 1 || q.VirtualMachineAdapter!.Aliases.Count != count + 1
-    || check.DialogTopics.Count != 2
-    || check.DialogTopics.SelectMany(t => t.Responses).Count(r =>
+    || check.DialogTopics.Count != 3
+    || check.DialogTopics.Where(t => added.Contains(t.FormKey)).SelectMany(t => t.Responses).Count(r =>
         r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData) &&
         r.Conditions.Any(c => c.Data is GetSittingConditionData) &&
         r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1
@@ -155,11 +187,14 @@ for (int i = 1; i <= count; i++) {
     var slot = q.Aliases.Single(a => a.ID == i);
     var pack = check.Packages.Single(p => p.FormKey == slot.PackageData.Single().FormKey);
     var gate = (GetGlobalValueConditionData)pack.Conditions[1].Data;
-    if (pack.EditorID != $"MMEExt_FollowPlayer{i:D2}" ||
+    var shield = shields.Aliases.Single(a => a.ID == i);
+    if (!shield.Flags.GetValueOrDefault().HasFlag(QuestAlias.Flag.Essential) || shield.PackageData.Count != 0 ||
+        pack.EditorID != $"MMEExt_FollowPlayer{i:D2}" ||
         gate.Global.Link.FormKey != check.Globals.Single(g => g.EditorID == $"MMEExt_FollowAllowed{i:D2}").FormKey ||
         q.VirtualMachineAdapter.Aliases.Single(a => a.Property.Alias == i).Scripts.Single().Name != "MMEManagedActorAlias")
         throw new InvalidDataException($"Wrong slot binding {i}");
 }
 uint questId = ((uint)check.ModHeader.MasterReferences.Count << 24) | q.FormKey.ID;
-File.WriteAllBytes(Path.Combine(output,"SEQ",Path.ChangeExtension(file,"seq")), BitConverter.GetBytes(questId));
-Console.WriteLine($"PASS {count} follower slots, package gates, dialogue, ESL and clean records. Quest {questId:X8}");
+File.WriteAllBytes(Path.Combine(output,"SEQ",Path.ChangeExtension(file,"seq")), BitConverter.GetBytes(questId)
+    .Concat(BitConverter.GetBytes((questId & 0xFF000000) | protection.FormKey.ID)).ToArray());
+Console.WriteLine($"PASS {count} follower slots, essential aliases, nested dialogue, ESL and only the greeting override. Quest {questId:X8}");

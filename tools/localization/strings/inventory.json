@@ -6,7 +6,7 @@
   "Source\\MMECompatibilityOverrides\\MilkPlayerLoadGame.psc": 4,
   "Source\\MMECompatibilityOverrides\\MilkQUEST.psc": 57,
   "Source\\Scripts\\MMEAlchemistDialogue.psc": 1,
-  "Source\\Scripts\\MMEAlertsMCM.psc": 779,
+  "Source\\Scripts\\MMEAlertsMCM.psc": 784,
   "Source\\Scripts\\MMEAlertsSkyrimNet.psc": 11,
   "Source\\Scripts\\MMEArmorConfirmation.psc": 13,
   "Source\\Scripts\\MMEArmorScript.psc": 1,
@@ -40,11 +40,11 @@
   "Source\\Scripts\\MMESkyrimNetVoiceControls.psc": 1,
   "Source\\Scripts\\MMEThoughts.psc": 1,
   "Source\\Scripts\\MMETimedArmorLock.psc": 2,
-  "Source\\Scripts\\MMEToolNotifications.psc": 42,
+  "Source\\Scripts\\MMEToolNotifications.psc": 54,
   "Source\\Scripts\\MMETrapArmorDialogue.psc": 1,
   "fomod\\choices\\elsie-compatibility\\MME Extensions - Elsie LaVache Fix.esp": 8,
   "fomod\\choices\\maid-roster-ui\\MME Extensions - Maid Roster.esp": 1,
   "fomod\\choices\\milk-leaks\\MME Extensions - Milk Leaks.esp": 1,
-  "Source\\Scripts\\MMEActorManager.psc": 3,
-  "fomod\\choices\\followers\\MME Extensions - Followers.esp": 5
+  "Source\\Scripts\\MMEActorManager.psc": 4,
+  "fomod\\choices\\followers\\MME Extensions - Followers.esp": 8
 }

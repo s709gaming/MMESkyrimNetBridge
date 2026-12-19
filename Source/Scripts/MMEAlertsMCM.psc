@@ -726,6 +726,7 @@ Int Function GetVersion()
     Return 186
 EndFunction
 
+Int followerEssential = -1
 Int followerSwitch = -1
 Int followerDismiss = -1
 Int followerRevision
@@ -739,6 +740,7 @@ Function DrawFollowers()
     EndIf
     followerRevision = manager.Revision
     followerSwitch = AddToggleOption(MMELocalization.Text("Follower Controls"), manager.Controls)
+    followerEssential = AddToggleOption(MMELocalization.Text("Essential Followers"), manager.EssentialFollowers)
     Int count = manager.Count()
     Int flags = 0
     If count == 0
@@ -766,12 +768,19 @@ EndFunction
 Function SelectFollower(Int option)
     MMEActorManager manager = MMEActorManagerAPI.Get()
     If !manager || !manager.Ready || manager.Revision != followerRevision
+        ShowMessage(MMELocalization.Text("The follower list changed. Check it and try again."), False)
         ForcePageReset()
         Return
     EndIf
     String result = ""
     If option == followerSwitch
-        manager.SetControls(!manager.Controls)
+        If !manager.SetControls(!manager.Controls)
+            result = "setting_failed"
+        EndIf
+    ElseIf option == followerEssential
+        If !manager.SetEssential(!manager.EssentialFollowers)
+            result = "setting_failed"
+        EndIf
     ElseIf option == followerDismiss
         If ShowMessage(MMELocalization.Text("Dismiss all Milk Maid followers? Other followers will stay with you.") + " (" + manager.Count() + ")")
             result = manager.DismissAll(followerRevision)
@@ -783,8 +792,16 @@ Function SelectFollower(Int option)
             result = manager.Order(member, True, followerRevision)
         EndIf
     EndIf
-    If result != "" && result != "dismissed"
-        ShowMessage(MMELocalization.Text("Couldn't dismiss everyone. Check the follower list and try again."), False)
+    If result == "setting_failed"
+        ShowMessage(MMELocalization.Text("Couldn't change this setting. Try again."), False)
+    ElseIf result == "stale"
+        ShowMessage(MMELocalization.Text("The follower list changed. Check it and try again."), False)
+    ElseIf result != "" && result != "dismissed"
+        If option == followerDismiss
+            ShowMessage(MMELocalization.Text("Couldn't dismiss everyone. Check the follower list and try again."), False)
+        Else
+            ShowMessage(MMELocalization.Text("Couldn't dismiss her. Check the follower list and try again."), False)
+        EndIf
     EndIf
     ForcePageReset()
 EndFunction
@@ -1983,6 +2000,7 @@ EndFunction
 
 ; Renders the selected SkyUI page from persisted JContainers settings.
 Event OnPageReset(String page)
+    followerEssential = -1
     followerSwitch = -1
     followerDismiss = -1
     followerRows = None
@@ -2310,13 +2328,16 @@ EndEvent
 ; Gives every visible setting a short explanation for players and screen readers.
 Event OnOptionHighlight(Int option)
     If option >= 0 && option == followerSwitch
-        SetInfoText(MMELocalization.Text("Show follower dialogue and commands. Turning this off keeps your current Milk Maids following you."))
+        SetInfoText(MMELocalization.Text("Show follower commands. Turning them off keeps your current followers."))
+        Return
+    ElseIf option >= 0 && option == followerEssential
+        SetInfoText(MMELocalization.Text("Your Milk Maid followers cannot die while following you."))
         Return
     ElseIf option >= 0 && option == followerDismiss
-        SetInfoText(MMELocalization.Text("Dismiss your Milk Maid followers even when controls are off. They stay registered as Milk Maids."))
+        SetInfoText(MMELocalization.Text("Dismiss all Milk Maid followers, even with commands off. They stay Milk Maids."))
         Return
     ElseIf option >= 0 && followerRows && followerRows.Find(option, 1) > 0
-        SetInfoText(MMELocalization.Text("End this trip. She will still be a Milk Maid."))
+        SetInfoText(MMELocalization.Text("Dismiss her as a follower. She stays a Milk Maid."))
         Return
     EndIf
     If option < 0
@@ -2524,7 +2545,7 @@ Event OnOptionHighlight(Int option)
         Return
     EndIf
     If option == chestArmorTrapOption
-        SetInfoText(MMELocalization.Text("Master switch for JSON-backed Living, Parasite and Dwemer treasure-chest armor traps. Default on."))
+        SetInfoText(MMELocalization.Text("Let trapped treasure chests equip Living, Parasite or Dwemer Armor."))
         Return
     ElseIf option == armorTrapNearbyAlliesOption
         SetInfoText(MMELocalization.Text("Allow a nearby female follower, friend, or non-hostile Milk Maid to receive a modded armor trap."))
@@ -2775,7 +2796,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == elsieDetectedOption
         SetInfoText(MMELocalization.Text("Read-only detection status for Elsie LaVache 3.4. Install the recommended Elsie FOMOD compatibility patch to enable its breastfeeding integration."))
     ElseIf option == elsieBreastfeedingMilkEffectsOption
-        SetInfoText(MMELocalization.Text("After a completed Elsie ELV_Taste breastfeeding scene, give the drinker the normal MME Extensions breastfeeding milk effects. Also requires Breastfeeding Gives Milk above. Default on."))
+        SetInfoText(MMELocalization.Text("Apply milk effects after breastfeeding with Elsie. Requires Breastfeeding Gives Milk."))
     ElseIf option == skyrimNetStatusOption
         SetInfoText(MMELocalization.Text("Shows whether SkyrimNet.esp is active."))
     ElseIf option == skyrimNetMilkStatusesOption
@@ -2951,7 +2972,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == dwemerEffectChanceOption
         SetInfoText(MMELocalization.Text("Set each eligible Dwemer Armor wearer's independent chance to be affected during a check."))
     ElseIf option == dwemerEffectNotificationOption
-        SetInfoText(MMELocalization.Text("Show one JSON-driven Dwemer flavor notification per successful cycle."))
+        SetInfoText(MMELocalization.Text("Show a message each time the Dwemer effect works."))
     ElseIf option == dwemerEffectSoundOption
         SetInfoText(MMELocalization.Text("Play the existing low reaction sound on the notification wearer. Uses the global sound toggle and volume."))
     ElseIf option == dwemerEffectNarrationOption
@@ -2977,7 +2998,7 @@ EndEvent
 
 ; Persists toggle changes and refreshes only controllers affected by that option.
 Event OnOptionSelect(Int option)
-    If option >= 0 && (option == followerSwitch || option == followerDismiss || (followerRows && followerRows.Find(option, 1) > 0))
+    If option >= 0 && (option == followerSwitch || option == followerEssential || option == followerDismiss || (followerRows && followerRows.Find(option, 1) > 0))
         SelectFollower(option)
         Return
     EndIf

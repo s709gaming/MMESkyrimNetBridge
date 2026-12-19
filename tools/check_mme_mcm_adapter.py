@@ -75,6 +75,10 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         data = menu.unpack("general.Production", "original|100.000000|100|Production|range|0|200|10|%")
         self.assertEqual((data["minimum"], data["maximum"], data["step"], data["unit"]), (0, 200, 10, "%"))
         self.assertEqual(data["scope"], "current save")
+        for field in ("followerControls", "essentialFollowers"):
+            setting = menu.unpack("general." + field, "switch|Off|On|Followers|Off|On")
+            self.assertEqual(setting["scope"], "current save")
+            self.assertTrue(setting["writable"])
         info = menu.unpack("body.enableMilkLeaks", "switch|Off|On|Leaks|needs_leaks")
         self.assertFalse(info["writable"])
         self.assertIn("Oninus", info["reason"])
