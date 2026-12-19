@@ -211,7 +211,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 ## 🐙 Erotic Armor Modifications
 
 - 💉 Tentacle and Dwemer attachments tease you, inject aphrodisiacs, stimulate milk production, and drain your delicious bounty.
-- 🔨 Blacksmiths modify armor to accommodate generous curves or conceal milking attachments.
+- 🔨 Blacksmiths modify armor to accommodate generous curves or conceal milking attachments for you or any nearby Milk Maid.
 - ⚙️ Install Dwemer devices that tease and milk their wearers.
 - 🧪 Alchemists and Court Wizards can fit devious tentacles beneath ordinary armor.
 - 👙 Treasure chests can corrupt the chest armor you're wearing with milk-thirsty tentacles or devious Dwemer attachments. Time to see the blacksmith!
@@ -258,6 +258,12 @@ Main requirement: Milk Mod Economy (and its requirements)
 > [Oninus Lactis NG](https://www.loverslab.com/topic/250239-oninus-lactis-ng/)
 
 - Leak when your bountiful assets are bursting at the seams! Everyone will notice!
+
+## 🥛 Milk FX Integration
+
+> [Milk FX](https://www.nexusmods.com/skyrimspecialedition/mods/202130)
+
+- When your cups runneth over, milk spurts and leaks in glorious 3D! Front row? Bring a towel!
 
 ## 🥛 Skyrim Drinks Milk
 
