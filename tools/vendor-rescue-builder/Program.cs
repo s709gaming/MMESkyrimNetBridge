@@ -1,5 +1,6 @@
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Plugins.Binary.Parameters;
 using Mutagen.Bethesda.Skyrim;
 
@@ -42,7 +43,7 @@ question.Conditions.Clear();
 question.LinkTo.Clear();
 question.Responses.Clear();
 question.Topic.SetTo(parent.FormKey);
-question.Responses.Add(self.Responses.Single().Responses[0].DeepCopy());
+question.Responses.Add(self.Responses.Single(i => i.EditorID == "MMEExt_TrapArmorRemoval").Responses[0].DeepCopy());
 question.Responses[0].Text = "Whose armor has gotten a little too attached?";
 var master = new GetGlobalValueConditionData();
 master.Global.Link.SetTo(enabledKey);
@@ -57,14 +58,46 @@ foreach (var faction in factions)
         Flags = faction == factions[1] || faction == factions[2] ? Condition.Flag.OR : 0
     });
 }
-foreach (var (topic, prompt) in new[] { (self, selfPrompt), (group, groupPrompt) })
+// Keep the original smith INFOs and the same removal scripts for all three trades.
+string[] trades = ["", "Alchemist", "Mage"];
+string[] playerReplies = [
+    "Defeated by your own wardrobe? Hold still. I know just where to tap.",
+    "A drop of this under the clasp. If anyone asks, it's for stubborn jars.",
+    "One little unbinding spell. Do hold on to anything you'd like to keep on."
+];
+string[] followerReplies = [
+    "Line them up. A tap here, a tug there. I do love a good strip of steel.",
+    "Send them over. I've a cure for unhealthy attachments. Works on armor, too.",
+    "Gather them round. Last time I cast this, someone lost a perfectly good pair of trousers."
+];
+foreach (var (topic, prompt, id, replies) in new[] {
+    (self, selfPrompt, "MMEExt_TrapArmorRemoval", playerReplies),
+    (group, groupPrompt, "MMEExt_FollowerArmorRescue", followerReplies)
+})
 {
-    var info = topic.Responses.Single();
     topic.Name = prompt;
-    info.Prompt = prompt;
-    info.Conditions.Clear();
-    if (topic == group)
-        info.Responses[0].Text = "Gladly. Send them over and I'll see about a few discreet little breakups.";
+    var original = topic.Responses.Single(i => i.EditorID == id);
+    for (int trade = 0; trade < trades.Length; trade++)
+    {
+        var name = id + trades[trade];
+        var info = topic.Responses.SingleOrDefault(i => i.EditorID == name);
+        if (info == null)
+        {
+            info = original.Duplicate(mod.GetNextFormKey());
+            info.EditorID = name;
+            topic.Responses.Add(info);
+        }
+        info.Prompt = prompt;
+        info.Responses.Single().Text = replies[trade];
+        info.Conditions.Clear();
+        // A merchant with several trades gets one reply, in the same order as the menu.
+        for (int i = 0; i <= trade; i++)
+        {
+            var role = new GetInFactionConditionData();
+            role.Faction.Link.SetTo(new FormKey(ModKey.FromFileName("Skyrim.esm"), factions[i + 1]));
+            info.Conditions.Add(new ConditionFloat { ComparisonValue = i == trade ? 1 : 0, Data = role });
+        }
+    }
     opening.LinkTo.RemoveAll(link => link.FormKey == topic.FormKey);
     question.LinkTo.Add(topic.FormKey);
 }
@@ -83,8 +116,10 @@ if (entry.LinkTo.Count(l => l.FormKey == parent.FormKey) != 1 ||
     throw new InvalidDataException("Vendor rescue dialogue graph failed readback");
 foreach (var topic in new[] { self, group })
 {
-    var child = output.DialogTopics.Single(t => t.FormKey == topic.FormKey).Responses.Single();
-    if (child.Conditions.Count != 0 || child.VirtualMachineAdapter?.ScriptFragments?.OnBegin == null)
-        throw new InvalidDataException("Vendor rescue action missing or gated");
+    var children = output.DialogTopics.Single(t => t.FormKey == topic.FormKey).Responses;
+    if (children.Count != trades.Length || children.Any(child =>
+        child.VirtualMachineAdapter?.ScriptFragments?.OnBegin == null ||
+        !child.Conditions.SequenceEqual(topic.Responses.Single(i => i.FormKey == child.FormKey).Conditions)))
+        throw new InvalidDataException("Check vendor rescue replies and removal scripts.");
 }
-Console.WriteLine("PASS: one vendor entry, master and profession conditions, two independent action children");
+Console.WriteLine("PASS: one vendor entry, two actions and three trades with separate replies");

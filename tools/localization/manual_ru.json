@@ -842,7 +842,6 @@
   "Whose armor has gotten a little too attached?": "И к кому доспехи так привязались?",
   "Mine. I'd like to slip into something that lets me slip back out.": "Ко мне. Хочется надеть что-то, из чего можно и выскользнуть.",
   "My followers'. Could you get them out of those clingy things?": "К моим спутникам. Поможете снять эти прилипчивые штуки?",
-  "Gladly. Send them over and I'll see about a few discreet little breakups.": "Охотно. Подведите их, и я устрою несколько тихих расставаний.",
   "Help is on the way for {actor} and that clingy armor.": "Помощь уже рядом! {actor} скоро расстанется с прилипчивыми доспехами.",
   "Help is on the way for {count} companions in clingy armor.": "На помощь спутникам в прилипчивых доспехах уже спешат. Их число: {count}.",
   "Trap Settings": "Настройки ловушек",
@@ -1595,5 +1594,11 @@
   "My kind of woman! I know just the thing. It'll wrap around her very nicely.": "Вот это женщина! Знаю, что ей нужно. Обовьёт её как надо.",
   "Me? Purely for research, of course.": "Мне? Разумеется, исключительно ради науки.",
   "Of course. I'll find her tentacles a more appreciative home.": "Конечно. Найду для её щупалец дом, где их оценят.",
-  "Mine? Yes, well. Research concluded.": "Мои? Что ж. Исследование окончено."
+  "Mine? Yes, well. Research concluded.": "Мои? Что ж. Исследование окончено.",
+  "Defeated by your own wardrobe? Hold still. I know just where to tap.": "Собственный наряд одолел? Замри. Я знаю, куда стукнуть.",
+  "A drop of this under the clasp. If anyone asks, it's for stubborn jars.": "Капельку под застёжку. Если спросят, это для тугих крышек.",
+  "One little unbinding spell. Do hold on to anything you'd like to keep on.": "Одно маленькое заклинание. Придержи всё, что хочешь оставить на себе.",
+  "Line them up. A tap here, a tug there. I do love a good strip of steel.": "Ставь их в очередь. Тут стукнуть, там потянуть. Люблю снимать стружку.",
+  "Send them over. I've a cure for unhealthy attachments. Works on armor, too.": "Зови их сюда. У меня есть средство от нездоровой привязанности. На доспехи тоже действует.",
+  "Gather them round. Last time I cast this, someone lost a perfectly good pair of trousers.": "Собери их в кружок. В прошлый раз от этого заклинания кто-то лишился вполне приличных штанов."
 }

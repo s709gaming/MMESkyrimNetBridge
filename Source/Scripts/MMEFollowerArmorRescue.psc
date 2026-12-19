@@ -31,7 +31,9 @@ Bool Function TryRescueNearbyCompanions(Actor blacksmith) Global
     ; Validate the vendor above, but scan from the player. Followers can stand
     ; in a neighboring exterior cell even while the blacksmith remains close
     ; enough for dialogue; the MCM route already proved this anchor reliable.
-    Return RescueNearbyCompanionsFromAnchor(Game.GetPlayer(), "Follower Vendor Assistance", True)
+    ; Only a smith gets the smith's success line.
+    Bool smith = MMEVendorServices.InTrade(blacksmith, 0x05091D)
+    Return RescueNearbyCompanionsFromAnchor(Game.GetPlayer(), "Follower Vendor Assistance", smith)
 EndFunction
 
 Bool Function TryDebugRescueNearbyCompanions() Global

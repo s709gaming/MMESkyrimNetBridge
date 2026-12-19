@@ -1021,7 +1021,7 @@ if (Test-Path -LiteralPath $pluginPath) {
         !$pluginText.Contains("MMEExt_TrapArmorRemovalTopic") -or
         !$pluginText.Contains("Fragment_RemoveTimedTrapArmor") -or
         !$pluginText.Contains("Mine. I'd like to slip into something that lets me slip back out.") -or
-        !$pluginText.Contains("Oh, look at you. Thoroughly defeated by your own wardrobe. Hold still, I'll tease it off.")) {
+        !$pluginText.Contains("Defeated by your own wardrobe? Hold still. I know just where to tap.")) {
         throw "MMEAlert.esp is missing the timed trap armor service dialogue records or requested text."
     }
     if (!$pluginText.Contains("MMEExt_MilkingEquipmentRefitState") -or
@@ -1035,7 +1035,7 @@ if (Test-Path -LiteralPath $pluginPath) {
         !$pluginText.Contains("MMEExt_FollowerArmorRescueTopic") -or
         !$pluginText.Contains("Fragment_RescueFollowerArmor") -or
         !$pluginText.Contains("Could you help me or my followers with a rather embarrassing armor accident?") -or
-        !$pluginText.Contains("Gladly. Send them over and I'll see about a few discreet little breakups.")) {
+        !$pluginText.Contains("Line them up. A tap here, a tug there. I do love a good strip of steel.")) {
         throw "MMEAlert.esp is missing the follower armor rescue dialogue records or requested text."
     }
     Copy-Item -LiteralPath $pluginPath -Destination $stageDir

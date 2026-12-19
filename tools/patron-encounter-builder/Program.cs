@@ -178,7 +178,7 @@ static void PatchPatronDialogue(string input,string output)
  var core=SkyrimMod.CreateFromBinary(input,SkyrimRelease.SkyrimSE);
  var opening=core.DialogTopics.SelectMany(t=>t.Responses).Single(i=>i.FormKey==FormKey.Factory("06544B:MilkModNEW.esp"));
  var donorTopic=core.DialogTopics.Single(t=>t.EditorID=="MMEExt_FollowerArmorRescueTopic");
- var donorInfo=donorTopic.Responses.Single();
+ var donorInfo=donorTopic.Responses.Single(i=>i.EditorID=="MMEExt_FollowerArmorRescue");
  foreach(var (suffix,prompt,reply,receive) in new[]
  {
   ("Offer","Are you thirsty? How about a sip from my juicy melons?","I'm positively parched! I could drink every drop of your sweet nectar!",false),

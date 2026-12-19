@@ -564,7 +564,7 @@ static void AddTrapArmorDialogue(SkyrimMod mod)
     const string topicId = "MMEExt_TrapArmorRemovalTopic";
     const string infoId = "MMEExt_TrapArmorRemoval";
     const string prompt = "I'm stuck. Can you help get this off me?";
-    const string answer = "Oh, look at you. Thoroughly defeated by your own wardrobe. Hold still, I'll tease it off.";
+    const string answer = "Defeated by your own wardrobe? Hold still. I know just where to tap.";
 
     if (mod.Globals.Any(x => x.EditorID == stateId)
         || mod.DialogTopics.Any(x => x.EditorID == topicId)
@@ -644,7 +644,9 @@ static bool CheckRescueMenu(SkyrimMod mod, DialogResponses opening, DialogRespon
     if (opening.LinkTo.Count(l => l.FormKey == parent.FormKey) != 1
         || opening.LinkTo.Any(l => l.FormKey == self || l.FormKey == group)
         || !menu.LinkTo.Select(l => l.FormKey).SequenceEqual(new[] { self, group })
-        || menu.Conditions.Count != 5 || info.Conditions.Count != 0)
+        || menu.Conditions.Count != 5 || info.Conditions.Count != 1
+        || info.Conditions[0] is not ConditionFloat { ComparisonValue: 1, Data: GetInFactionConditionData smith }
+        || smith.Faction.Link.FormKey != FormKey.Factory("05091D:Skyrim.esm"))
         throw new InvalidDataException("Check the shared vendor menu, its conditions and both rescue choices.");
     return true;
 }
@@ -999,7 +1001,7 @@ static void CheckFollowerArmorRescueDialogue(SkyrimMod mod)
         throw new InvalidDataException("Follower armor rescue INFO is missing its end-fragment fallback.");
     var prompt = shared ? "My followers'. Could you get them out of those clingy things?"
         : "Someone traveling with me had a rather embarrassing armor accident. Could you help?";
-    var answer = shared ? "Gladly. Send them over and I'll see about a few discreet little breakups."
+    var answer = shared ? "Line them up. A tap here, a tug there. I do love a good strip of steel."
         : "An accident, naturally. The armor looks smitten, your friends look suspiciously delighted, and somehow I'm the one expected to separate them. Bring them over.";
     if (info.Prompt != prompt || info.Responses.Count != 1 || info.Responses[0].Text != answer)
         throw new InvalidDataException("Follower armor rescue dialogue text changed unexpectedly.");

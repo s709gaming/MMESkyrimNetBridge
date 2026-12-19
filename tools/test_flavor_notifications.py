@@ -212,7 +212,10 @@ class ArmorServiceTests(unittest.TestCase):
                 friends=[NS(name='Lydia',IsEquipped=lambda item,s=state:s=='stuck' or (s=='late' and not waits)) for state in states]
                 env['Report'](len(friends),friends,['coat']*len(friends),smith)
                 self.assertEqual(len(self.lines),1)
-                self.assertIn(phrase,self.lines.pop())
+                message=self.lines.pop()
+                self.assertIn(phrase,message)
+                if states and set(states) <= {'off','late'}:
+                    self.assertEqual('smith' in message.lower(),smith)
                 self.assertEqual(waits,[3] if set(states)-{'off'} else [])
 
     def test_setback_never_claims_removal(self):
