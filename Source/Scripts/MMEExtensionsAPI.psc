@@ -7,9 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 31
+    Return 32
 EndFunction
 
+; Version 32 adds optional Milk Maid Follower status and orders.
 ; Version 31 combines the menu tools in mme_mcm. Older calls still work.
 ; Read the catalog first. No other mod or AI connection is needed to call these functions.
 String Function GetToolCatalog() Global

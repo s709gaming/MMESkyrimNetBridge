@@ -88,6 +88,13 @@ class State(unittest.TestCase):
 
 
 class Menu(unittest.TestCase):
+    def test_tool_catalog_and_papyrus_agree(self):
+        api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
+        version = int(api.split("Int Function GetAPIVersion()", 1)[1].split("Return", 1)[1].split()[0])
+        self.assertEqual(version, 32)
+        self.assertIn('{"api",%d}' % version, (ROOT / "src/ToolBridge.cpp").read_text())
+
+
     def test_menu_coverage(self):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
@@ -95,7 +102,8 @@ class Menu(unittest.TestCase):
         self.assertEqual(sum(map(len, rows.values())), 254)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 263)
+        self.assertEqual(len(entries), 264)
+        self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
         self.assertIn(("leakAtFullness", "switch", "1", "Leak at Fullness"), groups["body"])
         self.assertIn(("milkLeakProvider", "enum", "Original MME", "Milk Leak Effect"), groups["body"])
         self.assertIn(("enableMilkLeaks", "switch", "1", "Enable Milk Leaking"), groups["body"])
@@ -106,7 +114,7 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 161)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 162)
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
         self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},
                          {field for fields in limits.values() for field in fields} | LINKED)

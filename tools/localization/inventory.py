@@ -45,7 +45,7 @@ def main():
   for m in STR.finditer(p.read_text(encoding='utf-8')):
    value=decode(m[0])
    if human(value) and len(value)<1000:strings.add(value)
- plugins=[ROOT/'MMEAlert.esp',ROOT/'fomod/choices/maid-roster-ui/MME Extensions - Maid Roster.esp',ROOT/'fomod/choices/milk-leaks/MME Extensions - Milk Leaks.esp',ROOT/'fomod/choices/elsie-compatibility/MME Extensions - Elsie LaVache Fix.esp']
+ plugins=[ROOT/'MMEAlert.esp',ROOT/'fomod/choices/followers/MME Extensions - Followers.esp',ROOT/'fomod/choices/maid-roster-ui/MME Extensions - Maid Roster.esp',ROOT/'fomod/choices/milk-leaks/MME Extensions - Milk Leaks.esp',ROOT/'fomod/choices/elsie-compatibility/MME Extensions - Elsie LaVache Fix.esp']
  for p in plugins:
   values=set(plugin_strings(p.read_bytes()));strings.update(values);sources[str(p.relative_to(ROOT))]=len(values)
  # Remaining user-facing status labels / pages and source descriptors.

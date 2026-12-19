@@ -1,7 +1,7 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **31**.
+for other Skyrim mods. The current API version is **32**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
@@ -19,7 +19,9 @@ Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, previe
 - GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
 - ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
 
-## Tool catalog (API 28 to 31)
+## Tool catalog (API 28 to 32)
+
+Version 32 adds `mme_follower_status` and `mme_follower` for [Milk Maid Followers](Milk-Maid-Followers.md). Check the returned stage before sending an order. The companion plugin is optional.
 
 Version 29 adds original controls, character comparisons, adjustments, recovery, chest tests and settings groups.
 Use `MMEExtensionsAPI.MenuSetting("original.MilkPoll", "describe")` to read original setting limits.
@@ -27,7 +29,7 @@ For a read-only player check use `MMEExtensionsAPI.RunTool("mme_troubleshoot", "
 Check the API version first. The functions work directly in Papyrus without an MCP client.
 Read the connection guide below for field names, side effects and the settings ticket workflow.
 
-Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 29 operations.
+Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 31 operations.
 Use `MMEExtensionsAPI.RunTool("mme_status", "{}")` to read MME status.
 Both return JSON text. Check for an error or blocked result before continuing.
 For SkyLink and SkyrimNet examples see [the connection guide](SkyLink-MCM.md).
@@ -67,7 +69,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `31` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
+Returns `32` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
 
 ### Actions and actor details in version 27
 

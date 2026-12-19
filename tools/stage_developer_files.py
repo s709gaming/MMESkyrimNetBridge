@@ -34,7 +34,7 @@ def files():
     yield "CompilerOnly/MMEExtensionsAPI.psc", declarations((ROOT / API).read_text(encoding="utf-8-sig")).encode()
     yield "requirements.txt", b"mcp==1.27.2\n"
     for name in ("tools/mme_mcm.py", "tools/check_mme_mcm_adapter.py", "tools/examples/MMEStatusExample.psc",
-                 "docs/developer/SkyLink-MCM.md", "docs/developer/MCM-Catalog.md",
+                 "docs/developer/SkyLink-MCM.md", "docs/developer/Milk-Maid-Followers.md", "docs/developer/MCM-Catalog.md",
                  "docs/developer/MMEExtensions-Modding-API.md", "docs/Milk-Fullness-API.md",
                  "docs/developer/Exhaustion-API.md", "docs/developer/Shout-Breastfeeding.md"):
         data = (ROOT / name).read_bytes()

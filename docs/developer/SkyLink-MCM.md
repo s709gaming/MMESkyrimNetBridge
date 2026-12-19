@@ -13,7 +13,7 @@ to a location outside Skyrim. The installer skips it.
 - **AI clients** can use either connection below directly, or launch the
   optional `mme_mcm.py` tool set. Use one route at a time.
 
-## Use the 29 operations without another MCP server
+## Use the 31 operations without another MCP server
 
 Install the matching MME Extensions DLL and scripts together. Start the game,
 load a save and use either existing connection. No Python setup is needed.
@@ -133,6 +133,8 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | `mme_bug_report` | Export the entire Papyrus log to the same local file as Create Bug Report. Replaces the previous report. Review before sharing. |
 | `mme_trap_status` | Check the current MME mimic or worm, actor, stage, story pause and release. A blocker describes this instant and can clear. |
 | `mme_set_setting` for leaks | Use `body.milkLeakProvider`, `body.leakAtFullness`, `body.milkLeakThreshold`, `body.milkLeakThroughClothing`. Read choices with `mme_get_setting`. Off leaves independent mods alone. |
+| `mme_follower_status` | Omit `actor` for the roster or pass an NPC reference for movement, package and timing details. |
+| `mme_follower` | See [Milk Maid Followers](Milk-Maid-Followers.md) for follow, dismiss, recheck and Dismiss All. Use the latest stamp and confirmation. |
 | `mme_leak_status` | Pass `actor` or omit it for the player. Check the provider, fullness percentage, threshold, clothing, last request, active effects and NPC overrides. Check `ostimConflict` and `sexLabConflict` separately. Milk FX rendering is unknown. |
 | `mme_leak_trigger` | Set one `trigger` to `value` (`on` or `off`) with `confirm=true`. DW uses `dw_player` and `dw_npc` in this save. Milk FX uses `fx_climax`, `fx_sexlab`, `fx_spank` and `fx_breastplay` across saves. Disable both `fx_climax` and `fx_sexlab` before enabling DW. |
 | `mme_armor_status` | Inspect the player's chest armor or pass an actor reference. Check the timed lock and whether dungeon traps may strip this item. |
@@ -311,7 +313,7 @@ Fullness and the first-time bonus still apply. Turn logging off after testing.
 The player ZIP needs no Python or MCP server. If you already use either game
 connection, you can call it directly as described below.
 
-To register 29 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
+To register 31 individual MCP tools instead, run `mme_mcm.py` as a local stdio MCP server in
 your AI client. Use Python 3.11 or newer with `mcp==1.27.2` in a separate
 environment. Choose one of these argument lists for that Python executable.
 Replace the sample paths with your own.

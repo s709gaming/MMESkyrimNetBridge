@@ -152,7 +152,7 @@ def unpack(key, description):
     elif rule == "range":
         _, minimum, maximum, step, unit = choices
         details.update(minimum=float(minimum), maximum=float(maximum), step=float(step), unit=unit,
-                       scope="current save" if kind.casefold() == "original" else "settings file")
+                       scope="current save" if kind.casefold() == "original" or key.casefold() == "general.followercontrols" else "settings file")
         choices = []
 
     def canonical(value):
@@ -792,6 +792,21 @@ def build_server(server):
         """Find and change MME menu settings. Shared changes affect other saves. Repeat preview inputs to apply. Check the result before retrying."""
         return await support("mme_mcm", action=action, search=search, page=page, offset=offset,
                              key=key, value=value, mode=mode, items=items, slot=slot, ticket=ticket, confirm=confirm)
+
+    @mcp.tool(annotations=READ)
+    async def mme_follower_status(actor: Annotated[str, Field(description="Use all for the roster or an eight-digit NPC reference ID for one Milk Maid.")] = "all") -> dict[str, Any]:
+        """Read the group or check one NPC reference for movement, delays and the current roster stamp."""
+        return await support("mme_follower_status", actor=actor)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_follower(
+        action: Annotated[Literal["follow", "dismiss", "dismiss_all", "recheck"], Field(description="Give one order or dismiss the entire Milk Maid group.")],
+        stamp: Annotated[str, Field(description="Copy the current stamp from mme_follower_status.")],
+        confirm: Confirm,
+        actor: Annotated[str | None, Field(description="NPC reference ID. Leave this out for dismiss_all.")] = None,
+    ) -> dict[str, Any]:
+        """Use the stamp from mme_follower_status. Supply an NPC reference except for dismiss_all."""
+        return await support("mme_follower", action=action, stamp=stamp, actor=actor, confirm=confirm)
 
     @mcp.tool(annotations=READ)
     async def mme_leak_status(actor: Character = "player") -> dict[str, Any]:

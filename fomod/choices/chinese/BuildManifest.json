@@ -17,7 +17,7 @@
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Injection.json": "aac857cea6cc86f60f06ec6722f6226009ee025e91e1cd848013a9a43543428c",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/Active.json": "11272135d30e1f72b4c07cc0db3aa79eef147e75adf1187179e2c7d30844fe61",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/zh-CN.catalog.json": "fb2320e069b00bfe025b09a1dee82cb174db31fb8c4402d60d817cbbcebf1502",
-    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/zh-CN.json": "5de06b06444b5b08edb11382dad734451b9ce3fbf6b30c0e3367695734a88f71",
+    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/zh-CN.json": "99e010666a704e37d07d7b895e0a2b2c5e7b32a34d2d44b324d8a25fe12c9b1d",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/MilkCravings.json": "f849b90297fc4ae26432f4f97b36eb86623ff54d6028888282a3111e2444146f",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/ActorStatus.json": "22611f36481eaaacb67d1e4bb6773bc0bae6e8ebf7f510782c939a77aa6f7f63",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/Armor.json": "cd885bd62e027879e7c362398b280d86627ab1fb5b8330aecdef959f39214c41",
@@ -40,8 +40,9 @@
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Thoughts.json": "f2cd7f8d07158a8db8c68266c640ea7481d3811eae515a3d3925558c90a002e7",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/TimedArmorNotifications.json": "289d3ff15f5c210d7a3f1383376a2c33e6b2aeba33e91f7ab526f689c5affd6a",
     "elsie/MME Extensions - Elsie LaVache Fix.esp": "260aa1d5b8a27447ca882dbbb1c15c8beb8c139f1c9b93cf6e30156c0b140c18",
+    "followers/MME Extensions - Followers.esp": "a564797b4c64bf925fde72f0bfdb9b04356db944c2cae55164d124cf5ada4f78",
     "leaks/MME Extensions - Milk Leaks.esp": "491cabbaf97f2ea6c52f90c5b14f3266d3a7bf25c7e7886ef28b5743adf38c81",
-    "roster/Magelight/mmeextensions/views/roster/locale.js": "7cd4e6608b3551de9cd379d756d774b1f5d255dee232bb4adcbf3503344bf4ff",
+    "roster/Magelight/mmeextensions/views/roster/locale.js": "f3ae61131c64c4200b5b5afc28730bd6cb9f8f73caa7db019eac903849a4022e",
     "roster/MME Extensions - Maid Roster.esp": "2deda2c6504c687f02a3e3497547a65152893a29f9e7a6e500dcc0d948ac5485"
   }
 }

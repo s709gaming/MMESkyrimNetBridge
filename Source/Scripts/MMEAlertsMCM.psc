@@ -726,8 +726,76 @@ Int Function GetVersion()
     Return 186
 EndFunction
 
+Int followerSwitch = -1
+Int followerDismiss = -1
+Int followerRevision
+Int[] followerRows
+
+Function DrawFollowers()
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager || !manager.Ready
+        AddHeaderOption(MMELocalization.Text("Milk Maid Followers unavailable"))
+        Return
+    EndIf
+    followerRevision = manager.Revision
+    followerSwitch = AddToggleOption(MMELocalization.Text("Follower Controls"), manager.Controls)
+    Int count = manager.Count()
+    Int flags = 0
+    If count == 0
+        flags = OPTION_FLAG_DISABLED
+    EndIf
+    followerDismiss = AddTextOption(MMELocalization.Text("Dismiss All Milk Maid Followers"), count + " / 10", flags)
+    AddHeaderOption(MMELocalization.Text("Milk Maid Followers"))
+    followerRows = new Int[11]
+    Int i = 1
+    While i <= 10
+        followerRows[i] = -1
+        Actor member = manager.Occupant(i)
+        If member
+            String label = MMELocalization.Text("Dismiss")
+            If !manager.Controls
+                label = ""
+                flags = OPTION_FLAG_DISABLED
+            EndIf
+            followerRows[i] = AddTextOption(member.GetDisplayName(), label, flags)
+        EndIf
+        i += 1
+    EndWhile
+EndFunction
+
+Function SelectFollower(Int option)
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager || !manager.Ready || manager.Revision != followerRevision
+        ForcePageReset()
+        Return
+    EndIf
+    String result = ""
+    If option == followerSwitch
+        manager.SetControls(!manager.Controls)
+    ElseIf option == followerDismiss
+        If ShowMessage(MMELocalization.Text("Dismiss all Milk Maid followers? Other followers will stay with you.") + " (" + manager.Count() + ")")
+            result = manager.DismissAll(followerRevision)
+        EndIf
+    ElseIf followerRows && manager.Controls
+        Int slot = followerRows.Find(option, 1)
+        Actor member = manager.Occupant(slot)
+        If member && ShowMessage(MMELocalization.Text("Dismiss this Milk Maid?") + " " + member.GetDisplayName())
+            result = manager.Order(member, True, followerRevision)
+        EndIf
+    EndIf
+    If result != "" && result != "dismissed"
+        ShowMessage(MMELocalization.Text("Couldn't dismiss everyone. Check the follower list and try again."), False)
+    EndIf
+    ForcePageReset()
+EndFunction
+
 Function SetPageNames()
-    Pages = new String[10]
+    If MMEActorManagerAPI.Get()
+        Pages = new String[11]
+        Pages[10] = MMELocalization.Text("Followers")
+    Else
+        Pages = new String[10]
+    EndIf
     Pages[0] = MMELocalization.Text("General")
     Pages[1] = MMELocalization.Text("Milk Drinking")
     ; Runtime spelling preserves SkyUI capitalization despite Papyrus interning.
@@ -1915,6 +1983,9 @@ EndFunction
 
 ; Renders the selected SkyUI page from persisted JContainers settings.
 Event OnPageReset(String page)
+    followerSwitch = -1
+    followerDismiss = -1
+    followerRows = None
     installedBackendOption = -1
     rosterOpenOption = -1
     patronEncounterOption = -1
@@ -2211,7 +2282,9 @@ Event OnPageReset(String page)
     diagnosticSexLabStatusOption = -1
     diagnosticGateStatusOption = -1
     SetCursorFillMode(TOP_TO_BOTTOM)
-    If page == Pages[2] || page == "Body"
+    If Pages.Length > 10 && page == Pages[10]
+        DrawFollowers()
+    ElseIf page == Pages[2] || page == "Body"
         DrawBodyPage()
     ElseIf page == Pages[7] || page == "Traps & Curses" || page == "Misc"
         DrawTrapsPage()
@@ -2236,6 +2309,16 @@ EndEvent
 
 ; Gives every visible setting a short explanation for players and screen readers.
 Event OnOptionHighlight(Int option)
+    If option >= 0 && option == followerSwitch
+        SetInfoText(MMELocalization.Text("Show follower dialogue and commands. Turning this off keeps your current Milk Maids following you."))
+        Return
+    ElseIf option >= 0 && option == followerDismiss
+        SetInfoText(MMELocalization.Text("Dismiss your Milk Maid followers even when controls are off. They stay registered as Milk Maids."))
+        Return
+    ElseIf option >= 0 && followerRows && followerRows.Find(option, 1) > 0
+        SetInfoText(MMELocalization.Text("End this trip. She will still be a Milk Maid."))
+        Return
+    EndIf
     If option < 0
         Return
     EndIf
@@ -2894,6 +2977,10 @@ EndEvent
 
 ; Persists toggle changes and refreshes only controllers affected by that option.
 Event OnOptionSelect(Int option)
+    If option >= 0 && (option == followerSwitch || option == followerDismiss || (followerRows && followerRows.Find(option, 1) > 0))
+        SelectFollower(option)
+        Return
+    EndIf
     If option < 0
         Return
     EndIf
@@ -3202,7 +3289,12 @@ Event OnOptionSelect(Int option)
     ; required by that feature (controller polling, action registration, etc.).
     If option == masterEnableOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMMEExtensions", 1)
+        MMEActorManager followers = MMEActorManagerAPI.Get()
+        If value == 0 && followers && followers.Count() > 0 && !ShowMessage(MMELocalization.Text("Turning off MME Extensions will dismiss your Milk Maid followers. Continue?"))
+            Return
+        EndIf
         JsonUtil.SetIntValue(SettingsFile, "enableMMEExtensions", value)
+        MMEActorManagerAPI.SyncMaster()
         MMETrapArmorDialogue.SyncVendorSwitch()
         SetToggleOptionValue(option, value == 1)
         JsonUtil.Save(SettingsFile, False)

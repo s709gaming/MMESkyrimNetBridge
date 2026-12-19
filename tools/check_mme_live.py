@@ -26,8 +26,8 @@ async def probe(request, route, run_regression=False):
 
     catalog = await read("catalog")
     names = [item["name"] for item in catalog["tools"]]
-    require(catalog["api"] == 31 and len(set(names)) == len(names) == 29,
-            f"{route} expected API 31 and 29 distinct tools")
+    require(catalog["api"] == 32 and len(set(names)) == len(names) == 31,
+            f"{route} expected API 32 and 31 distinct tools")
     setting = await read("mme_mcm", action="get", key="original.MilkGenValue")
     require(setting.get("key") == "original.MilkGenValue" and setting.get("current") is not None,
             f"{route} cannot read original MME settings")

@@ -164,6 +164,9 @@ $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrap
 
 $scriptNames += "MMEItemAttachments", "MMEArmorTrapPool", "MMEChestAttachmentTrap"
 $scriptNames += "MMEDevQuickStart"
+$scriptNames += "MMEActorAssignment", "MMEActorManager", "MMEActorManagerAPI", "MMEManagedActorAlias", "MMEActorManagerPlayerAlias", "MMEFollowerCompatibility", "TIF_MMEExtFollower", "MMEActorManagerTests"
+& dotnet run --project (Join-Path $projectRoot 'tools/follower-builder') -- (Join-Path $projectRoot 'fomod/choices/followers')
+if ($LASTEXITCODE) { throw 'Follower component checks failed' }
 $scriptNames += "MMEArmorNames", "MMEArmorContext"
 $scriptNames += "MMEFullnessState"
 $scriptNames += "MMEMovementSounds"
@@ -906,6 +909,8 @@ $overview = [IO.File]::ReadAllText((Join-Path $projectRoot 'README.md'))
 $overview = $overview -replace '(?m)^Release status: [^\\\r\n]+', "Release status: $packageVersion"
 [IO.File]::WriteAllText((Join-Path $stageDir 'README.md'), $overview, [Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $projectRoot "MME-MCP-START-HERE.md") -Destination $stageDir
+# The README links directly to the setup sections. Both stay outside game Data.
+Copy-Item -LiteralPath (Join-Path $projectRoot "REQUIREMENTS.md") -Destination $stageDir
 
 $spidConfig = Join-Path $projectRoot "MMEAlert_DISTR.ini"
 If (Test-Path -LiteralPath $spidConfig) {

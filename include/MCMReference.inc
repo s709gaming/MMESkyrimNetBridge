@@ -9,6 +9,7 @@
 {"general", "general.enableMCPNotifications", "MCP Notifications", "Show when MCP changes something or an action fails. Checks stay quiet.", ""},
 {"general", "general.enableReactionSounds", "Enable Sounds", "Controls MME sounds and moans. SkyrimNet dialogue and independent scene voices use their own settings.", ""},
 {"general", "general.reactionSoundVolume", "Sound Volume", "Adjusts MME sound clips. SexLab controls the volume of its own voices.", ""},
+{"general", "general.followerControls", "Follower Controls", "Show follower dialogue and commands. Turning this off keeps your current Milk Maids following you. Requires Milk Maid Followers.", ""},
 {"general", "general.femaleReactionVoice", "Female Reaction Voice", "Choose the voice used for female reaction sounds.", ""},
 {"general", "general.fastTravelMilkMode", "Milk during fast travel", "Choose how milk builds up during fast travel. Waiting and sleeping are unchanged.", "travel production"},
 {"general", "general.Production", "Milk Production Rate", "100% is normal production. Zero stops it.", "milk generation rate supply"},

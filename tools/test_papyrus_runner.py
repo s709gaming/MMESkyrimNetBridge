@@ -38,7 +38,7 @@ class PapyrusRunner(unittest.TestCase):
         self.assertEqual(run(), "Dev Quick Start is required.")
 
         # Use different totals to catch a missed or double-counted group.
-        groups = ("soreness", "mimic", "targets", "rescue", "drink", "sounds", "travel", "core", "milkfx")
+        groups = ("soreness", "mimic", "targets", "rescue", "drink", "sounds", "travel", "core", "milkfx", "followers")
         singles = ("patron", "feeding", "menu", "state", "action", "prompt")
         traces = []
 
@@ -60,6 +60,7 @@ class PapyrusRunner(unittest.TestCase):
             RunDrinkRaceSuite=group("drink"),
             RunSoundSuite=group("sounds"),
             MMECoreTests=Service(Run=group("core")),
+            MMEActorManagerTests=Service(Run=group("followers")),
             MMEMilkFXTests=Service(Run=group("milkfx")),
             MMEFastTravelProductionTests=Service(Run=group("travel")),
             MMEPatronEncounterAPI=Service(Get=lambda: None if "patron" in failures
@@ -75,7 +76,7 @@ class PapyrusRunner(unittest.TestCase):
             with self.subTest(failures=failures):
                 traces.clear()
                 count = len(failures)
-                expected = f"Regression tests: {51 - count} passed, {count} failed."
+                expected = f"Regression tests: {sum(range(1, len(groups) + 1)) + len(singles) - count} passed, {count} failed."
                 self.assertEqual(run(), expected)
                 self.assertEqual(traces[-1], "[MME Regression] " + expected)
 

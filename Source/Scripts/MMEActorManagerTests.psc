@@ -1,0 +1,29 @@
+Scriptname MMEActorManagerTests Hidden
+
+; No changes to the current roster or any actor.
+Int[] Function Run() Global
+    Int[] checks = new Int[2]
+    Actor playerRef = Game.GetPlayer()
+    Check(checks, MMEActorManagerAPI.GetAPIVersion() == 1, "API")
+    Check(checks, !MMEActorAssignment.Matches(None, None, 1, 1), "empty slot")
+    Check(checks, !MMEActorAssignment.Matches(playerRef, playerRef, 1, 2), "old revision")
+    Check(checks, MMEActorAssignment.Matches(playerRef, playerRef, 2, 2), "current identity")
+    Check(checks, !MMEActorAssignment.Slow(0.499, 0.5) && MMEActorAssignment.Slow(0.5, 0.5), "response budget")
+    Check(checks, MMEActorAssignment.ValidateRole(playerRef, MMEState.Milk()) != "", "player excluded")
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        Check(checks, manager.Ready && manager.Count() <= 10 && manager.SlotOf(playerRef) == 0, "manager roster")
+        Check(checks, MMEActorManagerAPI.Tool("all", "dismiss_all", "expired") == "stage=stale", "stale request")
+    Else
+        Check(checks, MMEActorManagerAPI.Tool("all", "status", "") == "stage=unavailable", "optional component absent")
+    EndIf
+    Return checks
+EndFunction
+
+Function Check(Int[] checks, Bool passed, String label) Global
+    checks[0] = checks[0] + 1
+    If !passed
+        checks[1] = checks[1] + 1
+        MMELog.MasterDiagnostic("[MME Followers] regression failed " + label)
+    EndIf
+EndFunction

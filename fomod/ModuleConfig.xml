@@ -144,6 +144,17 @@
             </plugin>
           </plugins>
         </group>
+        <group name="Milk Maid Followers" type="SelectAny">
+          <plugins order="Explicit">
+            <plugin name="Milk Maid Followers">
+              <description>Invite up to ten registered Milk Maids to follow you. Your usual followers stay with you. Manage the group under Followers in the MCM.</description>
+              <files>
+                <folder source="fomod/choices/followers" destination="" priority="1" />
+              </files><conditionFlags><flag name="mmeFollowers">true</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
         <group name="Optional Milk Maid UI" type="SelectAny">
           <plugins order="Explicit">
             <plugin name="Milk Maid Dashboard (Magelight UI)">
@@ -471,8 +482,11 @@ https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/</de
         </files>
       </pattern>
       <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="ru" /><flagDependency flag="mmeRoster" value="true" /></dependencies><files><folder source="fomod/choices/russian/roster" destination="" priority="100" /></files></pattern>
+      <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="ru" /><flagDependency flag="mmeFollowers" value="true" /></dependencies><files><folder source="fomod/choices/russian/followers" destination="" priority="100" /></files></pattern>
       <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="zh-CN" /><flagDependency flag="mmeRoster" value="true" /></dependencies><files><folder source="fomod/choices/chinese/roster" destination="" priority="100" /></files></pattern>
+      <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="zh-CN" /><flagDependency flag="mmeFollowers" value="true" /></dependencies><files><folder source="fomod/choices/chinese/followers" destination="" priority="100" /></files></pattern>
       <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="ko" /><flagDependency flag="mmeRoster" value="true" /></dependencies><files><folder source="fomod/choices/korean/roster" destination="" priority="100" /></files></pattern>
+      <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="ko" /><flagDependency flag="mmeFollowers" value="true" /></dependencies><files><folder source="fomod/choices/korean/followers" destination="" priority="100" /></files></pattern>
       <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="ru" /><flagDependency flag="mmeRussianLeaks" value="true" /></dependencies><files><folder source="fomod/choices/russian/leaks" destination="" priority="100" /></files></pattern>
       <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="zh-CN" /><flagDependency flag="mmeRussianLeaks" value="true" /></dependencies><files><folder source="fomod/choices/chinese/leaks" destination="" priority="100" /></files></pattern>
       <pattern><dependencies operator="And"><flagDependency flag="mmeLanguage" value="ko" /><flagDependency flag="mmeRussianLeaks" value="true" /></dependencies><files><folder source="fomod/choices/korean/leaks" destination="" priority="100" /></files></pattern>

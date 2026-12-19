@@ -60,6 +60,7 @@ def tips(menu):
         "enableHiddenArmorTrap6": "Allow traps to add Dwemer fittings.",
         "enableChestArmorTrap": "Allow trapped treasure chests to equip special armor.",
         "enableMilkFullnessIdles": "Allow OAR fullness poses as Maids fill up. You can turn them off even if the add-on is not detected.",
+        "followerControls": "Show follower dialogue and commands. Turning this off keeps your current Milk Maids following you. Requires Milk Maid Followers.",
         "maidRosterUiEnabled": "Show the Milk Maid dashboard.",
         "enableMovementSoundPolling": "Check for missing footstep sounds while moving.",
         "enableMovementSoundNPC": "Let nearby NPCs make movement sounds too.",
@@ -198,7 +199,7 @@ def settings():
         for field, kind, default, label in group:
             key = page + "." + field
             limits = rules.get(field, "Off / On" if kind in ("switch", "original") else "Read only")
-            scope = "This save" if kind == "original" else "Shared"
+            scope = "This save" if kind == "original" or field == "followerControls" else "Shared"
             if kind in ("switch","toggle"):
                 default = "On" if default == "1" else "Off"
             tip = help_text[field]

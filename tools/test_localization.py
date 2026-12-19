@@ -55,7 +55,7 @@ class Localization(unittest.TestCase):
     for value in re.findall(r'MMELocalization.Text\(("(?:\\.|[^"\\])*")\)',p.read_text(encoding='utf-8-sig')):
      self.assertTrue(decode(value) in self.tr, f"Missing localized display key in {p}: {decode(value)}")
  def test_plugin_changes_are_text_only(self):
-  for original,group in [('MMEAlert.esp','core'),('MME Extensions - Patron Encounters.esp','core'),('fomod/choices/maid-roster-ui/MME Extensions - Maid Roster.esp','roster'),('fomod/choices/milk-leaks/MME Extensions - Milk Leaks.esp','leaks'),('fomod/choices/elsie-compatibility/MME Extensions - Elsie LaVache Fix.esp','elsie')]:
+  for original,group in [('MMEAlert.esp','core'),('fomod/choices/followers/MME Extensions - Followers.esp','followers'),('MME Extensions - Patron Encounters.esp','core'),('fomod/choices/maid-roster-ui/MME Extensions - Maid Roster.esp','roster'),('fomod/choices/milk-leaks/MME Extensions - Milk Leaks.esp','leaks'),('fomod/choices/elsie-compatibility/MME Extensions - Elsie LaVache Fix.esp','elsie')]:
    p=ROOT/original;a=list(records(p.read_bytes()));b=list(records((RU/group/p.name).read_bytes()));self.assertEqual(len(a),len(b))
    changed=0
    for (sig,h,body),(sig2,h2,body2) in zip(a,b):

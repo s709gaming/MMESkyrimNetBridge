@@ -113,6 +113,8 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return coordinator.QueueSettings(settingKey, value, operation == "apply_group")
     ElseIf operation == "body" || operation == "equipment" || operation == "milk_type"
         Return MMEMaidDetails.Report(MMEActions.Resolve(settingKey), operation)
+    ElseIf origin == "Tool" && (operation == "follower_status" || operation == "follower_follow" || operation == "follower_dismiss" || operation == "follower_dismiss_all" || operation == "follower_recheck")
+        Return MMEActorManagerAPI.Tool(settingKey, StringUtil.Substring(operation, 9), value)
     ElseIf operation == "leak_status" && origin == "Tool"
         Return MMELeakTools.Status(MMEActions.Resolve(settingKey))
     ElseIf operation == "leak_trigger" && origin == "Tool"

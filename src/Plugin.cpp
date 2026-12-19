@@ -95,6 +95,41 @@ namespace
         return static_cast<std::int32_t>(gMovementSlapSession.load() & 0x7FFFFFFFU);
     }
 
+    // One main-thread snapshot avoids a separate Papyrus frame per engine read.
+    // Bit 0 is a successful read. Missing or mismatched DLLs must fail closed.
+    std::int32_t FollowerFacts(RE::StaticFunctionTag*, RE::Actor* actor, bool joining)
+    {
+        auto* data = RE::TESDataHandler::GetSingleton();
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!actor || !data || !player || actor == player) return 0;
+        const auto member = [&](RE::FormID id, std::string_view file) {
+            auto* faction = data->LookupForm<RE::TESFaction>(id, file);
+            return faction && actor->IsInFaction(faction);
+        };
+        int facts = 1;
+        if (actor->IsPlayerTeammate() || member(0x5C84E, "Skyrim.esm") || member(0xBD738, "Skyrim.esm"))
+            facts |= 2;
+        constexpr auto nff = "nwsFollowerFramework.esp";
+        if (member(0x016EB3, nff) || member(0x0750ED, nff) || member(0x016EB1, nff))
+            facts |= 4;
+        constexpr auto enhanced = "TDF Enhanced Prostitution.esp";
+        auto* marker = data->LookupForm<RE::SpellItem>(0x005E88, "SexLab TDF Aggressive Prostitution.esp");
+        if ((marker && actor->HasSpell(marker)) || member(0xC0B, enhanced) || member(0xC0C, enhanced))
+            facts |= 8;
+        if (joining) {
+            auto* state = actor->AsActorState();
+            if (!state || state->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive ||
+                state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal ||
+                actor->IsDisabled() || !actor->Is3DLoaded() || actor->IsInCombat() ||
+                actor->IsOnMount() || actor->GetCurrentScene() || actor->IsHostileToActor(player))
+                facts |= 16;
+            if (actor->GetParentCell() != player->GetParentCell() ||
+                actor->GetPosition().GetDistance(player->GetPosition()) > 300.0F)
+                facts |= 32;
+        }
+        return facts;
+    }
+
     // Use the same unpaused millisecond clock as Papyrus Wait. A long pause
     // cannot free an actor while their particle system is frozen.
     float MilkLeakTime(RE::StaticFunctionTag*)
@@ -1156,6 +1191,7 @@ namespace
         vm->RegisterFunction("InspectFeeding", "MMEExtensionsNative", MME::Feeding::Inspect);
         // A session check only reads the atomic counter. It doesn't need the game thread.
         vm->RegisterFunction("MilkFXTriggers", "MMEExtensionsNative", MilkFXTriggers);
+        vm->RegisterFunction("FollowerFacts", "MMEExtensionsNative", FollowerFacts);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);
         vm->RegisterFunction("MilkLeakTime", "MMEExtensionsNative", MilkLeakTime);
         vm->RegisterFunction("BeginMilkLeak", "MMEExtensionsNative", BeginMilkLeak);

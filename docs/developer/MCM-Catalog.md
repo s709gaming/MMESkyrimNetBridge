@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 321 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 322 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -24,6 +24,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | MCP Notifications<br>`general.enableMCPNotifications` | Show when MCP changes something or an action fails. Checks stay quiet. | On | Off / On | Shared |
 | Enable Sounds<br>`general.enableReactionSounds` | Controls MME sounds and moans. SkyrimNet dialogue and independent scene voices use their own settings. | On | Off / On | Shared |
 | Sound Volume<br>`general.reactionSoundVolume` | Adjusts MME sound clips. SexLab controls the volume of its own voices. | 100.0 | 0–100 %, step 1 | Shared |
+| Follower Controls<br>`general.followerControls` | Show follower dialogue and commands. Turning this off keeps your current Milk Maids following you. Requires Milk Maid Followers. | On | Off / On | This save |
 | Female Reaction Voice<br>`general.femaleReactionVoice` | Choose the voice used for female reaction sounds. | English | English / Anime | Shared |
 | Milk during fast travel<br>`general.fastTravelMilkMode` | Choose how milk builds up during fast travel. Waiting and sleeping are unchanged. | Self-milk during travel | Produce normally / Pause production / Self-milk during travel | Shared |
 | Milk Production Rate<br>`general.Production` | 100% is normal production. Zero stops it. | 100 | 0–200 %, step 10 | This save |
