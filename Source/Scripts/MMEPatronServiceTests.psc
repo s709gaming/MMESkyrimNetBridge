@@ -23,6 +23,7 @@ Int[] Function Run() Global
     While i < MMEPatronEncounterCoordinator.Limit()
         MMEPatronEncounterController slot = MMEPatronEncounterCoordinator.ForRequest(4 + i)
         Check(checks, slot && slot.SlotNumber() == i && slot.FeedingService() != None, "slot " + i)
+        Check(checks, slot && slot.ApproachGate && slot.ApproachScene && slot.ApproachScene.GetOwningQuest() == slot && slot.PlayerApproachScene && slot.PlayerApproachScene.GetOwningQuest() == slot && slot.PlayerApproachScene != slot.ApproachScene, "travel scenes " + i)
         i += 1
     EndWhile
     Return checks

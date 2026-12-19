@@ -6,6 +6,9 @@ from test_tentacle_tiers import translate
 SOURCE=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronEncounterController.psc').read_text()
 class Actor:
  sit=0
+ def GetParentCell(self):return 1
+ def GetCurrentScene(self):return None
+ def IsInDialogueWithPlayer(self):return False
  def GetSitState(self):return self.sit
  def IsHostileToActor(self, other): return False
 class PatronPayment(unittest.TestCase):
@@ -89,14 +92,14 @@ class PatronPreparation(unittest.TestCase):
   def index(a):return 0 if a is maid else 1
   def finish(success,reason):self.result.append(('finish',success,reason));self.ns['Phase']='cancelled'
   def approach():self.result.append(('approach',));self.ns['Phase']='approaching';self.ns['Deadline']=35
-  self.ns=dict(TraceBlockedPair=lambda feed:None,StillEligible=lambda:True,CompleteService=lambda:None,UpdatingEncounter=False,LastLineAt=-1,AutoEpisode=0,AutoEpoch=0,AutoFeedingObserved=False,ObserveStanding=lambda:None,SampleTravel=lambda:None,EndTravelTiming=lambda reason:None,Phase='preparing',Maid=maid,Patron=patron,Owner='test',Epoch=1,Deadline=10,MaidPreparation=1,PatronPreparation=2,
+  self.ns=dict(TraceBlockedPair=lambda feed:None,StillEligible=lambda:True,CompleteService=lambda:None,UpdatingEncounter=False,LastLineAt=-1,AutoEpisode=0,AutoEpoch=0,AutoFeedingObserved=False,ObserveStanding=lambda:None,TravelRunner=None,SampleTravel=lambda *args:None,EndTravelTiming=lambda reason:None,Phase='preparing',Maid=maid,Patron=patron,Owner='test',Epoch=1,Deadline=10,MaidPreparation=1,PatronPreparation=2,
    PlayerSource=False,PlayerReceives=False,DirectDialogue=False,Busy=lambda:self.ns['Phase']!='cancelled',Enabled=lambda:True,Safe=lambda a:True,CancelRequested=False,
    MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
    MMEActorPreparation=NS(CheckReadiness=lambda a,o,n,social:-2 if self.reason[index(a)] else self.ready[index(a)],GetReadiness=lambda a,o,n:self.ready[index(a)]),
    Finish=finish,BeginApproach=approach,FeedingService=lambda:None,QueueApproachRetry=lambda *args:False,GetTravelScene=lambda:None,GetReplyScene=lambda:None,
    Utility=NS(GetCurrentRealTime=lambda:self.now),Alarm=lambda reason:self.result.append(('alarm',reason)),
    TraceHandoffWait=lambda detail:None,RegisterForSingleUpdate=lambda seconds:self.result.append(('tick',seconds)))
-  source=SOURCE.replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
+  source=SOURCE.replace('Scene sourceScene','Actor sourceScene').replace('Scene customerScene','Actor customerScene').replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
   exec(translate('Busy','',source),self.ns)
   exec(translate('ScheduleEncounterUpdate','',source),self.ns)
   for name,fields in [('OnUpdate','UpdatingEncounter'),('AdvanceEncounter','Phase, Deadline, FeedRequest')]:
@@ -403,6 +406,33 @@ class PatronPreparation(unittest.TestCase):
   exec(translate('BeginOffer','',SOURCE.replace('Scene travel','Actor travel').replace('Scene clickedReply','Actor clickedReply')),self.ns)
   self.ns['BeginOffer']()
   self.assertEqual([('retry',True,'actor returned to furniture')],self.result)
+ def test_obstructed_arrival_waits_and_checks_sight_again(self):
+  maid,patron=self.ns['Maid'],self.ns['Patron']
+  maid.GetDistance=lambda other:150
+  maid.HasLOS=patron.HasLOS=lambda other:False
+  self.ns.update(Phase='approaching',BeginOffer=lambda:self.ns.update(Phase='ready_offer'))
+  self.ns['OnUpdate']()
+  self.assertEqual('approaching',self.ns['Phase'])
+  patron.HasLOS=lambda other:True
+  self.now=10
+  self.ns['OnUpdate']()
+  self.assertEqual('ready_offer',self.ns['Phase'])
+ def test_approach_does_not_take_over_other_scenes(self):
+  maid=self.ns['Maid']
+  maid.GetDistance=lambda other:225
+  maid.GetCurrentScene=lambda:'tavern scene'
+  self.ns.update(Phase='approaching',GetTravelScene=lambda:'patron scene')
+  self.now=10
+  self.ns['OnUpdate']()
+  self.assertEqual([('finish',False,'approach destination unavailable')],self.result)
+ def test_approach_cannot_teleport_between_cells(self):
+  maid=self.ns['Maid']
+  maid.GetDistance=lambda other:225
+  maid.GetParentCell=lambda:2
+  self.ns['Phase']='approaching'
+  self.now=10
+  self.ns['OnUpdate']()
+  self.assertEqual([('finish',False,'approach destination unavailable')],self.result)
  def test_approach_timeout_preserves_player_and_requires_owned_destination(self):
   self.ns['Phase']='approaching'
   maid=self.ns['Maid']
@@ -411,6 +441,26 @@ class PatronPreparation(unittest.TestCase):
   self.now=10
   self.ns['OnUpdate']()
   self.assertEqual([('finish',False,'approach destination unavailable')],self.result)
+ def test_approach_cannot_expire_between_two_clock_reads(self):
+  self.ns['Maid'].GetDistance=lambda other:260
+  self.ns.update(Phase='approaching',Deadline=5.0)
+  times=iter([4.99,5.01])
+  self.ns['Utility'].GetCurrentRealTime=lambda:next(times)
+  self.ns['OnUpdate']()
+  self.assertEqual('approaching',self.ns['Phase'])
+  self.assertEqual('tick',self.result[-1][0])
+  self.assertAlmostEqual(0.01,self.result[-1][1])
+ def test_arrival_during_safety_checks_skips_teleport(self):
+  maid=self.ns['Maid']
+  distances=iter([240,119])
+  maid.GetDistance=lambda other:next(distances)
+  maid.HasLOS=lambda other:True
+  self.ns.update(Phase='approaching',Game=NS(GetPlayer=lambda:None),MMEAnimationSafety=NS(Owns=lambda a,o:True),
+   BeginOffer=lambda:self.ns.update(Phase='ready_offer'))
+  self.now=10
+  self.ns['OnUpdate']()
+  self.assertEqual('ready_offer',self.ns['Phase'])
+  self.assertIn(('tick',0.25),self.result)
  def test_timed_out_npc_moves_once_to_owned_partner(self):
   import math
   maid=self.ns['Maid']
@@ -435,7 +485,8 @@ class PatronPreparation(unittest.TestCase):
  def test_nearby_visible_pair_skips_the_travel_scene(self):
   self.check_close_range_route(148,True,True)
  def test_farther_or_obstructed_pairs_keep_the_travel_scene(self):
-  self.check_close_range_route(181,True,False)
+  self.check_close_range_route(200,True,True)
+  self.check_close_range_route(201,True,False)
   self.check_close_range_route(148,False,False)
  def test_player_movement_release_is_owned_and_only_changes_movement(self):
   calls=[]
@@ -450,15 +501,20 @@ class PatronPreparation(unittest.TestCase):
   ns['ReleasePlayerMovement']()
   ns['ReleasePlayerMovement']()
   self.assertEqual([(True,False,False,False,False,False,False,False)],calls)
- def check_close_range_route(self,distance,visible,skip):
+ def test_patron_moves_for_player_and_maid_moves_for_customer(self):
+  self.check_close_range_route(310,False,False,player=True)
+  self.check_close_range_route(310,False,False)
+ def check_close_range_route(self,distance,visible,skip,player=False):
   calls=[]
-  maid=NS(GetDistance=lambda a:distance,HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False)
-  patron=NS(HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False,SetDontMove=lambda hold:None,EvaluatePackage=lambda:None)
-  ns=dict(StartTravelTiming=lambda *args:None,Maid=maid,Patron=patron,Owner='test',NPCTravel=None,RequestedAt=0,PlayerSource=False,PlayerReceives=False,DirectDialogue=False,
-   Game=NS(GetFormFromFile=lambda *a:'run'),MMEActorPreparation=NS(BeginPatronTravel=lambda *a:calls.append('travel') or True),
+  runners=[]
+  maid=NS(GetParentCell=lambda:1,GetDistance=lambda a:distance,HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False)
+  patron=NS(GetParentCell=lambda:1,HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False,SetDontMove=lambda hold:None,EvaluatePackage=lambda:None)
+  ns=dict(StartTravelTiming=lambda actor,package:runners.append(actor),Maid=maid,Patron=patron,Owner='test',NPCTravel=None,PlayerTravel=None,RequestedAt=0,PlayerSource=player,PlayerReceives=False,DirectDialogue=False,
+   Game=NS(GetFormFromFile=lambda *a:'run'),MMEActorPreparation=NS(ReleaseFrameworkHold=lambda *a:True,BeginPatronTravel=lambda *a:calls.append("run") or True),MMEAnimationSafety=NS(Owns=lambda *a:True),
    StorageUtil=NS(SetStringValue=lambda *a:None),Utility=NS(GetCurrentRealTime=lambda:0),Trace=lambda *a:None,
    BeginOffer=lambda:calls.append('offer'),ApproachGate=NS(SetValue=lambda x:None),ApproachScene=NS(Start=lambda:calls.append('travel')))
   exec(translate('BeginApproach','',SOURCE.replace(' as Package','').replace('Package route =','route =')),ns)
   ns['BeginApproach']()
-  self.assertEqual(['offer' if skip else 'travel'],calls)
+  self.assertEqual(['offer' if skip else 'run' if player else 'travel'],calls)
+  self.assertEqual([] if skip else [patron if player else maid],runners)
 if __name__=='__main__':unittest.main()

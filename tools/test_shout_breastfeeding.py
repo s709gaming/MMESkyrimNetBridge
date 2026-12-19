@@ -119,12 +119,43 @@ class Tests(unittest.TestCase):
   self.assertEqual(1,len(played));self.assertEqual(3,len(wind))
   self.assertLess(Q.index('PlayCastMoan(Tier)'),Q.index('relay.Cast(akCaster)'))
 
+ def test_reused_ostim_number_does_not_end_the_next_pair(self):
+  class Actors(list):
+   def Find(self,actor):return self.index(actor) if actor in self else -1
+  version=0x07030010
+  ns=dict(SKSE=NS(GetPluginVersion=lambda _:version),OJSON=NS(GetActors=Actors),
+          OwnsManualThreadForActors=lambda *args:True)
+  src=(R/'Source/Scripts/MMEOStimIntegration.psc').read_text().replace('Actor[] pair =','pair =')
+  exec(translate('EndForOtherPair','json, threadID, source, drinker, starting',src),ns)
+  check=ns['EndForOtherPair']
+  for starting in (True,False):
+   self.assertTrue(check('AB',1,'C','D',starting))
+   self.assertTrue(check('CB',1,'C','D',starting))
+   self.assertFalse(check('DC',1,'C','D',starting))
+  version=0x07020000
+  ns['OJSON']=None
+  self.assertTrue(check('',1,'C','D',True))
+  self.assertFalse(check('AB',1,'C','D',False))
+  # A late event must leave the new request available for its own end event.
+  ns.update(ActiveSession=True,ActiveEndHandling=False,ActiveSessionID=2,ActiveThreadID=1,
+   ActiveIncludesPlayer=False,ActiveMilkSource='C',ActiveDrinker='D',ActiveStartupConfirmed=False,
+   MMEOStimIntegration=NS(EndForOtherPair=check),TraceActive=lambda *a:None)
+  body=D.replace('Event OnOStimThreadEnd(', 'Function OnOStimThreadEnd(').replace('EndEvent','EndFunction').replace('threadID as Int','int(threadID)')
+  body=re.sub(r'(?m)^(\s*)TraceActive\([^\n]*',r'\1TraceActive("end")',body)
+  code=translate('OnOStimThreadEnd','eventName, json, threadID, sender',body).splitlines()
+  code.insert(1,'    global ActiveEndHandling')
+  exec('\n'.join(code),ns)
+  version=0x07030010
+  ns['OJSON']=NS(GetActors=Actors)
+  ns['OnOStimThreadEnd']('event','AB',1,None)
+  self.assertFalse(ns['ActiveEndHandling'])
+
  def test_ostim_duplicate_end_cannot_abort_or_award_twice(self):
   # Re-enter the opposite callback at the first external call: the actual race
   # seen in-game when modern and legacy OStim end events arrive together.
   for first,other in [('OnOStimThreadEnd','OnOStimEnd'),('OnOStimEnd','OnOStimThreadEnd')]:
    effects=[];terminal=[];ns=self.ns.copy()
-   ns.update(ActiveSession=True,ActiveEndHandling=False,ActiveThreadID=0,ActiveIncludesPlayer=True,
+   ns.update(ActiveSession=True,ActiveSessionID=1,ActiveEndHandling=False,ActiveThreadID=0,ActiveIncludesPlayer=True,
     ActiveOwnsThread=True,ActiveStartupConfirmed=True,ActiveMMERequested=True,ActiveMMEStarted=True,ActiveMMECompleted=False,
     ActiveMilkSource='source',ActiveDrinker='drinker',ActiveSemanticIntent='',BFThread=-1,
     AlarmActive=lambda *a:None,RelinquishOwnership=lambda *a:None,

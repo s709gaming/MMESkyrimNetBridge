@@ -175,8 +175,7 @@ Function Alarm(Actor target, String reason) Global
     EndIf
 EndFunction
 
-; SexLab assigns the thread before walking actors to its center. Drop only
-; this owner's temporary AI package at commit; retain reservation/request data.
+; Let the scene move its actor while keeping the reservation.
 Bool Function ReleaseFrameworkHold(Actor target, String owner) Global
     If target == None || owner == "" || StorageUtil.GetStringValue(target, OwnerKey(), "") != owner
         Return False

@@ -1,6 +1,6 @@
 Scriptname MMEOStimIntegration Hidden
 
-; NoFurniture is the newest API used by this route and requires OStim 7.2.
+; NoFurniture requires OStim 7.2. Newer event data is optional.
 Bool Function IsSupportedVersion() Global
     Return SKSE.GetPluginVersion("OStim") >= 0x07020000
 EndFunction
@@ -171,6 +171,17 @@ Bool Function OwnsManualThreadForActors(Int threadID, Actor firstActor, Actor se
     EndIf
     Actor[] threadActors = OThread.GetActors(threadID)
     Return threadActors.Length == 2 && threadActors.Find(firstActor) >= 0 && threadActors.Find(secondActor) >= 0
+EndFunction
+
+; OStim can reuse a number before the previous pair's end event arrives.
+Bool Function EndForOtherPair(String json, Int threadID, Actor source, Actor drinker, Bool starting) Global
+    If json != "" && SKSE.GetPluginVersion("OStim") >= 0x07030010
+        Actor[] pair = OJSON.GetActors(json)
+        If pair && pair.Length == 2 && pair[0] && pair[1]
+            Return pair.Find(source) < 0 || pair.Find(drinker) < 0
+        EndIf
+    EndIf
+    Return starting && OwnsManualThreadForActors(threadID, source, drinker)
 EndFunction
 
 Bool Function IsThreadInAutoMode(Int threadID) Global

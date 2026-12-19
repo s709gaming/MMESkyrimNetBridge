@@ -581,7 +581,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Trace("clicked closing requested | prep dispatched | at=" + Utility.GetCurrentRealTime())
     ElseIf MaidPreparation == 2147483647 && PatronPreparation == 2147483647
         Trace("both standing reservations ready")
-        If DirectDialogue || (DialoguePairInRange(Maid, Patron) && (Patron.HasLOS(Maid) || (!PlayerSource && Maid.HasLOS(Patron))))
+        If DirectDialogue
             BeginOffer()
         Else
             BeginApproach()
@@ -637,13 +637,13 @@ Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[
         Actor target = nearby[i]
         If target && target != source && target != excluded
             Float distance = source.GetDistance(target)
-            If chosen && distance > 180.0
+            If chosen && distance > 200.0
                 Return SearchResult(chosen, lookupAt, nearby.Length, i)
             EndIf
-            Bool ready = distance <= 180.0 && target.GetSitState() == 0 && target.HasLOS(source)
+            Bool ready = distance <= 200.0 && target.GetSitState() == 0 && target.HasLOS(source)
             If (!chosen || ready) && CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, allowMaids)
                 chosen = target
-                If ready || distance > 180.0
+                If ready || distance > 200.0
                     Return SearchResult(chosen, lookupAt, nearby.Length, i + 1)
                 EndIf
             EndIf
@@ -726,13 +726,6 @@ Bool Function QueueApproachRetry(Bool tryStand, String reason)
     PatronAlias.Clear()
     Return True
 EndFunction
-Package Function PlayerTravelPackage()
-    If PlayerTravel != None
-        Return PlayerTravel
-    EndIf
-    Return Game.GetFormFromFile(0x811, "MME Extensions - Patron Encounters.esp") as Package
-EndFunction
-
 Actor WaitingListener
 
 ; Queue a short wait before goodbye so the listener cannot wander off while we prepare.
@@ -860,10 +853,7 @@ Function StartTravelTiming(Actor runner, Package expected)
     Trace("run assigned | runner=" + runner + " | expected=" + expected + " | active=" + ObservedPackage + " | distance=" + Closest)
 EndFunction
 
-Function SampleTravel()
-    If TravelRunner == None
-        Return
-    EndIf
+Function SampleTravel(Float distance, Bool visible)
     Float now = Utility.GetCurrentRealTime()
     Float gap = now - LastSample
     If gap > LargestGap
@@ -894,13 +884,12 @@ Function SampleTravel()
     ElseIf now - LastMotion > LongestStill
         LongestStill = now - LastMotion
     EndIf
-    Float distance = Maid.GetDistance(Patron)
     If distance < Closest
         Closest = distance
     EndIf
-    If !EnteredRange && distance <= 180.0
+    If !EnteredRange && distance <= 200.0
         EnteredRange = True
-        Trace("first within range | distance=" + distance + " | maid sees patron=" + Maid.HasLOS(Patron) + " | patron sees maid=" + Patron.HasLOS(Maid) + " | seconds=" + (now - TravelAt))
+        Trace("first within range | distance=" + distance + " | in sight=" + visible + " | seconds=" + (now - TravelAt))
     EndIf
 EndFunction
 
@@ -921,48 +910,44 @@ Function BeginApproach()
         EndIf
         Return
     EndIf
-    If PlayerSource
-        If Maid.GetDistance(Patron) <= 180.0 && Patron.HasLOS(Maid)
-            BeginOffer()
-            Return
-        EndIf
-        Phase = "approaching"
-        ApproachGate.SetValue(1.0)
-        If !MMEActorPreparation.BeginPatronTravel(Patron, Owner, PlayerTravelPackage())
-            Finish(False, "patron preparation handoff failed")
-            Return
-        EndIf
-        Deadline = Utility.GetCurrentRealTime() + 5.0
-        StartTravelTiming(Patron, PlayerTravelPackage())
-        Trace("player approach | owned run assigned")
+    If Maid.GetParentCell() != Patron.GetParentCell() || Maid.GetCurrentScene() != None || Patron.GetCurrentScene() != None || Maid.IsInDialogueWithPlayer() || Patron.IsInDialogueWithPlayer()
+        Finish(False, "pair unavailable before travel")
         Return
     EndIf
-    ; Only the maid needs the travel package. Keep the patron standing until the offer.
-    PoseHeld = True
-    PatronHeld = True
-    StorageUtil.SetStringValue(Patron, "MMEExtensions.MinorAnimation.MovementOwner", Owner)
-    Patron.SetDontMove(True)
-    Patron.EvaluatePackage()
     Float distance = Maid.GetDistance(Patron)
-    If distance <= 180.0 && (Maid.HasLOS(Patron) || Patron.HasLOS(Maid)) && Maid.GetCurrentScene() == None && Patron.GetCurrentScene() == None && !Maid.IsInDialogueWithPlayer() && !Patron.IsInDialogueWithPlayer()
+    If distance <= 200.0 && (Patron.HasLOS(Maid) || (!PlayerSource && Maid.HasLOS(Patron)))
         Trace("close-range offer | travel=False | distance=" + distance + " | elapsed=" + (Utility.GetCurrentRealTime() - RequestedAt))
         BeginOffer()
         Return
     EndIf
     Phase = "approaching"
     ApproachGate.SetValue(1.0)
-    Package route = NPCTravel
-    If route == None
-        route = Game.GetFormFromFile(0x802, "MME Extensions - Patron Encounters.esp") as Package
+    If PlayerSource
+        ; The player stays put. A scene alone can leave the customer on their usual route.
+        Package route = PlayerTravel
+        If route == None
+            route = Game.GetFormFromFile(0x811, "MME Extensions - Patron Encounters.esp") as Package
+        EndIf
+        If !MMEActorPreparation.BeginPatronTravel(Patron, Owner, route)
+            Finish(False, "patron preparation handoff failed")
+            Return
+        EndIf
+        Deadline = Utility.GetCurrentRealTime() + 5.0
+        StartTravelTiming(Patron, route)
+    Else
+        ; The customer waits while Skyrim directs the Maid's walk.
+        PatronHeld = True
+        StorageUtil.SetStringValue(Patron, "MMEExtensions.MinorAnimation.MovementOwner", Owner)
+        Patron.SetDontMove(True)
+        Patron.EvaluatePackage()
+        If !MMEAnimationSafety.Owns(Maid, Owner) || !MMEActorPreparation.ReleaseFrameworkHold(Maid, Owner)
+            Finish(False, "approach reservation changed")
+            Return
+        EndIf
+        ApproachScene.Start()
+        Deadline = Utility.GetCurrentRealTime() + 5.0
+        StartTravelTiming(Maid, NPCTravel)
     EndIf
-    If !MMEActorPreparation.BeginPatronTravel(Maid, Owner, route)
-        Alarm("NPC run package could not be reserved")
-        Finish(False, "preparation approach handoff failed")
-        Return
-    EndIf
-    Deadline = Utility.GetCurrentRealTime() + 5.0
-    StartTravelTiming(Maid, route)
-    Trace("preparation ready | both standing | travel=True | distance=" + distance + " | elapsed=" + (Utility.GetCurrentRealTime() - RequestedAt))
 EndFunction
 Function ReleasePreparation()
     If PreparationHeld
@@ -1343,30 +1328,60 @@ Function AdvanceEncounter()
             BeginApproach()
         EndIf
     ElseIf Phase == "approaching"
-        SampleTravel()
         If Maid.GetSitState() != 0 || Patron.GetSitState() != 0
             Finish(False, "actor returned to furniture before offer")
             Return
-        ElseIf Maid.GetDistance(Patron) <= 180.0 && (Maid.HasLOS(Patron) || Patron.HasLOS(Maid))
+        EndIf
+        Float distance = Maid.GetDistance(Patron)
+        Bool visible = distance <= 200.0 && (Maid.HasLOS(Patron) || Patron.HasLOS(Maid))
+        If TravelRunner != None
+            SampleTravel(distance, visible)
+        EndIf
+        Float remaining = Deadline - Utility.GetCurrentRealTime()
+        If !visible && remaining > 0.0
+            ; Wake at the deadline if it comes before the next regular check.
+            If remaining < 1.0
+                RegisterForSingleUpdate(remaining)
+            Else
+                RegisterForSingleUpdate(1.0)
+            EndIf
+            Return
+        EndIf
+        ; Never pull either actor out of a conversation or someone else's scene.
+        Scene sourceScene = Maid.GetCurrentScene()
+        Scene customerScene = Patron.GetCurrentScene()
+        If CancelRequested || Maid.GetParentCell() != Patron.GetParentCell() || (sourceScene && sourceScene != travel) || (customerScene && customerScene != travel) || Maid.IsInDialogueWithPlayer() || Patron.IsInDialogueWithPlayer()
+            Trace("travel interrupted | scenes=" + sourceScene + "/" + customerScene + " | cancelled=" + CancelRequested)
+            Finish(False, "approach destination unavailable")
+            Return
+        EndIf
+        If visible
             BeginOffer()
-        ElseIf Utility.GetCurrentRealTime() >= Deadline
+        Else
             Actor runner = Maid
             Actor waiting = Patron
             If PlayerSource
                 runner = Patron
                 waiting = Maid
             EndIf
-            If runner == Game.GetPlayer() || runner.GetParentCell() != waiting.GetParentCell() || !Safe(runner) || !Safe(waiting) || !MMEAnimationSafety.Owns(runner, Owner) || !MMEAnimationSafety.Owns(waiting, Owner)
+            If runner == Game.GetPlayer() || !Safe(runner) || !Safe(waiting) || !MMEAnimationSafety.Owns(runner, Owner) || !MMEAnimationSafety.Owns(waiting, Owner)
                 Finish(False, "approach destination unavailable")
                 Return
             EndIf
-            Float facing = waiting.GetAngleZ()
-            EndTravelTiming("teleport fallback")
-            runner.MoveTo(waiting, 70.0 * Math.Sin(facing), 70.0 * Math.Cos(facing), 0.0, False)
-            Trace("approach fallback | runner=" + runner + " | distance=" + runner.GetDistance(waiting))
-            If !DialoguePairInRange(runner, waiting)
-                Finish(False, "approach fallback failed")
-                Return
+            ; The runner can finish turning while we check both reservations.
+            distance = runner.GetDistance(waiting)
+            If distance > 200.0 || (!runner.HasLOS(waiting) && !waiting.HasLOS(runner))
+                Float facing = waiting.GetAngleZ()
+                If TravelRunner != None
+                    Trace("approach timeout | distance=" + distance + " | in range=" + (distance <= 200.0) + " | scene running=" + travel.IsPlaying())
+                    EndTravelTiming("teleport fallback")
+                EndIf
+                runner.MoveTo(waiting, 70.0 * Math.Sin(facing), 70.0 * Math.Cos(facing), 0.0, False)
+                Trace("approach fallback | runner=" + runner + " | distance=" + runner.GetDistance(waiting))
+                If !DialoguePairInRange(runner, waiting)
+                    Finish(False, "approach fallback failed")
+                    Return
+                EndIf
             EndIf
             BeginOffer()
         EndIf
@@ -1482,7 +1497,8 @@ Function AdvanceEncounter()
     If !Busy()
         Return
     EndIf
-    If Utility.GetCurrentRealTime() > Deadline
+    ; The approach owns its deadline. A second clock check could cancel the walk before fallback.
+    If Phase != "approaching" && Utility.GetCurrentRealTime() > Deadline
         If Phase != "preparing"
             Alarm("phase confirmation timed out: " + Phase)
         EndIf

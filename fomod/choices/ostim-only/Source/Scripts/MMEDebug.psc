@@ -1588,6 +1588,14 @@ EndEvent
 
 Event OnOStimThreadEnd(String eventName, String json, Float threadID, Form sender)
     If ActiveSession && !ActiveEndHandling && threadID as Int == ActiveThreadID
+        Int endingSession = ActiveSessionID
+        If !ActiveIncludesPlayer && MMEOStimIntegration.EndForOtherPair(json, ActiveThreadID, ActiveMilkSource, ActiveDrinker, !ActiveStartupConfirmed)
+            TraceActive("ignored previous pair's end | thread=" + (threadID as Int))
+            Return
+        EndIf
+        If !ActiveSession || ActiveEndHandling || endingSession != ActiveSessionID || threadID as Int != ActiveThreadID
+            Return
+        EndIf
         ActiveEndHandling = True
         TraceActive("OStim thread_end received | thread=" + (threadID as Int))
         Bool completed = ActiveOwnsThread && ActiveStartupConfirmed
