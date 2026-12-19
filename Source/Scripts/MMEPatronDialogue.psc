@@ -17,6 +17,10 @@ Event OnMenuOpen(String menuName)
 EndEvent
 
 Function RefreshCandidates()
+    GlobalVariable requestMilk = Game.GetFormFromFile(0xFD7, "MMEAlert.esp") as GlobalVariable
+    If requestMilk
+        requestMilk.SetValue(0)
+    EndIf
     Quest ownerQuest = Self
     MMEPatronEncounterController encounter = ownerQuest as MMEPatronEncounterController
     Quest displayQuest = Game.GetFormFromFile(0x800, "MMEAlert.esp") as Quest
@@ -32,6 +36,9 @@ Function RefreshCandidates()
     Bool canOffer = milk != None && patron != None && available != None
     If canOffer
         canOffer = available.CanQueueDialogue() && encounter.Enabled() && encounter.Safe(patron) && !MMEPatronEncounterCoordinator.Reserved(patron)
+    EndIf
+    If requestMilk && canOffer && MMEState.Amount(patron) > 0.0 && Game.GetDialogueTarget() == patron
+        requestMilk.SetValue(1)
     EndIf
     If canOffer
         canOffer = !encounter.MilkRole(patron, milk, encounter.GetElsiePatronExclusions())

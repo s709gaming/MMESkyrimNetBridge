@@ -105,6 +105,51 @@ foreach (var (topic, prompt, id, replies) in new[] {
     question.LinkTo.Add(topic.FormKey);
 }
 if (!opening.LinkTo.Any(link => link.FormKey == parent.FormKey)) opening.LinkTo.Add(parent.FormKey);
+// Standalone Say topics keep the response voiced without adding menu choices.
+string[] fittingLines = {
+    "You Milk Maids do plenty for folks around here. I'll fit the collection pieces. On the house.",
+    "Me? Well, maybe it's time I tested my own handiwork.",
+    "She does plenty for folks around here. I'll fit her collection pieces. On the house.",
+    "A little more breathing room for the girls? Consider it done. On the house.",
+    "Oh, thank the Divines. I was about to hammer around the problem.",
+    "Her girls need a little breathing room? I'll take care of it. On the house.",
+    "I know just the thing. A naughty little creature, very affectionate, and surprisingly good at helping a Milk Maid find relief.",
+    "For me? I suppose I ought to try my own remedies.",
+    "I know just the thing for her. A naughty little creature, very affectionate.",
+    "Had enough of your little friend already? Shame. It seemed rather attached to you.",
+    "Mine? Good. It's getting jealous of my mortar and pestle.",
+    "Has she had enough of her little friend already? Shame. It seemed rather attached to her.",
+    "My kind of woman! I know just the thing. It'll wrap around you very nicely.",
+    "Me? Purely for research, of course.",
+    "My kind of woman! I know just the thing. It'll wrap around her very nicely.",
+    "Of course. I'll save them for the next gal who might appreciate them.",
+    "Mine? Yes, well. Research concluded.",
+    "Of course. I'll find her tentacles a more appreciative home.",
+};
+for (int i = 0; i < fittingLines.Length; ++i) {
+    var key = new FormKey(mod.ModKey, (uint)(0xFB3 + 2 * i));
+    var infoKey = new FormKey(mod.ModKey, key.ID + 1);
+    string id = $"MMEExt_FittingReply{i:D2}";
+    var topic = mod.DialogTopics.SingleOrDefault(t => t.FormKey == key);
+    if (topic == null) {
+        if (mod.EnumerateMajorRecords().Any(r => r.FormKey == key || r.FormKey == infoKey))
+            throw new InvalidDataException($"Occupied fitting FormID {key}");
+        topic = new DialogTopic(key, release) {
+            EditorID = id, Quest = self.Quest, Category = DialogTopic.CategoryEnum.Scene,
+            Subtype = DialogTopic.SubtypeEnum.Scene, SubtypeName = new RecordType("SCEN"), Priority = 50
+        };
+        var info = new DialogResponses(infoKey, release) {
+            Flags = new DialogResponseFlags { Flags = DialogResponses.Flag.ForceSubtitle }
+        };
+        info.Topic.SetTo(key);
+        info.Responses.Add(new DialogResponse { ResponseNumber = 1, Emotion = Emotion.Happy, EmotionValue = 30 });
+        topic.Responses.Add(info);
+        mod.DialogTopics.Add(topic);
+    }
+    if (topic.EditorID != id || topic.Responses.Single().FormKey != infoKey)
+        throw new InvalidDataException($"Wrong vendor topic {key}");
+    topic.Responses.Single().Responses.Single().Text = fittingLines[i];
+}
 mod.WriteToBinary(args[1], new BinaryWriteParameters {
     MastersListContent = MastersListContentOption.NoCheck, MastersListOrdering = MastersListOrderingOption.NoCheck
 });

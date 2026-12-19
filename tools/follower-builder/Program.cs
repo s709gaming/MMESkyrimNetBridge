@@ -56,10 +56,23 @@ ConditionFloat Member(FormKey key, int value) {
     return new ConditionFloat { ComparisonValue = value, Data = data };
 }
 
+var gates = new GlobalShort[count + 1];
 for (int i = 1; i <= count; i++) {
     string suffix = i.ToString("D2");
-    var gate = Gate("MMEExt_FollowAllowed" + suffix);
-    var follow = new Package(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
+    var gate = gates[i] = Gate("MMEExt_FollowAllowed" + suffix);
+    var follow = MakePackage(mod.GetNextFormKey(), suffix, gate, 1, 180);
+    mod.Packages.Add(follow);
+    var slot = new QuestAlias {
+        ID = (uint)i, Name = "MMEExt_ManagedActor" + suffix, Type = QuestAlias.TypeEnum.Reference,
+        Flags = QuestAlias.Flag.Optional | QuestAlias.Flag.AllowReserved
+    };
+    slot.PackageData.Add(new FormLink<IPackageGetter>(follow.FormKey));
+    quest.Aliases.Add(slot);
+    Bind(i, "MMEManagedActorAlias");
+}
+
+Package MakePackage(FormKey key, string suffix, GlobalShort gate, int mode, float distance) {
+    var follow = new Package(key, SkyrimRelease.SkyrimSE) {
         EditorID = "MMEExt_FollowPlayer" + suffix,
         PackageTemplate = new FormLink<IPackageGetter>(FormKey.Factory("019B2C:Skyrim.esm")),
         DataInputVersion = 4, Type = Package.Types.Package,
@@ -70,23 +83,18 @@ for (int i = 1; i <= count; i++) {
     var target = new PackageTargetSpecificReference();
     target.Reference.SetTo(player);
     follow.Data.Add(0, new PackageDataTarget { Type = PackageDataTarget.Types.SingleRef, Target = target });
-    follow.Data.Add(1, new PackageDataFloat { Data = 180 });
+    follow.Data.Add(1, new PackageDataFloat { Data = distance });
     follow.Data.Add(2, new PackageDataFloat { Data = 400 });
     follow.Data.Add(4, new PackageDataBool { Data = true });
     follow.Data.Add(6, new PackageDataBool { Data = false });
     follow.Data.Add(8, new PackageDataBool { Data = false });
-    follow.Conditions.Add(Enabled(movement));
+    var distanceMode = Enabled(movement);
+    distanceMode.ComparisonValue = mode;
+    follow.Conditions.Add(distanceMode);
     follow.Conditions.Add(Enabled(gate));
     follow.Conditions.Add(Member(current, 0));
     follow.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
-    mod.Packages.Add(follow);
-    var slot = new QuestAlias {
-        ID = (uint)i, Name = "MMEExt_ManagedActor" + suffix, Type = QuestAlias.TypeEnum.Reference,
-        Flags = QuestAlias.Flag.Optional | QuestAlias.Flag.AllowReserved
-    };
-    slot.PackageData.Add(new FormLink<IPackageGetter>(follow.FormKey));
-    quest.Aliases.Add(slot);
-    Bind(i, "MMEManagedActorAlias");
+    return follow;
 }
 // Keep the published form IDs. Only the greeting needs an override.
 var core = SkyrimMod.CreateFromBinary(Path.Combine(output, "../../../MMEAlert.esp"), SkyrimRelease.SkyrimSE);
@@ -97,7 +105,7 @@ greeting.Responses.Clear();
 greeting.Responses.Add(opening);
 var existing = opening.LinkTo.Select(x => x.FormKey).ToArray();
 mod.DialogTopics.Add(greeting);
-Dialogue(false, "Follow me on a milky adventure!", "Lead the way. I'll bring the milk.");
+Dialogue(false, "Follow me on a milky adventure!", "A milky adventure? Let me check my schedule!");
 Dialogue(true, "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
 
 void Dialogue(bool dismiss, string prompt, string reply) {
@@ -131,9 +139,7 @@ void Dialogue(bool dismiss, string prompt, string reply) {
     info.Conditions.Add(new ConditionFloat { Data = new IsChildConditionData(), ComparisonValue = 0 });
     if (!dismiss) {
         info.Conditions.Add(Member(FormKey.Factory("04D53B:MilkModNEW.esp"), 1));
-        info.Conditions.Add(Member(current, 0));
-        info.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
-        info.Conditions.Add(new ConditionFloat { Data = new GetSittingConditionData(), ComparisonValue = 0 });
+        // A follower managed elsewhere can join without receiving our movement package.
         info.Conditions.Add(new ConditionFloat { Data = new GetSleepingConditionData(), ComparisonValue = 0 });
     }
     // Invite requires all ten misses. Dismiss needs any one matching slot.
@@ -145,7 +151,7 @@ void Dialogue(bool dismiss, string prompt, string reply) {
     }
     topic.Responses.Add(info);
     mod.DialogTopics.Add(topic);
-    opening.LinkTo.Add(topic.FormKey);
+    opening.LinkTo.Insert(opening.LinkTo.Count - 3, new FormLink<IDialogTopicGetter>(topic.FormKey));
 }
 // Clearing one of these aliases removes only our protection.
 var protection = new Quest(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
@@ -159,6 +165,17 @@ for (int i = 1; i <= count; i++) {
     });
 }
 mod.Quests.Add(protection);
+// Append variants so existing quests, slots and normal packages keep their IDs.
+foreach (var (mode, label, distance) in new[] { (2, "Close", 120), (3, "Far", 300) }) {
+    for (int i = 1; i <= count; i++) {
+        var gate = gates[i];
+        var pack = MakePackage(mod.GetNextFormKey(), $"{label}{i:D2}", gate, mode, distance);
+        if (pack.FormKey.ID != 0x81D + (mode - 2) * count + i)
+            throw new InvalidDataException("Follow distance ID changed");
+        mod.Packages.Add(pack);
+        quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(pack.FormKey));
+    }
+}
 mod.WriteToBinary(path);
 var check = SkyrimMod.CreateFromBinary(path, SkyrimRelease.SkyrimSE);
 var q = check.Quests.Single(x => x.FormKey == quest.FormKey);
@@ -168,7 +185,7 @@ var links = nested.Responses.Single().LinkTo.Select(x => x.FormKey).ToArray();
 var added = check.DialogTopics.Where(t => t.FormKey.ModKey == mod.ModKey).Select(t => t.FormKey).ToHashSet();
 var overrides = new HashSet<FormKey> { original.FormKey, opening.FormKey };
 if (nested.Responses.Single().FormKey != opening.FormKey || links.Length != existing.Length + 2 ||
-    !links.Take(existing.Length).SequenceEqual(existing) || !added.SetEquals(links.Skip(existing.Length)) ||
+    !links.Where(key => !added.Contains(key)).SequenceEqual(existing) || !added.SetEquals(links.Skip(existing.Length - 3).Take(2)) ||
     check.DialogBranches.Any(b => b.Flags.GetValueOrDefault().HasFlag(DialogBranch.Flag.TopLevel)) ||
     check.Quests.Count != 2 || shields.Aliases.Count != count)
     throw new InvalidDataException("Unexpected follower dialogue or protection change");
@@ -178,14 +195,21 @@ if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
     || q.Aliases.Count != count + 1 || q.VirtualMachineAdapter!.Aliases.Count != count + 1
     || check.DialogTopics.Count != 3
     || check.DialogTopics.Where(t => added.Contains(t.FormKey)).SelectMany(t => t.Responses).Count(r =>
-        r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData) &&
-        r.Conditions.Any(c => c.Data is GetSittingConditionData) &&
+        !r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData or GetSittingConditionData) &&
         r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1
-    || check.Packages.Count != count || check.Globals.Count != count + 2)
+    || check.Packages.Count != count * 3 || check.Globals.Count != count + 2)
     throw new InvalidDataException("Invalid follower component");
 for (int i = 1; i <= count; i++) {
     var slot = q.Aliases.Single(a => a.ID == i);
-    var pack = check.Packages.Single(p => p.FormKey == slot.PackageData.Single().FormKey);
+    if (slot.PackageData.Count != 3) throw new InvalidDataException("Missing distance");
+    for (int m = 0; m < 3; ++m) {
+        var variant = check.Packages.Single(p => p.FormKey == slot.PackageData[m].FormKey);
+        if (((ConditionFloat)variant.Conditions[0]).ComparisonValue != m + 1 ||
+            ((PackageDataFloat)variant.Data[1]).Data != new[] {180, 120, 300}[m] ||
+            !variant.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData))
+            throw new InvalidDataException($"Invalid movement rules for slot {i}");
+    }
+    var pack = check.Packages.Single(p => p.FormKey == slot.PackageData[0].FormKey);
     var gate = (GetGlobalValueConditionData)pack.Conditions[1].Data;
     var shield = shields.Aliases.Single(a => a.ID == i);
     if (!shield.Flags.GetValueOrDefault().HasFlag(QuestAlias.Flag.Essential) || shield.PackageData.Count != 0 ||

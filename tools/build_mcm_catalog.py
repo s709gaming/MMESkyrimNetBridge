@@ -185,6 +185,7 @@ def controls(menu):
         raise ValueError(f"Missing control: {pending}, {switches}")
     groups["general"].extend([
         ("followerControls", "switch", "1", "Follower Controls"),
+        ("followDistance", "enum", "Normal", "Follow Distance"),
         ("essentialFollowers", "switch", "1", "Essential Followers"),
         ("femaleReactionVoice", "enum", "English", "Female Reaction Voice"),
         ("fastTravelMilkMode", "enum", "Self-milk during travel", "Milk during fast travel"),

@@ -236,7 +236,7 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 323);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 324);
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
     for (auto menuAction : {"get","set","apply","preview","result"})
@@ -247,6 +247,9 @@ int main(int argc, char** argv) {
     reject("mme_mcm", R"({"action":"get","action":"set","confirm":true})");
     reject("mme_mcm", R"({"action":"set","key":"x.z","value":"1","page":"body","confirm":true})");
     run("mme_mcm",{{"action","set"},{"key","body.landingVolume"},{"value","5"},{"confirm",true}},{"5","5"},"set");
+    auto distance = run("mme_mcm",{{"action","get"},{"key","general.followDistance"}},
+        {"enum|Close|Normal|Follow Distance|Close|Normal|Far"},"describe");
+    assert(distance["scope"] == "current save" && distance["default"] == "Normal" && distance["choices"].size() == 3);
     for (const auto* key : {"general.followerControls", "general.essentialFollowers"}) {
         auto toggle = run("mme_mcm",{{"action","get"},{"key",key}},{"switch|Off|On|Followers|Off|On"},"describe");
         assert(toggle["scope"] == "current save" && toggle["default"] == "On");

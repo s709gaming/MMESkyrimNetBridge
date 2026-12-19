@@ -253,26 +253,37 @@ Function Fragment_AskWearer(ObjectReference akSpeakerRef)
     MMELog.MasterDiagnostic("[MME Fittings] asking vendor=" + akSpeakerRef)
 EndFunction
 
+; Return from the fragment so Skyrim can play the reply before the armor story.
+Function QueueChoice(Actor vendor, Int kind, Bool adding)
+    If vendor
+        String requestType = "remove"
+        If adding
+            requestType = "add"
+        EndIf
+        vendor.SendModEvent("MMEExtensions_FittingChoice", requestType, kind)
+    EndIf
+EndFunction
+
 Function Fragment_PickAddMilkArmor(ObjectReference akSpeakerRef)
-    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 1, True)
+    QueueChoice(akSpeakerRef as Actor, 1, True)
 EndFunction
 
 Function Fragment_PickRemoveMilkArmor(ObjectReference akSpeakerRef)
-    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 1, False)
+    QueueChoice(akSpeakerRef as Actor, 1, False)
 EndFunction
 
 Function Fragment_PickAddLivingArmor(ObjectReference akSpeakerRef)
-    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 2, True)
+    QueueChoice(akSpeakerRef as Actor, 2, True)
 EndFunction
 
 Function Fragment_PickRemoveLivingArmor(ObjectReference akSpeakerRef)
-    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 2, False)
+    QueueChoice(akSpeakerRef as Actor, 2, False)
 EndFunction
 
 Function Fragment_PickAddParasiteArmor(ObjectReference akSpeakerRef)
-    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 3, True)
+    QueueChoice(akSpeakerRef as Actor, 3, True)
 EndFunction
 
 Function Fragment_PickRemoveParasiteArmor(ObjectReference akSpeakerRef)
-    MMEVendorRecipients.Choose(akSpeakerRef as Actor, 3, False)
+    QueueChoice(akSpeakerRef as Actor, 3, False)
 EndFunction

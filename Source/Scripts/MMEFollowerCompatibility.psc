@@ -1,31 +1,55 @@
 Scriptname MMEFollowerCompatibility Hidden
 
-String Function Conflict(Actor who, Bool joining = False) Global
-    ; Read all flags in one frame. MMEExtensionsNative lists the values.
-    Int facts = MMEExtensionsNative.FollowerFacts(who, joining)
+; Check movement ownership separately from eligibility for the roster.
+String Function OwnerFromFlags(Int facts) Global
     If !Math.LogicalAnd(facts, 1)
         Return "unavailable"
-    ElseIf Math.LogicalAnd(facts, 2)
-        Return "existing_follower"
     ElseIf Math.LogicalAnd(facts, 4)
         Return "nff"
+    ElseIf Math.LogicalAnd(facts, 64)
+        Return "sever"
+    ElseIf Math.LogicalAnd(facts, 256)
+        Return "nff_reserved"
+    ElseIf Math.LogicalAnd(facts, 1024)
+        Return "vanilla"
+    ElseIf Math.LogicalAnd(facts, 2)
+        Return "teammate"
+    EndIf
+    Return "mme"
+EndFunction
+
+String Function Owner(Actor who, Int facts) Global
+    String source = OwnerFromFlags(facts)
+    If source == "unavailable" || source == "nff" || source == "sever" || source == "nff_reserved"
+        Return source
+    EndIf
+    If StorageUtil.GetIntValue(who, "SeverFollow_Overflow", 0) && Game.GetModByName("SeverActions.esp") != 255
+        Return "sever"
+    EndIf
+    Return source
+EndFunction
+
+String Function Block(Int facts, Bool remote) Global
+    If !Math.LogicalAnd(facts, 1)
+        Return "unavailable"
     ElseIf Math.LogicalAnd(facts, 8)
-        ; Check the TDF quest before trusting a spell from a variant.
         Quest first = Quest.GetQuest("BB_PimpingQuest")
         If first && first == Game.GetFormFromFile(0x002DDA, "SexLab TDF Aggressive Prostitution.esp")
             Return "tdf"
         EndIf
     EndIf
-    If Math.LogicalAnd(facts, 16)
+    If Math.LogicalAnd(facts, 16) || (remote && Math.LogicalAnd(facts, 512))
         Return "busy_actor"
-    ElseIf Math.LogicalAnd(facts, 32)
-        Return "not_nearby"
-    EndIf
-    DialogueFollowerScript vanilla = Quest.GetQuest("DialogueFollower") as DialogueFollowerScript
-    If vanilla && vanilla.pFollowerAlias && vanilla.pFollowerAlias.GetActorRef() == who
-        Return "existing_follower"
+    ElseIf remote && Math.LogicalAnd(facts, 32)
+        Return "different_cell"
+    ElseIf remote && Math.LogicalAnd(facts, 128)
+        Return "too_far"
     EndIf
     Return ""
+EndFunction
+
+String Function Conflict(Actor who, Bool joining = False) Global
+    Return Block(MMEExtensionsNative.FollowerFacts(who, joining), joining)
 EndFunction
 
 String Function PauseReason(Actor who, MilkQUEST milk) Global
@@ -38,5 +62,6 @@ String Function PauseReason(Actor who, MilkQUEST milk) Global
     ElseIf StorageUtil.GetStringValue(who, "MMEExtensions.ActorPreparation.Owner", "") != ""
         Return "preparing"
     EndIf
-    Return MMEAnimationSafety.GetStartBlockReason(who, milk, False)
+    ; A normal follow package lets Skyrim handle getting up from a workstation.
+    Return MMEAnimationSafety.GetStartBlockReasonInternal(who, milk, False, True)
 EndFunction

@@ -10,6 +10,7 @@
 {"general", "general.enableReactionSounds", "Enable Sounds", "Controls MME sounds and moans. SkyrimNet dialogue and independent scene voices use their own settings.", ""},
 {"general", "general.reactionSoundVolume", "Sound Volume", "Adjusts MME sound clips. SexLab controls the volume of its own voices.", ""},
 {"general", "general.followerControls", "Follower Controls", "Show follower commands. Turning them off keeps your current followers. Requires Milk Maid Followers.", ""},
+{"general", "general.followDistance", "Follow Distance", "Choose how closely followers led by MME stay behind you. Other follower mods keep their own settings.", ""},
 {"general", "general.essentialFollowers", "Essential Followers", "Your Milk Maid followers cannot die while following you. Requires Milk Maid Followers.", ""},
 {"general", "general.femaleReactionVoice", "Female Reaction Voice", "Choose the voice used for female reaction sounds.", ""},
 {"general", "general.fastTravelMilkMode", "Milk during fast travel", "Choose how milk builds up during fast travel. Waiting and sleeping are unchanged.", "travel production"},

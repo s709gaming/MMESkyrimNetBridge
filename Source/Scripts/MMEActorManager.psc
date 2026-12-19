@@ -26,18 +26,15 @@ Bool Refreshing
 Bool ShutdownPending
 Int Session
 Float NextAlarm
-Actor Pending
-Int PendingRevision
-Int PendingSession
-Bool PendingDismiss
-Bool Prechecked
-Float PendingCheck
+String[] Owners
+Int DistanceMode
+Actor DialogueActor
+Float ClickTime
 Float LastCheck
 Float LastResponse
 Int LastActor
 Int LastOrderRevision
 Float LastSweep
-Float Chosen
 Actor TimedActor
 Int TimedSlot
 Float Issued
@@ -79,16 +76,25 @@ Function Recover()
     Session = epoch
     ResetTiming()
     NextAlarm = 0.0
-    Pending = None
+    DialogueActor = None
     TimedActor = None
-    Prechecked = False
     Writing = False
     ShutdownPending = False
     UnregisterForUpdate()
     RegisterForMenu("Dialogue Menu")
     DialogueGate = Game.GetFormFromFile(0x801, File) as GlobalVariable
     MovementGate = Game.GetFormFromFile(0x802, File) as GlobalVariable
-    Quest protection = Quest.GetQuest("MMEExt_FollowerProtection")
+    Quest protection = Game.GetFormFromFile(0x81D, File) as Quest
+    ; The start-game quests can initialize before the save finishes binding.
+    If !DialogueGate || !MovementGate || !Controller || !protection
+        Utility.Wait(0.5)
+        If Session != epoch
+            Return
+        EndIf
+        DialogueGate = Game.GetFormFromFile(0x801, File) as GlobalVariable
+        MovementGate = Game.GetFormFromFile(0x802, File) as GlobalVariable
+        protection = Game.GetFormFromFile(0x81D, File) as Quest
+    EndIf
     If !DialogueGate || !MovementGate || !Controller || !protection
         Alarm(None, "missing follower quest, controller or switch")
         Refreshing = False
@@ -107,12 +113,16 @@ Function Recover()
     Gates = new GlobalVariable[11]
     Expected = new Package[11]
     Paused = new String[11]
+    Owners = new String[11]
+    If DistanceMode < 1 || DistanceMode > 3
+        DistanceMode = 1
+    EndIf
     Int i = 1
     While i <= 10
         Slots[i] = GetAlias(i) as ReferenceAlias
         Shields[i] = protection.GetAlias(i) as ReferenceAlias
         Gates[i] = Game.GetFormFromFile(0x801 + i * 2, File) as GlobalVariable
-        Expected[i] = Game.GetFormFromFile(0x802 + i * 2, File) as Package
+        Expected[i] = DistancePackage(i, DistanceMode)
         If !Slots[i] || !Shields[i] || !Gates[i] || !Expected[i]
             Alarm(None, "startup broken slot " + i)
             Refreshing = False
@@ -129,15 +139,86 @@ Function Recover()
     Trace("ready count=" + Count() + " controls=" + Controls)
 EndFunction
 
+; Mode 1 keeps existing saves on their original packages.
+Package Function DistancePackage(Int slot, Int mode)
+    If mode == 1
+        Return Game.GetFormFromFile(0x802 + slot * 2, File) as Package
+    EndIf
+    Return Game.GetFormFromFile(0x81D + (mode - 2) * 10 + slot, File) as Package
+EndFunction
+
+Int Function DistanceIndex()
+    If DistanceMode == 2
+        Return 0
+    ElseIf DistanceMode == 3
+        Return 2
+    EndIf
+    Return 1
+EndFunction
+
+String Function DistanceName()
+    If DistanceMode == 2
+        Return "Close"
+    ElseIf DistanceMode == 3
+        Return "Far"
+    EndIf
+    Return "Normal"
+EndFunction
+
+Bool Function SetDistance(Int index)
+    If !Ready || Writing || index < 0 || index > 2
+        Return False
+    ElseIf DistanceIndex() == index
+        Return True
+    EndIf
+    Writing = True
+    Int mode = 1
+    If index == 0
+        mode = 2
+    ElseIf index == 2
+        mode = 3
+    EndIf
+    Package[] next = new Package[11]
+    Int i = 1
+    While i <= 10
+        next[i] = DistancePackage(i, mode)
+        If !next[i]
+            Alarm(None, "missing distance package " + i)
+            Writing = False
+            Return False
+        EndIf
+        i += 1
+    EndWhile
+    DistanceMode = mode
+    Expected = next
+    TimedActor = None
+    Revision += 1
+    If MMEAlertsController.IsExtensionsEnabled()
+        MovementGate.SetValue(mode)
+        i = 1
+        While i <= 10
+            Actor member = Slots[i].GetActorRef()
+            If member && Gates[i].GetValueInt() && member.Is3DLoaded() && !member.GetCurrentScene() && MMEFollowerCompatibility.Owner(member, MMEExtensionsNative.FollowerFacts(member, False)) == "mme"
+                member.EvaluatePackage()
+            EndIf
+            i += 1
+        EndWhile
+    EndIf
+    Writing = False
+    Trace("distance=" + DistanceName())
+    Wake()
+    Return True
+EndFunction
+
 Function SyncMaster()
     If !Ready
         Return
     EndIf
     Bool enabled = MMEAlertsController.IsExtensionsEnabled()
     DialogueGate.SetValue((enabled && Controls) as Int)
-    MovementGate.SetValue(enabled as Int)
+    MovementGate.SetValue((enabled as Int) * DistanceMode)
     If !enabled
-        Pending = None
+        DialogueActor = None
         ShutdownPending = True
         DismissAll(Revision)
     Else
@@ -153,7 +234,7 @@ Bool Function SetControls(Bool value)
     Writing = True
     Controls = value
     Revision += 1
-    Pending = None
+    DialogueActor = None
     DialogueGate.SetValue((value && MMEAlertsController.IsExtensionsEnabled()) as Int)
     Writing = False
     Trace("controls=" + value)
@@ -247,7 +328,7 @@ Int Function SlotOf(Actor who)
     Return 0
 EndFunction
 
-String Function CanInvite(Actor who)
+String Function CanInvite(Actor who, Bool dialogue = False)
     If !Ready || !Controls || !MMEAlertsController.IsExtensionsEnabled()
         Return "disabled"
     EndIf
@@ -260,15 +341,17 @@ String Function CanInvite(Actor who)
     Keyword npc = Game.GetFormFromFile(0x13794, "Skyrim.esm") as Keyword
     If !npc || !who.HasKeyword(npc)
         Return "invalid_actor"
-    ElseIf !who.Is3DLoaded() || !playerRef.HasLOS(who)
-        Return "not_nearby"
+    ElseIf !who.Is3DLoaded()
+        Return "unloaded"
+    ElseIf !dialogue && !playerRef.HasLOS(who)
+        Return "no_sight"
     ElseIf SlotOf(who) > 0
         Return "already_following"
     EndIf
-    reason = MMEFollowerCompatibility.Conflict(who, True)
+    reason = MMEFollowerCompatibility.Block(MMEExtensionsNative.FollowerFacts(who, True), !dialogue)
     If reason != ""
         Return reason
-    ElseIf MMEFollowerCompatibility.PauseReason(who, milk) != "" || MMEArmorScript.HasDeviousHeavyBondage(who)
+    ElseIf MMEArmorScript.HasDeviousHeavyBondage(who) || MMEFollowerCompatibility.PauseReason(who, milk) != ""
         Return "busy_actor"
     ElseIf SlotOf(None) == 0
         Return "full"
@@ -276,81 +359,18 @@ String Function CanInvite(Actor who)
     Return ""
 EndFunction
 
-; Remember who spoke. Only start following after dialogue ends.
+; Commit the speaker during the reply. Movement waits until the conversation ends.
 Function Choose(Actor who, Bool dismiss, Float clicked)
-    If !Ready || !Controls || Writing || Pending || !who
-        Return
-    EndIf
-    PendingRevision = Revision
-    PendingSession = Session
-    PendingDismiss = dismiss
-    Chosen = clicked
-    PendingCheck = -1.0
-    Prechecked = False
-    Pending = who
-    Trace("choice actor=" + who + " dismiss=" + dismiss)
-    If !UI.IsMenuOpen("Dialogue Menu")
-        Dispatch()
-    Else
-        ; Check other mods during the reply. Finish after dialogue if skipped.
-        RegisterForSingleUpdate(1.0)
-        If !dismiss
-            Float checkStart = Utility.GetCurrentRealTime()
-            String reason = CanInvite(who)
-            ; Give a busy NPC one chance to finish standing up.
-            If reason == "busy_actor" && Pending == who
-                Utility.Wait(1.6)
-                If Pending != who || Chosen != clicked || PendingRevision != Revision || !UI.IsMenuOpen("Dialogue Menu")
-                    Return
-                EndIf
-                Trace("preflight retry actor=" + who + " reason=" + reason)
-                checkStart = Utility.GetCurrentRealTime()
-                reason = CanInvite(who)
-            EndIf
-            If Pending == who && Chosen == clicked && PendingSession == Session
-                PendingCheck = Utility.GetCurrentRealTime() - checkStart
-                Prechecked = reason == ""
-                Trace("preflight actor=" + who + " seconds=" + PendingCheck + " reason=" + reason)
-            EndIf
-        EndIf
-    EndIf
-EndFunction
-
-Event OnMenuClose(String menuName)
-    If menuName == "Dialogue Menu" && Pending
-        Dispatch()
-    EndIf
-EndEvent
-
-Function Dispatch()
-    Actor who = Pending
     If !who
         Return
     EndIf
-    Bool checked = Prechecked
-    Float checkTime = PendingCheck
-    Pending = None
-    Int rev = PendingRevision
-    Int epoch = PendingSession
-    Bool dismiss = PendingDismiss
-    Float clicked = Chosen
-    Float released = Utility.GetCurrentRealTime()
-    Bool speaking = who.IsInDialogueWithPlayer()
-    While speaking && Utility.GetCurrentRealTime() - released < 2.0 && !UI.IsMenuOpen("Dialogue Menu")
-        Utility.Wait(0.05)
-        speaking = who.IsInDialogueWithPlayer()
-    EndWhile
-    If epoch != Session || !Ready || UI.IsMenuOpen("Dialogue Menu") || speaking || released - clicked > 12.0
-        Trace("expired actor=" + who)
-        Wake()
-        Return
-    EndIf
-    String result = Order(who, dismiss, rev, checked, released, clicked, checkTime)
+    String result = Order(who, dismiss, Revision, True, clicked)
+    Trace("dialogue actor=" + who + " dismiss=" + dismiss + " result=" + result)
     If result == "full"
         Debug.Notification(MMELocalization.Text("Your group is full. Let someone go first."))
     ElseIf result == "busy_actor"
         Debug.Notification(MMELocalization.Text("She's busy. Try again later."))
-    ElseIf result == "existing_follower" || result == "tdf" || result == "nff"
+    ElseIf result == "tdf"
         Debug.Notification(MMELocalization.Text("She already has another assignment."))
     ElseIf result != "following" && result != "dismissed" && result != "already_following"
         Debug.Notification(MMELocalization.Text("She couldn't change plans. Try again later."))
@@ -373,7 +393,7 @@ Function ResetTiming()
     LastRelease = -1.0
 EndFunction
 
-String Function Order(Actor who, Bool dismiss, Int rev, Bool checked = False, Float closed = -1.0, Float clicked = -1.0, Float checkTime = -1.0)
+String Function Order(Actor who, Bool dismiss, Int rev, Bool dialogue = False, Float clicked = -1.0)
     If Writing || !Ready || !who || rev != Revision
         Return "stale"
     ElseIf !Controls
@@ -387,13 +407,10 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool checked = False, Fl
     If dismiss
         result = ReleaseSlot(SlotOf(who), who, "order")
     Else
-        If checked
-            result = ""
-        Else
-            result = CanInvite(who)
-        EndIf
+        result = CanInvite(who, dialogue)
+        LastCheck = Utility.GetCurrentRealTime() - started
         If result == ""
-            result = Bind(who, rev, started)
+            result = Bind(who, rev, started, dialogue)
         EndIf
     EndIf
     LastOutcome = result
@@ -401,13 +418,12 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool checked = False, Fl
     LastOrderRevision = Revision
     Float finished = Utility.GetCurrentRealTime()
     Float elapsed = finished - started
-    If closed >= 0.0
-        LastCheck = checkTime
-        LastMenu = closed - clicked
-        LastDispatch = started - closed
-        LastResponse = finished - closed
-        Trace("response actor=" + who + " closeToOrderSeconds=" + LastResponse + " slow=" + MMEActorAssignment.Slow(LastResponse, 0.5))
-        Trace("dialogue actor=" + who + " menuSeconds=" + LastMenu + " closeToDispatchSeconds=" + LastDispatch + " result=" + result)
+    If dialogue
+        LastDispatch = started - clicked
+        If result == "following"
+            DialogueActor = who
+            ClickTime = clicked
+        EndIf
     EndIf
     Writing = False
     Trace("order actor=" + who + " result=" + result + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
@@ -417,27 +433,25 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool checked = False, Fl
     Return result
 EndFunction
 
-String Function Bind(Actor who, Int rev, Float started)
+String Function Bind(Actor who, Int rev, Float started, Bool dialogue)
     Int i = SlotOf(None)
     If i == 0
         Return "full"
     EndIf
-    ; Other mods can take over during the reply. Check again before recruiting.
-    MilkQUEST milk = MMEState.Milk()
-    String blocked = MMEFollowerCompatibility.Conflict(who, True)
+    ; Recheck fast-changing ownership after the scene checks.
+    Int facts = MMEExtensionsNative.FollowerFacts(who, True)
+    String blocked = MMEFollowerCompatibility.Block(facts, !dialogue)
     If blocked != ""
         Return blocked
     EndIf
-    If MMEActorAssignment.ValidateRole(who, milk) != "" || MMEAnimationSafety.IsMMEMilking(who, milk) || MMEOStimIntegration.IsActorBusy(who)
-        Return "busy_actor"
-    EndIf
     ; Keep movement off until the assignment is safe.
+    Gates[i].SetValue(0)
     Slots[i].ForceRefTo(who)
     If Slots[i].GetActorRef() != who
         Alarm(who, "bind failed slot " + i)
         Return "binding_failed"
     EndIf
-    If Revision != rev || ShutdownPending || !Controls || !MMEAlertsController.IsExtensionsEnabled() || MMEAnimationSafety.GetOwner(who) != "" || MMEPatronEncounterCoordinator.Reserved(who)
+    If Revision != rev || ShutdownPending || !Controls || !MMEAlertsController.IsExtensionsEnabled() || MMEActorAssignment.ValidateRole(who, MMEState.Milk()) != "" || MMEAnimationSafety.GetOwner(who) != "" || MMEPatronEncounterCoordinator.Reserved(who)
         ReleaseSlot(i, who, "rollback")
         Return "stale"
     EndIf
@@ -448,18 +462,35 @@ String Function Bind(Actor who, Int rev, Float started)
     StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
     Revision += 1
     Paused[i] = ""
+    Owners[i] = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False))
+    LastBind = Utility.GetCurrentRealTime() - started
+    Trace("joined actor=" + who + " slot=" + i + " owner=" + Owners[i] + " seconds=" + LastBind)
+    If Owners[i] != "mme"
+        Paused[i] = "external"
+    ElseIf dialogue
+        Paused[i] = "dialogue"
+    Else
+        StartMovement(i, who)
+    EndIf
+    Return "following"
+EndFunction
+
+Function StartMovement(Int i, Actor who)
     TimedSlot = i
-    PackageAt = -1.0
-    FirstMotion = -1.0
     StartX = who.GetPositionX()
     StartY = who.GetPositionY()
     Issued = Utility.GetCurrentRealTime()
-    LastBind = Issued - started
     TimedActor = who
+    Paused[i] = ""
     Gates[i].SetValue(1)
     who.EvaluatePackage()
-    Return "following"
 EndFunction
+
+Event OnMenuClose(String menuName)
+    If menuName == "Dialogue Menu" && DialogueActor
+        Wake()
+    EndIf
+EndEvent
 
 String Function ReleaseSlot(Int i, Actor who, String reason)
     If i < 1 || i > 10 || !who || Slots[i].GetActorRef() != who
@@ -473,6 +504,9 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
     If who == TimedActor
         TimedActor = None
     EndIf
+    If DialogueActor == who
+        DialogueActor = None
+    EndIf
     Slots[i].Clear()
     If Slots[i].GetActorRef()
         Protect(i, Slots[i].GetActorRef())
@@ -482,6 +516,7 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
     EndIf
     Revision += 1
     Paused[i] = ""
+    Owners[i] = ""
     If !who.IsDeleted()
         StorageUtil.UnsetIntValue(who, "MMEExt.FollowSlot")
         If who.Is3DLoaded() && !who.IsDead() && !who.IsDisabled() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == "" && who.GetCurrentPackage() == Expected[i]
@@ -506,7 +541,7 @@ String Function DismissAll(Int rev)
     Writing = True
     ResetTiming()
     Float started = Utility.GetCurrentRealTime()
-    Pending = None
+    DialogueActor = None
     Int i = 1
     Bool failed = False
     While i <= 10
@@ -528,8 +563,20 @@ String Function DismissAll(Int rev)
     Return "dismissed"
 EndFunction
 
-; Stop measuring once the follower moves, settles nearby or times out.
 Function ObservePackage(Actor who, Package observed)
+    If Ready && who && !Writing && !Refreshing
+        Int i = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
+        If i > 0 && i <= 10 && Slots[i].GetActorRef() == who && observed != Expected[i]
+            ; Don't wait for the next sweep when a framework takes over or releases her.
+            String owner = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False))
+            If !Writing && Slots[i].GetActorRef() == who && owner != Owners[i]
+                If owner != "mme"
+                    Gates[i].SetValue(0)
+                EndIf
+                Wake()
+            EndIf
+        EndIf
+    EndIf
     If !who || TimedActor != who || PackageAt >= 0.0 || observed != Expected[TimedSlot]
         Return
     EndIf
@@ -540,6 +587,7 @@ Function ObservePackage(Actor who, Package observed)
     EndIf
 EndFunction
 
+; Stop measuring once the follower moves, settles nearby or times out.
 Bool Function Sample()
     Actor who = TimedActor
     If !who || !who.Is3DLoaded() || Slots[TimedSlot].GetActorRef() != who
@@ -610,16 +658,6 @@ Event OnUpdate()
 EndEvent
 
 Function Tick()
-    If Pending
-        If Utility.GetCurrentRealTime() - Chosen >= 12.0
-            Pending = None
-        ElseIf !UI.IsMenuOpen("Dialogue Menu")
-            Dispatch()
-        Else
-            RegisterForSingleUpdate(0.5)
-            Return
-        EndIf
-    EndIf
     If Writing
         Wake()
         Return
@@ -627,6 +665,28 @@ Function Tick()
     If ShutdownPending || !MMEAlertsController.IsExtensionsEnabled()
         SyncMaster()
         Return
+    EndIf
+    If DialogueActor
+        Actor speaker = DialogueActor
+        If UI.IsMenuOpen("Dialogue Menu") || speaker.IsInDialogueWithPlayer()
+            RegisterForSingleUpdate(0.25)
+            Return
+        EndIf
+        If speaker == DialogueActor
+            DialogueActor = None
+            If LastActor == speaker.GetFormID() && LastOutcome == "following"
+                LastMenu = Utility.GetCurrentRealTime() - ClickTime
+            EndIf
+            Int slot = SlotOf(speaker)
+            If slot && Paused[slot] == "dialogue"
+                ; Prioritize the speaker even if nine other Maids need a check.
+                Reconcile(slot, speaker, MMEState.Milk())
+                If TimedActor
+                    Wake()
+                    Return
+                EndIf
+            EndIf
+        EndIf
     EndIf
     If TimedActor && Sample()
         Wake()
@@ -648,10 +708,10 @@ Function Tick()
         i += 1
     EndWhile
     LastSweep = Utility.GetCurrentRealTime() - sweepStart
-    If active && LastSweep > 1.0
+    If active && LastSweep > 1.0 && LastSweep > Count() * 0.6
         Trace("slow roster check seconds=" + LastSweep)
     EndIf
-    If TimedActor || Pending || ShutdownPending
+    If TimedActor || DialogueActor || ShutdownPending
         Wake()
     ElseIf pausedActor
         RegisterForSingleUpdate(1.0)
@@ -663,19 +723,21 @@ EndFunction
 Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
     Int rev = Revision
     String reason = MMEActorAssignment.ValidateRole(who, milk)
+    Int facts = MMEExtensionsNative.FollowerFacts(who, False)
+    String owner = MMEFollowerCompatibility.Owner(who, facts)
     Bool remove = reason == "invalid_actor" || reason == "not_maid"
     If reason == ""
-        reason = MMEFollowerCompatibility.Conflict(who)
+        reason = MMEFollowerCompatibility.Block(facts, False)
         remove = reason != "" && reason != "unavailable"
     EndIf
-    If reason == ""
+    If reason == "" && owner == "mme"
         reason = MMEFollowerCompatibility.PauseReason(who, milk)
     EndIf
     Actor current = Slots[i].GetActorRef()
     If !MMEActorAssignment.Matches(who, current, rev, Revision) || Writing || !Ready || rev != Revision
         Return True
     EndIf
-    ; A new owner ends the assignment. Temporary activities only pause movement.
+    ; An incompatible role ends membership. Other follower frameworks keep their orders.
     If remove
         Writing = True
         Bool released = ReleaseSlot(i, who, reason) == "dismissed"
@@ -693,31 +755,47 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
         StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
     EndIf
     ; An unloaded follower still needs a package to travel across cells.
+    If owner != Owners[i]
+        Trace("owner actor=" + who + " from=" + Owners[i] + " to=" + owner)
+        Owners[i] = owner
+    EndIf
+    Bool starting = Paused[i] == "dialogue"
+    If owner != "mme" && (reason == "" || reason == "unloaded")
+        reason = "external"
+    EndIf
     Bool allow = reason == "" || reason == "unloaded"
     Paused[i] = reason
     If allow && MMEAnimationSafety.GetOwner(who) != ""
-        Return True
+        allow = False
+        reason = "activity"
+        Paused[i] = reason
     EndIf
     If Gates[i].GetValueInt() != (allow as Int) && !Writing && rev == Revision && Ready
+        If starting && allow && LastMenu >= 0.0 && who.Is3DLoaded() && LastActor == who.GetFormID()
+            StartMovement(i, who)
+            LastResponse = Issued - ClickTime - LastMenu
+            Trace("released actor=" + who + " movementSeconds=" + LastResponse)
+            Return False
+        EndIf
         Gates[i].SetValue(allow as Int)
         Trace("movement actor=" + who + " enabled=" + allow + " reason=" + reason)
         If who.Is3DLoaded() && !who.GetCurrentScene() && (allow || who.GetCurrentPackage() == Expected[i])
             who.EvaluatePackage()
         EndIf
     EndIf
-    Return !allow
+    Return !allow && reason != "external"
 EndFunction
 
 String Function Status(Actor who)
     Int rev = Revision
-    String result = "stage=checked|stamp=" + Stamp() + "|controls=" + Controls + "|essentialFollowers=" + EssentialFollowers + "|capacity=10|count=" + Count()
+    String result = "stage=checked|stamp=" + Stamp() + "|controls=" + Controls + "|essentialFollowers=" + EssentialFollowers + "|followDistance=" + DistanceName() + "|capacity=10|count=" + Count()
     If who
         Int i = SlotOf(who)
         result += "|id=" + who.GetFormID() + "|slot=" + i + "|loaded=" + who.Is3DLoaded() + "|teammate=" + who.IsPlayerTeammate()
         result += "|essential=" + who.IsEssential()
         If i > 0
             result += "|protectedByMME=" + (Shields[i].GetActorRef() == who)
-            result += "|assignment=follow|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + Expected[i].GetFormID()
+            result += "|movementOwner=" + Owners[i] + "|assignment=follow|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + Expected[i].GetFormID()
             If who.Is3DLoaded()
                 Package observed = who.GetCurrentPackage()
                 If observed
@@ -726,7 +804,7 @@ String Function Status(Actor who)
                 result += "|distance=" + who.GetDistance(Game.GetPlayer())
             EndIf
         Else
-            result += "|assignment=none|blocked=" + CanInvite(who)
+            result += "|movementOwner=" + MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) + "|assignment=none|blocked=" + CanInvite(who)
         EndIf
     Else
         Int j = 1

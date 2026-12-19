@@ -60,6 +60,7 @@ def tips(menu):
         "enableHiddenArmorTrap6": "Allow traps to add Dwemer fittings.",
         "enableChestArmorTrap": "Allow trapped treasure chests to equip special armor.",
         "enableMilkFullnessIdles": "Allow OAR fullness poses as Maids fill up. You can turn them off even if the add-on is not detected.",
+        "followDistance": "Choose how closely followers led by MME stay behind you. Other follower mods keep their own settings.",
         "essentialFollowers": "Your Milk Maid followers cannot die while following you. Requires Milk Maid Followers.",
         "followerControls": "Show follower commands. Turning them off keeps your current followers. Requires Milk Maid Followers.",
         "maidRosterUiEnabled": "Show the Milk Maid dashboard.",
@@ -179,6 +180,7 @@ def settings():
         numbers = dict(re.findall(r'spec\[(\d)\] = (\d+)\.0', block))
         rules[name] = choices(f'range|{numbers.get("0",0)}|{numbers["1"]}|{numbers.get("2",1)}|{unit}')
     rules.update(femaleReactionVoice="English / Anime", enableMMEExtensions="Read only",
+                 followDistance=choices("Close|Normal|Far"),
                  fastTravelMilkMode=choices(re.search(r'choices = "(Produce normally[^"]+)"', source("MMEMenuCatalog"))[1]),
                  milkLeakProvider=choices(re.search(r'Return "(Off\|Original MME[^"]+)"', source("MMEMilkLeakAPI"))[1]),
                  landingSound=choices(re.search(r'Return "(Off\|Slap[^"]+)"', source("MMEMovementSounds"))[1]))
@@ -200,7 +202,7 @@ def settings():
         for field, kind, default, label in group:
             key = page + "." + field
             limits = rules.get(field, "Off / On" if kind in ("switch", "original") else "Read only")
-            scope = "This save" if kind == "original" or field in ("followerControls", "essentialFollowers") else "Shared"
+            scope = "This save" if kind == "original" or field in ("followerControls", "essentialFollowers", "followDistance") else "Shared"
             if kind in ("switch","toggle"):
                 default = "On" if default == "1" else "Off"
             tip = help_text[field]

@@ -141,6 +141,7 @@ Function InitializeController(Bool reportStatus = False)
         MMEExtensionsNative.ReportMasterLoggingState(JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0) == 1, "game initialization")
     EndIf
     RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
+    RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
     MMEMovementSounds.MigrateFullRoutes()
     MMEExhaustion.Recover()
     MMEDungeonTrapEquipment.Recover()
@@ -601,6 +602,7 @@ Function DisableController()
     UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
     UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
     UnregisterForMenu("Dialogue Menu")
+    UnregisterForModEvent("MMEExtensions_FittingChoice")
     UnregisterForModEvent("MMEExtensions_ArmorEquipped")
     UnregisterForModEvent("MMEExtensions_ArmorUnequipped")
     UnregisterForModEvent("MMEExtensions_InnPalaceEntered")
@@ -1590,7 +1592,25 @@ Event OnMMEEffectRemoved(String eventName, String pluginName, Float localEffectF
     EndIf
 EndEvent
 
-; Resolves the exact equipped ARMO published by the native global equip sink.
+; A picker needs the vendor who offered the service, even after dialogue closes.
+Event OnFittingChoice(String eventName, String requestType, Float trade, Form sender)
+    Actor vendor = sender as Actor
+    If !vendor || trade < 1 || trade > 3 || (requestType != "add" && requestType != "remove")
+        Return
+    EndIf
+    ; The menu may still be closing when the fragment returns.
+    Int retries = 20
+    While retries > 0 && UI.IsMenuOpen("Dialogue Menu")
+        Utility.Wait(0.1)
+        retries -= 1
+    EndWhile
+    If UI.IsMenuOpen("Dialogue Menu")
+        MMEVendorRecipients.Changed()
+        Return
+    EndIf
+    MMEVendorRecipients.Choose(vendor, trade as Int, requestType == "add")
+EndEvent
+
 Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm, Form sender)
     ; Native events cross the DLL/Papyrus boundary as plugin name + local ID so
     ; load order is irrelevant. Resolve the actual ARMO here, then delegate all
@@ -1863,6 +1883,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         RegisterForModEvent("MMEExtensions_MaidBodyComplete", "OnMaidBodyComplete")
         MMEMaidBodyScaling.ReconcileAll("save loaded", True)
         RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
+        RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
         MMEMovementSounds.MigrateFullRoutes()
         MMETimedArmorLock.RecoverAfterLoad()
         MMEExhaustion.Recover()

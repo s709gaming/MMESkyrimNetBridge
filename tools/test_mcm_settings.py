@@ -17,10 +17,11 @@ class MenuSettings(unittest.TestCase):
         for path, data in outputs().items():
             self.assertEqual(path.read_text(encoding="utf8"), data, path.name)
         rows = settings()
-        self.assertEqual(len(rows), 323)
+        self.assertEqual(len(rows), 324)
         self.assertTrue(all(all(row) for row in rows))
         self.assertEqual([row[1] for row in rows if row[5] == "Read only"], ["general.enableMMEExtensions"])
-        self.assertEqual(sum(row[-1] == "This save" for row in rows), 61)
+        self.assertEqual(sum(row[-1] == "This save" for row in rows), 62)
+        self.assertIn(("Normal", "Close / Normal / Far", "This save"), [r[4:] for r in rows if r[1] == "general.followDistance"])
         self.assertIn(("general.essentialFollowers", "This save"), [(row[1], row[-1]) for row in rows])
         self.assertIn(("general.followerControls", "This save"), [(row[1], row[-1]) for row in rows])
 

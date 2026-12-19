@@ -178,7 +178,8 @@ class Menu(unittest.TestCase):
         self.assertEqual(sum(map(len, rows.values())), 254)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 265)
+        self.assertEqual(len(entries), 266)
+        self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
         self.assertIn(("leakAtFullness", "switch", "1", "Leak at Fullness"), groups["body"])

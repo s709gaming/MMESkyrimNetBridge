@@ -726,6 +726,7 @@ Int Function GetVersion()
     Return 186
 EndFunction
 
+Int followerDistance = -1
 Int followerEssential = -1
 Int followerSwitch = -1
 Int followerDismiss = -1
@@ -741,6 +742,7 @@ Function DrawFollowers()
     followerRevision = manager.Revision
     followerSwitch = AddToggleOption(MMELocalization.Text("Follower Controls"), manager.Controls)
     followerEssential = AddToggleOption(MMELocalization.Text("Essential Followers"), manager.EssentialFollowers)
+    followerDistance = AddMenuOption(MMELocalization.Text("Follow Distance"), FollowDistanceLabel(manager.DistanceIndex()))
     Int count = manager.Count()
     Int flags = 0
     If count == 0
@@ -2000,6 +2002,7 @@ EndFunction
 
 ; Renders the selected SkyUI page from persisted JContainers settings.
 Event OnPageReset(String page)
+    followerDistance = -1
     followerEssential = -1
     followerSwitch = -1
     followerDismiss = -1
@@ -2330,6 +2333,9 @@ Event OnOptionHighlight(Int option)
     If option >= 0 && option == followerSwitch
         SetInfoText(MMELocalization.Text("Show follower commands. Turning them off keeps your current followers."))
         Return
+    ElseIf option >= 0 && option == followerDistance
+        SetInfoText(MMELocalization.Text("Choose how closely followers led by MME stay behind you. Other follower mods keep their own settings."))
+        Return
     ElseIf option >= 0 && option == followerEssential
         SetInfoText(MMELocalization.Text("Your Milk Maid followers cannot die while following you."))
         Return
@@ -2337,7 +2343,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Dismiss all Milk Maid followers, even with commands off. They stay Milk Maids."))
         Return
     ElseIf option >= 0 && followerRows && followerRows.Find(option, 1) > 0
-        SetInfoText(MMELocalization.Text("Dismiss her as a follower. She stays a Milk Maid."))
+        SetInfoText(MMELocalization.Text("Remove her from the group. She stays a Milk Maid. Other follower orders still apply."))
         Return
     EndIf
     If option < 0
@@ -6603,6 +6609,16 @@ String[] Function FemaleVoiceChoices()
 EndFunction
 
 Event OnOptionMenuOpen(Int option)
+    If option >= 0 && option == followerDistance
+        String[] distances = new String[3]
+        distances[0] = FollowDistanceLabel(0)
+        distances[1] = FollowDistanceLabel(1)
+        distances[2] = FollowDistanceLabel(2)
+        SetMenuDialogOptions(distances)
+        SetMenuDialogStartIndex(MMEActorManagerAPI.Get().DistanceIndex())
+        SetMenuDialogDefaultIndex(1)
+        Return
+    EndIf
     If option >= 0 && option == feedingAnimationOption
         String[] modes = MMEFeedingChoice.Modes()
         Int idx = modes.Find(MMEFeedingChoice.GetMode())
@@ -6670,7 +6686,28 @@ Event OnOptionMenuOpen(Int option)
     SetMenuDialogDefaultIndex(defaultIndex)
 EndEvent
 
+String Function FollowDistanceLabel(Int index)
+    If index == 0
+        Return MMELocalization.Text("Close by")
+    ElseIf index == 2
+        Return MMELocalization.Text("Far")
+    EndIf
+    Return MMELocalization.Text("Normal")
+EndFunction
+
+Function ChangeFollowDistance(Int value)
+    MMEActorManager service = MMEActorManagerAPI.Get()
+    If service && service.SetDistance(value)
+        followerRevision = service.Revision
+    EndIf
+    ForcePageReset()
+EndFunction
+
 Event OnOptionMenuAccept(Int option, Int index)
+    If option >= 0 && option == followerDistance
+        ChangeFollowDistance(index)
+        Return
+    EndIf
     If option >= 0 && option == feedingAnimationOption
         String[] modes = MMEFeedingChoice.Modes()
         If index >= 0 && index < modes.Length
@@ -7247,6 +7284,10 @@ State DungeonReleaseNarration
 EndState
 
 Event OnOptionDefault(Int option)
+    If option >= 0 && option == followerDistance
+        ChangeFollowDistance(1)
+        Return
+    EndIf
     If option >= 0 && option == feedingAnimationOption
         MMEFeedingChoice.SetMode("Random")
         SetMenuOptionValue(option, MMELocalization.Text(MMEFeedingChoice.GetMode()))

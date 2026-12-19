@@ -1150,6 +1150,8 @@
   "Show follower commands. Turning them off keeps your current followers.": "동료 명령을 표시합니다. 꺼도 현재 동료는 계속 따라옵니다.",
   "Dismiss all Milk Maid followers, even with commands off. They stay Milk Maids.": "명령이 꺼져 있어도 모든 밀크 메이드 동료를 해산합니다. 밀크 메이드로 남습니다.",
   "Dismiss her as a follower. She stays a Milk Maid.": "동료를 해산합니다. 밀크 메이드로 남습니다.",
+  "Close by": "가까이",
+  "Remove her from the group. She stays a Milk Maid. Other follower orders still apply.": "그룹에서 제외합니다. 밀크 메이드 자격과 다른 동료 명령은 유지됩니다.",
   "Essential Followers": "동료 불사",
   "Your Milk Maid followers cannot die while following you.": "밀크 메이드 동료는 따라오는 동안 죽지 않습니다.",
   "Couldn't dismiss her. Check the follower list and try again.": "해산하지 못했습니다. 동료 목록을 확인하고 다시 시도하세요.",
@@ -1159,5 +1161,13 @@
   "She's busy. Try again later.": "지금은 바쁩니다. 나중에 다시 시도하세요.",
   "Let trapped treasure chests equip Living, Parasite or Dwemer Armor.": "보물상자 함정으로 생체, 기생 또는 드웨머 방어구를 장착할 수 있습니다.",
   "Show a message each time the Dwemer effect works.": "드웨머 효과가 발동할 때마다 메시지를 표시합니다.",
-  "Apply milk effects after breastfeeding with Elsie. Requires Breastfeeding Gives Milk.": "엘시와 수유를 마치면 우유 효과를 적용합니다. 수유 시 우유 제공이 필요합니다."
+  "Apply milk effects after breastfeeding with Elsie. Requires Breastfeeding Gives Milk.": "엘시와 수유를 마치면 우유 효과를 적용합니다. 수유 시 우유 제공이 필요합니다.",
+  "Normal": "보통",
+  "Far": "멀리",
+  "Follow Distance": "동행 거리",
+  "Got anything milky on tap?": "갓 짠 우유 좀 마실 수 있을까?",
+  "Two taps, actually. Take your pick!": "수도꼭지가 두 개나 있어! 골라 봐!",
+  "A milky adventure? Let me check my schedule!": "우유 모험이라고? 일정 좀 볼게!",
+  "She has no milk right now.": "지금은 젖이 없어요.",
+  "Choose how closely followers led by MME stay behind you. Other follower mods keep their own settings.": "MME가 관리하는 동료가 얼마나 가까이 따라올지 정합니다. 다른 동료 모드는 자체 설정을 유지합니다."
 }

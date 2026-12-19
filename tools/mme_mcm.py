@@ -142,7 +142,7 @@ def unpack(key, description):
         raise ValueError("Incomplete setting information. Check the installed MME version.")
     rule = choices[0].casefold()
     details = dict(key=key, description=help_text, type=kind.casefold(), writable=rule not in ERRORS)
-    if kind.casefold() == "original" or key.casefold() in ("general.followercontrols", "general.essentialfollowers"):
+    if kind.casefold() == "original" or key.casefold() in ("general.followercontrols", "general.essentialfollowers", "general.followdistance"):
         details["scope"] = "current save"
     if note := NOTES.get(key.casefold()):
         details["note"] = note

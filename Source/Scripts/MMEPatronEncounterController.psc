@@ -359,6 +359,9 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     If mode == 2 && (explicitPatron == None || source == explicitPatron || source.GetParentCell() != explicitPatron.GetParentCell() || ((playerOffer || playerReceive) && !DialoguePairInRange(source, explicitPatron)))
         Return Reject("dialogue pair no longer in range", MMELocalization.Text("This Milk Maid is unavailable right now."))
     EndIf
+    If playerReceive && MMEState.Amount(source) <= 0.0
+        Return Reject("no milk to offer", MMELocalization.Text("She has no milk right now."))
+    EndIf
     If playerReceive && PlayerReceiveScene == None
         Alarm("player receive scene binding missing")
         Return 0

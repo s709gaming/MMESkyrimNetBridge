@@ -191,11 +191,11 @@ Bool Function FitItem(Actor wearer, Int armorClass, Bool adding, Bool playStory)
 EndFunction
 
 Bool Function FitWornItem(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory) Global
-    Return FitWithReply(wearer, item, armorClass, adding, playStory, "")
+    Return FitWithVendor(wearer, item, armorClass, adding, playStory, None, 0)
 EndFunction
 
 ; Keep the agreed garment through the final check, even if the wearer changes clothes.
-Bool Function FitWithReply(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory, String vendorReply) Global
+Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory, Actor vendor, Int route) Global
     Int expected = 2
     If adding
         expected = 1
@@ -219,9 +219,8 @@ Bool Function FitWithReply(Actor wearer, Armor item, Int armorClass, Bool adding
         Return False
     EndIf
     ; Let the vendor answer before the armor story takes over the screen.
-    If vendorReply != ""
-        Debug.MessageBox(vendorReply)
-        MMELog.MasterDiagnostic("[MME Fittings] reply shown | wearer=" + wearer + " | add=" + adding)
+    If vendor
+        MMEVendorRecipients.Speak(vendor, wearer, route)
         Utility.Wait(0.25)
     EndIf
     If adding && Identity(wearer, item) == identity

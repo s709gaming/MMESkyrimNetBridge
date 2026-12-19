@@ -45,7 +45,8 @@ Bool Function IsActorMovingOnFoot(Actor target) Global Native
 
 ; Session token for rejecting audio instance IDs restored from another load.
 Int Function GetMovementSlapSession() Global Native
-; valid=1, teammate/faction=2, NFF=4, TDF marker=8, busy=16, far=32
+; Valid 1, teammate 2, NFF 4, TDF 8, busy 16, other cell 32.
+; Sever follow 64, distant 128, NFF guard/import 256, furniture 512, vanilla slot 1024.
 Int Function FollowerFacts(Actor who, Bool joining) Global Native
 
 ; -1: unavailable/ambiguous script, 0: modern API, 1: legacy slaUtilScr parent.

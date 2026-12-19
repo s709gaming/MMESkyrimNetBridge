@@ -51,6 +51,16 @@ class VendorRecipients(unittest.TestCase):
         self.assertEqual(distances, [0, 10, 25, 30])
         self.assertEqual(ns["Rank"](distances, 25), 3)
 
+    def test_picker_runs_after_fragment(self):
+        queue = FRAGMENTS.split("Function QueueChoice(", 1)[1].split("EndFunction")[0]
+        self.assertIn('vendor.SendModEvent("MMEExtensions_FittingChoice", requestType, kind)', queue)
+        self.assertNotIn("MMEVendorRecipients.Choose", queue)
+        controller = (ROOT / "Source/Scripts/MMEAlertsController.psc").read_text()
+        self.assertIn('RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")', controller)
+        callback = controller.split("Event OnFittingChoice(", 1)[1].split("EndEvent")[0]
+        self.assertLess(callback.index('UI.IsMenuOpen("Dialogue Menu")'),
+                        callback.index("MMEVendorRecipients.Choose(vendor,"))
+
     def test_topics(self):
         for lang in ("", "korean", "chinese", "russian"):
             base = ROOT / "fomod/choices" / lang / "core" if lang else ROOT
@@ -76,7 +86,7 @@ class VendorRecipients(unittest.TestCase):
                                      vmad.replace(before, packed_string(b"Fragment_AskWearer"))
                                      .replace(packed_string(END), packed_string(after.encode())))
                     fragment = FRAGMENTS.split("Function " + after + "(", 1)[1].split("EndFunction")[0]
-                    self.assertIn(f"Choose(akSpeakerRef as Actor, {i // 2 + 1}, {i % 2 == 0})", fragment)
+                    self.assertIn(f"QueueChoice(akSpeakerRef as Actor, {i // 2 + 1}, {i % 2 == 0})", fragment)
                     old = [v for t, v in original if t == b"CTDA"]
                     new = [v for t, v in picker if t == b"CTDA"]
                     self.assertEqual(old[:-1], new[:-2])

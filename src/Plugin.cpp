@@ -104,14 +104,43 @@ namespace
         if (!actor || !data || !player || actor == player) return 0;
         const auto member = [&](RE::FormID id, std::string_view file) {
             auto* faction = data->LookupForm<RE::TESFaction>(id, file);
-            return faction && actor->IsInFaction(faction);
+            return faction && actor->GetFactionRank(faction, false) >= 0;
         };
         int facts = 1;
         if (actor->IsPlayerTeammate() || member(0x5C84E, "Skyrim.esm") || member(0xBD738, "Skyrim.esm"))
             facts |= 2;
         constexpr auto nff = "nwsFollowerFramework.esp";
-        if (member(0x016EB3, nff) || member(0x0750ED, nff) || member(0x016EB1, nff))
+        if (member(0x016EB3, nff))
             facts |= 4;
+        else if (member(0x0750ED, nff) || member(0x016EB1, nff))
+            facts |= 256;
+
+        // A casual companion can have a follow alias without being a teammate.
+        // Inspect this NPC's aliases, never the whole Sever Actions pool.
+        constexpr auto sever = "SeverActions.esp";
+        auto* pool = data->LookupForm<RE::TESQuest>(0x16A78D, sever);
+        auto* vanilla = data->LookupForm<RE::TESQuest>(0x750BA, "Skyrim.esm");
+        const bool nffInstalled = data->LookupForm<RE::TESQuest>(0x434F, nff) != nullptr;
+        if (auto* list = actor->extraList.GetByType<RE::ExtraAliasInstanceArray>()) {
+            RE::BSReadLockGuard guard(list->lock);
+            for (auto* entry : list->aliases) {
+                if (!entry || !entry->alias) continue;
+                if (pool && entry->quest == pool) facts |= 64;
+                if (vanilla && entry->quest == vanilla) {
+                    // NFF extends DialogueFollower. Alias 1 is the animal slot.
+                    auto id = entry->alias->aliasID;
+                    if (nffInstalled && id >= 2 && id <= 11) facts |= 4;
+                    if (id == 0) facts |= 1024;
+                }
+            }
+        }
+        if (pool) {
+            if (auto* package = actor->GetCurrentPackage(); package &&
+                (package == data->LookupForm<RE::TESPackage>(0x16567C, sever) ||
+                 package == data->LookupForm<RE::TESPackage>(0x155C93, sever) ||
+                 package == data->LookupForm<RE::TESPackage>(0x0EB707, sever)))
+                facts |= 64;
+        }
         constexpr auto enhanced = "TDF Enhanced Prostitution.esp";
         auto* marker = data->LookupForm<RE::SpellItem>(0x005E88, "SexLab TDF Aggressive Prostitution.esp");
         if ((marker && actor->HasSpell(marker)) || member(0xC0B, enhanced) || member(0xC0C, enhanced))
@@ -119,13 +148,16 @@ namespace
         if (joining) {
             auto* state = actor->AsActorState();
             if (!state || state->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive ||
-                state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal ||
+                state->GetSitSleepState() >= RE::SIT_SLEEP_STATE::kWantToSleep ||
                 actor->IsDisabled() || !actor->Is3DLoaded() || actor->IsInCombat() ||
                 actor->IsOnMount() || actor->GetCurrentScene() || actor->IsHostileToActor(player))
                 facts |= 16;
-            if (actor->GetParentCell() != player->GetParentCell() ||
-                actor->GetPosition().GetDistance(player->GetPosition()) > 300.0F)
+            if (state && state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal)
+                facts |= 512;
+            if (actor->GetParentCell() != player->GetParentCell())
                 facts |= 32;
+            if (actor->GetPosition().GetDistance(player->GetPosition()) > 300.0F)
+                facts |= 128;
         }
         return facts;
     }

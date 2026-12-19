@@ -182,7 +182,7 @@ static void PatchPatronDialogue(string input,string output)
  foreach(var (suffix,prompt,reply,receive) in new[]
  {
   ("Offer","Are you thirsty? How about a sip from my juicy melons?","I'm positively parched! I could drink every drop of your sweet nectar!",false),
-  ("Receive","Could I have some of your milk?","Of course. Come closer.",true)
+  ("Receive","Got anything milky on tap?","Two taps, actually. Take your pick!",true)
  })
  {
   var editorId="MMEExt_PatronDialogue"+suffix;
@@ -281,6 +281,23 @@ static void PatchPatronDialogue(string input,string output)
  var offerLink=opening.LinkTo.Single(link=>link.FormKey==offerKey);
  opening.LinkTo.Remove(offerLink);
  opening.LinkTo.Insert(0,offerLink);
+ var receiveGate = new FormKey(core.ModKey, 0xFD7);
+ if (!core.Globals.Any(g => g.FormKey == receiveGate && g.EditorID == "MMEExt_CanRequestMilk")) {
+  if (core.EnumerateMajorRecords().Any(r => r.FormKey == receiveGate)) throw new InvalidDataException("Milk request gate occupied");
+  core.Globals.Add(new GlobalShort(receiveGate, SkyrimRelease.SkyrimSE) {EditorID="MMEExt_CanRequestMilk",Data=0});
+ }
+ var receiveInfo=core.DialogTopics.Single(t=>t.EditorID=="MMEExt_PatronDialogueReceive").Responses.Single();
+ if(!receiveInfo.Conditions.Any(c=>c.Data is GetGlobalValueConditionData d && d.Global.Link.FormKey==receiveGate)) {
+  var ready=new GetGlobalValueConditionData();
+  ready.Global.Link.SetTo(receiveGate);
+  receiveInfo.Conditions.Add(new ConditionFloat {Data=ready,ComparisonValue=1});
+ }
+ // MME shares the first two topics with its recruitment variants. Keep all their conditions.
+ foreach(var id in new[]{"062E95","068F8C","065F11"}) {
+  var move=opening.LinkTo.Single(l=>l.FormKey==FormKey.Factory(id+":MilkModNEW.esp"));
+  opening.LinkTo.Remove(move);
+  opening.LinkTo.Add(move);
+ }
  core.WriteToBinary(output,new BinaryWriteParameters {MastersListContent=MastersListContentOption.NoCheck,MastersListOrdering=MastersListOrderingOption.NoCheck});
  var verified=SkyrimMod.CreateFromBinary(output,SkyrimRelease.SkyrimSE);
  if(!core.ModHeader.MasterReferences.Select(m=>m.Master).SequenceEqual(verified.ModHeader.MasterReferences.Select(m=>m.Master))) throw new InvalidDataException("Core dialogue build changed plugin masters");

@@ -1865,6 +1865,8 @@
   "Show follower commands. Turning them off keeps your current followers.": "显示随从指令。关闭后，现有随从仍会跟随你。",
   "Dismiss all Milk Maid followers, even with commands off. They stay Milk Maids.": "即使关闭了指令，也可解散所有乳女随从。她们仍是乳女。",
   "Dismiss her as a follower. She stays a Milk Maid.": "让她停止跟随。她仍是乳女。",
+  "Close by": "近距离",
+  "Remove her from the group. She stays a Milk Maid. Other follower orders still apply.": "将她移出队伍。她仍是乳女，其他随从指令仍然有效。",
   "Essential Followers": "随从不死",
   "Your Milk Maid followers cannot die while following you.": "乳女随从在跟随你时不会死亡。",
   "Couldn't dismiss her. Check the follower list and try again.": "未能让她停止跟随。请检查随从列表后重试。",
@@ -1874,5 +1876,13 @@
   "She's busy. Try again later.": "她正忙。请稍后再试。",
   "Let trapped treasure chests equip Living, Parasite or Dwemer Armor.": "允许宝箱陷阱装备活体、寄生或矮人护甲。",
   "Show a message each time the Dwemer effect works.": "每次矮人效果生效时显示消息。",
-  "Apply milk effects after breastfeeding with Elsie. Requires Breastfeeding Gives Milk.": "与艾尔西完成哺乳后应用牛奶效果。需要开启哺乳给予牛奶。"
+  "Apply milk effects after breastfeeding with Elsie. Requires Breastfeeding Gives Milk.": "与艾尔西完成哺乳后应用牛奶效果。需要开启哺乳给予牛奶。",
+  "Normal": "正常",
+  "Far": "远",
+  "Follow Distance": "跟随距离",
+  "Got anything milky on tap?": "有什么现挤的奶喝吗？",
+  "Two taps, actually. Take your pick!": "有两个奶龙头，随你挑！",
+  "A milky adventure? Let me check my schedule!": "牛奶大冒险？让我看看有没有空！",
+  "She has no milk right now.": "她现在没有奶。",
+  "Choose how closely followers led by MME stay behind you. Other follower mods keep their own settings.": "选择由 MME 管理的随从跟随你的距离。其他随从模组沿用各自的设置。"
 }

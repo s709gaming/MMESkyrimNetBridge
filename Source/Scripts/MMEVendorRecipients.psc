@@ -305,8 +305,7 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
         Changed()
         Return
     EndIf
-    String line = vendor.GetDisplayName() + "\n\n" + Reply(route, who == Game.GetPlayer(), who == vendor)
-    Bool success = MMEItemAttachments.FitWithReply(who, items[i], kind, adding, True, line)
+    Bool success = MMEItemAttachments.FitWithVendor(who, items[i], kind, adding, True, vendor, route)
     MMELog.MasterDiagnostic("[MME Fittings] vendor=" + vendor + " wearer=" + who + " route=" + route + " success=" + success)
     If !success
         Changed()
@@ -347,49 +346,22 @@ String Function Question(Int route) Global
     Return ""
 EndFunction
 
-String Function Reply(Int route, Bool player, Bool own) Global
-    If route == 1
-        If player
-            Return MMELocalization.Text("You Milk Maids do plenty for folks around here. I'll fit the collection pieces. On the house.")
-        ElseIf own
-            Return MMELocalization.Text("Me? Well, maybe it's time I tested my own handiwork.")
-        EndIf
-        Return MMELocalization.Text("She does plenty for folks around here. I'll fit her collection pieces. On the house.")
-    ElseIf route == 2
-        If player
-            Return MMELocalization.Text("A little more breathing room for the girls? Consider it done. On the house.")
-        ElseIf own
-            Return MMELocalization.Text("Oh, thank the Divines. I was about to hammer around the problem.")
-        EndIf
-        Return MMELocalization.Text("Her girls need a little breathing room? I'll take care of it. On the house.")
-    ElseIf route == 3
-        If player
-            Return MMELocalization.Text("I know just the thing. A naughty little creature, very affectionate, and surprisingly good at helping a Milk Maid find relief.")
-        ElseIf own
-            Return MMELocalization.Text("For me? I suppose I ought to try my own remedies.")
-        EndIf
-        Return MMELocalization.Text("I know just the thing for her. A naughty little creature, very affectionate.")
-    ElseIf route == 4
-        If player
-            Return MMELocalization.Text("Had enough of your little friend already? Shame. It seemed rather attached to you.")
-        ElseIf own
-            Return MMELocalization.Text("Mine? Good. It's getting jealous of my mortar and pestle.")
-        EndIf
-        Return MMELocalization.Text("Has she had enough of her little friend already? Shame. It seemed rather attached to her.")
-    ElseIf route == 5
-        If player
-            Return MMELocalization.Text("My kind of woman! I know just the thing. It'll wrap around you very nicely.")
-        ElseIf own
-            Return MMELocalization.Text("Me? Purely for research, of course.")
-        EndIf
-        Return MMELocalization.Text("My kind of woman! I know just the thing. It'll wrap around her very nicely.")
-    ElseIf route == 6
-        If player
-            Return MMELocalization.Text("Of course. I'll save them for the next gal who might appreciate them.")
-        ElseIf own
-            Return MMELocalization.Text("Mine? Yes, well. Research concluded.")
-        EndIf
-        Return MMELocalization.Text("Of course. I'll find her tentacles a more appreciative home.")
+Function Speak(Actor vendor, Actor wearer, Int route) Global
+    If !vendor || !vendor.Is3DLoaded() || vendor.IsDead() || route < 1 || route > 6
+        Return
     EndIf
-    Return ""
+    ; Each service has replies for the player, the vendor and another Maid.
+    Int offset = 4
+    If wearer == Game.GetPlayer()
+        offset = 0
+    ElseIf wearer == vendor
+        offset = 2
+    EndIf
+    Topic response = Game.GetFormFromFile(0xFB3 + (route - 1) * 6 + offset, "MMEAlert.esp") as Topic
+    If !response
+        MMELog.Alarm("[MME Fittings] missing reply route=" + route + " vendor=" + vendor)
+        Return
+    EndIf
+    vendor.Say(response)
+    MMELog.MasterDiagnostic("[MME Fittings] speaker=" + vendor + " topic=" + response)
 EndFunction
