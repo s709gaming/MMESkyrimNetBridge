@@ -191,10 +191,11 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ## 📦 Trapped Treasure Chests
 
-> [Tentacle Armor](https://www.nexusmods.com/skyrimspecialedition/mods/62644?tab=files) | [Devious Dwemer Cuirass](https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/)
+> [Tentacle Armor](https://www.nexusmods.com/skyrimspecialedition/mods/62644?tab=files) | [Devious Dwemer Cuirass](https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/) | [Hermaeus Mora Priestess Armor](https://www.nexusmods.com/skyrimspecialedition/mods/49677)
 
 - Opening treasure chests can trigger delightfully wicked surprises!
 - Living, Parasite, or Dwemer armor can deviously milk and tease you!
+- Open the wrong chest on Solstheim or in Apocrypha and become an unwilling conscript in Hermaeus Mora’s ever-growing order of priestesses. Apparently, knowledge isn’t the only thing he thirsts for!
 - Magical curses can turn innocent adventurers into busty, milky ladies!
 - Unfortunate victims may be forced to drink milk, with scandalous consequences.
 
@@ -235,7 +236,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 - Supports the modern OStim Standalone animation framework.
 - Allows supported OStim gameplay to coexist with the original SexLab ecosystem.
-- Alternatively, ditch SexLab entirely with an experimental FOMOD option. SexLab-dependent add-ons won't work in this mode.
+- Starting a new game? Ditch SexLab entirely with the experimental OStim-only FOMOD option. SexLab-dependent add-ons won't work in this mode.
 
 ## ⚡ SexLab P+ Support
 
@@ -283,7 +284,15 @@ Main requirement: Milk Mod Economy (and its requirements)
 - Adds JUGS milk-related effects to compatible intimate encounters.
 - More delicious consequences for those who enjoy milk fresh from the source!
 
+## 🥚 Estrus Unified Integration
+
+> [Estrus Unified setup](REQUIREMENTS.md#estrus-unified)
+
+- MME recognizes Chaurus, Spider, and Dwemer pregnancies. Even the Dwemer left us a little something to remember them by!
+
 ## 🥚 OMania Integration
+
+> [OMania setup](REQUIREMENTS.md#omania)
 
 - Compatible pregnancy events can transform characters into Milk Maids.
 - Get eggnant, become a Milk Maid, and embrace your new calling!

@@ -22,9 +22,9 @@ Follow MME's own requirements, which generally include:
 
 **Standard SexLab setup:** Install [SexLab Framework SE / AE](https://www.loverslab.com/files/file/20058-sexlab-se-sex-animation-framework-v166b-01182024/). This is the familiar option for SexLab-based MME add-ons and integrations, including Devious Devices.
 
-**OStim alongside SexLab:** MME Extensions can use OStim animations while SexLab remains installed for other mods and compatibility. The two frameworks can coexist.
+**OStim alongside SexLab:** MME Extensions can use [OStim Standalone](https://www.nexusmods.com/skyrimspecialedition/mods/98163) animations while SexLab remains installed for other mods and add-ons.
 
-**Experimental OStim-only FOMOD option:** An alternative installation that replaces the mod's SexLab dependency with OStim. **SexLab-based expansions such as Elsie Lavache, Devious Devices, and JUGS are not supported in this mode.** Check the requirements of any other MME add-ons before choosing it.
+**Experimental OStim-only FOMOD option:** Start a **new game** in a separate profile with OStim Standalone enabled and SexLab disabled. **SexLab-based expansions such as Elsie Lavache, Devious Devices, and JUGS are not supported in this mode.** Check the requirements of any other MME add-ons before choosing it.
 
 **Optional:** [SexLab P+](https://www.loverslab.com/files/file/25318-sexlab-p/) is a performance-oriented SexLab patch. **Read its requirements carefully.**
 
@@ -39,10 +39,15 @@ Follow MME's own requirements, which generally include:
 
 ## 2. Optional Content for Specific Features
 
+### Milk Fullness Idles
+
+[Open Animation Replacer (OAR)](https://www.nexusmods.com/skyrimspecialedition/mods/92109) **3.2.1 or newer** is required for the optional breast-covering poses. Select **Milk Fullness Idles** in the installer. If you use an older version of OAR, leave this option unchecked.
+
 ### Trapped Treasure Chest Armor
 
 - [Tentacle armor](https://www.nexusmods.com/skyrimspecialedition/mods/62644?tab=files)
 - [Devious Dwarven Cuirass 3BA SE/AE](https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/)
+- [Hermaeus Mora Priestess Armor](https://www.nexusmods.com/skyrimspecialedition/mods/49677)
 
 These armor options **do not require the Devious Devices mod** merely for the trapped-chest armor feature.
 
@@ -85,6 +90,18 @@ For physics, 3BA may use CBPC, FSMP, or both depending on your setup.
 
 ## 4. Optional Integrations
 
+### Estrus Unified
+
+MME can recognize Chaurus, Spider, and Dwemer pregnancies from **Estrus Unified**. Version 1.1 requires SexLab.
+
+Install Estrus Unified with its DLL and scripts, enable `EstrusUnified.esp`, and disable the older Estrus plugins. Select **Estrus Unified pregnancy support** in the MME Extensions installer.
+
+### OMania
+
+An implanted pregnancy from **OMania** can turn a character into a Milk Maid.
+
+Install OMania and its requirements, enable `OMania.esp`, then select **Install OMania compatibility** in the MME Extensions installer.
+
 ### SexLab Aroused / OSLAroused
 
 MME Extensions can raise arousal for men and women through drinking milk and other supported events. It includes its own brief arousal reactions and sounds. Other mods can respond to the same arousal value, adding effects such as:
@@ -98,24 +115,33 @@ The arousal ecosystem is much bigger than this short list. **These additions are
 
 ### Milk leak compatibility
 
-**Dripping When Aroused NG** can trigger Oninus during scenes or use its own
-milk effect. Choose **External only (DW)** in the Milk Leak System menu to
-leave leaks to other mods. **Milk FX** can also trigger at climax. Enable
-that effect in just one mod to avoid duplicates.
-See [Milk leak compatibility](docs/compatibility/Milk-Leaks-Compatibility.md)
-for the fullness and scene options.
+Choose one effect under **MCM → MME Extensions → Body → Milk Leaking → Milk Leak Effect**. You can install both add-ons and switch between them here. Choose **Off** to leave leaks to other mods.
+
+**Dripping When Aroused NG** and **Milk FX** can both trigger leaks at climax. Enable that effect in only one mod to avoid duplicates. See [Milk leak compatibility](docs/compatibility/Milk-Leaks-Compatibility.md) for the fullness and scene options.
 
 ### Oninus Lactis NG (Milk Leaking)
 
-[Oninus Lactis NG](https://www.loverslab.com/topic/250239-oninus-lactis-ng/) supplies the visual effects used by Extensions' optional **Milk Leaks** installer option. Full Milk Maids can leak milk, with clothing-aware effects and adjustable fullness settings.
+[Oninus Lactis NG](https://www.loverslab.com/topic/250239-oninus-lactis-ng/) adds visible milk leaks as Milk Maids fill up. You can adjust when leaks start and whether they show through clothing.
 
-Install Oninus Lactis NG and its requirements first, enable `OninusLactis.esp`, then select the Milk Leaks option when installing MME Extensions. **This feature uses Oninus Lactis NG 2.1 assets; it is not a requirement for the rest of Extensions.** Use Oninus Lactis's MCM to align the effects with your body setup.
+Install **Oninus Lactis NG 2.1** and its requirements first, enable `OninusLactis.esp`, then select **Oninus Lactis milk leaking** in the MME Extensions installer. Use the Oninus Lactis MCM to align the effects with your body.
+
+### Milk FX (3D Milk Leaking)
+
+[Milk FX](https://www.nexusmods.com/skyrimspecialedition/mods/202130) adds a 3D spurt when a Milk Maid reaches your chosen fullness level, followed by occasional leaks while she stays full. These effects don't use up any milk.
+
+Install Milk FX and its requirements first, then select **Milk FX compatibility** in the MME Extensions installer. In the MCM, choose **Milk FX** under **Milk Leak Effect**. **Oninus Lactis NG is optional.**
 
 ### Magelight UI (Milk Maid Dashboard & Text Editor)
 
 [Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303) powers the optional Milk Maid dashboard, including milk, Lactacid and arousal meters, roster controls, and the reactions/lore/message editor with presets.
 
 Install **Magelight UI 1.5.0 or later** and select the Milk Maid roster/dashboard option in the Extensions installer. **The dashboard works without Skyrim.Net.** The regular MCM and other Extensions features remain available without Magelight UI.
+
+### AI Troubleshooting (MCP)
+
+Use [SkyLink AI](https://www.nexusmods.com/skyrimspecialedition/mods/175682) or [Skyrim.Net’s built-in MCP server](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/docs/FEATURES.md#mcp-server-claude-editors-custom-ai-tools) to let an AI assistant check Milk Maids, adjust settings, and troubleshoot in-game problems. **You only need one connection.**
+
+Load a save and ask your assistant to read `MME-MCP-START-HERE.md` in the mod folder.
 
 ### Skyrim.Net (AI Integration)
 
@@ -132,9 +158,10 @@ Skyrim.Net can cost less than a dollar per hour at minimal usage settings, depen
 ### Other Skyrim.Net Add-ons
 
 - [SeverActions](https://github.com/Severause/SeverActions): Adds broader conversation-driven gameplay actions.
+- [OStimNet](https://www.nexusmods.com/skyrimspecialedition/mods/169603): Lets Skyrim.Net characters start and narrate OStim scenes.
 - [SkyrimNet_SexLab](https://github.com/GoodProvider/SkyrimNet_SexLab): Adds AI-voiced dialogue to SexLab scenes.
 
-Both are optional.
+All three are optional.
 
 ## 5. More Mods for the MME Ecosystem
 
