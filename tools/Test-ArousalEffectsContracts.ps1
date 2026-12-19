@@ -21,7 +21,7 @@ function Assert-Contract([bool]$condition, [string]$message) {
 }
 
 Assert-Contract ($effect -notmatch 'RegisterForUpdate|RegisterForSingleUpdate|Event OnUpdate') "arousal facade creates no independent polling loop"
-Assert-Contract ($controller -match 'NextArousalEffectUpdate' -and $controller -match 'arousalEffectDue' -and $controller -match 'MMEArousalEffects\.ProcessNearbyActors\(nearbyActors\)') "controller owns five-second scheduling and supplies its native scan"
+Assert-Contract ($controller -match 'NextArousalEffectUpdate' -and $controller -match 'arousalEffectDue' -and $controller -match 'MMEArousalEffects\.ProcessScan\(nearbyActors, True\)' -and $effect -match 'Return ProcessScan\(scannedActors, False\)') "controller owns five-second scheduling and supplies its native scan"
 Assert-Contract ($effect -match 'Return 5\.0' -and $effect -match 'arousalEffectCooldown", 5\.0' -and $mcm -match 'arousalEffectDelay", 5\.0' -and $mcm -match 'arousalEffectCooldownVariation", 0\.0') "scan, delay, cooldown, and randomization defaults match the approved timing"
 Assert-Contract ($effect -match 'Utility\.RandomInt\(1, crossingCount\) == 1') "simultaneous crossings use uniform random target selection"
 Assert-Contract ($effect -match 'currentTier > previousTier' -and $effect -match 'quiet baselines established') "reactions are upward-crossing based with quiet first observation"

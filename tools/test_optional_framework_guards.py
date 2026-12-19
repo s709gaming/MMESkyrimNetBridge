@@ -64,8 +64,8 @@ class Guards(unittest.TestCase):
                  ClearPendingReaction=lambda a:store.UnsetIntValue(a,'MMEExtensions.ArousalEffects.PendingTier'),
                  MMEArousalBridge=NS(ResolveFramework=self.ns['ResolveFramework'],ReadArousal=self.ns['ReadArousal']))
         env['Utility'].RandomInt=lambda *a:1
-        exec(translate('ProcessNearbyActors','scannedActors',src),env)
-        return env['ProcessNearbyActors'](actors)
+        exec(translate('ProcessScan','scannedActors,background',src),env)
+        return env['ProcessScan'](actors,True)
 
     def test_scan_one_quest_individual_reads_and_no_repeat_writes(self):
         self.pending=[]

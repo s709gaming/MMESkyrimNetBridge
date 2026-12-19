@@ -52,6 +52,11 @@ String Function RunAll() Global
         failed += 1
         MMELog.MasterDiagnostic("[MME Regression] actor status flags did not match the settings")
     EndIf
+    total += 1
+    If MMEActorPromptState.SweepDue(39.9, 10.0) || !MMEActorPromptState.SweepDue(40.0, 10.0) || !MMEActorPromptState.SweepDue(1.0, 10.0)
+        failed += 1
+        MMELog.MasterDiagnostic("[MME Regression] nearby prompt refresh timing failed")
+    EndIf
     String result = "Regression tests: " + (total - failed) + " passed, " + failed + " failed."
     MMELog.MasterDiagnostic("[MME Regression] " + result)
     Return result

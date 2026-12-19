@@ -189,6 +189,17 @@ namespace
         gMilkLeakGate.End(actor ? actor->GetFormID() : 0, token, gMovementSlapSession.load(), false);
     }
 
+    // One room at a time. The controller keeps outstanding deadlines and event requests.
+    MME::PromptRefresh::Gate gNearbyScanGate;
+    std::int32_t BeginNearbyScan(RE::StaticFunctionTag*)
+    {
+        return gNearbyScanGate.Begin(1, gMovementSlapSession.load());
+    }
+    void EndNearbyScan(RE::StaticFunctionTag*, std::int32_t token)
+    {
+        gNearbyScanGate.End(1, token, gMovementSlapSession.load(), false);
+    }
+
     MME::PromptRefresh::Gate gPromptRefreshGate;
     std::int32_t BeginActorPromptRefresh(RE::StaticFunctionTag*, RE::Actor* actor)
     {
@@ -582,6 +593,19 @@ namespace
     bool IsDeadOrDying(RE::Actor* actor)
     {
         return actor->IsDead() || actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kDying;
+    }
+
+    // Keep Papyrus' leveled base for race checks. Only the nearby arousal scan uses this filter.
+    bool IsArousalCandidate(RE::StaticFunctionTag*, RE::Actor* actor, RE::TESNPC* base)
+    {
+        if (!actor || !base || actor->IsDead() || actor->IsDisabled() || actor->IsChild() ||
+            !actor->Is3DLoaded() || actor->IsInCombat()) {
+            return false;
+        }
+        auto* state = actor->AsActorState();
+        auto* race = base->GetRace();
+        auto* npc = RE::TESForm::LookupByID<RE::BGSKeyword>(0x013794);  // Skyrim.esm ActorTypeNPC
+        return state && !state->IsUnconscious() && race && npc && race->HasKeyword(npc);
     }
 
     template <bool service = false>
@@ -1264,6 +1288,9 @@ namespace
         vm->RegisterFunction("MilkLeakTime", "MMEExtensionsNative", MilkLeakTime);
         vm->RegisterFunction("BeginMilkLeak", "MMEExtensionsNative", BeginMilkLeak);
         vm->RegisterFunction("EndMilkLeak", "MMEExtensionsNative", EndMilkLeak);
+        vm->RegisterFunction("IsArousalCandidate", "MMEExtensionsNative", IsArousalCandidate);
+        vm->RegisterFunction("BeginNearbyScan", "MMEExtensionsNative", BeginNearbyScan);
+        vm->RegisterFunction("EndNearbyScan", "MMEExtensionsNative", EndNearbyScan);
         vm->RegisterFunction("BeginActorPromptRefresh", "MMEExtensionsNative", BeginActorPromptRefresh);
         vm->RegisterFunction("EndActorPromptRefresh", "MMEExtensionsNative", EndActorPromptRefresh);
         vm->RegisterFunction("GetArousalFrameworkKind", "MMEExtensionsNative", GetArousalFrameworkKind);
@@ -1649,6 +1676,7 @@ namespace
             MME::FollowerTrade::Reset();
             gMovementSlapSession.fetch_add(1);
             gMilkLeakGate.Reset(gMovementSlapSession.load());
+            gNearbyScanGate.Reset(gMovementSlapSession.load());
             gPromptRefreshGate.Reset(gMovementSlapSession.load());
             MME::LockProtection::ResetSession();
             MME::NarrationEditor::ResetSession();

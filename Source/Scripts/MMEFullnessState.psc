@@ -24,7 +24,20 @@ Function Refresh(Actor target) Global
         Return
     EndIf
     Int epoch = MMEExtensionsNative.GetFullnessEpoch()
-    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    RefreshForScan(target, epoch, Quest.GetQuest("MME_MilkQUEST") as MilkQUEST, SnapshotLifetime())
+EndFunction
+
+Float Function SnapshotLifetime() Global
+    Float interval = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "pollingInterval", 15.0)
+    If interval < 3.0
+        interval = 3.0
+    ElseIf interval > 3600.0
+        interval = 3600.0
+    EndIf
+    Return interval * 2.0 + 5.0
+EndFunction
+
+Function RefreshForScan(Actor target, Int epoch, MilkQUEST milk, Float lifetime) Global
     Float current = -1.0
     Float maximum = -1.0
     Bool safe = False
@@ -44,13 +57,7 @@ Function Refresh(Actor target) Global
             StorageUtil.UnsetIntValue(target, "MME.Fullness.InvalidAlarm")
         EndIf
     EndIf
-    Float interval = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "pollingInterval", 15.0)
-    If interval < 3.0
-        interval = 3.0
-    ElseIf interval > 3600.0
-        interval = 3600.0
-    EndIf
-    Int change = MMEExtensionsNative.PublishFullnessState(target, epoch, current, maximum, safe, interval * 2.0 + 5.0)
+    Int change = MMEExtensionsNative.PublishFullnessState(target, epoch, current, maximum, safe, lifetime)
     If change >= 0
         ; Previous/new states come from one publication, not racing cache getters.
         Int previous = (change / 8) - 1
@@ -73,9 +80,15 @@ EndFunction
 
 Function Observe(Actor[] nearby) Global
     Configure()
+    ; All entries belong to one snapshot. A load invalidates the whole batch.
+    Int epoch = MMEExtensionsNative.GetFullnessEpoch()
+    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    Float lifetime = SnapshotLifetime()
     Int i = 0
     While i < nearby.Length
-        Refresh(nearby[i])
+        If nearby[i] != None
+            RefreshForScan(nearby[i], epoch, milk, lifetime)
+        EndIf
         i += 1
     EndWhile
 EndFunction

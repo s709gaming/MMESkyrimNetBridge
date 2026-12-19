@@ -170,6 +170,10 @@ String[] Function GetMovementSoundNames() Global Native
 String Function GetMovementSoundName(Int soundID) Global Native
 Sound Function GetMovementSoundForm(Int soundID) Global Native
 
+Bool Function IsArousalCandidate(Actor target, ActorBase resolvedBase) Global Native
+Int Function BeginNearbyScan() Global Native
+Function EndNearbyScan(Int token) Global Native
+
 Int Function BeginActorPromptRefresh(Actor target) Global Native
 Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global Native
 

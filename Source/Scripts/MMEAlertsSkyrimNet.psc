@@ -1927,9 +1927,13 @@ String Function MilkLoreText(Actor participant) Global
     ; General lore is supplied by Skyrim.Net knowledge packs. Keep confirmed identity.
     String output = ""
     If IsRealMMEMilkmaid(participant)
-        output = MMENarrationText.Text("Lore", "milkmaid_lore", "actor", ResolveActorName(participant, "The Milk Maid"))
+        output = ConfirmedMaidLore(participant)
     EndIf
     Return output
+EndFunction
+
+String Function ConfirmedMaidLore(Actor participant) Global
+    Return MMENarrationText.Text("Lore", "milkmaid_lore", "actor", ResolveActorName(participant, "The Milk Maid"))
 EndFunction
 
 String Function BreastfeedingGuidanceText(Actor participant) Global

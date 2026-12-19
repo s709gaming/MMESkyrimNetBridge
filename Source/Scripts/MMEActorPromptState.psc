@@ -7,6 +7,11 @@ EndFunction
 
 ; Prompts read the individual fields. Only callers and diagnostics need the JSON copy.
 String Function PublishActorState(Actor target, Bool includeJson) Global
+    Return WriteActorState(target, includeJson, None, False)
+EndFunction
+
+; A refresh has already checked membership. Public requests still look it up.
+String Function WriteActorState(Actor target, Bool includeJson, MilkQUEST knownMilk, Bool knownMaid) Global
     If target == None || target.IsDead() || target.IsDisabled()
         Return "{\"enabled\":false}"
     EndIf
@@ -24,11 +29,15 @@ String Function PublishActorState(Actor target, Bool includeJson) Global
     If !milkEnabled && !armorEnabled
         Return "{\"enabled\":false}"
     EndIf
-    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    MilkQUEST milk = knownMilk
+    Bool maid = knownMaid
     If !milk
-        Return "{\"enabled\":false}"
+        milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+        If !milk
+            Return "{\"enabled\":false}"
+        EndIf
+        maid = MMEArmorScript.IsValidMilkMaid(target, milk)
     EndIf
-    Bool maid = MMEArmorScript.IsValidMilkMaid(target, milk)
     milkEnabled = milkEnabled && maid
     If !maid && (!armorEnabled || (target != Game.GetPlayer() && !MMEFollowerArmorRescue.IsKnownAlly(target)) || !MMEForcedMilkDrink.IsEligibleActor(target))
         Return "{\"enabled\":false}"
@@ -234,41 +243,53 @@ Function Observe(Actor[] nearby) Global
     ObserveFrom(nearby, "direct")
 EndFunction
 
+; Gear and scene changes refresh immediately. Recheck quiet rooms for changes from other mods.
+Bool Function SweepDue(Float now, Float last) Global
+    Return last < 0.0 || now < last || now - last >= 30.0
+EndFunction
+
 Function ObserveFrom(Actor[] nearby, String caller) Global
-    Bool measure = MMELog.IsDiagnosticEnabled()
-    Float started = 0.0
-    If measure
-        started = Utility.GetCurrentRealTime()
-    EndIf
     RefreshConfig()
     Bool enabled = StorageUtil.GetIntValue(None, "MME.Prompt.Enabled", 0) == 1
-    ; Clear actors that left the observed set instead of retaining stale equipment.
     Int old = StorageUtil.FormListCount(None, "MME.Prompt.Observed")
+    If !enabled && old == 0
+        Return
+    EndIf
+    Float started = Utility.GetCurrentRealTime()
     While old > 0
         old -= 1
         Actor previous = StorageUtil.FormListGet(None, "MME.Prompt.Observed", old) as Actor
-        If previous != None && (!enabled || nearby.Find(previous) < 0)
+        If previous == None || !enabled || nearby.Find(previous) < 0
+            StorageUtil.FormListRemove(None, "MME.Prompt.Observed", previous, True)
             Invalidate(previous, "left observed area")
         EndIf
     EndWhile
-    StorageUtil.FormListClear(None, "MME.Prompt.Observed")
     If !enabled
         Return
     EndIf
+    Bool sweep = caller == "initialize" || caller == "direct" || SweepDue(started, StorageUtil.GetFloatValue(None, "MME.Prompt.LastSweep", -1.0))
+    If sweep
+        StorageUtil.SetFloatValue(None, "MME.Prompt.LastSweep", started)
+    EndIf
+    Int refreshed = 0
     Int index = 0
     While index < nearby.Length
         Actor target = nearby[index]
         If target != None
-            RefreshCurrent(target)
-            StorageUtil.FormListAdd(None, "MME.Prompt.Observed", target, False)
+            Bool arrived = !StorageUtil.FormListHas(None, "MME.Prompt.Observed", target)
+            If arrived
+                StorageUtil.FormListAdd(None, "MME.Prompt.Observed", target, False)
+            EndIf
+            If sweep || arrived || StorageUtil.GetIntValue(target, "MME.Prompt.Ready", 0) != 1
+                RefreshCurrent(target)
+                refreshed += 1
+            EndIf
         EndIf
         index += 1
     EndWhile
-    If measure
+    If MMELog.IsDiagnosticEnabled()
         Float elapsed = Utility.GetCurrentRealTime() - started
-        If elapsed >= 1.0
-            MMELog.MasterDiagnostic("[MME Actor Prompt] slow nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed + " | caller=" + caller + " | start=" + started)
-        EndIf
+        MMELog.MasterDiagnostic("[MME Actor Prompt] nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed + " | caller=" + caller + " | start=" + started + " | refreshed=" + refreshed + " | sweep=" + sweep)
     EndIf
 EndFunction
 
@@ -350,7 +371,8 @@ Function RefreshOwned(Actor target) Global
     StorageUtil.SetIntValue(target, "MME.Prompt.Ready", 0)
     StorageUtil.SetIntValue(target, "MME.Prompt.StateEnabled", 0)
     ; Preserve the existing facade's exact eligibility semantics.
-    Bool maid = MMEAlertsSkyrimNet.IsRealMMEMilkmaid(target)
+    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    Bool maid = milk != None && MMEArmorScript.IsMMEMilkMaid(target, milk)
     String recent = MMEAlertsSkyrimNet.RecentMilkDrinkerPrompt(target)
     If recent == "true"
         TrackRecent(target)
@@ -358,12 +380,12 @@ Function RefreshOwned(Actor target) Global
     String lore = ""
     ; Drinking alone never grants Milk Maid lore. The recent drink flag stays separate.
     If maid
-        lore = MMEAlertsSkyrimNet.MilkLoreText(target)
+        lore = MMEAlertsSkyrimNet.ConfirmedMaidLore(target)
     EndIf
     String role = MMEAlertsSkyrimNet.BreastfeedingPromptRole(target)
     String guidance = MMEAlertsSkyrimNet.GuidanceForRole(target, role)
     Bool diagnostic = MMELog.IsDiagnosticEnabled()
-    String status = PublishActorState(target, diagnostic)
+    String status = WriteActorState(target, diagnostic, milk, maid)
     If requestEpoch != StorageUtil.GetIntValue(None, "MME.Prompt.Epoch", 0) || requestVersion != StorageUtil.GetIntValue(target, "MME.Prompt.Version", 0)
         MMELog.MasterDiagnostic("[MME Actor Prompt] stale refresh discarded | actor=" + target + " | version=" + requestVersion + " | epoch=" + requestEpoch + " | newer snapshot preserved")
         Return

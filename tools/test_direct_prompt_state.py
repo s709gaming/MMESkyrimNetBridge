@@ -2,7 +2,7 @@
 from pathlib import Path
 from types import SimpleNamespace as NS
 import re,unittest
-from test_tentacle_tiers import translate,Memory
+from test_tentacle_tiers import translate,Memory,ActorSnapshot
 R=Path(__file__).resolve().parents[1]
 SOURCE=(R/'Source/Scripts/MMEActorPromptState.psc').read_text()
 class Store(Memory):
@@ -66,15 +66,43 @@ class Publishing(unittest.TestCase):
   self.store=Store();self.present=True;self.enabled=1;self.maid=set();self.hits=[]
   self.player=type('Actor',(),{'IsDead':lambda a:False,'IsDisabled':lambda a:False})()
   self.ns={'StorageUtil':self.store,'MMEArmorContext':choices(self.store),'Game':NS(GetPlayer=lambda:self.player,GetModByName=lambda n:1 if self.present else 255),'JsonUtil':NS(GetIntValue=lambda *a:self.enabled),
-           'MMEAlertsSkyrimNet':NS(IsRealMMEMilkmaid=lambda a:a in self.maid,RecentMilkDrinkerPrompt=lambda a:'',MilkLoreText=lambda a:'edited lore',BreastfeedingPromptRole=lambda a:'',GuidanceForRole=lambda a,r:''),
+           'MMEAlertsSkyrimNet':NS(RecentMilkDrinkerPrompt=lambda a:'',ConfirmedMaidLore=lambda a:'edited lore',BreastfeedingPromptRole=lambda a:'',GuidanceForRole=lambda a,r:''),
            'MMELog':NS(MasterDiagnostic=lambda *a:None),'GetActorState':lambda a:self.hits.append(a),'TrackRecent':lambda a:None}
   src=re.sub(r'(?m)^.*MMELog.MasterDiagnostic[^\n]*','',SOURCE).replace(' as Int','')
   # Exercise both standalone settings reads and the actual writer. The native gate is tested separately.
   src=src.split('    String signature = (maid as String)',1)[0]+'EndFunction'
   self.ns['MMELog'].IsDiagnosticEnabled=lambda:False
-  self.ns['PublishActorState']=lambda a,include:self.ns['GetActorState'](a)
+  self.now=100
+  self.ns.update(Quest=NS(GetQuest=lambda _:True),MMEArmorScript=NS(IsMMEMilkMaid=lambda a,m:a in self.maid),
+                 Utility=NS(GetCurrentRealTime=lambda:self.now),WriteActorState=lambda a,include,m,maid:self.ns['GetActorState'](a))
+  exec(translate('SweepDue','now,last',SOURCE),self.ns)
+  exec(translate('ObserveFrom','nearby,caller',SOURCE),self.ns)
   for name,args in [('RefreshConfig',''),('Invalidate','target,reason="test"'),('RefreshOwned','target'),('Refresh','target')]:exec(translate(name,args,src),self.ns)
   self.ns['RefreshCurrent']=self.ns['RefreshOwned']
+ def test_room_updates_arrivals_departures_and_invalidated_actors_between_sweeps(self):
+  a,b,c=self.player,object(),object()
+  def refresh(actor):
+   self.hits.append(actor)
+   self.store.SetIntValue(actor,'MME.Prompt.Ready',1)
+  self.ns['RefreshCurrent']=refresh
+  def scan(now,actors,expected):
+   self.now=now
+   self.hits.clear()
+   self.ns['ObserveFrom'](ActorSnapshot(actors),'capacity')
+   self.assertEqual(self.hits,expected)
+   self.assertCountEqual(self.store.lists[None,'MME.Prompt.Observed'],actors if self.enabled else [])
+  scan(100,[a,b],[a,b])
+  scan(105,[a,b],[])
+  scan(110,[b,c],[c])
+  self.assertEqual(self.store.GetIntValue(a,'MME.Prompt.Ready'),0)
+  self.ns['Invalidate'](b)
+  scan(115,[b,c],[b])
+  scan(130,[b,c],[b,c])
+  scan(1,[b,c],[b,c])
+  self.enabled=0
+  scan(2,[b,c],[])
+  self.enabled=1
+  scan(3,[b,c],[b,c])
  def test_batch_reads_config_once_and_skips_disabled_actors(self):
   actors=[self.player,object()]
   seen=[];reads=[]
@@ -92,7 +120,7 @@ class Publishing(unittest.TestCase):
  def test_drinking_does_not_grant_maid_lore(self):
   bridge=self.ns['MMEAlertsSkyrimNet']
   bridge.RecentMilkDrinkerPrompt=lambda a:'true'
-  bridge.MilkLoreText=lambda a:self.fail("non-maid lore lookup")
+  bridge.ConfirmedMaidLore=lambda a:self.fail("non-maid lore lookup")
   self.ns['Refresh'](self.player)
   self.assertEqual(self.store.GetIntValue(self.player,'MME.Prompt.Recent'),1)
   self.assertEqual(self.store.GetStringValue(self.player,'MME.Prompt.Lore'),'')

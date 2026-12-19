@@ -553,7 +553,7 @@ Function ReportArmorLookupForensics(MilkQUEST milkController, Armor slotArmor, S
     String detail = source + " | actor=" + wearer + " | armor=" + slotArmor + " | result=" + decision
     ; Polling and injections alternate. Neither should hide a real equip event.
     If source == "poll" || source == "injection"
-        If !ArmorTraceDue("MME.Trace.Lookup." + source, detail)
+        If !WearerTraceDue(wearer, "MME.Trace.Lookup." + source, detail)
             Return
         EndIf
     EndIf
@@ -562,13 +562,18 @@ EndFunction
 
 ; Keep only the last check for each log. Repeat it after a minute or when the clock resets.
 Bool Function ArmorTraceDue(String traceKey, String detail) Global
+    Return WearerTraceDue(None, traceKey, detail)
+EndFunction
+
+; Alternating wearers must not make an unchanged outfit look new.
+Bool Function WearerTraceDue(Actor wearer, String traceKey, String detail) Global
     Float now = Utility.GetCurrentRealTime()
-    Float last = StorageUtil.GetFloatValue(None, traceKey + ".Time", -1.0)
-    If last >= 0.0 && last <= now && now - last < 60.0 && StorageUtil.GetStringValue(None, traceKey, "") == detail
+    Float last = StorageUtil.GetFloatValue(wearer, traceKey + ".Time", -1.0)
+    If last >= 0.0 && last <= now && now - last < 60.0 && StorageUtil.GetStringValue(wearer, traceKey, "") == detail
         Return False
     EndIf
-    StorageUtil.SetStringValue(None, traceKey, detail)
-    StorageUtil.SetFloatValue(None, traceKey + ".Time", now)
+    StorageUtil.SetStringValue(wearer, traceKey, detail)
+    StorageUtil.SetFloatValue(wearer, traceKey + ".Time", now)
     Return True
 EndFunction
 
@@ -902,21 +907,9 @@ Int Function ClassifyOriginalArmorInternal(MilkQUEST milkController, Armor equip
     If armorName == "" || armorName == "Empty" || armorName == "empty"
         Return 0
     EndIf
-    Int milkingIndex = -1 ; Legacy global names are migration-only
-    Int basicIndex = -1 ; Legacy global names are migration-only
-    Int parasiteIndex = -1 ; Legacy global names are migration-only
-    Int armorClass = 0
-    If basicIndex >= 0
-        armorClass = 2
-    ElseIf parasiteIndex >= 0
-        armorClass = 3
-    ElseIf milkingIndex >= 0
-        armorClass = 1
-    Else
-        armorClass = GetSpecialArmorNameClass(armorName)
-    EndIf
+    Int armorClass = GetSpecialArmorNameClass(armorName)
     If !quiet && GetArmorLookupDiagnostic()
-        ReportArmorLookupForensics(milkController, equippedArmor, source, wearer, armorName, milkingIndex, basicIndex, parasiteIndex, GetArmorTypeLabel(armorClass))
+        ReportArmorLookupForensics(milkController, equippedArmor, source, wearer, armorName, -1, -1, -1, GetArmorTypeLabel(armorClass))
     EndIf
     Return armorClass
 EndFunction

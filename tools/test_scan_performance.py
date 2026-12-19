@@ -18,7 +18,9 @@ class Performance(unittest.TestCase):
     def test_sound_priority_keeps_128_crossings_and_both_narrators(self):
         for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
             script = source('AlertsController', folder)
-            body = script.split('Function ScanNearbyMilkMaids(', 1)[1].split('EndFunction', 1)[0]
+            scan = script.split('Function ScanNearbyMilkMaids(', 1)[1].split('EndFunction', 1)[0]
+            self.assertLess(scan.index('CheckCapacityCrossings(nearbyActors)'),scan.index('MMEActorPromptState.ObserveFrom'))
+            body = script.split('Function CheckCapacityCrossings(', 1)[1].split('EndFunction', 1)[0]
             self.assertNotIn('new Actor[128]', body)
             self.assertNotIn('new Int[128]', body)
             loop = body[body.index('    Int crossings'):body.index('        ; Configurable stripping')]
@@ -26,7 +28,7 @@ class Performance(unittest.TestCase):
     EndWhile
     Return soundActor, soundKind, halfFullNarrationActor, fullNarrationActor
 EndFunction'''
-            env = {'HandleCapacityCrossing': lambda actor, enabled: actor[1]}
+            env = {'Game': NS(GetPlayer=lambda:None), 'HandleCapacityCrossing': lambda actor, enabled: actor[1]}
             exec(translate('Scan', 'nearbyActors', 'Function Scan()\n'+loop), env)
             def compare(values):
                 actors = list(enumerate(values))
@@ -56,6 +58,7 @@ EndFunction'''
     def test_prompt_fields_match_public_json_path(self):
         script = source('ActorPromptState').replace(' as Int','').replace('unavailable;', 'unavailable,')
         writer = translate('PublishActorState','target,includeJson',script)
+        writer += '\n'+translate('WriteActorState','target,includeJson,knownMilk,knownMaid',script)
         writer = writer.replace('"soreness_" + sorenessLevel', '"soreness_" + str(sorenessLevel)')
         public = translate('GetActorState','target',script)
         flags = translate('StatusFlags','milkEnabled,armorEnabled',script)
@@ -90,7 +93,8 @@ EndFunction'''
                 result = json.loads(env['GetActorState'](actor))
                 self.assertEqual(len(escaped),3 if result['enabled'] else 0)
             else:
-                env['PublishActorState'](actor,False)
+                env['MMEArmorScript'].IsValidMilkMaid=lambda *_:self.fail('repeated membership check')
+                env['WriteActorState'](actor,False,True,maid)
                 self.assertFalse(escaped)
             return (data.values,data.lists,actions),bool(escaped)
 
@@ -99,6 +103,98 @@ EndFunction'''
             self.assertEqual(baseline,check(False)[0])
             formatted += built
         self.assertEqual(formatted,60)
+
+    def test_capacity_cannot_postpone_other_timers(self):
+        import re
+        for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
+            code = translate('ScheduleNextUpdate','',source('AlertsController',folder))
+            code = code.replace('def ScheduleNextUpdate():','def ScheduleNextUpdate():\n    global NextTentacleDiscovery')
+            env = {key:0.0 for key in re.findall(r'(?<!\.)\bNext\w+',code)}
+            delays = []
+            clock = {'Utility.GetCurrentRealTime':100.0}
+            for owner, name in re.findall(r'(\w+)\.(\w+)\(\)',code):
+                setattr(env.setdefault(owner,NS()),name,lambda k=owner+'.'+name:clock.get(k,0.0))
+            env.update(RegisterForSingleUpdate=delays.append, CapacityRequested=False)
+            exec(code,env)
+            for earlier in ('MMEAutoRelief.NextDeadline','MMETentacleTiers.NextCompletion',
+                            'NextTentacleDiscovery','MMEArmorRemoval.GetNextVerificationDeadline'):
+                where = env if earlier in env else clock
+                for due, capacity, expected in [(101,115,1),(90,115,1),(115,105,5),(115,0,15)]:
+                    env['NextCapacityUpdate'] = capacity
+                    where[earlier] = due
+                    env['ScheduleNextUpdate']()
+                    self.assertEqual(delays.pop(),expected,earlier)
+                where[earlier] = 0
+            env.update(CapacityRequested=True,NextCapacityUpdate=115)
+            env['ScheduleNextUpdate']()
+            self.assertEqual(delays,[1])
+
+    def test_room_owner_reserves_due_checks_and_keeps_one_late_event(self):
+        for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
+            code = translate('RunNearbyScan','',source('AlertsController',folder))
+            code = code.replace('def RunNearbyScan():','def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate')
+            scans, releases = [], []
+            def scan(*args):
+                scans.append(args)
+                self.assertEqual(env['NextArousalEffectUpdate'],105)
+                if len(scans)==1:
+                    self.assertEqual(env['NextCapacityUpdate'],115)
+                    env['CapacityRequested']=True
+                    env['RunNearbyScan']()
+            env = dict(NextCapacityUpdate=99, NextArousalEffectUpdate=100, NextTentacleDiscovery=110,
+                       CapacityRequested=False, SettingsFile='', ScanNearbyMilkMaids=scan,
+                       MMEExtensionsNative=NS(BeginNearbyScan=lambda:int(len(releases)==len(scans)),EndNearbyScan=releases.append),
+                       MMELog=NS(IsDiagnosticEnabled=lambda:False), Utility=NS(GetCurrentRealTime=lambda:100),
+                       JsonUtil=NS(GetFloatValue=lambda f,k,d:d), MMEArousalEffects=NS(IsEnabled=lambda:True,GetScanInterval=lambda:5))
+            exec(code,env)
+            env['RunNearbyScan']()
+            self.assertTrue(env['CapacityRequested'])
+            env['NextCapacityUpdate']=0
+            env['RunNearbyScan']()
+            env['RunNearbyScan']()
+            self.assertEqual(scans,[(False,True,False,True),(False,True,False,False)])
+            self.assertEqual(releases,[1,1,1])
+            self.assertFalse(env['CapacityRequested'])
+            self.assertEqual(env['NextCapacityUpdate'],0)
+
+    def test_arousal_filter_uses_resolved_race_and_skips_empty_slots(self):
+        source_cpp = (ROOT/'src/Plugin.cpp').read_text()
+        body = source_cpp.split('bool IsArousalCandidate(',1)[1].split('template <',1)[0]
+        for check in ('!actor', '!base', 'IsDead()', 'IsDisabled()', 'IsChild()', 'Is3DLoaded()',
+                      'IsInCombat()', 'IsUnconscious()', 'base->GetRace()', '0x013794', 'race->HasKeyword(npc)'):
+            self.assertIn(check,body)
+        actor = NS(GetLeveledActorBase=lambda:'resolved')
+        env = dict(MMEExtensionsNative=NS(IsArousalCandidate=lambda a,b:a==actor and b=='resolved'))
+        exec(translate('IsValidCandidate','candidate',source('ArousalEffects')),env)
+        self.assertFalse(env['IsValidCandidate'](None))
+        self.assertTrue(env['IsValidCandidate'](actor))
+
+    def test_reaction_cannot_block_room_or_replay_after_load(self):
+        script = source('ArousalEffects')
+        scan = script.split('Function ProcessScan(',1)[1].split('EndFunction',1)[0]
+        self.assertNotIn('Utility.Wait',scan)
+        self.assertIn('Return ProcessScan(scannedActors, False)',script)
+        self.assertIn('ModEvent.Create("MMEExtensions_RoomReaction")',scan)
+        self.assertLess(scan.index('If ModEvent.Send(handle)'),scan.index('Return PresentSelected('))
+        for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
+            c = source('AlertsController',folder)
+            self.assertEqual(c.count('RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")'),2)
+            c = c.replace('Event OnRoomReaction(', 'Function OnRoomReaction(').replace('EndEvent','EndFunction')
+            args = 'subject,tier,arousal,count,session,generation'
+            code = translate('OnRoomReaction',args,c).replace('):\n','):\n    global ReactionSession\n',1)
+            played = []
+            def play(*call):
+                played.append(call)
+                self.assertEqual(env['ReactionSession'],9)
+            env = dict(ReactionSession=-1, StorageUtil=Memory(),MMEExtensionsNative=NS(GetMovementSlapSession=lambda:9),
+                       MMEArousalEffects=NS(IsEnabled=lambda:True,IsValidCandidate=lambda a:a=='a',PresentSelected=play))
+            exec(code,env)
+            for actor,session,generation in [('a',8,1),('b',9,1),('a',9,0),('a',9,1)]:
+                env['OnRoomReaction'](actor,2,64,2,session,generation)
+            self.assertEqual(env['ReactionSession'],-1)
+            env['ReactionSession']=9
+            env['OnRoomReaction']('a',2,64,2,9,1)
+            self.assertEqual(played,[('a',2,64,2)])
 
     def test_session_check_reads_only_the_atomic_counter(self):
         cpp = (ROOT/'src/Plugin.cpp').read_text()

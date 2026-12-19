@@ -64,12 +64,14 @@ String AutoSelfMilkingDueKey = "MMEExtensions.AutoSelfMilking.Due"
 String AutoSelfMilkingDispatchKey = "MMEExtensions.AutoSelfMilking.Dispatched"
 Float NearbyRange = 2000.0
 Float NextCapacityUpdate = 0.0
+Bool CapacityRequested = False
 Float NextMilkLeakUpdate = 0.0
 Float NextOriginalCleanup = 0.0
 Int MilkFXSession = -1
 Bool MilkFXReady = False
 Actor[] MilkFXBelow
 Float NextArousalEffectUpdate = 0.0
+Int ReactionSession = -1
 Float NextBodyEffectsUpdate = 0.0
 Float NextMovementSlapUpdate = 0.0
 Int MovementSlapInstance = -1
@@ -103,6 +105,7 @@ Float NextThoughtGameTime = 0.0
 Float NextBoundThoughtGameTime = 0.0
 Float NextInjectionGameTime = 0.0
 Float NextTentacleDiscovery = 0.0
+Float NextOutfitRecheck = 0.0
 Float NextDwemerEffectGameTime = 0.0
 Float NextSorenessHour
 Bool sorenessDrawing
@@ -143,6 +146,7 @@ Function InitializeController(Bool reportStatus = False)
     EndIf
     RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
     RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
+    RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
     MMEMovementSounds.MigrateFullRoutes()
     MMEExhaustion.Recover()
     MMEDungeonTrapEquipment.Recover()
@@ -1608,6 +1612,22 @@ Event OnMMEEffectRemoved(String eventName, String pluginName, Float localEffectF
     EndIf
 EndEvent
 
+; Keep one animation and its possible retry independent of the room scanner.
+Event OnRoomReaction(Form subject, Int tier, Int arousal, Int count, Int session, Int generation)
+    Actor target = subject as Actor
+    If !target || tier < 1 || tier > 3 || session == ReactionSession || session != MMEExtensionsNative.GetMovementSlapSession()
+        Return
+    EndIf
+    If generation != StorageUtil.GetIntValue(None, "MMEExtensions.ArousalEffects.Generation", 1) || !MMEArousalEffects.IsEnabled() || !MMEArousalEffects.IsValidCandidate(target)
+        Return
+    EndIf
+    ReactionSession = session
+    MMEArousalEffects.PresentSelected(target, tier, arousal, count)
+    If ReactionSession == session
+        ReactionSession = -1
+    EndIf
+EndEvent
+
 ; A picker needs the vendor who offered the service, even after dialogue closes.
 Event OnFittingChoice(String eventName, String requestType, Float trade, Form sender)
     Actor vendor = sender as Actor
@@ -1902,6 +1922,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         MMEMaidBodyScaling.ReconcileAll("save loaded", True)
         RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
         RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
+        RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
         MMEMovementSounds.MigrateFullRoutes()
         MMETimedArmorLock.RecoverAfterLoad()
         MMEExhaustion.Recover()
@@ -2222,6 +2243,7 @@ Function OnLactisRequest(Form who, Int duration, Int stage)
 EndFunction
 
 Function UpdatePolling()
+    NextOutfitRecheck = 0.0
     MMEFullnessState.Configure()
     MMEMovementSounds.Invalidate()
     MovementSlapLastBlockReason = "<not checked>"
@@ -2236,6 +2258,7 @@ Function UpdatePolling()
         MMEMilkLeakAPI.CheckOriginals()
     EndIf
     If !IsExtensionsEnabled()
+        CapacityRequested = False
         NextOriginalCleanup = 0.0
         NextCapacityUpdate = 0.0
         NextMilkLeakUpdate = 0.0
@@ -2352,7 +2375,12 @@ Function ScheduleNextUpdate()
         If candidate <= 0.0
             candidate = 0.01
         EndIf
-        delay = candidate
+        If delay <= 0.0 || candidate < delay
+            delay = candidate
+        EndIf
+    EndIf
+    If CapacityRequested
+        delay = 0.01
     EndIf
     If NextOriginalCleanup > 0.0
         candidate = NextOriginalCleanup - now
@@ -2607,35 +2635,13 @@ Event OnUpdate()
             NextMilkLeakUpdate = Utility.GetCurrentRealTime() + 5.0
         EndIf
     EndIf
-    If capacityDue || arousalEffectDue || tentacleDiscoveryDue
-        ScanNearbyMilkMaids(False, capacityDue, False, arousalEffectDue)
-    EndIf
-    If tentacleDiscoveryDue
-        NextTentacleDiscovery = 0.0
-        ScheduleNextInjection(Utility.GetCurrentGameTime())
-        ArmNextGameTimeUpdate(Utility.GetCurrentGameTime())
-    EndIf
-    If bodyEffectsDue
-        MMEBodyEffects.Reconcile("shared scheduler")
-    EndIf
-    ; Advance recurring deadlines from this callback's timestamp. One-shot
-    ; armor deadlines are cleared only when their work is consumed.
-    If capacityDue
-        NextCapacityUpdate = now + JsonUtil.GetFloatValue(SettingsFile, "pollingInterval", 15.0)
-    EndIf
-    If arousalEffectDue
-        If MMEArousalEffects.IsEnabled()
-            NextArousalEffectUpdate = now + MMEArousalEffects.GetScanInterval()
-        Else
-            NextArousalEffectUpdate = 0.0
-        EndIf
-    EndIf
     If bodyEffectsDue
         If MMEBodyEffects.IsAnyFeatureEnabled()
             NextBodyEffectsUpdate = now + MMEBodyEffects.GetUpdateInterval()
         Else
             NextBodyEffectsUpdate = 0.0
         EndIf
+        MMEBodyEffects.Reconcile("shared scheduler")
     EndIf
     NextSkyrimNetUpdate = 0.0
     If armorReminderDue
@@ -2673,6 +2679,10 @@ Event OnUpdate()
         NextBreastBouncePresentation = 0.0
         MMEBreastBounceEffects.Present(bounceActor)
     EndIf
+    ; Handle time-sensitive requests before checking the room.
+    If capacityDue || arousalEffectDue || tentacleDiscoveryDue || CapacityRequested
+        RunNearbyScan()
+    EndIf
     ; Earlier scan/diagnostic work may be latent. Re-read real time so an
     ; armor timer that became due during this update fires in this same pass.
     now = Utility.GetCurrentRealTime()
@@ -2702,15 +2712,6 @@ String Function DiagnosticBool(Bool value)
     Return "no"
 EndFunction
 
-; Audits MME's original SexLab breastfeeding route only. This runs from the
-; native Hey there INFO event after Fragment_00 has refreshed MME's condition
-; quest; it observes live records and state but never starts or alters a scene.
-; Audits only the independent OStim alternatives. A route can pass its CTDAs
-; yet remain absent when its INFO was incorrectly placed in an original MME
-; response chain; that structural distinction is deliberately surfaced.
-; Reports the exact live values used by MME's two breastfeeding INFOs. The
-; snapshot repeats only when its state changes, so selecting MME's opening
-; line exposes the before/after Fragment_00 refresh without notification spam.
 ; Lets player lifecycle events request an immediate capacity rescan.
 Function RefreshCapacity(String reason = "event")
     If !IsExtensionsEnabled()
@@ -2719,7 +2720,43 @@ Function RefreshCapacity(String reason = "event")
     If MMELog.IsDiagnosticEnabled()
         MMELog.MasterDiagnostic("[MME Capacity] event scan | reason=" + reason + " | start=" + Utility.GetCurrentRealTime())
     EndIf
-    ScanNearbyMilkMaids(False, True)
+    CapacityRequested = True
+    RunNearbyScan()
+    ScheduleNextUpdate()
+EndFunction
+
+; An event that arrives mid-scan leaves a single request for the next update.
+Function RunNearbyScan()
+    Int token = MMEExtensionsNative.BeginNearbyScan()
+    If token <= 0
+        Return
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    Bool capacityDue = NextCapacityUpdate > 0.0 && now >= NextCapacityUpdate
+    Bool arousalDue = NextArousalEffectUpdate > 0.0 && now >= NextArousalEffectUpdate
+    Bool discoveryDue = NextTentacleDiscovery > 0.0 && now >= NextTentacleDiscovery
+    Bool reactions = capacityDue || CapacityRequested
+    If reactions || arousalDue || discoveryDue
+        If reactions
+            CapacityRequested = False
+        EndIf
+        ; Reserve each due check before another callback can see it as overdue.
+        If capacityDue
+            NextCapacityUpdate = now + JsonUtil.GetFloatValue(SettingsFile, "pollingInterval", 15.0)
+        EndIf
+        If arousalDue
+            If MMEArousalEffects.IsEnabled()
+                NextArousalEffectUpdate = now + MMEArousalEffects.GetScanInterval()
+            Else
+                NextArousalEffectUpdate = 0.0
+            EndIf
+        EndIf
+        ScanNearbyMilkMaids(False, reactions, False, arousalDue)
+        If MMELog.IsDiagnosticEnabled()
+            MMELog.MasterDiagnostic("[MME Nearby] scan | start=" + now + " | elapsed seconds=" + (Utility.GetCurrentRealTime() - now) + " | capacity=" + reactions + " | arousal=" + arousalDue + " | discovery=" + discoveryDue)
+        EndIf
+    EndIf
+    MMEExtensionsNative.EndNearbyScan(token)
 EndFunction
 
 ; Validates MME membership through its StorageUtil level key.
@@ -2835,33 +2872,59 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     ; Check loaded characters within NearbyRange in the current cell. Recheck membership before using milk values.
     ; Keep publishSkyrimNet for older callers. Prompts read their own data.
     Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(NearbyRange)
-    MMETentacleTiers.Observe(nearbyActors)
-    MMEArmorFamiliarity.Observe(nearbyActors)
+    Float scanTime = Utility.GetCurrentRealTime()
+    Bool measure = MMELog.IsDiagnosticEnabled()
+    Bool discover = NextTentacleDiscovery > 0.0 && scanTime >= NextTentacleDiscovery
+    If discover
+        NextTentacleDiscovery = scanTime + 15.0
+    EndIf
+    ; Equip events handle changes. Reconcile missed outfits without repeating it on every arousal check.
+    If scanTime >= NextOutfitRecheck || NextOutfitRecheck > scanTime + 15.0
+        NextOutfitRecheck = scanTime + 15.0
+        MMEArmorFamiliarity.Observe(nearbyActors)
+    EndIf
+    If discover
+        MMETentacleTiers.Observe(nearbyActors)
+        Float gameTime = Utility.GetCurrentGameTime()
+        ScheduleNextInjection(gameTime)
+        ArmNextGameTimeUpdate(gameTime)
+    EndIf
+    Float afterArmor = 0.0
+    Float afterCapacity = 0.0
+    If measure
+        afterArmor = Utility.GetCurrentRealTime()
+    EndIf
     String caller = "scheduled"
     If processReactions
         caller = "capacity"
-    EndIf
-    MMEActorPromptState.ObserveFrom(nearbyActors, caller)
-    If processReactions
         MMEFullnessState.Observe(nearbyActors)
+        CheckCapacityCrossings(nearbyActors)
+    EndIf
+    If measure
+        afterCapacity = Utility.GetCurrentRealTime()
     EndIf
     If processArousalEffects
-        MMEArousalEffects.ProcessNearbyActors(nearbyActors)
+        MMEArousalEffects.ProcessScan(nearbyActors, True)
     EndIf
+    If measure
+        MMELog.MasterDiagnostic("[MME Nearby] seconds | armor=" + (afterArmor - scanTime) + " | capacity=" + (afterCapacity - afterArmor) + " | arousal=" + (Utility.GetCurrentRealTime() - afterCapacity))
+    EndIf
+    ; Prompt maintenance can take several seconds in a crowd. Finish gameplay first.
+    MMEActorPromptState.ObserveFrom(nearbyActors, caller)
+EndFunction
+
+Function CheckCapacityCrossings(Actor[] nearbyActors)
     If nearbyActors.Length == 0
         MMELog.Diagnostic("[MME Extensions Native Scan] scanner returned no actors; capacity scan skipped")
         Return
     EndIf
-    If !processReactions
-        Return
-    EndIf
-
     ; The first full crossing wins over a half crossing. Only the first 128 count for sound.
     Int crossings = 0
     Actor soundActor = None
     Int soundKind = 0
     Actor halfFullNarrationActor = None
     Actor fullNarrationActor = None
+    Actor localPlayer = Game.GetPlayer()
     Int i = 0
     While i < nearbyActors.Length
         Actor candidate = nearbyActors[i]
@@ -2880,7 +2943,7 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         EndIf
         ; Configurable stripping piggybacks on the shared scan but is player-only
         ; for now. NPCs keep MME's original stripping until a later version.
-        If candidate == Game.GetPlayer() && MMEArmorScript.IsConfigurableArmorStrippingEnabled()
+        If candidate == localPlayer && MMEArmorScript.IsConfigurableArmorStrippingEnabled()
             MMEArmorScript.EvaluateArmorStrippingForActor(candidate, MME_Storage.getMilkCurrent(candidate), "poll")
         EndIf
         i += 1

@@ -26,9 +26,17 @@ class Contracts(unittest.TestCase):
    if name=='BreastfeedingPromptRole':
     self.assertIn('MMEGroupShoutController.PromptServiceForActor(participant)',body)
     body=body.replace('PromptServiceForActor(participant)','ServiceForActor(participant)')
+   if name=='MilkLoreText':
+    lore=s.split('Function ConfirmedMaidLore(',1)[1].split('\n',1)[1].split('EndFunction',1)[0].strip()
+    body=body.replace('ConfirmedMaidLore(participant)',lore.removeprefix('Return '))
    if name=='GetActorState':
     self.assertEqual(body.strip(),'Return PublishActorState(target, True)')
     body=s.split('Function PublishActorState(',1)[1].split('\n',1)[1].split('EndFunction',1)[0]
+    self.assertEqual(body.strip(),'Return WriteActorState(target, includeJson, None, False)')
+    body=s.split('Function WriteActorState(',1)[1].split('\n',1)[1].split('EndFunction',1)[0]
+    # Inline the lookup performed when the caller has no membership snapshot.
+    body=body.replace('MilkQUEST milk = knownMilk\n    Bool maid = knownMaid\n    If !milk\n        milk = Quest.', 'MilkQUEST milk = Quest.')
+    body=body.replace('        maid = MMEArmorScript.IsValidMilkMaid(target, milk)\n    EndIf','    Bool maid = MMEArmorScript.IsValidMilkMaid(target, milk)')
     # Compare the public path, expanding the always-true formatting branch.
     body=re.sub(r'    String result = ""\n    If includeJson\n        result = ([^\n]+)\n    EndIf',r'    String result = \1',body)
     body=re.sub(r'^.*StorageUtil.Set(?:Int|String)Value\(target, "MME.Prompt.[^\n]+\n','',body,flags=re.M)
@@ -37,7 +45,7 @@ class Contracts(unittest.TestCase):
   ns={}
   exec(translate('StatusFlags','milkEnabled,armorEnabled',STATE),ns)
   result=next(line for line in STATE.splitlines() if 'result = ' in line and 'StatusFlags(' in line).split(' = ',1)[1]
-  self.assertNotIn('BoolJson(',STATE.split('Function PublishActorState(',1)[1].split('EndFunction',1)[0])
+  self.assertNotIn('BoolJson(',STATE.split('Function WriteActorState(',1)[1].split('EndFunction',1)[0])
   self.assertNotRegex(STATE.split('String Function StatusFlags',1)[1],r'Return "(true|false)"')
   from types import SimpleNamespace
   for milk in (True,False):
@@ -64,10 +72,16 @@ class Contracts(unittest.TestCase):
    clock=[10.0]
    ns=dict(StorageUtil=Store(),Utility=NS(GetCurrentRealTime=lambda:clock[0]))
    script=(R/path/'MMEArmorScript.psc').read_text()
+   exec(translate('WearerTraceDue','wearer,traceKey,detail',script),ns)
+   lookup=ns['WearerTraceDue']
+   self.assertTrue(lookup('a','lookup','shirt'))
+   self.assertTrue(lookup('b','lookup','shirt'))
+   self.assertFalse(lookup('a','lookup','shirt'))
+   self.assertTrue(lookup('a','lookup','other'))
    exec(translate('ArmorTraceDue','traceKey,detail',script),ns)
    due=ns['ArmorTraceDue']
    self.assertTrue(due('lookup','player coat unsupported'))
-   self.assertIn('ArmorTraceDue("MME.Trace.Lookup." + source, detail)',script)
+   self.assertIn('WearerTraceDue(wearer, "MME.Trace.Lookup." + source, detail)',script)
    self.assertTrue(due('poll','player coat fitted'))
    self.assertFalse(due('lookup','player coat unsupported'))
    self.assertTrue(due('strip','player coat unsupported'))
@@ -80,7 +94,7 @@ class Contracts(unittest.TestCase):
    self.assertTrue(due('lookup','player coat fitted'))
  def test_diagnostics_stay_out_of_routine_work(self):
   publish=STATE.split('Function RefreshOwned(',1)[1].split('EndFunction',1)[0]
-  self.assertLess(publish.index('Bool diagnostic = MMELog.IsDiagnosticEnabled()'),publish.index('PublishActorState(target, diagnostic)'))
+  self.assertLess(publish.index('Bool diagnostic = MMELog.IsDiagnosticEnabled()'),publish.index('WriteActorState(target, diagnostic, milk, maid)'))
   gate=publish.index('If !diagnostic')
   self.assertLess(publish.index('"MME.Prompt.Ready", 1'),gate)
   self.assertLess(gate,publish.index('String signature ='))

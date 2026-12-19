@@ -24,7 +24,7 @@ try {
                 $functionName = $matches[1]
                 $arrayVariables = @{}
                 if ($scriptName -eq 'MMEAlertsController') {
-                    $inspectFunction = $matches[1] -in @('OnUpdateGameTime', 'RunArmorInjectionCheckNow', 'ScanNearbyMilkMaids')
+                    $inspectFunction = $matches[1] -in @('OnUpdateGameTime', 'RunArmorInjectionCheckNow', 'ScanNearbyMilkMaids', 'CheckCapacityCrossings')
                 } elseif ($scriptName -eq 'MMEElsieBreastfeeding') {
                     $inspectFunction = $matches[1] -eq 'RunNearbyTest'
                 } elseif ($scriptName -eq 'MMEDebug') {

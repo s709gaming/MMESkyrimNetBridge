@@ -91,6 +91,11 @@ EndFunction
 ; upward crossing. Unselected simultaneous crossings are consumed rather than
 ; queued, preventing crowded interiors from producing a delayed reaction train.
 Bool Function ProcessNearbyActors(Actor[] scannedActors) Global
+    Return ProcessScan(scannedActors, False)
+EndFunction
+
+; Direct callers still receive the result of playback. Room checks can finish as soon as it is queued.
+Bool Function ProcessScan(Actor[] scannedActors, Bool background) Global
     If !IsEnabled()
         Return False
     EndIf
@@ -231,6 +236,27 @@ Bool Function ProcessNearbyActors(Actor[] scannedActors) Global
         Return False
     EndIf
 
+    If background && MMEArousalAnimations.IsEnabled()
+        Int handle = ModEvent.Create("MMEExtensions_RoomReaction")
+        If handle
+            ModEvent.PushForm(handle, selectedActor)
+            ModEvent.PushInt(handle, selectedTier)
+            ModEvent.PushInt(handle, selectedArousal)
+            ModEvent.PushInt(handle, crossingCount)
+            ModEvent.PushInt(handle, MMEExtensionsNative.GetMovementSlapSession())
+            ModEvent.PushInt(handle, generation)
+            If ModEvent.Send(handle)
+                If MMELog.IsDiagnosticEnabled()
+                    MMELog.MasterDiagnostic("[MME Nearby] reaction queued | actor=" + selectedActor + " | tier=" + selectedTier)
+                EndIf
+                Return True
+            EndIf
+        EndIf
+    EndIf
+    Return PresentSelected(selectedActor, selectedTier, selectedArousal, crossingCount)
+EndFunction
+
+Bool Function PresentSelected(Actor selectedActor, Int selectedTier, Int selectedArousal, Int crossingCount) Global
     Bool presented = DispatchReaction(selectedActor, selectedTier, selectedArousal)
     If presented
         ; Dispatch can make one bounded five-second retry. Start cooldown when
@@ -267,7 +293,7 @@ Float Function RollCooldown() Global
 EndFunction
 
 Bool Function IsValidCandidate(Actor candidate) Global
-    Return MMEForcedMilkDrink.IsEligibleActor(candidate) && !candidate.IsInCombat()
+    Return candidate != None && MMEExtensionsNative.IsArousalCandidate(candidate, candidate.GetLeveledActorBase())
 EndFunction
 
 Int Function DetermineTier(Int arousal, Int[] thresholds) Global
@@ -329,7 +355,11 @@ Bool Function DispatchReaction(Actor target, Int tier, Int arousal) Global
         animationStarted = MMEArousalAnimations.TryStart(target, tier, animationSource)
         If !animationStarted
             MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] animation busy; delaying complete reaction package for one five-second retry | actor=" + GetActorName(target) + " | tier=" + tier)
+            Int session = MMEExtensionsNative.GetMovementSlapSession()
             Utility.Wait(5.0)
+            If session != MMEExtensionsNative.GetMovementSlapSession() || !IsEnabled() || !IsValidCandidate(target)
+                Return False
+            EndIf
             If MMESkyrimNetVoiceControls.DialogueBusy() || StorageUtil.GetIntValue(target, "MMEExtensions.Tentacle.SuppressCrossing", 0) == 1
                 Return False
             EndIf

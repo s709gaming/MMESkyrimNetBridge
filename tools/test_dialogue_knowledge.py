@@ -122,7 +122,9 @@ class Contracts(unittest.TestCase):
   bridge=(ROOT/'Source/Scripts/MMEAlertsSkyrimNet.psc').read_text(encoding='utf-8')
   body=bridge.split('String Function MilkLoreText(',1)[1].split('EndFunction',1)[0]
   self.assertIn('If IsRealMMEMilkmaid(participant)',body)
-  self.assertIn('ResolveActorName(participant, "The Milk Maid")',body)
+  self.assertIn('output = ConfirmedMaidLore(participant)',body)
+  lore=bridge.split('String Function ConfirmedMaidLore(',1)[1].split('EndFunction',1)[0]
+  self.assertIn('ResolveActorName(participant, "The Milk Maid")',lore)
   self.assertIn('$scriptNames += "MMEDialogueKnowledge"',(ROOT/'build-package.ps1').read_text(encoding='utf-8'))
 
 class ReactionRouting(unittest.TestCase):

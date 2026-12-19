@@ -39,7 +39,7 @@ class PapyrusRunner(unittest.TestCase):
 
         # Use different totals to catch a missed or double-counted group.
         groups = ("soreness", "mimic", "targets", "rescue", "drink", "sounds", "travel", "core", "milkfx", "followers", "earnings")
-        singles = ("patron", "feeding", "menu", "state", "action", "prompt")
+        singles = ("patron", "feeding", "menu", "state", "action", "prompt", "sweep")
         traces = []
 
         def group(name):
@@ -48,8 +48,10 @@ class PapyrusRunner(unittest.TestCase):
         flags = {}
         exec(translate("StatusFlags", "milkEnabled,armorEnabled",
                        (SOURCE / "MMEActorPromptState.psc").read_text()), flags)
+        exec(translate("SweepDue", "now,last", (SOURCE / "MMEActorPromptState.psc").read_text()), flags)
         env.update(
-            MMEActorPromptState=Service(StatusFlags=lambda *args: "" if "prompt" in failures
+            MMEActorPromptState=Service(SweepDue=lambda *args: "sweep" in failures or flags["SweepDue"](*args),
+                                        StatusFlags=lambda *args: "" if "prompt" in failures
                                         else flags["StatusFlags"](*args)),
             MMEDevQuickStart=Service(Enabled=lambda: True),
             MMELog=Service(MasterDiagnostic=traces.append),
