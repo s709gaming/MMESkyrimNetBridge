@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 324 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 330 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -323,6 +323,17 @@ Defaults are starting values. Add-ons and other settings can change availability
 | New Milk Maid Narration Cooldown<br>`skyrimnet.milkmaidCreatedNarrationCooldown` | Set the shared wait in real time between SkyrimNet reactions to new Milk Maids. | 60.0 | 10–3600 seconds, step 10 | Shared |
 | NPC Drink Narration<br>`skyrimnet.enableNPCDrinkNarration` | Ask SkyrimNet for a playful comment after Give Milk dialogue or an adult NPC's milk drink. Each request uses AI tokens. | On | Off / On | Shared |
 | NPC Drink Narration Cooldown<br>`skyrimnet.npcDrinkNarrationCooldown` | Set the shared wait in real time between SkyrimNet reactions to NPC milk drinks. | 60.0 | 10–3600 seconds, step 10 | Shared |
+
+## Prostitution
+
+| Setting and key | What it does | Default | Options | Scope |
+|---|---|---|---|---|
+| Player Pay<br>`prostitution.patronPlayerPay` | Gold you earn after serving a patron. Set to zero to offer milk for free. | 50 | 0–1000 gold, step 50 | Shared |
+| NPC Pay<br>`prostitution.patronNPCPay` | Gold each Milk Maid keeps after serving a patron. Set to zero for free visits. | 50 | 0–1000 gold, step 50 | Shared |
+| Milk Maid Level Bonus<br>`prostitution.patronLevelBonus` | Extra pay per Milk Maid level. At 1%, level 100 earns double. | 1 | 0–5 %, step 1 | Shared |
+| Exclude Milk Maid Patrons<br>`prostitution.patronExcludeMaids` | Only customers who are not Milk Maids can ask for a drink. This includes you. | On | Off / On | Shared |
+| Require Minimum Milk Fullness<br>`prostitution.patronRequireFullness` | Wait until a Milk Maid has enough milk to offer her services. | On | Off / On | Shared |
+| Minimum Milk Fullness<br>`prostitution.patronMinFullness` | How full a Milk Maid must be to serve a patron. She always needs some milk. | 50 | 0–100 %, step 5 | Shared |
 
 ## Original MME
 

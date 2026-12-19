@@ -1,7 +1,9 @@
 Scriptname MMEPatronFeedingSession extends MMEDebug
 
+Int Property ExtraSlot Auto
+
 Event OnInit()
-    ConfigureSessionSlot(16)
+    ConfigureSessionSlot(16 + ExtraSlot)
 EndEvent
 
 Function RequestWatchdog()

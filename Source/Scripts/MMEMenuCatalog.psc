@@ -325,7 +325,7 @@ EndFunction
 String Function SliderChoices(String field) Global
     If field == "reactionSoundVolume" || field == "milkSpeedMediumPenalty" || field == "milkSpeedHighPenalty" || field == "armorStripHeavyPercent" || field == "armorStripLightPercent" || field == "armorStripClothingPercent" || field == "postMilkingNarrationChance" || field == "milkFullNarrationChance"
         Return "range|0|100|1|%"
-    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance"
+    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronMinFullness"
         Return "range|0|100|5|%"
     ElseIf field == "innPalaceDrinkDelaySeconds"
         Return "range|1|60|1|seconds"
@@ -395,12 +395,16 @@ String Function SliderChoices(String field) Global
         Return "range|5|300|5|seconds"
     ElseIf field == "postMilkingNarrationCooldown"
         Return "range|0|3600|10|seconds"
+    ElseIf field == "patronPlayerPay" || field == "patronNPCPay"
+        Return "range|0|1000|50|gold"
+    ElseIf field == "patronLevelBonus"
+        Return "range|0|5|1|%"
     EndIf
     Return "read_only"
 EndFunction
 
 String Function Pages() Global
-    Return "general|drinking|body|arousal|armor|effects|reactions|traps|skyrimnet"
+    Return "general|drinking|body|arousal|armor|effects|reactions|traps|skyrimnet|prostitution"
 EndFunction
 
 String Function Page(String section) Global
@@ -479,6 +483,10 @@ String Function Page(String section) Global
         entries += "|enableMilkFullNarration~switch~1~Narrate Milk Full|milkFullNarrationChance~int_slider~100~Milk Full Narration Chance|milkFullNarrationCooldown~float_slider~120.0~Milk Full Narration Cooldown|enableMilkHalfFullNarration~switch~1~Half-Full Milk Narration|milkHalfFullNarrationCooldown~float_slider~60.0~Half-Full Narration Cooldown"
         entries += "|enablePlayerDrinkNarration~switch~0~Player Drink Narration|playerDrinkNarrationCooldown~float_slider~60.0~Player Drink Narration Cooldown|playerDrinkNarrationChance~int_slider~25~Player Drink Narration Chance|enableMilkmaidCreatedNarration~switch~1~New Milk Maid Narration|milkmaidCreatedNarrationCooldown~float_slider~60.0~New Milk Maid Narration Cooldown"
         entries += "|enableNPCDrinkNarration~switch~1~NPC Drink Narration|npcDrinkNarrationCooldown~float_slider~60.0~NPC Drink Narration Cooldown"
+        Return entries
+    ElseIf section == "prostitution"
+        String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronRequireFullness~switch~1~Require Minimum Milk Fullness"
+        entries += "|patronMinFullness~int_slider~50~Minimum Milk Fullness"
         Return entries
     EndIf
     Return "unknown_key"

@@ -57,14 +57,15 @@ class Dispatch(unittest.TestCase):
   src=SOURCE.replace('MMEPatronEncounterController ','')
   exec(translate('PatronOfferInProgress','milkSource, drinker',src),ns)
   guard=ns['PatronOfferInProgress']
-  for first,second in [(worker,None),(None,worker),(None,None)]:
-   ns.update(MMEPatronEncounterAPI=NS(Get=lambda:first),MMEPatronEncounterCoordinator=NS(Second=lambda:second))
+  for slot in range(5):
+   workers=[worker if i==slot else None for i in range(4)]
+   ns.update(MMEPatronEncounterCoordinator=NS(Limit=lambda:4,Slot=workers.__getitem__))
    ns.update(RequestBusy=True,HasActor=lambda actor:False)
    for pair in [('Player','Danica'),('Danica','Player'),('Danica','Other'),('Other','Player')]:
-    self.assertEqual(guard(*pair),worker in (first,second))
+    self.assertEqual(guard(*pair),worker in workers)
    self.assertFalse(guard('Other','Another'))
    ns.update(RequestBusy=False,HasActor=lambda actor:actor=='Danica')
-   self.assertEqual(guard('Player','Danica'),worker in (first,second))
+   self.assertEqual(guard('Player','Danica'),worker in workers)
    ns.update(HasActor=lambda actor:False)
    self.assertFalse(guard('Player','Danica'))
   body=SOURCE.split('Function StartBreastfeedingMilkShare(',1)[1].split('EndFunction',1)[0]

@@ -21,8 +21,14 @@ def function(source, name):
 
 builders = dict(re.findall(r'(?ms)^Function (Draw\w+Page)\(\)\n(.*?)^EndFunction', MCM))
 assert len(builders) == 10
+service = function(MCM, 'DrawProstitution')
+assert 'SetCursorPosition(1)' in service and 'DrawFollowers()' in service
+for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','RequireFullness','MinFullness'):
+    state = 'SetPatron' + setting
+    assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
+assert service.count('AddSliderOptionST(') == 4 and service.count('AddToggleOptionST(') == 2
 pages = function(MCM, 'SetPageNames')
-assert 'new String[10]' in pages and 'nimations' not in pages
+assert 'new String[11]' in pages and 'Prostitution' in pages and 'MMEActorManagerAPI.Get()' not in pages and 'nimations' not in pages
 assert '"Debug"' not in pages and '"Armor Reactions"' in pages
 
 homes = {
@@ -176,7 +182,7 @@ for page, text in builders.items():
         assert set(occupied) == set(range(34))
         assert "MCP Notifications" in occupied[9]
     print(f'PASS: {page}: {len(occupied)} drawing slots; no overlap or buffer overflow')
-print(f'PASS: 10 pages, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
+print(f'PASS: 11 pages including shared Prostitution and follower controls, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
 
 # Players should be able to find the setting named in each hint.
 for setting in ('Allow Milk Maids to Find Patrons', 'Sound Volume', 'Papyrus Logging',

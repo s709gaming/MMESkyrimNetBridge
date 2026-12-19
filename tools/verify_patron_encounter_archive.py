@@ -6,7 +6,7 @@ import re, subprocess, sys, tempfile, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 archive=Path(sys.argv[1])
 paths=['MME Extensions - Patron Encounters.esp','SEQ/MME Extensions - Patron Encounters.seq']
-for name in ['MMEPatronEncounterAPI','MMEPatronEncounterController','MMEPatronDialogue','MMEPatronEncounterCoordinator','MMEPatronFeedingSession','TIF_MMEExtPatronInvite','MMEPatronEncounterLine','MMEPatronEncounterPlayerAlias','MMEActorPreparation']:
+for name in ['MMEPatronService','MMEPatronServiceTests','MMEPatronEncounterAPI','MMEPatronEncounterController','MMEPatronDialogue','MMEPatronEncounterCoordinator','MMEPatronFeedingSession','TIF_MMEExtPatronInvite','MMEPatronEncounterLine','MMEPatronEncounterPlayerAlias','MMEActorPreparation']:
  paths += [f'Scripts/{name}.pex',f'Source/Scripts/{name}.psc']
 paths += ['fomod/choices/ostim-only/Scripts/MMEActorPreparation.pex','fomod/choices/ostim-only/Source/Scripts/MMEActorPreparation.psc']
 paths += ['fomod/choices/maid-roster-ui/Scripts/MMEMaidRosterUI.pex','fomod/choices/maid-roster-ui/Magelight/mmeextensions/views/roster/index.html']
@@ -15,7 +15,7 @@ with zipfile.ZipFile(archive) as z:
  for name in paths:
   verify_payload(z, ROOT, name, differences)
  assert b'BeginSocial' in z.read('fomod/choices/ostim-only/Scripts/MMEActorPreparation.pex'), 'OStim-only preparation API is stale'
- assert z.read(paths[1]) == bytes.fromhex('00080002150800022a080002'), 'SEQ must start both encounter quests and their independent feeding worker'
+ assert z.read(paths[1]) == bytes.fromhex('00080002150800022a0800022f08000244080002450800025a080002'), 'SEQ must start all four encounters and three private feeding workers'
  # Old PEX callers encode argument counts. Verify the shipped binary, not Python defaults.
  assembler=papyrus_assembler()
  with tempfile.TemporaryDirectory() as temp:
@@ -31,5 +31,5 @@ with zipfile.ZipFile(archive) as z:
  config=z.read('fomod/ModuleConfig.xml').decode('utf-8-sig')
  assert 'source="MME Extensions - Patron Encounters.esp"' in config
  assert b'CP_Elsie.esp' not in z.read(paths[0]),'Unexpected Elsie master'
- assert not any(any(marker in name.lower() for marker in ['mmepatronliveprobe','mmepatrontest']) for name in z.namelist()),'Test helper leaked into archive'
+ assert not any(any(marker in name.lower() for marker in ['mmepatronliveprobe','mmepatrontest','mmepatronlab']) for name in z.namelist()),'Test helper leaked into archive'
 print(f'PASS: {len(paths)} current encounter payloads, required installer plugin, no Elsie master/helper, full archive CRC')

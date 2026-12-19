@@ -16,6 +16,43 @@ Scene Property PlayerOfferScene Auto
 GlobalVariable Property ApproachGate Auto
 FormList Property DialogVoices Auto
 Int Serial = 0
+; Each pair owns its dialogue, payment and animation request.
+Int Property ExtraSlot Auto
+Int AgreedPay
+Bool Settled
+Int SlotIndex
+
+Int Function SlotNumber()
+    If PrivateBackend
+        Return 1 + ExtraSlot
+    EndIf
+    Return 0
+EndFunction
+
+Bool Function StillEligible()
+    If !MMEPatronService.Ready(Maid, MMEPatronService.Minimum()) || !MMEExtensionsAPI.IsMilkMaid(Maid)
+        Return False
+    EndIf
+    If !MMEPatronService.AllowMaidCustomers() && MMEExtensionsAPI.IsMilkMaid(Patron)
+        Return False
+    EndIf
+    Return !PlayerReceives || MMEPatronService.PlayerCanBuy(AgreedPay)
+EndFunction
+
+Function CompleteService()
+    If Settled
+        Return
+    EndIf
+    Settled = True
+    If AgreedPay > 0
+        MMEPatronService.Pay(Maid, AgreedPay, Current)
+    Else
+        Trace("complimentary service completed")
+    EndIf
+    ; Player requests have a shorter introduction. Both routes resume on turn three.
+    ExpectedTurn = 3
+    ActiveTurn = -1
+EndFunction
 Int Current = 0
 Int Epoch = 0
 Int FeedRequest = 0
@@ -45,6 +82,8 @@ Int Function Dispatch(Actor source, Actor receiver, Int mode)
     Int token = 0
     If worker != None
         token = worker.Request(source, receiver, mode)
+    Else
+        Trace("all patron slots busy")
     EndIf
     DispatchBusy = False
     Return token
@@ -209,7 +248,7 @@ Form[] Function GetElsiePatronExclusions()
     Return roles
 EndFunction
 Bool Function Candidate(Actor target, Actor source)
-    Return CandidateForOffer(target, source, False)
+    Return CandidateForOffer(target, source, MMEPatronService.AllowMaidCustomers())
 EndFunction
 
 Bool Function CandidateForOffer(Actor target, Actor source, Bool allowInvitedMaid)
@@ -220,7 +259,7 @@ Bool Function CandidateForOffer(Actor target, Actor source, Bool allowInvitedMai
     Return CandidateInSearchForOffer(target, source, source.GetDistance(target), milk, GetElsiePatronExclusions(), allowInvitedMaid)
 EndFunction
 Bool Function CandidateInSearch(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles)
-    Return CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, False)
+    Return CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, MMEPatronService.AllowMaidCustomers())
 EndFunction
 
 Bool Function CandidateInSearchForOffer(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles, Bool allowInvitedMaid)
@@ -365,8 +404,12 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     If mode == 2 && (explicitPatron == None || source == explicitPatron || source.GetParentCell() != explicitPatron.GetParentCell() || ((playerOffer || playerReceive) && !DialoguePairInRange(source, explicitPatron)))
         Return Reject("dialogue pair no longer in range", MMELocalization.Text("This Milk Maid is unavailable right now."))
     EndIf
-    If playerReceive && MMEState.Amount(source) <= 0.0
-        Return Reject("no milk to offer", MMELocalization.Text("She has no milk right now."))
+    If !MMEPatronService.Ready(source, MMEPatronService.Minimum())
+        Return Reject("below minimum fullness", MMELocalization.Text("Not enough milk for a patron yet."))
+    EndIf
+    Int price = MMEPatronService.BasePay(playerOffer)
+    If playerReceive && !MMEPatronService.PlayerCanBuy(price)
+        Return Reject("player lacks gold", MMELocalization.Text("You need 50 gold for a paid visit."))
     EndIf
     If playerReceive && PlayerReceiveScene == None
         Alarm("player receive scene binding missing")
@@ -440,7 +483,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Debug.Notification(MMEAlertsSkyrimNet.RenderMessage(MMELocalization.Text("{actor} is taking a moment to see who looks thirstiest."), MMEMinorAnimations.GetActorName(source)))
     EndIf
     Actor chosen = explicitPatron
-    Bool invitedMaidAllowed = mode == 2 && playerOffer && explicitPatron != None
+    Bool invitedMaidAllowed = MMEPatronService.AllowMaidCustomers()
     Bool accepted = False
     If chosen == None
         Form[] roles = GetElsiePatronExclusions()
@@ -448,10 +491,10 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         ; The scan can span frames. Recheck range, roles and reservations here.
         ; BeginSocial checks animation safety again when it takes ownership.
         If chosen
-            accepted = PatronAvailable(chosen, source, source.GetDistance(chosen), milk, roles, False)
+            accepted = PatronAvailable(chosen, source, source.GetDistance(chosen), milk, roles, invitedMaidAllowed)
         EndIf
     ElseIf playerReceive
-        accepted = Safe(chosen) && MMEActorPreparation.SocialBlockReason(chosen) == ""
+        accepted = Safe(chosen) && !MilkRoleForOffer(chosen, milk, GetElsiePatronExclusions(), invitedMaidAllowed) && MMEActorPreparation.SocialBlockReason(chosen) == ""
     Else
         accepted = CandidateForOffer(chosen, source, invitedMaidAllowed)
     EndIf
@@ -462,11 +505,25 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Debug.Notification(MMELocalization.Text("No thirsty patrons nearby."))
         Return 0
     EndIf
-    Serial += 1
-    Current = Serial * 2
-    If PrivateBackend != None
-        Current += 1
+    SlotIndex = SlotNumber()
+    GlobalVariable dialoguePrice = Game.GetFormFromFile(0xF80 + SlotIndex, "MME Extensions - Patron Encounters.esp") as GlobalVariable
+    If !dialoguePrice
+        Alarm("missing patron dialogue setting")
+        Return 0
     EndIf
+    AgreedPay = price
+    Settled = False
+    ; A named invitation or player request already mentioned the price.
+    Int wording = 0
+    If price > 0
+        wording = 1
+        If mode == 2
+            wording = 2
+        EndIf
+    EndIf
+    dialoguePrice.SetValue(wording as Float)
+    Serial += 1
+    Current = Serial * 4 + SlotIndex
     AutoEpisode = autoClientEpisode
     AutoEpoch = autoClientEpoch
     AutoFeedingObserved = False
@@ -567,29 +624,42 @@ EndFunction
 
 Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles)
     Float lookupAt = Utility.GetCurrentRealTime()
-    Actor[] nearby = MMEExtensionsNative.GetNearbyActors(2000.0)
-    Float filterAt = Utility.GetCurrentRealTime()
-    Actor playerActor = Game.GetPlayer()
+    Bool allowMaids = MMEPatronService.AllowMaidCustomers()
+    Faction excludedMaids = None
+    If milk && !allowMaids
+        excludedMaids = milk.MilkMaidFaction
+    EndIf
+    Actor[] nearby = MMEExtensionsNative.GetPatronCandidates(source, excluded, excludedMaids)
     Actor chosen
-    Float bestDistance = 1501.0
-    Bool chosenReady = False
+    ; Closest first. Only a standing customer in sight can beat a closer seated one.
     Int i = 0
     While i < nearby.Length
         Actor target = nearby[i]
-        If target != None && target != excluded && target != source && target != playerActor
+        If target && target != source && target != excluded
             Float distance = source.GetDistance(target)
-            Bool nearbyReady = distance <= 180.0 && target.GetSitState() == 0 && target.HasLOS(source)
-            If ((nearbyReady && !chosenReady) || (nearbyReady == chosenReady && distance < bestDistance)) && CandidateInSearch(target, source, distance, milk, elsieRoles)
-                bestDistance = distance
+            If chosen && distance > 180.0
+                Return SearchResult(chosen, lookupAt, nearby.Length, i)
+            EndIf
+            Bool ready = distance <= 180.0 && target.GetSitState() == 0 && target.HasLOS(source)
+            If (!chosen || ready) && CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, allowMaids)
                 chosen = target
-                chosenReady = nearbyReady
+                If ready || distance > 180.0
+                    Return SearchResult(chosen, lookupAt, nearby.Length, i + 1)
+                EndIf
             EndIf
         EndIf
         i += 1
     EndWhile
-    Trace("nearest patron | chosen=" + chosen + " | distance=" + bestDistance + " | excluded=" + excluded + " | candidates=" + nearby.Length + " | lookupSeconds=" + (filterAt - lookupAt) + " | filterSeconds=" + (Utility.GetCurrentRealTime() - filterAt))
+    Return SearchResult(chosen, lookupAt, nearby.Length, i)
+EndFunction
+
+Actor Function SearchResult(Actor chosen, Float started, Int count, Int checked)
+    If MMELog.IsDiagnosticEnabled()
+        Trace("nearest patron | chosen=" + chosen + " | candidates=" + count + " | inspected=" + checked + " | seconds=" + (Utility.GetCurrentRealTime() - started))
+    EndIf
     Return chosen
 EndFunction
+
 Function RegisterPairVoices(Actor source, Actor receiver)
     VoiceType sourceVoice = source.GetLeveledActorBase().GetVoiceType()
     VoiceType patronVoice = receiver.GetLeveledActorBase().GetVoiceType()
@@ -982,11 +1052,27 @@ Function LineBegin(Int turn, Actor speaker)
         Return
     EndIf
     ActiveTurn = turn
+    If turn == 3
+        Deadline = Utility.GetCurrentRealTime() + 40.0
+    EndIf
     Trace("line begin | turn=" + turn + " | speaker=" + speaker)
     If Phase == "clicked_closing" && turn == 2
         Trace("clicked closing line began | at=" + Utility.GetCurrentRealTime())
     ElseIf turn == 0 || (PlayerSource && DirectDialogue && turn == 2)
         Trace("first line | request to dialogue seconds=" + (Utility.GetCurrentRealTime() - RequestedAt) + " | arrival to line=" + (Utility.GetCurrentRealTime() - ArrivalAt) + " | confirmed holds to line=" + (Utility.GetCurrentRealTime() - HoldsConfirmedAt))
+    EndIf
+    If (PlayerSource && turn == 4) || (PlayerReceives && turn == 3)
+        ; Skyrim may skip the player's subtitle even when the scene advances.
+        String closing
+        If PlayerReceives
+            closing = MMELocalization.Text("Now that is what I call a refreshing milk break!")
+        ElseIf AgreedPay > 0
+            closing = MMELocalization.Text("Come back soon, darling! I'll be full again before your purse is!")
+        Else
+            closing = MMELocalization.Text("Another satisfied customer. Mind you leave some room for next time!")
+        EndIf
+        ClosingSubtitle = speaker.GetDisplayName() + ": " + closing
+        UI.InvokeString("HUD Menu", "_root.HUDMovieBaseInstance.ShowSubtitle", ClosingSubtitle)
     EndIf
     If turn == 1
         Trace("reply cue | speaker idle=IdleLaugh")
@@ -1125,7 +1211,7 @@ Function LineDone(Int turn, Actor speaker)
     If speaker != expected
         Return
     EndIf
-    If turn == 2
+    If turn >= 2
         ClearClosingSubtitle()
     EndIf
     ExpectedTurn += 1
@@ -1173,6 +1259,12 @@ Event OnUpdate()
     AdvanceEncounter()
     UpdatingEncounter = False
 EndEvent
+
+Function TraceBlockedPair(MMEDebug feed)
+    If MMELog.IsDiagnosticEnabled()
+        Trace("handoff blocked | service=" + feed + " | scenes=" + Maid.GetCurrentScene() + "/" + Patron.GetCurrentScene() + " | owners=" + MMEAnimationSafety.GetOwner(Maid) + "/" + MMEAnimationSafety.GetOwner(Patron))
+    EndIf
+EndFunction
 
 Function AdvanceEncounter()
     If !Busy()
@@ -1366,21 +1458,26 @@ Function AdvanceEncounter()
                 AutoFeedingObserved = True
                 PublishAutomatic(Maid, AutoEpisode, AutoEpoch, Current, "started", True, "completion proves feeding")
             EndIf
-            If PlayerSource || PlayerReceives
-                Finish(True, "player encounter completed")
-                Return
-            EndIf
+            CompleteService()
             Phase = "aftermath"
-            Deadline = Utility.GetCurrentRealTime() + 40.0
+            Deadline = Utility.GetCurrentRealTime() + 8.0
             AfterScene.Start()
             Trace("aftermath requested | feeding completed")
         ElseIf feedState == "aborted" || feedState == "unknown"
             Finish(False, "feeding " + feedState + ": " + feed.GetBreastfeedingRequestFailure(FeedRequest))
             Return
         EndIf
-    ElseIf Phase == "aftermath" && !AfterScene.IsPlaying()
-        Finish(ExpectedTurn == 5, "aftermath ended")
-        Return
+    ElseIf Phase == "aftermath"
+        If !AfterScene.IsPlaying()
+            Finish(True, "aftermath ended")
+            Return
+        EndIf
+        ; A bard or another scene can claim a customer after feeding.
+        If ExpectedTurn == 3 && ActiveTurn == -1 && Utility.GetCurrentRealTime() >= Deadline
+            Trace("closing line unavailable | scenes=" + Maid.GetCurrentScene() + "/" + Patron.GetCurrentScene())
+            Finish(True, "closing line skipped")
+            Return
+        EndIf
     EndIf
     If !Busy()
         Return
@@ -1393,8 +1490,13 @@ Function AdvanceEncounter()
         Return
     EndIf
     If handoff
+        If !StillEligible()
+            Finish(False, "service eligibility changed")
+            Return
+        EndIf
         ; Both routes must still own the pair when they release it to the backend.
         If !feed || !MMEAnimationSafety.Owns(Maid, Owner) || !MMEAnimationSafety.Owns(Patron, Owner) || Maid.GetCurrentScene() != None || Patron.GetCurrentScene() != None || (DirectDialogue && !DialoguePairInRange(Maid, Patron))
+            TraceBlockedPair(feed)
             Finish(False, "pair changed before feeding")
             Return
         EndIf
@@ -1441,6 +1543,10 @@ EndFunction
 Function Finish(Bool success, String reason)
     If Cleaning
         Return
+    EndIf
+    ; A closing remark can be interrupted after the service was delivered.
+    If Settled && Phase == "aftermath"
+        success = True
     EndIf
     Cleaning = True
     Actor automaticSource = Maid
@@ -1511,6 +1617,8 @@ Function Finish(Bool success, String reason)
     EndIf
     Trace("cleanup | success=" + success + " | reason=" + reason)
     Maid = None
+    Settled = False
+    AgreedPay = 0
     PlayerSource = False
     PlayerReceives = False
     DirectDialogue = False

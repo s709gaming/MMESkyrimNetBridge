@@ -468,6 +468,7 @@ Function RefreshRoster()
         If maids.Length > 0
             nextActors = Utility.CreateFormArray(maids.Length)
             Form[] seen = Utility.CreateFormArray(maids.Length)
+            Int patronMinimum = MMEPatronService.Minimum()
             Int scanIndex = 0
             While scanIndex < maids.Length
                 Actor candidate = maids[scanIndex]
@@ -498,12 +499,13 @@ Function RefreshRoster()
                         lactacidUnknown += 1
                         Alarm("refresh Lactacid meter | actor=" + candidate + " | reason=negative current or nonpositive maximum")
                     EndIf
+                    Float capacityMilk = 0.0
                     String capacityJson = ""
                     String percentJson = ""
                     If StorageUtil.HasFloatValue(candidate, "MME.MilkMaid.MilkMaximum")
                         ; Verified original getter storage key. Read directly to avoid its lazy-init
                         ; write if MME removes capacity between our VM calls. No formula duplicated.
-                        Float capacityMilk = StorageUtil.GetFloatValue(candidate, "MME.MilkMaid.MilkMaximum", 0.0)
+                        capacityMilk = StorageUtil.GetFloatValue(candidate, "MME.MilkMaid.MilkMaximum", 0.0)
                         If capacityMilk > 0.0
                             capacityJson = ",\"capacity\":" + (capacityMilk as String)
                             percentJson = ",\"percent\":" + (((currentMilk / capacityMilk) * 100.0) as String)
@@ -527,6 +529,7 @@ Function RefreshRoster()
                     If candidate.Is3DLoaded() && !candidate.IsDead() && !candidate.IsDisabled() && !candidate.IsInCombat() && Game.GetPlayer().GetDistance(candidate) <= 2000.0
                         availableJson = "1"
                     EndIf
+                    Bool canOfferMilk = MMEPatronService.MeetsMinimum(currentMilk, capacityMilk, patronMinimum)
                     String selfReason = MMEExtensionsAPI.GetSelfMilkBlockReason(candidate)
                     Int milkingMode = MMEOriginalSettings.GetMilkingMode(candidate)
                     String modeReason = MMEOriginalSettings.MilkingModeBlockReason(candidate)
@@ -544,7 +547,7 @@ Function RefreshRoster()
                             arousalUnknown += 1
                         EndIf
                     EndIf
-                    rows += "{\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"status\":\"" + actorStatus + "\"}"
+                    rows += "{\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"status\":\"" + actorStatus + "\"}"
                     rowCount += 1
                 Else
                     skipped += 1

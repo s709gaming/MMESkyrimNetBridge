@@ -5,11 +5,11 @@ ROOT=Path(__file__).resolve().parents[1]
 class Exclusion(unittest.TestCase):
  def test_release_rejects_helper_source_and_bytecode(self):
   paths=['MME Extensions - Patron Encounters.esp','SEQ/MME Extensions - Patron Encounters.seq']
-  for n in ['MMEPatronEncounterAPI','MMEPatronEncounterController','MMEPatronDialogue','MMEPatronEncounterCoordinator','MMEPatronFeedingSession','TIF_MMEExtPatronInvite','MMEPatronEncounterLine','MMEPatronEncounterPlayerAlias','MMEActorPreparation']:
+  for n in ['MMEPatronService','MMEPatronServiceTests','MMEPatronEncounterAPI','MMEPatronEncounterController','MMEPatronDialogue','MMEPatronEncounterCoordinator','MMEPatronFeedingSession','TIF_MMEExtPatronInvite','MMEPatronEncounterLine','MMEPatronEncounterPlayerAlias','MMEActorPreparation']:
    paths += [f'Scripts/{n}.pex',f'Source/Scripts/{n}.psc']
   paths += ['fomod/choices/ostim-only/Scripts/MMEActorPreparation.pex','fomod/choices/ostim-only/Source/Scripts/MMEActorPreparation.psc']
   paths += ['fomod/choices/maid-roster-ui/Scripts/MMEMaidRosterUI.pex','fomod/choices/maid-roster-ui/Magelight/mmeextensions/views/roster/index.html','fomod/ModuleConfig.xml']
-  for helper in [None,'Scripts/MMEPatronTest.pex','Source/Scripts/MMEPatronTest.psc','Scripts/MMEPatronLiveProbe.pex']:
+  for helper in [None,'Scripts/MMEPatronTest.pex','Source/Scripts/MMEPatronTest.psc','Scripts/MMEPatronLiveProbe.pex','Scripts/MMEPatronLab.pex']:
    with self.subTest(helper=helper),tempfile.TemporaryDirectory() as folder:
     archive=Path(folder)/'fixture.zip'
     with zipfile.ZipFile(archive,'w') as z:

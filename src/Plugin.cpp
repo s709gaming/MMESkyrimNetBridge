@@ -629,6 +629,29 @@ namespace
         return result;
     }
 
+    // Rank once per search. Papyrus checks sight, reservations and mod-specific rules.
+    std::vector<RE::Actor*> GetPatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded, RE::TESFaction* excludedMaids)
+    {
+        if (!maid) return {};
+        auto nearby = GetNearbyActors(tag, 2000.0f);
+        const auto origin = maid->GetPosition();
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        std::erase_if(nearby, [&](RE::Actor* actor) {
+            if (actor == maid || actor == excluded || actor == player ||
+                (actor->GetPosition() - origin).SqrLength() > 1500.0f * 1500.0f) return true;
+            const auto* state = actor->AsActorState();
+            return !state || actor->IsDisabled() || actor->IsDeleted() || actor->IsChild() ||
+                actor->IsInCombat() || actor->IsOnMount() || actor->GetCurrentScene() ||
+                state->IsUnconscious() || state->GetSitSleepState() >= RE::SIT_SLEEP_STATE::kWantToSleep ||
+                (excludedMaids && actor->IsInFaction(excludedMaids)) ||
+                actor->IsHostileToActor(maid) || maid->IsHostileToActor(actor);
+        });
+        std::stable_sort(nearby.begin(), nearby.end(), [&](const auto* a, const auto* b) {
+            return (a->GetPosition() - origin).SqrLength() < (b->GetPosition() - origin).SqrLength();
+        });
+        return nearby;
+    }
+
     std::vector<RE::Actor*> GetShoutActors(RE::StaticFunctionTag* tag, float radius, float halfAngle)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
@@ -1201,6 +1224,7 @@ namespace
         vm->RegisterFunction("GetLocalizationError", "MMEExtensionsNative", GetLocalizationError);
         // Keep registration names synchronized with MMEExtensionsNative.psc.
         // Renaming either side is an API break for existing compiled scripts.
+        vm->RegisterFunction("GetPatronCandidates", "MMEExtensionsNative", GetPatronCandidates);
         vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors<false>);
         vm->RegisterFunction("GetNearbyServiceActors", "MMEExtensionsNative", GetNearbyActors<true>);
         vm->RegisterFunction("GetShoutActors", "MMEExtensionsNative", GetShoutActors);

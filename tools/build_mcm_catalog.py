@@ -18,6 +18,7 @@ PAGES = {
     "ArmorThoughtsPage": "reactions",
     "TrapsPage": "traps",
     "SkyrimNetPage": "skyrimnet",
+    "Prostitution": "prostitution",
 }
 ROW = re.compile(r'Add(Toggle|Slider)Option(?:ST)?\((?:"[^"]+", )?MMELocalization.Text\("([^"]+)"\), JsonUtil\.Get(Int|Float)Value\(SettingsFile, "([^"]+)", ([\d.]+)\)')
 
@@ -48,6 +49,7 @@ def inventory(menu):
 
 # New controls start read-only. Review their save and refresh handlers before adding a name.
 REVIEWED = set("""
+patronPlayerPay patronNPCPay patronLevelBonus patronExcludeMaids patronRequireFullness patronMinFullness
 enableOStimBreastfeeding enableMCPNotifications enablePatronEncounters maidRosterUiEnabled enableReactionSounds
 reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
 enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance

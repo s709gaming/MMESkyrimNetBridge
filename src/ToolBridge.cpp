@@ -56,7 +56,7 @@ constexpr Tool tools[] = {
     {"mme_scene_status", "request_id", "Check pose, progress and milk transfer. Completion cannot prove movement."},
     {"mme_scene_diagnostics", "request_id", "Check pose files or both characters' live animations. Matches cannot prove alignment."},
     {"mme_scene_cancel", "request_id", "Stop this scene without undoing milk transfer.", true},
-    {"mme_list_settings", "page=quick search? offset=0", "Search all pages with quick or browse general, drinking, body, arousal, armor, effects, reactions, traps, original or skyrimnet."},
+    {"mme_list_settings", "page=quick search? offset=0", "Search all pages with quick or browse general, drinking, body, arousal, armor, effects, reactions, traps, prostitution, original or skyrimnet."},
     {"mme_get_setting", "key", "Check a setting's value, limits, choices and whether it can change."},
     {"mme_set_setting", "key value", "Send text without units. Save the game for Original settings and General's Production, Speed, Duration or Prices. Others can affect all saves.", true},
     {"mme_diagnostics", "", "Check MME without repairs. Logs only if enabled."},
@@ -351,7 +351,7 @@ Strings plan(const Text& name, const Json& a) {
         if (page == "quick") {
             for (auto field : {"feeding.animation", "logging.papyrus", "traps.chestChance"}) add(field, "describe");
         }
-        for (auto section : {"general","drinking","body","arousal","armor","effects","reactions","traps","skyrimnet","original"})
+        for (auto section : {"general","drinking","body","arousal","armor","effects","reactions","traps","skyrimnet","prostitution","original"})
             if (page == section || (page == "quick" && !a.value("search", "").empty())) add(section, "page");
         require(!tasks.empty(), "Unknown page. Use quick or a page from mme_list_settings.");
     } else if (name == "mme_get_setting" || name == "mme_set_setting") {
@@ -471,7 +471,7 @@ Json listSettings(const Json& args, const Strings& tasks, const Strings& replies
         }
     }
     return {{"settings",rows},{"count",matched},{"next",matched > offset + rows.size() ? Json(offset + rows.size()) : Json(-1)},
-            {"pages","quick general drinking body arousal armor effects reactions traps skyrimnet original"}};
+            {"pages","quick general drinking body arousal armor effects reactions traps skyrimnet prostitution original"}};
 }
 
 using Counts = std::map<Text,int>;

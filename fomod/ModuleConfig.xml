@@ -147,7 +147,7 @@
         <group name="Milk Maid Followers" type="SelectAny">
           <plugins order="Explicit">
             <plugin name="Milk Maid Followers">
-              <description>Use “Hey there!” to invite up to ten Milk Maids or dismiss them. They are essential by default. Change this in the Followers menu.</description>
+              <description>Use “Hey there!” to invite up to ten Milk Maids or dismiss them. They are essential by default. Find follower controls under Prostitution.</description>
               <files>
                 <folder source="fomod/choices/followers" destination="" priority="1" />
               </files><conditionFlags><flag name="mmeFollowers">true</flag></conditionFlags>

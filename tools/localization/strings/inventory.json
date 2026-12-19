@@ -1,12 +1,12 @@
 {
-  "MMEAlert.esp": 88,
+  "MMEAlert.esp": 115,
   "Source\\MMECompatibilityOverrides\\MME_CheckForSpriggan.psc": 8,
   "Source\\MMECompatibilityOverrides\\MilkECON.psc": 13,
   "Source\\MMECompatibilityOverrides\\MilkMCM.psc": 78,
   "Source\\MMECompatibilityOverrides\\MilkPlayerLoadGame.psc": 4,
   "Source\\MMECompatibilityOverrides\\MilkQUEST.psc": 57,
   "Source\\Scripts\\MMEAlchemistDialogue.psc": 1,
-  "Source\\Scripts\\MMEAlertsMCM.psc": 784,
+  "Source\\Scripts\\MMEAlertsMCM.psc": 802,
   "Source\\Scripts\\MMEAlertsSkyrimNet.psc": 11,
   "Source\\Scripts\\MMEArmorConfirmation.psc": 13,
   "Source\\Scripts\\MMEArmorScript.psc": 1,
@@ -32,8 +32,8 @@
   "Source\\Scripts\\MMENewMilkMaid.psc": 5,
   "Source\\Scripts\\MMEOManiaCompatibility.psc": 6,
   "Source\\Scripts\\MMEOriginalSettings.psc": 33,
-  "Source\\Scripts\\MMEPatronDialogue.psc": 1,
-  "Source\\Scripts\\MMEPatronEncounterController.psc": 18,
+  "Source\\Scripts\\MMEPatronDialogue.psc": 3,
+  "Source\\Scripts\\MMEPatronEncounterController.psc": 20,
   "Source\\Scripts\\MMEReverseLevel.psc": 3,
   "Source\\Scripts\\MMEServiceArmorReminder.psc": 3,
   "Source\\Scripts\\MMEShoutBreastfeedingBridge.psc": 1,
@@ -46,5 +46,6 @@
   "fomod\\choices\\maid-roster-ui\\MME Extensions - Maid Roster.esp": 1,
   "fomod\\choices\\milk-leaks\\MME Extensions - Milk Leaks.esp": 1,
   "Source\\Scripts\\MMEActorManager.psc": 5,
-  "fomod\\choices\\followers\\MME Extensions - Followers.esp": 14
+  "fomod\\choices\\followers\\MME Extensions - Followers.esp": 14,
+  "Source\\Scripts\\MMEPatronService.psc": 3
 }

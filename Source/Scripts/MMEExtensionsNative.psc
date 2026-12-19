@@ -60,6 +60,8 @@ Int Function GetArousalFrameworkKind(Quest frameworkQuest) Global Native
 
 ; Returns the player followed by living, loaded actors in the same cell and radius.
 Actor[] Function GetNearbyActors(Float radius) Global Native
+; Nearby customers, closest to the Maid first. Recheck the chosen pair before starting.
+Actor[] Function GetPatronCandidates(Actor maid, Actor excluded, Faction excludedMaids) Global Native
 ; Artisan services also reach nearby actors across outdoor cell boundaries.
 Actor[] Function GetNearbyServiceActors(Float radius) Global Native
 ; Includes caster; other actors are a frozen forward-cone snapshot.

@@ -475,7 +475,7 @@ Feeder = Annotated[
 Drinker = Annotated[str, Field(description="Character who drinks. Use player or an eight-digit NPC reference ID.")]
 SceneReceipt = Annotated[str, Field(description="Copy requestId from mme_scene_check for this pair.")]
 MenuPage = Annotated[
-    Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet", "original"],
+    Literal["quick", "general", "drinking", "body", "arousal", "armor", "effects", "reactions", "traps", "skyrimnet", "prostitution", "original"],
     Field(description="Choose original for Milk Mod Economy or quick to search all pages."),
 ]
 Query = Annotated[

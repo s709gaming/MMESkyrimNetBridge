@@ -8,6 +8,22 @@ class Actor:
  sit=0
  def GetSitState(self):return self.sit
  def IsHostileToActor(self, other): return False
+class PatronPayment(unittest.TestCase):
+ def test_payment_belongs_to_one_completed_pair(self):
+  paid=[]
+  def worker(maid,token,price):
+   ns=dict(Settled=False,Maid=maid,Current=token,AgreedPay=price,Record=lambda msg:None,
+           MMEPatronService=NS(Pay=lambda *args:paid.append(args)))
+   code=translate('CompleteService','',SOURCE.replace('Trace(', 'Record('))
+   exec(code.replace('def CompleteService():','def CompleteService():\n    global Settled, ExpectedTurn, ActiveTurn'),ns)
+   return ns
+  first,second,free=worker('one',4,50),worker('two',5,100),worker('three',6,0)
+  for pair in (first,second,first,free,second,free):
+   pair['CompleteService']()
+   self.assertTrue(pair['Settled'])
+   self.assertEqual(pair['ExpectedTurn'],3)
+  self.assertEqual(paid,[('one',50,4),('two',100,5)])
+
 class PatronPreview(unittest.TestCase):
  def setUp(self):
   source=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronDialogue.psc').read_text()
@@ -23,13 +39,14 @@ class PatronPreview(unittest.TestCase):
    if key==0x800:return NS(GetAliasById=alias)
    return NS(SetValue=lambda value:self.flags.update({key:value}),SetName=lambda caption:None)
   controller=NS(Enabled=lambda:True,Safe=lambda a:self.checked.append(a) or True,
-   GetElsiePatronExclusions=lambda:self.roles.append(1),MilkRole=lambda *args:False)
-  self.ns=dict(Self=controller,MenuGeneration=0,SlotsInitialized=False,VisibleSlots=0,
+   GetElsiePatronExclusions=lambda:self.roles.append(1),MilkRoleForOffer=lambda *args:False)
+  self.ns=dict(MMEPatronService=NS(Ready=lambda a,m:bool(a),Minimum=lambda:50,PlayerCanBuy=lambda cost:True,AllowMaidCustomers=lambda:True,BasePay=lambda player:0),
+   MMELocalization=NS(Text=lambda s:s),MMEAlertsSkyrimNet=NS(RenderMessage=lambda msg,actor:msg.replace('{actor}',actor)),Self=controller,MenuGeneration=0,SlotsInitialized=False,VisibleSlots=0,
    Game=NS(GetDialogueTarget=lambda:self.patron,GetFormFromFile=form,GetPlayer=lambda:None),
    Quest=NS(GetQuest=lambda name:NS(MilkMaid=self.roster)),Utility=NS(GetCurrentRealTime=lambda:0),
    MMEPatronEncounterCoordinator=NS(Available=lambda:NS(CanQueueDialogue=lambda:True),Reserved=lambda a:False),
    MMEState=NS(Amount=lambda a:1),MMEActorPreparation=NS(SocialBlockReason=lambda a:''))
-  code=translate('RefreshCandidates','',source)
+  code=translate('RefreshCandidates','',source.replace("((npcPay > 0) as Int)", "(npcPay > 0)").replace("((playerPay > 0) as Int)", "(playerPay > 0)"))
   exec(code.replace('def RefreshCandidates():','def RefreshCandidates():\n    global MenuGeneration, SlotsInitialized, VisibleSlots'),self.ns)
   self.refresh=self.ns['RefreshCandidates']
  def maid(self,distance):
@@ -43,7 +60,7 @@ class PatronPreview(unittest.TestCase):
   self.assertEqual(1,self.flags[0xFD7])
   self.flags.clear()
   self.refresh()
-  self.assertEqual({0xFD7:1},self.flags)
+  self.assertEqual({0xFD7:1,0xFD8:0},self.flags)
  def test_four_slots_shrink_and_disabled_menu_clears_remaining_choice(self):
   self.roster.extend(self.maid(40) for _ in range(6))
   self.refresh()
@@ -72,7 +89,7 @@ class PatronPreparation(unittest.TestCase):
   def index(a):return 0 if a is maid else 1
   def finish(success,reason):self.result.append(('finish',success,reason));self.ns['Phase']='cancelled'
   def approach():self.result.append(('approach',));self.ns['Phase']='approaching';self.ns['Deadline']=35
-  self.ns=dict(UpdatingEncounter=False,LastLineAt=-1,AutoEpisode=0,AutoEpoch=0,AutoFeedingObserved=False,ObserveStanding=lambda:None,SampleTravel=lambda:None,EndTravelTiming=lambda reason:None,Phase='preparing',Maid=maid,Patron=patron,Owner='test',Epoch=1,Deadline=10,MaidPreparation=1,PatronPreparation=2,
+  self.ns=dict(TraceBlockedPair=lambda feed:None,StillEligible=lambda:True,CompleteService=lambda:None,UpdatingEncounter=False,LastLineAt=-1,AutoEpisode=0,AutoEpoch=0,AutoFeedingObserved=False,ObserveStanding=lambda:None,SampleTravel=lambda:None,EndTravelTiming=lambda reason:None,Phase='preparing',Maid=maid,Patron=patron,Owner='test',Epoch=1,Deadline=10,MaidPreparation=1,PatronPreparation=2,
    PlayerSource=False,PlayerReceives=False,DirectDialogue=False,Busy=lambda:self.ns['Phase']!='cancelled',Enabled=lambda:True,Safe=lambda a:True,CancelRequested=False,
    MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
    MMEActorPreparation=NS(CheckReadiness=lambda a,o,n,social:-2 if self.reason[index(a)] else self.ready[index(a)],GetReadiness=lambda a,o,n:self.ready[index(a)]),
@@ -85,6 +102,11 @@ class PatronPreparation(unittest.TestCase):
   for name,fields in [('OnUpdate','UpdatingEncounter'),('AdvanceEncounter','Phase, Deadline, FeedRequest')]:
    code=translate(name,'',re.sub(r'(?m)^ +TraceHandoffWait\(.*\)\r?$','',source))
    exec(code.replace(f'def {name}():',f'def {name}():\n    global {fields}'),self.ns)
+ def test_stalled_closing_does_not_hold_a_paid_pair(self):
+  self.ns.update(Phase='aftermath',AfterScene=NS(IsPlaying=lambda:True),ExpectedTurn=3,ActiveTurn=-1,Deadline=8)
+  self.now=9
+  self.ns['AdvanceEncounter']()
+  self.assertIn(('finish',True,'closing line skipped'),self.result)
  def test_search_reuses_roles_and_prefers_ready_pair(self):
   nearby=[Actor(),Actor(),Actor()]
   for a,d in zip(nearby,[60,125,70]):
@@ -93,13 +115,13 @@ class PatronPreparation(unittest.TestCase):
   nearby[0].sit=3
   source=NS(GetDistance=lambda who:who.distance)
   roles=object();checked=[]
-  def check(who,other,distance,milk,exclusions):
+  def check(who,other,distance,milk,exclusions,allow):
    self.assertIs(exclusions,roles)
    checked.append(who)
    return True
-  self.ns.update(Game=NS(GetPlayer=lambda:None),CandidateInSearch=check)
-  self.ns['MMEExtensionsNative'].GetNearbyActors=lambda radius:nearby
-  code=SOURCE.replace('    Actor chosen\n','    Actor chosen = None\n')
+  self.ns.update(Game=NS(GetPlayer=lambda:None),CandidateInSearchForOffer=check,SearchResult=lambda chosen,*args:chosen,MMEPatronService=NS(AllowMaidCustomers=lambda:False))
+  self.ns['MMEExtensionsNative'].GetPatronCandidates=lambda maid,excluded,excludedMaids:nearby
+  code=SOURCE.replace('Faction excludedMaids', 'Actor excludedMaids').replace('    Actor chosen\n','    Actor chosen = None\n')
   exec(translate('SearchPatrons','source,excluded,milk,elsieRoles',code),self.ns)
   self.assertIs(nearby[1],self.ns['SearchPatrons'](source,nearby[2],None,roles))
   self.assertEqual(nearby[:2],checked)
@@ -130,7 +152,7 @@ class PatronPreparation(unittest.TestCase):
   self.assertFalse(blocked(Actor(),milk,roles,True))
   milk.MilkSlave.Find=lambda actor:0
   self.assertTrue(blocked(Actor(),milk,roles,True))
-  self.assertIn('invitedMaidAllowed = mode == 2 && playerOffer && explicitPatron != None', SOURCE)
+  self.assertIn('invitedMaidAllowed = MMEPatronService.AllowMaidCustomers()', SOURCE)
  def test_reply_wait_cleans_up_or_passes_to_preparation(self):
   calls=[]
   who=NS(GetCurrentScene=lambda:None,GetSitState=lambda:0,IsInDialogueWithPlayer=lambda:False,

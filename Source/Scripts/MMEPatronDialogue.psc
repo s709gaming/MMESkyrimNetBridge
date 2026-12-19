@@ -25,6 +25,10 @@ Function RefreshCandidates()
     Float started = Utility.GetCurrentRealTime()
     Actor patron = Game.GetDialogueTarget() as Actor
     GlobalVariable requestMilk = Game.GetFormFromFile(0xFD7, "MMEAlert.esp") as GlobalVariable
+    GlobalVariable offerMilk = Game.GetFormFromFile(0xFD8, "MMEAlert.esp") as GlobalVariable
+    If offerMilk
+        offerMilk.SetValue(0)
+    EndIf
     If requestMilk
         requestMilk.SetValue(0)
     EndIf
@@ -63,11 +67,22 @@ Function RefreshCandidates()
     If !milk || !available || !available.CanQueueDialogue() || !encounter.Safe(patron) || MMEPatronEncounterCoordinator.Reserved(patron)
         Return
     EndIf
-    If requestMilk && MMEState.Amount(patron) > 0.0 && generation == MenuGeneration && Game.GetDialogueTarget() == patron
-        requestMilk.SetValue(1)
+    Actor playerActor = Game.GetPlayer()
+    Int minimum = MMEPatronService.Minimum()
+    Bool allowMaids = MMEPatronService.AllowMaidCustomers()
+    Int npcPay = MMEPatronService.BasePay(False)
+    If requestMilk && MMEPatronService.Ready(patron, minimum) && (allowMaids || !MMEExtensionsAPI.IsMilkMaid(playerActor)) && MMEPatronService.PlayerCanBuy(npcPay)
+        If generation == MenuGeneration && Game.GetDialogueTarget() == patron
+            requestMilk.SetValue(1 + ((npcPay > 0) as Int))
+        EndIf
+    EndIf
+    If offerMilk && MMEPatronService.Ready(playerActor, minimum) && (allowMaids || !MMEExtensionsAPI.IsMilkMaid(patron))
+        Int playerPay = MMEPatronService.BasePay(True)
+        If generation == MenuGeneration && Game.GetDialogueTarget() == patron
+            offerMilk.SetValue(1 + ((playerPay > 0) as Int))
+        EndIf
     EndIf
     Actor[] roster = milk.MilkMaid
-    Actor playerActor = Game.GetPlayer()
     Int index = 0
     Bool checkedRole = False
     While index < roster.Length && VisibleSlots < 4 && generation == MenuGeneration
@@ -76,12 +91,12 @@ Function RefreshCandidates()
         If candidate && candidate != patron && candidate != playerActor && candidate.Is3DLoaded() && candidate.GetParentCell() == patron.GetParentCell() && candidate.GetDistance(patron) <= 1500.0
             ; Resolve optional roles only when a nearby Maid could be offered.
             If !checkedRole
-                If encounter.MilkRole(patron, milk, encounter.GetElsiePatronExclusions())
+                If encounter.MilkRoleForOffer(patron, milk, encounter.GetElsiePatronExclusions(), allowMaids)
                     Return
                 EndIf
                 checkedRole = True
             EndIf
-            If encounter.Safe(candidate) && !candidate.IsHostileToActor(patron) && !MMEPatronEncounterCoordinator.Reserved(candidate) && MMEActorPreparation.SocialBlockReason(candidate) == ""
+            If MMEPatronService.Ready(candidate, minimum) && encounter.Safe(candidate) && !candidate.IsHostileToActor(patron) && !MMEPatronEncounterCoordinator.Reserved(candidate) && MMEActorPreparation.SocialBlockReason(candidate) == ""
                 Int slot = VisibleSlots
                 ReferenceAlias choice = displayQuest.GetAliasById(100 + slot) as ReferenceAlias
                 GlobalVariable visible = Game.GetFormFromFile(0xBA0 + slot, "MMEAlert.esp") as GlobalVariable
@@ -94,8 +109,11 @@ Function RefreshCandidates()
                     Return
                 EndIf
                 VisibleSlots = slot + 1
-                String caption = "Thirsty? " + candidate.GetDisplayName() + "'s got some wonderful melons. Shall I send her over?"
-                choiceTopic.SetName(caption)
+                String caption = MMELocalization.Text("Thirsty? {actor}'s got some wonderful melons. Shall I send her over?")
+                If npcPay > 0
+                    caption = MMELocalization.Text("Thirsty? {actor}'s got some wonderful melons. Got the coin? Shall I send her over?")
+                EndIf
+                choiceTopic.SetName(MMEAlertsSkyrimNet.RenderMessage(caption, candidate.GetDisplayName()))
                 choice.ForceRefTo(candidate)
                 visible.SetValue(1)
                 encounter.Trace("dialogue candidate | slot=" + slot + " | maid=" + candidate + " | patron=" + patron)

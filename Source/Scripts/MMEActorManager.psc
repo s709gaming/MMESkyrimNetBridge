@@ -598,7 +598,7 @@ EndFunction
 Function Trade(Actor who, Float started)
     Int rev = Revision
     Int slot = FollowerSlot(who)
-    If slot < 1 || !Controls || !MMEAlertsController.IsExtensionsEnabled()
+    If slot < 1 || !Controls || !MMEAlertsController.IsExtensionsEnabled() || MMEPatronEncounterCoordinator.Reserved(who)
         Return
     EndIf
     String reason = MMEActorAssignment.ValidateRole(who, MMEState.Milk())

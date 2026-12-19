@@ -2995,9 +2995,14 @@ MMEDebug Function OtherSexLabWorker(Int threadID)
     If Self as MMEPatronFeedingSession
         Return None
     EndIf
-    MMEPatronFeedingSession patronWorker = Quest.GetQuest("MMEExt_PatronFeedingWorker") as MMEPatronFeedingSession
-    If patronWorker != None && patronWorker.OwnsPatronSexLabCallback(threadID)
-        Return patronWorker
-    EndIf
+    Int i = 1
+    Int count = MMEPatronEncounterCoordinator.Limit()
+    While i < count
+        MMEPatronEncounterController slot = MMEPatronEncounterCoordinator.Slot(i)
+        If slot && slot.PrivateBackend && slot.PrivateBackend.OwnsPatronSexLabCallback(threadID)
+            Return slot.PrivateBackend
+        EndIf
+        i += 1
+    EndWhile
     Return MMEGroupShoutController.WorkerForThread(threadID)
 EndFunction

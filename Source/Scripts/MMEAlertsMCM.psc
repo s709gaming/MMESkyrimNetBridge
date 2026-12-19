@@ -733,6 +733,144 @@ Int followerDismiss = -1
 Int followerRevision
 Int[] followerRows
 
+Function DrawProstitution()
+    AddHeaderOption(MMELocalization.Text("Patron Encounters"))
+    AddSliderOptionST("SetPatronPlayerPay", MMELocalization.Text("Player Pay"), JsonUtil.GetIntValue(SettingsFile, "patronPlayerPay", 50), "{0} gold")
+    AddSliderOptionST("SetPatronNPCPay", MMELocalization.Text("NPC Pay"), JsonUtil.GetIntValue(SettingsFile, "patronNPCPay", 50), "{0} gold")
+    AddSliderOptionST("SetPatronLevelBonus", MMELocalization.Text("Milk Maid Level Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronLevelBonus", 1), "{0}%")
+    AddToggleOptionST("SetPatronExcludeMaids", MMELocalization.Text("Exclude Milk Maid Patrons"), JsonUtil.GetIntValue(SettingsFile, "patronExcludeMaids", 1) == 1)
+    AddToggleOptionST("SetPatronRequireFullness", MMELocalization.Text("Require Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronRequireFullness", 1) == 1)
+    Int flags = OPTION_FLAG_NONE
+    If JsonUtil.GetIntValue(SettingsFile, "patronRequireFullness", 1) == 0
+        flags = OPTION_FLAG_DISABLED
+    EndIf
+    AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%", flags)
+    If MMEActorManagerAPI.Get()
+        SetCursorPosition(1)
+        DrawFollowers()
+    EndIf
+EndFunction
+
+State SetPatronPlayerPay
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronPlayerPay", 50))
+        SetSliderDialogDefaultValue(50.0)
+        SetSliderDialogRange(0.0, 1000.0)
+        SetSliderDialogInterval(50.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        JsonUtil.SetIntValue(SettingsFile, "patronPlayerPay", value as Int)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValueST(value, "{0} gold")
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronPlayerPay", 50)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Gold you earn after serving a patron. Set to zero to offer milk for free."))
+    EndEvent
+EndState
+
+State SetPatronNPCPay
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronNPCPay", 50))
+        SetSliderDialogDefaultValue(50.0)
+        SetSliderDialogRange(0.0, 1000.0)
+        SetSliderDialogInterval(50.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        JsonUtil.SetIntValue(SettingsFile, "patronNPCPay", value as Int)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValueST(value, "{0} gold")
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronNPCPay", 50)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Gold each Milk Maid keeps after serving a patron. Set to zero for free visits."))
+    EndEvent
+EndState
+
+State SetPatronLevelBonus
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronLevelBonus", 1))
+        SetSliderDialogDefaultValue(1.0)
+        SetSliderDialogRange(0.0, 5.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        JsonUtil.SetIntValue(SettingsFile, "patronLevelBonus", value as Int)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValueST(value, "{0}%")
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronLevelBonus", 1)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Extra pay per Milk Maid level. At 1%, level 100 earns double."))
+    EndEvent
+EndState
+
+State SetPatronExcludeMaids
+    Event OnSelectST()
+        JsonUtil.SetIntValue(SettingsFile, "patronExcludeMaids", 1 - JsonUtil.GetIntValue(SettingsFile, "patronExcludeMaids", 1))
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronExcludeMaids", 1)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Only customers who are not Milk Maids can ask for a drink. This includes you."))
+    EndEvent
+EndState
+
+State SetPatronRequireFullness
+    Event OnSelectST()
+        JsonUtil.SetIntValue(SettingsFile, "patronRequireFullness", 1 - JsonUtil.GetIntValue(SettingsFile, "patronRequireFullness", 1))
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronRequireFullness", 1)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Wait until a Milk Maid has enough milk to offer her services."))
+    EndEvent
+EndState
+
+State SetPatronMinFullness
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50))
+        SetSliderDialogDefaultValue(50.0)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        JsonUtil.SetIntValue(SettingsFile, "patronMinFullness", value as Int)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValueST(value, "{0}%")
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronMinFullness", 50)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("How full a Milk Maid must be to serve a patron. She always needs some milk."))
+    EndEvent
+EndState
+
 Function DrawFollowers()
     MMEActorManager manager = MMEActorManagerAPI.Get()
     If !manager || !manager.Ready
@@ -809,12 +947,8 @@ Function SelectFollower(Int option)
 EndFunction
 
 Function SetPageNames()
-    If MMEActorManagerAPI.Get()
-        Pages = new String[11]
-        Pages[10] = MMELocalization.Text("Followers")
-    Else
-        Pages = new String[10]
-    EndIf
+    Pages = new String[11]
+    Pages[10] = MMELocalization.Text("Prostitution")
     Pages[0] = MMELocalization.Text("General")
     Pages[1] = MMELocalization.Text("Milk Drinking")
     ; Runtime spelling preserves SkyUI capitalization despite Papyrus interning.
@@ -2304,7 +2438,7 @@ Event OnPageReset(String page)
     diagnosticGateStatusOption = -1
     SetCursorFillMode(TOP_TO_BOTTOM)
     If Pages.Length > 10 && page == Pages[10]
-        DrawFollowers()
+        DrawProstitution()
     ElseIf page == Pages[2] || page == "Body"
         DrawBodyPage()
     ElseIf page == Pages[7] || page == "Traps & Curses" || page == "Misc"

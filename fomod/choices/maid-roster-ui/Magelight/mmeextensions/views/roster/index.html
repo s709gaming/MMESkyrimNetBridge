@@ -96,7 +96,7 @@ window.setRoster=function(payload){
     button.disabled=blocked||typeof maid.token!=='string';
     let description=kind==='self'?'Self Milk: start self-milking.':label+': use milk from the player inventory. Lactacid is preferred only for confirmed Milk Maids. If no eligible milk is owned, the Free Jug cheat can supply ordinary milk.';
     if(customDescription)description=customDescription;
-    if(button.disabled){description+=' Unavailable: '+(kind.startsWith('mode_')?modeReason||'original MME mode is invalid':kind==='self'&&maid.selfReason?maid.selfReason:'target or roster entry is unavailable')+'.';slot.setAttribute('tabindex','0');slot.setAttribute('role','group');slot.setAttribute('aria-label',label+' unavailable');}
+    if(button.disabled){description+=' Unavailable: '+(kind.startsWith('mode_')?modeReason||'original MME mode is invalid':kind==='patron'&&maid.canOfferMilk===0?'not enough milk for a patron':kind==='self'&&maid.selfReason?maid.selfReason:'target or roster entry is unavailable')+'.';slot.setAttribute('tabindex','0');slot.setAttribute('role','group');slot.setAttribute('aria-label',label+' unavailable');}
     explain(slot,description);explain(button,description);
     button.addEventListener('click',function(){if(button.disabled)return;const sent=post('mmeRosterAction',session+'|'+maid.token+'|'+kind);if(sent){for(const child of action.children)child.firstChild.disabled=true;}});
     slot.appendChild(button);action.appendChild(slot);return button;
@@ -104,7 +104,7 @@ window.setRoster=function(payload){
    const available=maid.available===1||maid.available===true;const player=maid.player===1||maid.player===true;
    actionButton(player?'Drink':'Give Milk','drink',!available);actionButton('Self Milk','self',!available||maid.selfReason!=='');
    const modeButton=actionButton('MME milking mode: '+modeLabel,auto?'mode_manual':'mode_auto',!validMode||modeReason!=='','Original MME milking mode: '+modeLabel+'. Click to set '+(auto?'Manual':'Auto')+'. Mirrors the original MME setting only; Extensions Auto Self-Milking is separate. Updates here without starting a milking action.');
-   if(!player)actionButton('Find a Patron','patron',!available,'Find a Patron. Offer milk to a nearby patron.');
+   if(!player)actionButton('Find a Patron','patron',!available||maid.canOfferMilk===0,'Find a Patron. Offer milk to a nearby patron.');
    modeButton.className+=' '+(auto?'mode-auto':'mode-manual');modeButton.setAttribute('aria-pressed',String(auto));row.appendChild(actionCell);rows.appendChild(row);
   });
   empty.hidden=data.rows.length>0;empty.textContent=data.message||'No registered Milk Maids.';count.textContent=data.rows.length+' Milk Maid'+(data.rows.length===1?'':'s');notice.textContent=data.message||'Change automatic milking here, or choose a drink/self-milk action to close the panel and begin.';refresh.disabled=false;

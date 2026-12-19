@@ -23,8 +23,9 @@ String Function RunAll() Global
     Int[] core = MMECoreTests.Run()
     Int[] milkFX = MMEMilkFXTests.Run()
     Int[] followers = MMEActorManagerTests.Run()
-    Int failed = followers[1] + milkFX[1] + core[1] + travel[1] + patronFailures + sounds[1] + drink[1] + rescue[1] + soreness[1] + mimic[1] + targets[1]
-    Int total = followers[0] + milkFX[0] + core[0] + travel[0] + 1 + sounds[0] + drink[0] + rescue[0] + soreness[0] + mimic[0] + targets[0]
+    Int[] services = MMEPatronServiceTests.Run()
+    Int failed = services[1] + followers[1] + milkFX[1] + core[1] + travel[1] + patronFailures + sounds[1] + drink[1] + rescue[1] + soreness[1] + mimic[1] + targets[1]
+    Int total = services[0] + followers[0] + milkFX[0] + core[0] + travel[0] + 1 + sounds[0] + drink[0] + rescue[0] + soreness[0] + mimic[0] + targets[0]
     total += 1
     If MMEFeedingChoice.Resolve("Random", False) != 0 || MMEFeedingChoice.Resolve("Original", True) != 0 || MMEFeedingChoice.Resolve("Shadowman", True) != 1 || MMEFeedingChoice.Resolve("Shadowman", False) != -1
         failed += 1

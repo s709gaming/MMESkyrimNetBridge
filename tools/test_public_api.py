@@ -226,7 +226,8 @@ class Followers(unittest.TestCase):
             self.assertFalse(env["Writing"])
             events.append((name, value, slot))
         npc.SendModEvent = receive
-        env.update(ShutdownPending=False, Controls=True, Utility=NS(GetCurrentRealTime=lambda: 1.0),
+        env.update(MMEExtensionsNative=NS(ReleaseFollowerOutfit=lambda actor: None),
+                   ShutdownPending=False, Controls=True, Utility=NS(GetCurrentRealTime=lambda: 1.0),
                    ResetTiming=lambda: None, Wake=lambda: None, CanInvite=lambda *args: "",
                    Bind=lambda *args: "stale", ReleaseSlot=lambda *args: "release_failed")
         source = (SCRIPTS / "MMEActorManager.psc").read_text()
@@ -317,10 +318,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 254)
+        self.assertEqual(sum(map(len, rows.values())), 260)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 266)
+        self.assertEqual(len(entries), 272)
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
@@ -334,7 +335,7 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 163)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 165)
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
         self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},
                          {field for fields in limits.values() for field in fields} | LINKED)

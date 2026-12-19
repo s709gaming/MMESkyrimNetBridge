@@ -348,9 +348,16 @@ Function RefreshFeedingAction() Global
 EndFunction
 
 Bool Function PatronOfferInProgress(Actor milkSource, Actor drinker) Global
-    MMEPatronEncounterController first = MMEPatronEncounterAPI.Get()
-    MMEPatronEncounterController other = MMEPatronEncounterCoordinator.Second()
-    Return (first != None && first.InOffer(milkSource, drinker)) || (other != None && other.InOffer(milkSource, drinker))
+    Int i = 0
+    Int count = MMEPatronEncounterCoordinator.Limit()
+    While i < count
+        MMEPatronEncounterController worker = MMEPatronEncounterCoordinator.Slot(i)
+        If worker && worker.InOffer(milkSource, drinker)
+            Return True
+        EndIf
+        i += 1
+    EndWhile
+    Return False
 EndFunction
 
 Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String semanticIntent = "speaker/source offers to target/drinker") Global

@@ -204,11 +204,11 @@ int main(int argc, char** argv) {
     assert(run("mme_set_setting",setting,{"5","10"},"set")["verified"]==false);
     assert(run("mme_list_settings",{{"page","traps"},{"search","milk"}},
         {"foo~switch~0~Milk item|bar~switch~1~Ignored"},"page")["count"]==1);
-    assert(Plan("mme_list_settings",R"({"search":"milk"})").size()==39);
+    assert(Plan("mme_list_settings",R"({"search":"milk"})").size()==42);
     Strings pages(3, "enum|Random|Random|Pose|Random|Original|Shadowman");
-    pages.resize(13,"field~switch~1~Milk");
+    pages.resize(14,"field~switch~1~Milk");
     auto listed=run("mme_list_settings",{{"search","milk"}},pages,"describe");
-    assert(listed["count"]==10 && listed["next"]==-1);
+    assert(listed["count"]==11 && listed["next"]==10);
     assert(Json::parse(Finish("mme_regression",yes.dump(),{"Regression tests: 0 passed, 0 failed."},{})).contains("error"));
     assert(Json::parse(Finish("mme_scene_status",Json{{"request_id",ticket}}.dump(),{"stage=accepted|requestId=different"},{})).contains("error"));
     std::ofstream("sample.log") << "[T] [MME Dungeon Trap] actor=X | kind=1 | failure=animation phase timeout | phase=3\n"
@@ -243,7 +243,7 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 324);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 330);
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
     for (auto menuAction : {"get","set","apply","preview","result"})
