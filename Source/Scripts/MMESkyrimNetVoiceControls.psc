@@ -379,6 +379,10 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
         MMELog.Diagnostic("[MMEAlert SkyrimNet BF] rejected | duplicate or unavailable partner" + pair)
         Return
     EndIf
+    If DialogueBusy()
+        MMELog.MasterDiagnostic("[MME BF Consent] skipped | dialogue or fitting active" + pair)
+        Return
+    EndIf
     ; A spoken offer can also prompt SkyrimNet to ask for the same scene.
     If PatronOfferInProgress(milkSource, drinker)
         MMELog.MasterDiagnostic("[MME BF Dispatch] skipped | patron offer in progress" + pair)
@@ -386,6 +390,9 @@ Function StartBreastfeedingMilkShare(Actor milkSource, Actor target, String sema
     EndIf
     If !CanCommitConfirmedBreastfeeding(milkSource, drinker)
         MMELog.MasterDiagnostic("[MME BF Dispatch] skipped | eligibility changed before dispatch" + pair)
+        Return
+    EndIf
+    If !ConfirmPlayerBreastfeeding(milkSource, drinker)
         Return
     EndIf
     MMEArmorFamiliarity.Seed(milkSource)
@@ -430,9 +437,61 @@ Bool Function CanCommitConfirmedBreastfeeding(Actor milkSource, Actor drinker) G
     Return MMEOStimIntegration.ValidatePairForCommit(participants, False, False, "Skyrim.Net confirmation: ")
 EndFunction
 
+Bool Function DialogueBusy() Global
+    Return UI.IsMenuOpen("Dialogue Menu") || UI.IsMenuOpen("MessageBoxMenu") || Utility.IsInMenuMode() || MMEExtensionsNative.FittingWindow()
+EndFunction
+
+; SkyrimNet requests only. A spoken player choice already has its own route.
 Bool Function ConfirmPlayerBreastfeeding(Actor milkSource, Actor drinker) Global
-    ; Deprecated compatibility entry point: no menu or refusal-memory writes.
-    Return CanCommitConfirmedBreastfeeding(milkSource, drinker)
+    Actor player = Game.GetPlayer()
+    If milkSource != player && drinker != player
+        Return True
+    EndIf
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Float elapsed = Utility.GetCurrentRealTime() - StorageUtil.GetFloatValue(player, "MME.BF.Consent.RefusedAt", -60.0)
+    If elapsed >= 0.0 && elapsed < 15.0 && StorageUtil.GetIntValue(player, "MME.BF.Consent.RefusedGeneration", -1) == session
+        MMELog.MasterDiagnostic("[MME BF Consent] skipped | recent refusal")
+        Return False
+    EndIf
+    Actor other = milkSource
+    String question
+    If milkSource == player
+        other = drinker
+        question = MMELocalization.Text("Let {actor} drink milk directly from you?")
+    Else
+        question = MMELocalization.Text("Drink milk directly from {actor}?")
+    EndIf
+    If !other || !milkSource || !drinker || milkSource == drinker || DialogueBusy()
+        Return False
+    EndIf
+    String[] labels = new String[2]
+    labels[0] = MMELocalization.Text("No")
+    labels[1] = MMELocalization.Text("Yes")
+    String prompt = MMENarrationText.Render(question, "actor", MMEForcedMilkDrink.GetActorName(other))
+    MMELog.MasterDiagnostic("[MME BF Consent] asking | source=" + milkSource + " drinker=" + drinker)
+    ; The native picker admits only one request. Cancel and lost tickets never mean Yes.
+    Int answer = MMEVendorRecipients.Ask(prompt, labels)
+    If session != MMEExtensionsNative.GetMovementSlapSession()
+        Return False
+    EndIf
+    If answer != 1
+        If answer == -6
+            ConsentAlarm("question could not be displayed", milkSource, drinker)
+        EndIf
+        If answer == 0
+            StorageUtil.SetFloatValue(player, "MME.BF.Consent.RefusedAt", Utility.GetCurrentRealTime())
+            StorageUtil.SetIntValue(player, "MME.BF.Consent.RefusedGeneration", session)
+        EndIf
+        MMELog.MasterDiagnostic("[MME BF Consent] declined or unavailable | answer=" + answer)
+        Return False
+    EndIf
+    ; Recheck only the player path, which paused for input.
+    If DialogueBusy() || PatronOfferInProgress(milkSource, drinker) || !CanCommitConfirmedBreastfeeding(milkSource, drinker)
+        MMELog.MasterDiagnostic("[MME BF Consent] cancelled | conditions changed")
+        Return False
+    EndIf
+    MMELog.MasterDiagnostic("[MME BF Consent] accepted | source=" + milkSource + " drinker=" + drinker)
+    Return True
 EndFunction
 
 Function ConsentAlarm(String reason, Actor milkSource, Actor drinker) Global

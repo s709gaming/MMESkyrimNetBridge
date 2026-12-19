@@ -140,52 +140,53 @@ EndFunction
 ; Compute only trades offered by this speaker. Index four is the second smith service.
 Int[] Function Menu(Actor vendor) Global
     Int[] choices = new Int[5]
-    If !vendor || !MMEVendorServices.InTrade(vendor, 0x051596)
+    If !vendor || !MMEAlertsController.IsExtensionsEnabled() || !MMEVendorServices.InTrade(vendor, 0x051596)
         Return choices
     EndIf
-    Int[] device = new Int[1]
-    If Trades(vendor, 1)
-        device[0] = MMEDwemerBlacksmithDialogue.GetLiveServiceState(vendor)
+    If MMEVendorServices.InTrade(vendor, 0x05091D)
+        choices[4] = MMEDwemerBlacksmithDialogue.GetLiveServiceState(vendor)
         Actor player = Game.GetPlayer()
         If MMEVendorServices.CanUseFittings(player, MMEState.Milk())
             choices[1] = MMEItemAttachments.ServicePreviewState(player, 1)
         EndIf
-        choices[1] = Preview(vendor, 1, choices[1], device)
-        choices[4] = device[0]
+        choices[1] = Preview(vendor, 1, choices[1], choices)
     EndIf
-    If Trades(vendor, 2)
-        choices[2] = Preview(vendor, 2, MMEAlchemistDialogue.GetLiveServiceState(vendor), device)
+    If MMEVendorServices.InTrade(vendor, 0x05091C)
+        choices[2] = Preview(vendor, 2, MMEAlchemistDialogue.GetLiveServiceState(vendor), choices)
     EndIf
-    If Trades(vendor, 3)
-        choices[3] = Preview(vendor, 3, MMEMageDialogue.GetLiveServiceState(vendor), device)
+    If MMEVendorServices.InTrade(vendor, 0x05091E)
+        choices[3] = Preview(vendor, 3, MMEMageDialogue.GetLiveServiceState(vendor), choices)
     EndIf
     Return choices
 EndFunction
 
 ; A smith can handle two fittings. Check each nearby wearer only once.
-Int Function Preview(Actor vendor, Int kind, Int current, Int[] dwemer) Global
-    If !Trades(vendor, kind)
-        Return current
-    EndIf
+Int Function Preview(Actor vendor, Int kind, Int current, Int[] choices) Global
     MilkQUEST milk = MMEState.Milk()
     If !milk
         Return 0
     EndIf
-    Bool smith = kind == 1 && dwemer && dwemer.Length == 1
+    Bool smith = kind == 1
     Actor player = Game.GetPlayer()
     Actor[] roster = milk.MilkMaid
     Int i = roster.Length
-    While i > 0 && (current != 7 || (smith && dwemer[0] != 7))
+    While i > 0 && (current != 7 || (smith && choices[4] != 7))
         i -= 1
         Actor who = roster[i]
-        If who && who != player && who.Is3DLoaded()
+        ; Slot zero tracks whether all other Maids were out of range at greeting.
+        If who && who != player && (!who.Is3DLoaded() || vendor.GetDistance(who) > 2000.0)
+            If choices[0] == 0
+                choices[0] = 1
+            EndIf
+        ElseIf who && who != player
+            choices[0] = 2
             Bool primary = current != 7 && Ready(who, kind) && CanChangeMenu(who, kind, current)
-            Bool device = smith && dwemer[0] != 7 && Ready(who, 4) && CanChangeMenu(who, 4, dwemer[0])
+            Bool device = smith && choices[4] != 7 && Ready(who, 4) && CanChangeMenu(who, 4, choices[4])
             If (primary || device) && Eligible(who, vendor, milk)
                 Armor item = who.GetWornForm(0x4) as Armor
                 Int attached = MMEItemAttachments.GetClassFast(who, item)
                 If device && attached == 4
-                    dwemer[0] = Merge(dwemer[0], MMEItemAttachments.ServicePreviewState(who, 4))
+                    choices[4] = Merge(choices[4], MMEItemAttachments.ServicePreviewState(who, 4))
                 ElseIf attached == 0 || (primary && attached == kind)
                     Int stateForItem = MMEItemAttachments.ServicePreviewState(who, kind)
                     If primary
@@ -193,7 +194,7 @@ Int Function Preview(Actor vendor, Int kind, Int current, Int[] dwemer) Global
                     EndIf
                     ; Only an unfitted, compatible garment can accept either device.
                     If device && stateForItem == 1
-                        dwemer[0] = Merge(dwemer[0], 1)
+                        choices[4] = Merge(choices[4], 1)
                     EndIf
                 EndIf
             EndIf
@@ -201,6 +202,28 @@ Int Function Preview(Actor vendor, Int kind, Int current, Int[] dwemer) Global
     EndWhile
     MMELog.MasterDiagnostic("[MME Fittings] preview vendor=" + vendor + " kind=" + kind + " state=" + current)
     Return current
+EndFunction
+
+; Only a distant party can turn an empty preview into a fitting while the vendor greets us.
+Bool Function MaidArrived(Actor vendor, Int[] choices) Global
+    If !choices || choices.Length != 5 || choices[0] != 1 || choices[1] || choices[2] || choices[3] || choices[4]
+        Return False
+    EndIf
+    MilkQUEST milk = MMEState.Milk()
+    If !milk
+        Return False
+    EndIf
+    Actor player = Game.GetPlayer()
+    Actor[] roster = milk.MilkMaid
+    Int i = roster.Length
+    While i > 0
+        i -= 1
+        Actor who = roster[i]
+        If who && who != player && who.Is3DLoaded() && vendor.GetDistance(who) <= 2000.0
+            Return True
+        EndIf
+    EndWhile
+    Return False
 EndFunction
 
 ; Slot zero belongs to the player. Keep the nearest Maids on the first page.
@@ -272,6 +295,7 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
         wanted = 1
     EndIf
     Int route = (kind - 1) * 2 + wanted
+    Float started = Utility.GetCurrentRealTime()
     Actor[] people = Candidates(vendor, milk, kind, wanted)
     Int first = 0
     If !people[0]
@@ -319,9 +343,11 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
         If paged
             labels[count + 1] = MMELocalization.Text("Next") + " (" + ((page - first) / 3 + 1) + "/" + ((endSlot - first + 2) / 3) + ")"
         EndIf
+        MMELog.MasterDiagnostic("[MME Vendor Timing] picker ready | route=" + route + " seconds=" + (Utility.GetCurrentRealTime() - started))
         Int button = Ask(Question(route), labels)
         MMELog.MasterDiagnostic("[MME Fittings] route=" + route + " page=" + page + " button=" + button)
         If button == 0
+            MMEExtensionsNative.FittingWindow(-1)
             Return
         ElseIf button < 0 || button >= labels.Length
             Changed()
@@ -337,19 +363,16 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
     EndWhile
     i = selected
     Actor who = people[i]
-    ; Only recheck the chosen slot. A new arrival must never inherit the order.
-    If !Trades(vendor, kind) || !MMEVendorServices.Nearby(vendor) || !who || !Ready(who, kind) || !Eligible(who, vendor, milk)
-        MMELog.MasterDiagnostic("[MME Fittings] participant unavailable | wearer=" + who)
+    ; The service validates the chosen wearer and outfit after the picker closes.
+    If !who || !items[i] || identities[i] == "" || identities[i] == "?"
         Changed()
         Return
     EndIf
-    If !items[i] || who.GetWornForm(0x4) != items[i] || identities[i] == "" || identities[i] == "?" || MMEItemAttachments.Identity(who, items[i] as Armor) != identities[i]
-        Changed()
-        Return
-    EndIf
+    MMEExtensionsNative.FittingWindow(10)
     Bool success = MMEItemAttachments.FitWithVendor(who, items[i] as Armor, kind, adding, True, vendor, route, identities[i])
     MMELog.MasterDiagnostic("[MME Fittings] vendor=" + vendor + " wearer=" + who + " route=" + route + " success=" + success)
     If !success
+        MMEExtensionsNative.FittingWindow(-1)
         Changed()
         Return
     EndIf
@@ -409,6 +432,11 @@ Function Speak(Actor vendor, Actor wearer, Int route) Global
     If route >= 7
         topicId = 0xF82 + (route - 7) * 6
     EndIf
+    ; Alternate only the two approved Dwemer installation replies.
+    Bool alternate = route == 7 && StorageUtil.GetIntValue(vendor, "MME.Fittings.NextDwemer", 0) == 1
+    If alternate
+        topicId = 0xF78
+    EndIf
     Topic response = Game.GetFormFromFile(topicId + offset, "MMEAlert.esp") as Topic
     If !response
         MMELog.Alarm("[MME Fittings] missing reply route=" + route + " vendor=" + vendor)
@@ -424,6 +452,9 @@ Function Speak(Actor vendor, Actor wearer, Int route) Global
         Return
     EndIf
     vendor.Say(response)
+    If route == 7
+        StorageUtil.SetIntValue(vendor, "MME.Fittings.NextDwemer", (!alternate) as Int)
+    EndIf
     MMELog.MasterDiagnostic("[MME Fittings] speaker=" + vendor + " wearer=" + wearer + " topic=" + response + " ticket=" + ticket)
     Utility.Wait(0.25)
     ; Busy speakers can ignore Say. Retry the line once without repeating the service.

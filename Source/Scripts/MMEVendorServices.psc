@@ -2,7 +2,8 @@ Scriptname MMEVendorServices Hidden
 
 Bool Function Nearby(Actor who) Global
     Actor player = Game.GetPlayer()
-    If !MMEForcedMilkDrink.IsEligibleActor(who) || !MMEActorDrinkTransaction.IsAvailableAdult(who) || who.IsHostileToActor(player)
+    ; IsEligibleActor already checks age, health, race and loaded state.
+    If !MMEForcedMilkDrink.IsEligibleActor(who) || who.IsInCombat() || MMEForcedMilkDrink.RejectMannequin(who, True) || who.IsHostileToActor(player)
         Return False
     EndIf
     ; Two people on the same street can stand in different outdoor cells.

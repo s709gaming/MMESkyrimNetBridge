@@ -195,6 +195,9 @@ EndFunction
 ; Class-4 parallel to Tentacle Effects. Gameplay remains in MMEDwemerEffects;
 ; this boundary owns only optional Skyrim.Net publication and player-only TTS.
 Function NarrateDwemerEffect(Actor wearer, Float milkAdded, Int arousalBefore, Bool arousalSent, Bool diagnostic = False) Global
+    If MMESkyrimNetVoiceControls.DialogueBusy()
+        Return
+    EndIf
     String settingsFile = "/MMEAlerts/Settings"
     Bool enabled = JsonUtil.GetIntValue(settingsFile, "enableDwemerEffectNarration", 1) == 1
     Int chance = JsonUtil.GetIntValue(settingsFile, "dwemerEffectNarrationChance", 100)
@@ -736,6 +739,9 @@ EndFunction
 
 ; Makes at most one token-using narration request for a completed scan's full crossings.
 Function NarrateMilkFull(Actor milkMaid) Global
+    If MMESkyrimNetVoiceControls.DialogueBusy()
+        Return
+    EndIf
     ; Speech selection remains scan-level; the cooldown is shared by all actors.
     ; The controller selects at most one full actor per scan before calling here.
     If !IsExtensionsEnabled()
@@ -819,6 +825,9 @@ EndFunction
 
 ; Makes at most one token-using narration request for a completed scan's half-full crossings.
 Function NarrateMilkHalfFull(Actor milkMaid) Global
+    If MMESkyrimNetVoiceControls.DialogueBusy()
+        Return
+    EndIf
     If !IsExtensionsEnabled()
         Return
     EndIf
@@ -934,6 +943,9 @@ EndFunction
 ; deliberately separate from normal drink narration: no drink has happened
 ; yet, and the later public drink transaction remains free to report itself.
 Function NarrateMilkCraving(Actor cravingActor, String renderedCraving) Global
+    If MMESkyrimNetVoiceControls.DialogueBusy()
+        Return
+    EndIf
     String settingsFile = "/MMEAlerts/Settings"
     If !IsExtensionsEnabled() || cravingActor == None || renderedCraving == ""
         MMELog.MasterDiagnostic("[MME Extensions Milk Craving] Skyrim.Net skipped | invalid request")
@@ -1470,6 +1482,9 @@ EndFunction
 ; Requests one AI-generated reaction to the exact rendered situation selected
 ; by a normal game-time Thought. The rapid 15-second test never calls this.
 Function NarrateMilkMaidThought(Actor milkMaid, Bool halfPlus, Int armorClass, String renderedThought) Global
+    If MMESkyrimNetVoiceControls.DialogueBusy()
+        Return
+    EndIf
     String settingsFile = "/MMEAlerts/Settings"
     Bool diagnostic = MMELog.IsDiagnosticEnabled()
     If !IsExtensionsEnabled() || JsonUtil.GetIntValue(settingsFile, "enableMilkMaidThoughtNarration", 1) != 1
@@ -1543,6 +1558,9 @@ EndFunction
 ; event makes one narration attempt; there is deliberately no additional chance
 ; roll or shared normal-Thought real-time cooldown.
 Function NarrateBoundMilkMaidThought(Actor milkMaid, String renderedThought) Global
+    If MMESkyrimNetVoiceControls.DialogueBusy()
+        Return
+    EndIf
     If !IsExtensionsEnabled() || milkMaid == None || renderedThought == ""
         MMELog.MasterDiagnostic("[MME Bound Thoughts] narration skipped | invalid request")
         Return

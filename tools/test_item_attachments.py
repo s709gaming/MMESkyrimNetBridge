@@ -24,10 +24,11 @@ class Shared(unittest.TestCase):
   self.q=NS(MilkForSprigganPassive='passive');self.busy=''
   self.refreshes=[];self.events=[]
   self.actor.SendModEvent=lambda *args:self.events.append(args)
-  self.ns={'MMEArmorContext':NS(Changed=self.refreshes.append),'MMEExtensionsNative':self.native,'MMEAlertsController':NS(IsExtensionsEnabled=lambda:self.enabled),'JsonUtil':NS(GetIntValue=lambda *a:1),'MMELog':NS(MasterDiagnostic=lambda *a:None,Alarm=self.alarms.append),'Utility':NS(WaitMenuMode=lambda *a:None),'StorageUtil':self.store,'Armor':NS(GetMaskForSlot=lambda _:4),'StringUtil':NS(Find=lambda s,k:s.find(k),Substring=lambda s,i:s[i:]),'MME_Storage':NS(getMaidLevel=lambda _:4),'Quest':NS(GetQuest=lambda _:self.q),'Game':NS(GetPlayer=lambda:self.actor),'MMETimedArmorLock':NS(IsLocked=lambda _:self.locked),'MMEAnimationSafety':NS(GetStartBlockReason=lambda *a:self.busy),'MMEArmorScript':NS(GetMMEArmorProtectionReason=lambda *a:self.protected,IsMMEMilkMaid=lambda *a:True),'MMECustomArmorRegistry':NS(ApplyEquipEffects=lambda *a:self.effects.append('equip'),HasWornLivingArmor=lambda *a:self.wornLiving),'MMEExtensionsAPI':NS(TryRepeatArmorEquipStory=lambda *a:self.effects.append('story')),'MMEArmorIntroduction':NS(TryIntroduction=lambda *a:self.effects.append('first-story'))}
+  self.ns={'MMEArmorContext':NS(Changed=self.refreshes.append),'MMEExtensionsNative':self.native,'MMEAlertsController':NS(IsExtensionsEnabled=lambda:self.enabled),'JsonUtil':NS(GetIntValue=lambda *a:1),'MMELog':NS(MasterDiagnostic=lambda *a:None,Alarm=self.alarms.append),'Utility':NS(GetCurrentRealTime=lambda:0,WaitMenuMode=lambda *a:None),'StorageUtil':self.store,'Armor':NS(GetMaskForSlot=lambda _:4),'StringUtil':NS(Find=lambda s,k:s.find(k),Substring=lambda s,i:s[i:]),'MME_Storage':NS(getMaidLevel=lambda _:4),'Quest':NS(GetQuest=lambda _:self.q),'Game':NS(GetPlayer=lambda:self.actor),'MMETimedArmorLock':NS(IsLocked=lambda _:self.locked),'MMEAnimationSafety':NS(GetStartBlockReason=lambda *a:self.busy),'MMEArmorScript':NS(GetMMEArmorProtectionReason=lambda *a:self.protected,IsMMEMilkMaid=lambda *a:True),'MMECustomArmorRegistry':NS(ApplyEquipEffects=lambda *a:self.effects.append('equip'),HasWornLivingArmor=lambda *a:self.wornLiving),'MMEExtensionsAPI':NS(TryRepeatArmorEquipStory=lambda *a:self.effects.append('story')),'MMEArmorIntroduction':NS(TryIntroduction=lambda *a:self.effects.append('first-story'))}
   functions=[('NotifyFitting','wearer,operation,armorClass'),('Request','wearer,item,operation,expected="",fittedLevel=0,armorClass=4'),('Identity','wearer,item'),('GetClass','wearer,item'),('GetClassFast','wearer,item'),('Has','wearer,item'),('Capture','wearer,item'),('Install','wearer,item,identity,armorClass=4'),('Remove','wearer,item,identity,armorClass=4'),('Tag','wearer,item'),('NeedsRefit','wearer,item'),('Refit','wearer,item'),('ResolveServiceState','wearer,armorClass,preview'),('ServiceState','wearer,armorClass'),('ServicePreviewState','wearer,armorClass'),('ApplyService','wearer,armorClass,adding'),('FitItem','wearer,armorClass,adding,playStory'),('FitWornItem','wearer,item,armorClass,adding,playStory'),('FitWithVendor','wearer,item,armorClass,adding,playStory,vendor,route,agreed=""'),('ToggleWorn','wearer,armorClass'),('Cleanup','wearer'),('Reconcile','wearer')]
   for name,args in functions:
    source=re.sub(r'(?m)^(\s*)Armor (\w+) =',r'\1Actor \2 =',SOURCE.replace('+ operation','+ str(operation)').replace('+ armorClass','+ str(armorClass)').replace('+ adding','+ str(adding)'))
+   source=source.replace("+ route +", "+ str(route) +").replace("+ (Utility.GetCurrentRealTime() - started)", "+ str(Utility.GetCurrentRealTime() - started)")
    exec(translate(name,args,source),self.ns)
  def test_all_categories_have_exact_item_transaction(self):
   for category in range(1,5):
@@ -59,10 +60,11 @@ class Shared(unittest.TestCase):
    self.assertEqual(len(checks),change_at)
  def test_vendor_replies_only_after_commit_without_a_second_box(self):
   self.actor.GetWornForm=lambda slot:'coat'
-  self.ns.update(MMEState=NS(Milk=lambda:True),MMEVendorServices=NS(Nearby=lambda *_:True),MMEVendorRecipients=NS(Ready=lambda *_:True,Eligible=lambda *_:True,Speak=lambda vendor,wearer,route:self.effects.append(vendor)),Capture=lambda *a:'ticket',
+  self.ns.update(MMEState=NS(Milk=lambda:True),MMEVendorServices=NS(Nearby=lambda *_:True),MMEVendorRecipients=NS(Trades=lambda *_:True,Ready=lambda *_:True,Eligible=lambda *_:True,Speak=lambda vendor,wearer,route:self.effects.append(vendor)),Capture=lambda *a:'ticket',
                  Identity=lambda *a:'ticket',ServiceState=lambda *a:1,
                  Install=lambda *a:False,Remove=lambda *a:True,Cleanup=lambda *a:self.effects.append('cleanup'))
   self.ns['Utility'].Wait=lambda _:None
+  self.native.FittingWindow=lambda n:True
   fit=self.ns['FitWithVendor']
   self.assertFalse(fit(self.actor,'coat',1,True,True,'reply',1))
   self.assertEqual([],self.effects)
@@ -83,6 +85,27 @@ class Shared(unittest.TestCase):
   self.ns['ServiceState']=lambda *a:2
   self.assertTrue(fit(self.actor,'coat',1,False,True,'removal',2))
   self.assertEqual(['removal','cleanup'],self.effects)
+ def test_picked_item_reuses_its_tag_and_checks_the_wearer_once(self):
+  calls=[]
+  self.actor.GetWornForm=lambda slot:'coat'
+  self.native.FittingWindow=lambda n:True
+  self.ns.update(MMEState=NS(Milk=lambda:True),MMEVendorServices=NS(Nearby=lambda *_:True),
+                 MMEVendorRecipients=NS(Trades=lambda *_:True,Ready=lambda *_:True,
+                     Eligible=lambda *_:calls.append('eligible') or True,Speak=lambda *_:calls.append('say')),
+                 ServiceState=lambda *_:calls.append('state') or 2,Identity=lambda *_:'tag',
+                 Capture=lambda *_:self.fail('recaptured tagged garment'),
+                 Remove=lambda *a:calls.append('remove') or True,Cleanup=lambda *_:None)
+  fit=lambda:self.ns['FitWithVendor'](self.actor,'coat',4,False,True,'smith',8,'tag')
+  self.assertTrue(fit())
+  self.assertEqual(calls,['eligible','state','remove','say'])
+  calls.clear()
+  self.ns['Identity']=lambda *_:'different'
+  self.assertFalse(fit())
+  self.assertFalse(calls)
+  self.ns['Identity']=lambda *_:'tag'
+  self.ns['ServiceState']=lambda *_:3
+  self.assertFalse(fit())
+  self.assertEqual(calls,['eligible'])
  def test_class_specific_service_menu(self):
   for category in range(1,5):
    self.native.category=category;self.assertEqual(self.ns['ServiceState'](self.actor,category),2);self.assertEqual(self.ns['ServiceState'](self.actor,category%4+1),3)

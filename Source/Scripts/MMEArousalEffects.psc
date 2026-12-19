@@ -317,7 +317,7 @@ Int[] Function GetNormalizedThresholds() Global
 EndFunction
 
 Bool Function DispatchReaction(Actor target, Int tier, Int arousal) Global
-    If StorageUtil.GetIntValue(target, "MMEExtensions.Tentacle.SuppressCrossing", 0) == 1
+    If MMESkyrimNetVoiceControls.DialogueBusy() || StorageUtil.GetIntValue(target, "MMEExtensions.Tentacle.SuppressCrossing", 0) == 1
         ClearPendingReaction(target)
         Return False
     EndIf
@@ -330,7 +330,7 @@ Bool Function DispatchReaction(Actor target, Int tier, Int arousal) Global
         If !animationStarted
             MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] animation busy; delaying complete reaction package for one five-second retry | actor=" + GetActorName(target) + " | tier=" + tier)
             Utility.Wait(5.0)
-            If StorageUtil.GetIntValue(target, "MMEExtensions.Tentacle.SuppressCrossing", 0) == 1
+            If MMESkyrimNetVoiceControls.DialogueBusy() || StorageUtil.GetIntValue(target, "MMEExtensions.Tentacle.SuppressCrossing", 0) == 1
                 Return False
             EndIf
             animationStarted = MMEArousalAnimations.TryStart(target, tier, animationSource + " retry")

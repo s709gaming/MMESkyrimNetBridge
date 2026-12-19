@@ -113,17 +113,17 @@ string[] requests = [
     "Could you coax a little creature out of an outfit?",
     "Could you conjure some kinky tentacles into an outfit?",
     "Could you remove some rather clingy tentacles?",
-    "Could you fit one of those kinky Dwemer contraptions into an outfit?",
-    "Could you remove a Dwemer contraption?",
+    "Could you fit one of those buzzing little Dwemer toys into an outfit?",
+    "Could you remove a buzzing Dwemer toy?",
 ];
 string[] questions = [
-    "Who gets the milking fittings?",
+    "Whose girls are we putting to work?",
     "Whose girls need a little breathing room?",
-    "Who needs a little affection?",
+    "Who needs a little extra affection?",
     "Who's had enough affection?",
-    "Who's feeling adventurous?",
+    "Who's feeling a little adventurous?",
     "Whose tentacles need a new home?",
-    "Who gets the Dwemer attachment?",
+    "Who deserves a little extra buzz?",
     "Whose Dwemer attachment should I remove?",
 ];
 for (int route = 0; route < 6; ++route)
@@ -171,33 +171,36 @@ foreach (var add in new[] { true, false })
 // Standalone Say topics keep the response voiced without adding menu choices.
 // Each trio addresses the player, the artisan, then another Maid.
 string[] fittingLines = [
-    "I've fitted you with milking cups. Those girls are officially open for business!",
-    "I've fitted myself with milking cups. Time to put my own handiwork to the test!",
-    "I've fitted her with milking cups. Those girls are officially open for business!",
+    "You're all fitted! Those girls are officially open for business!",
+    "I'm all fitted! My girls are officially open for business!",
+    "She's all fitted! Those girls are officially open for business!",
     "I've taken your milking cups off. Let those girls breathe!",
-    "I've taken my milking cups off. I can hear the anvil again!",
+    "I've taken my milking cups off. Let these girls breathe!",
     "I've taken her milking cups off. Let those girls breathe!",
-    "I've tucked a little creature into your outfit. It likes to cuddle!",
-    "I've tucked a little creature into my outfit. Oh! It's friendly.",
-    "I've tucked a little creature into her outfit. It likes to cuddle!",
-    "I've coaxed the creature out of your outfit. It was getting rather attached!",
-    "I've coaxed the creature out of my outfit. It was jealous of my pestle.",
-    "I've coaxed the creature out of her outfit. It was getting rather attached!",
-    "I've woven tentacles into your outfit. Let's hope they behave!",
-    "I've woven tentacles into my outfit. Purely for research, of course.",
-    "I've woven tentacles into her outfit. Let's hope they behave!",
-    "I've banished your tentacles. One waved goodbye!",
-    "I've banished my tentacles. I couldn't get a moment to myself!",
-    "I've banished her tentacles. One waved goodbye!",
-    "I've fitted you with my finest Dwemer contraption. Enjoy the vibrations!",
-    "I've fitted myself with a Dwemer contraption. Purely for research, of course!",
-    "I've fitted her with my finest Dwemer contraption. Hope she enjoys the vibrations!",
-    "I've removed your Dwemer contraption. Missing the buzz already?",
-    "I've removed my Dwemer contraption. Peace and quiet at last!",
-    "I've removed her Dwemer contraption. Peace and quiet at last!",
+    "Oh, it likes you already! Just look at those happy little wiggles!",
+    "Oh, it likes me already! Just look at those happy little wiggles!",
+    "Oh, it likes her already! Just look at those happy little wiggles!",
+    "There, you're free. Poor little thing was halfway through its supper!",
+    "There, I'm free. Poor little thing was halfway through its supper!",
+    "There, she's free. Poor little thing was halfway through its supper!",
+    "Your enchantment is complete. They're rather curious little fellows!",
+    "My enchantment is complete. They're rather curious little fellows!",
+    "Her enchantment is complete. They're rather curious little fellows!",
+    "You're free of them. Getting the last one to let go took some persuasion!",
+    "I'm free of them. Getting the last one to let go took some persuasion!",
+    "She's free of them. Getting the last one to let go took some persuasion!",
+    "You're all fitted! If your melons start humming, that means it's working.",
+    "I'm all fitted! If my melons start humming, that means it's working.",
+    "She's all fitted! If her melons start humming, that means it's working.",
+    "I've taken your little buzzer out. Missing the buzz already?",
+    "I've taken my little buzzer out. Peace and quiet at last!",
+    "I've taken her little buzzer out. Peace and quiet at last!",
+    "There! You've got a little Dwemer magic between your girls. Mind the tickle!",
+    "There! I've got a little Dwemer magic between my girls. Oh, that tickles!",
+    "There! She's got a little Dwemer magic between her girls. Mind the tickle!",
 ];
 for (int i = 0; i < fittingLines.Length; ++i) {
-    var key = new FormKey(mod.ModKey, (uint)(i < 18 ? 0xFB3 + 2 * i : 0xF82 + 2 * (i - 18)));
+    var key = new FormKey(mod.ModKey, (uint)(i >= 24 ? 0xF78 + 2 * (i - 24) : i < 18 ? 0xFB3 + 2 * i : 0xF82 + 2 * (i - 18)));
     var infoKey = new FormKey(mod.ModKey, key.ID + 1);
     string id = $"MMEExt_FittingReply{i:D2}";
     var topic = mod.DialogTopics.SingleOrDefault(t => t.FormKey == key);

@@ -213,23 +213,31 @@ Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool addin
     If adding
         expected = 1
     EndIf
-    If !wearer || !item || ServiceState(wearer, armorClass) != expected || wearer.GetWornForm(Armor.GetMaskForSlot(32)) != item
-        MMELog.MasterDiagnostic("[MME Item Attachments] service skip | target unavailable/protected or class changed")
+    If !wearer || !item || wearer.GetWornForm(Armor.GetMaskForSlot(32)) != item
         Return False
     EndIf
-    If agreed != "" && Identity(wearer, item) != agreed
+    Float started = Utility.GetCurrentRealTime()
+    String identity = agreed
+    If agreed == ""
+        ; Direct calls have no prior picker validation.
+        If ServiceState(wearer, armorClass) != expected || wearer.GetWornForm(Armor.GetMaskForSlot(32)) != item
+            Return False
+        EndIf
+        identity = Capture(wearer, item)
+    ElseIf Identity(wearer, item) != agreed
+        Return False
+    ElseIf agreed == "ordinary"
+        ; Only untagged clothing needs a new ID. The native commit verifies existing IDs.
+        identity = Capture(wearer, item)
+    EndIf
+    If identity == ""
         Return False
     EndIf
-    String identity = Capture(wearer, item)
-    ; Capture can assign an ID to ordinary clothing. Existing IDs must match.
-    If agreed != "" && agreed != "ordinary" && agreed != identity
-        Return False
-    EndIf
-    If vendor && (!MMEVendorRecipients.Ready(wearer, armorClass) || !MMEVendorRecipients.Eligible(wearer, vendor, MMEState.Milk()) || !MMEVendorServices.Nearby(vendor))
+    If vendor && (!MMEVendorRecipients.Trades(vendor, armorClass) || !MMEVendorRecipients.Ready(wearer, armorClass) || !MMEVendorRecipients.Eligible(wearer, vendor, MMEState.Milk()) || !MMEVendorServices.Nearby(vendor))
         Return False
     EndIf
     If ServiceState(wearer, armorClass) != expected || wearer.GetWornForm(Armor.GetMaskForSlot(32)) != item
-        MMELog.MasterDiagnostic("[MME Item Attachments] commit skipped | actor state changed during capture")
+        MMELog.MasterDiagnostic("[MME Item Attachments] commit skipped | actor state or outfit changed")
         Return False
     EndIf
     Bool result = False
@@ -241,8 +249,9 @@ Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool addin
     If !result
         Return False
     EndIf
-    ; Give the spoken confirmation a head start on the equip reaction.
     If vendor
+        MMELog.MasterDiagnostic("[MME Vendor Timing] fitting committed | route=" + route + " seconds=" + (Utility.GetCurrentRealTime() - started))
+        MMEExtensionsNative.FittingWindow(7)
         MMEVendorRecipients.Speak(vendor, wearer, route)
     EndIf
     If adding && Identity(wearer, item) == identity

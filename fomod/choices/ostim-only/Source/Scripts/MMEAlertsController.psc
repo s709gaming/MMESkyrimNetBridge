@@ -524,6 +524,9 @@ Function RefreshFeedingAction(Bool reschedule = True)
             ready = False
         EndIf
     EndIf
+    If UI.IsMenuOpen("Dialogue Menu")
+        ready = False
+    EndIf
     StorageUtil.SetIntValue(Game.GetPlayer(), "MME.Prompt.FeedingReady", ready as Int)
     If reschedule && NextFeedingAction > 0.0
         ScheduleNextUpdate()
@@ -653,7 +656,11 @@ EndFunction
 Int[] Function TakeFittings(Actor vendor)
     Int[] choices
     If vendor && vendor == preparedVendor && vendor == Game.GetDialogueTarget()
-        choices = preparedFittings
+        If MMEVendorRecipients.MaidArrived(vendor, preparedFittings)
+            MMELog.MasterDiagnostic("[MME Vendor Timing] Maid arrived during greeting | vendor=" + vendor)
+        Else
+            choices = preparedFittings
+        EndIf
     EndIf
     ClearFittings()
     Return choices
@@ -667,6 +674,7 @@ EndFunction
 
 Event OnMenuOpen(String menuName)
     If menuName == "Dialogue Menu" && IsExtensionsEnabled()
+        StorageUtil.SetIntValue(Game.GetPlayer(), "MME.Prompt.FeedingReady", 0)
         ClearFittings()
         Int session = fittingSession
 		RefreshNewMilkMaidDialogueAvailability(IsMMESexLabBreastfeedingAvailable())
@@ -685,6 +693,7 @@ EndEvent
 Event OnMenuClose(String menuName)
     If menuName == "Dialogue Menu"
         ClearFittings()
+        RefreshFeedingAction(False)
     EndIf
     If menuName == "Journal Menu" && IsExtensionsEnabled()
         If IsMovementSlapEnabled()
@@ -1119,7 +1128,12 @@ Function ResolveDueAutoSelfMilking(Float now)
         ElseIf now >= due
             String actorName = MMESelfMilking.GetActorName(candidate)
             RemoveAutoSelfMilkingRequest(candidate)
-            String invalidReason = MMESelfMilking.GetInvalidReason(candidate, True, True, True)
+            String invalidReason = ""
+            If MMESkyrimNetVoiceControls.DialogueBusy()
+                invalidReason = "dialogue or fitting active"
+            Else
+                invalidReason = MMESelfMilking.GetInvalidReason(candidate, True, True, True)
+            EndIf
             If invalidReason != ""
                 If IsAutoSelfMilkingDependencyFailure(invalidReason)
                     MMELog.Alarm("[MME Extensions Auto Self-Milking] FAILURE: " + invalidReason + " | actor=" + actorName)
@@ -1610,6 +1624,8 @@ Event OnFittingChoice(String eventName, String requestType, Float trade, Form se
         MMEVendorRecipients.Changed()
         Return
     EndIf
+    ; Cover the gap between the spoken question and the wearer menu.
+    MMEExtensionsNative.FittingWindow(5)
     MMEVendorRecipients.Choose(vendor, trade as Int, requestType == "add")
 EndEvent
 
@@ -2736,6 +2752,11 @@ Int Function UpdateCapacityState(Actor candidate)
         StorageUtil.UnsetIntValue(candidate, StateKey)
         Return 0
     EndIf
+    Return ReadCapacityCrossing(candidate)
+EndFunction
+
+; The nearby scan already checked roster membership.
+Int Function ReadCapacityCrossing(Actor candidate)
     Float maximum = MME_Storage.getMilkMaximum(candidate)
     If maximum <= 0.0
         Return 0
@@ -2778,8 +2799,16 @@ Int Function HandleCapacityCrossing(Actor candidate, Bool processLocalReactions)
     If candidate == None || !candidate.Is3DLoaded() || !IsMMEMilkMaid(candidate)
         Return 0
     EndIf
-    Int crossing = UpdateCapacityState(candidate)
+    Int crossing = ReadCapacityCrossing(candidate)
     If crossing == 0
+        Return 0
+    EndIf
+    ; Keep production and scheduled relief running during a conversation.
+    If MMESkyrimNetVoiceControls.DialogueBusy()
+        If crossing == 2
+            QueueAutoSelfMilking(candidate)
+        EndIf
+        MMELog.MasterDiagnostic("[MME Fullness] reaction skipped | dialogue active | actor=" + candidate)
         Return 0
     EndIf
     MMESkyrimNetVoiceControls.PlayFullnessSelfMilkAnimation(candidate, crossing)

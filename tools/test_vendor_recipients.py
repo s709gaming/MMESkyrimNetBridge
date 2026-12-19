@@ -35,6 +35,26 @@ class VendorRecipients(unittest.TestCase):
         ns["MMEState"].Role=lambda *_:"markers_only"
         self.assertIn("Milk Maid",check(vendor))
 
+    def test_only_refresh_empty_preview_when_a_distant_maid_arrives(self):
+        from types import SimpleNamespace as NS
+        player = object()
+        maid = NS(Is3DLoaded=lambda: True)
+        distances = {id(maid): 4400}
+        vendor = NS(GetDistance=lambda who: distances[id(who)])
+        milk = NS(MilkMaid=[player, None, maid])
+        ns = dict(Game=NS(GetPlayer=lambda: player), MMEState=NS(Milk=lambda: milk))
+        exec(translate("MaidArrived", "vendor,choices", SOURCE), ns)
+        arrived = ns["MaidArrived"]
+        pending = [1, 0, 0, 0, 0]
+        self.assertFalse(arrived(vendor, pending))
+        distances[id(maid)] = 382
+        self.assertTrue(arrived(vendor, pending))
+        maid.Is3DLoaded = lambda: False
+        self.assertFalse(arrived(vendor, pending))
+        ns["MMEState"] = None  # A complete list never touches the roster again.
+        for ready in ([2, 0, 0, 0, 0], [0] * 5, [1, 0, 0, 0, 5], [1, 2, 0, 0, 0]):
+            self.assertFalse(arrived(vendor, ready))
+
     def test_mixed_party(self):
         ns = {}
         exec(translate("Merge", "current,maidState", SOURCE), ns)
@@ -99,14 +119,22 @@ class VendorRecipients(unittest.TestCase):
                   UI=NS(IsMenuOpen=lambda menu: False))
         source = "\n".join(line for line in SOURCE.splitlines() if "MMELog." not in line)
         source = source.replace("Topic response =", "response =").replace(" as Topic", "")
+        state = {}
+        ns["StorageUtil"] = NS(GetIntValue=lambda a,k,d:state.get(k,d), SetIntValue=lambda a,k,v:state.update({k:v}))
+        source = source.replace("(!alternate) as Int", "int(not alternate)")
         exec(translate("Speak", "vendor,wearer,route", source), ns)
         for route, topic in enumerate((0xFB3, 0xFB9, 0xFBF, 0xFC5, 0xFCB, 0xFD1, 0xF82, 0xF88), 1):
             for wearer, offset, name in ((player, 0, ""), (vendor, 2, ""), (maid, 4, "Hulda")):
+                state.clear()
                 ns["Speak"](vendor, wearer, route)
                 self.assertEqual(prepared.pop(), (topic + offset, name))
                 self.assertEqual(said, [topic + offset])
                 said.clear()
 
+        for _ in range(3):
+            ns["Speak"](vendor, maid, 7)
+        self.assertEqual(said, [0xF86, 0xF7C, 0xF86])
+        said.clear()
         native.FittingReplyUnread = lambda ticket: True
         ns["Speak"](vendor, maid, 1)
         self.assertEqual(said, [0xFB7, 0xFB7])
@@ -137,10 +165,15 @@ class VendorRecipients(unittest.TestCase):
                         replies.append(line)
                     if not lang:
                         player, artisan, other = replies
-                        self.assertRegex(player, r"\byou(r)?\b")
-                        self.assertRegex(artisan, r"\b(my|myself)\b")
-                        self.assertNotRegex(artisan, r"\b(her|you|your)\b")
-                        self.assertRegex(other, r"\bher\b")
+                        self.assertRegex(player.lower(), r"\byou(r)?\b")
+                        self.assertRegex(artisan.lower(), r"\b(i|me|my|myself)\b")
+                        self.assertNotRegex(artisan.lower(), r"\b(her|you|your)\b")
+                        self.assertRegex(other.lower(), r"\b(she|her)\b")
+                    if i == 6:
+                        for j, alt in enumerate((0x03000F79, 0x03000F7B, 0x03000F7D)):
+                            line = dict(rows[alt])[b"NAM1"].rstrip(b"\0").decode("utf-8")
+                            self.assertTrue(line.strip())
+                            self.assertNotEqual(line, replies[j])
                     original = rows[0x03000000 + local]
                     picker = rows[(0x03000FE3 + i if i < 6 else 0x03000F80 + i - 6)]
                     self.assertEqual(dict(original)[b"RNAM"],dict(picker)[b"RNAM"])

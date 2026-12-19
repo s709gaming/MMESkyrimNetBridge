@@ -1,4 +1,4 @@
-"""Automatic Skyrim.Net dispatch retains commit checks without opening UI."""
+"""SkyrimNet requires player consent and yields to an active conversation."""
 from pathlib import Path
 from types import SimpleNamespace as NS
 import unittest
@@ -6,18 +6,49 @@ from test_tentacle_tiers import translate
 R=Path(__file__).resolve().parents[1]
 SOURCE=(R/'Source/Scripts/MMESkyrimNetVoiceControls.psc').read_text()
 class Dispatch(unittest.TestCase):
- def test_retired_entry_point_never_opens_ui(self):
-  for eligible in (True,False):
-   ns={'CanCommitConfirmedBreastfeeding':lambda *a:eligible}
-   exec(translate('ConfirmPlayerBreastfeeding','milkSource, drinker',SOURCE),ns)
-   for pair in [('Maid','Player'),('Player','Maid'),('Maid','NPC')]:
-    self.assertEqual(ns['ConfirmPlayerBreastfeeding'](*pair),eligible)
+ def test_player_question_and_revalidation(self):
+  state, questions = {}, []
+  clock = [100.0]
+  def run(source, drinker, answer=1, busy=False, eligible=True, load=False):
+   generation = [7]
+   def ask(line,labels):
+    questions.append((line,labels))
+    if load: generation[0]+=1
+    return answer
+   ns=dict(Game=NS(GetPlayer=lambda:'Player'),
+     MMEExtensionsNative=NS(GetMovementSlapSession=lambda:generation[0]),
+     Utility=NS(GetCurrentRealTime=lambda:clock[0]), DialogueBusy=lambda:busy,
+     StorageUtil=NS(**{f'Get{k}Value':lambda a,k,d:state.get(k,d) for k in ('Float','Int')},
+                    **{f'Set{k}Value':lambda a,k,v:state.update({k:v}) for k in ('Float','Int')}),
+     PatronOfferInProgress=lambda *a:False,CanCommitConfirmedBreastfeeding=lambda *a:eligible,
+     MMEForcedMilkDrink=NS(GetActorName=lambda a:a), MMELocalization=NS(Text=lambda t:t),
+     MMENarrationText=NS(Render=lambda t,k,a:t.replace('{actor}',a)),MMEVendorRecipients=NS(Ask=ask),
+     ConsentAlarm=lambda *a:None,MMELog=NS(MasterDiagnostic=lambda *_:None))
+   code=SOURCE.replace("new String[2]","[None,None]").replace("String question\n","String question = None\n").replace("+ answer", "+ str(answer)")
+   exec(translate('ConfirmPlayerBreastfeeding','milkSource, drinker',code),ns)
+   return ns['ConfirmPlayerBreastfeeding'](source,drinker)
+  self.assertTrue(run('Maid','NPC'))
+  self.assertFalse(run('Maid','Player',busy=True))
+  self.assertFalse(questions)
+  self.assertFalse(run('Maid','Player',answer=0))
+  self.assertEqual(questions,[('Drink milk directly from Maid?', ['No','Yes'])])
+  self.assertFalse(run('Player','Maid'))
+  self.assertEqual(len(questions),1)
+  clock[0]+=15
+  self.assertTrue(run('Player','Maid'))
+  self.assertEqual(questions[-1][0],'Let Maid drink milk directly from you?')
+  self.assertTrue(run('Maid','Player'))
+  self.assertFalse(run('Maid','Player',load=True))
+  self.assertFalse(run('Maid','Player',eligible=False))
+  for answer in (-7,-6,-1,2):
+   self.assertFalse(run('Player','Maid',answer=answer))
  def test_validation_precedes_both_routes(self):
   body=SOURCE.split('Function StartBreastfeedingMilkShare(',1)[1].split('EndFunction',1)[0]
-  self.assertNotIn('ConfirmPlayerBreastfeeding(',body)
-  gate=body.index('CanCommitConfirmedBreastfeeding(milkSource, drinker)')
-  for call in ('service.StartBreastfeeding(', 'service.StartSexLabBreastfeeding('):self.assertLess(gate,body.index(call))
-  self.assertNotIn('.Show()',body)
+  gate=body.index('ConfirmPlayerBreastfeeding(milkSource, drinker)')
+  self.assertLess(body.index('If DialogueBusy()'),gate)
+  self.assertLess(body.index('CanCommitConfirmedBreastfeeding('),gate)
+  for call in ('service.StartBreastfeeding(', 'service.StartSexLabBreastfeeding('):
+   self.assertLess(gate,body.index(call))
  def test_spoken_offer_takes_priority_until_cleanup(self):
   controller=(R/'Source/Scripts/MMEPatronEncounterController.psc').read_text()
   ns=dict(RequestBusy=True,ClickListener='Danica',ClickPlayer='Player',HasActor=lambda actor:False)
@@ -56,7 +87,7 @@ class Dispatch(unittest.TestCase):
    script=(root/'MMEAlertsController.psc').read_text()
    state={};scheduled=[]
    clock=[100.0];settings={'lastBreastfeedingActionRealTime':95.0}
-   ns=dict(IsExtensionsEnabled=lambda:True,Game=NS(GetPlayer=lambda:'player',GetModByName=lambda n:1),
+   ns=dict(UI=NS(IsMenuOpen=lambda _:False),IsExtensionsEnabled=lambda:True,Game=NS(GetPlayer=lambda:'player',GetModByName=lambda n:1),
            StorageUtil=NS(SetIntValue=lambda a,k,v:state.update({(a,k):int(v)})),
            SettingsFile='settings',ScheduleNextUpdate=lambda:scheduled.append(True),
            Utility=NS(GetCurrentRealTime=lambda:clock[0]),
@@ -77,6 +108,9 @@ class Dispatch(unittest.TestCase):
    check(1,0)
    clock[0]=10
    check(1,0)
+   ns['UI'].IsMenuOpen=lambda _:True
+   check(0,0)
+   ns['UI'].IsMenuOpen=lambda _:False
    settings['enablePairedMilkingAction']=0
    check(0,0)
    self.assertEqual(len(scheduled),2)

@@ -34,10 +34,23 @@ namespace MME::FittingReply
             bool read{};
         };
 
-        std::array<Reply, 24> replies{};
+        std::array<Reply, 27> replies{};
         int nextTicket{};
+        Clock::time_point quietUntil{};
+
+        // A short deadline also releases priority if the caller is interrupted.
+        bool Window(RE::StaticFunctionTag*, int seconds)
+        {
+            std::scoped_lock lock(mutex);
+            const auto now = Clock::now();
+            if (seconds < 0) quietUntil = {};
+            if (seconds > 0 && seconds <= 15) quietUntil = now + std::chrono::seconds(seconds);
+            return now < quietUntil;
+        }
+
         constexpr unsigned TopicID(unsigned index)
         {
+            if (index >= 24) return 0xF78 + 2 * (index - 24);
             return index < 18 ? 0xFB3 + 2 * index : 0xF82 + 2 * (index - 18);
         }
 
@@ -48,8 +61,11 @@ namespace MME::FittingReply
             if (!info || !result || !result->head) return result;
             // Reject unrelated dialogue before taking a lock. Local IDs alone are not unique.
             const auto id = info->GetFormID() & 0xFFF;
-            if (id < 0xF83 || id > 0xFD6) return result;
-            const auto index = id >= 0xFB4 ? (id - 0xFB4) / 2 : 18 + (id - 0xF83) / 2;
+            if (id < 0xF79 || id > 0xFD6) return result;
+            unsigned index;
+            if (id >= 0xFB4) index = (id - 0xFB4) / 2;
+            else if (id >= 0xF83) index = 18 + (id - 0xF83) / 2;
+            else index = 24 + (id - 0xF79) / 2;
             if (index >= replies.size() || info != replies[index].info) return result;
 
             std::scoped_lock lock(mutex);
@@ -57,7 +73,15 @@ namespace MME::FittingReply
             if (Clock::now() >= reply.until) return result;
             auto& text = result->head->responseText;
             if (!reply.name.empty() && !text.empty()) {
-                const std::string named = reply.name + "? " + text.c_str();
+                // Keep complete fallback sentences for VR and other languages.
+                std::string named = text.c_str();
+                if (auto pos = named.find("She's "); pos != std::string::npos)
+                    named.replace(pos, 3, reply.name);
+                else if (named.starts_with("There, she's ")) named.replace(7, 3, reply.name);
+                else if (named.starts_with("Her ")) named.replace(0, 3, reply.name + "'s");
+                else if (named.starts_with("I've taken her ")) named.replace(11, 3, reply.name + "'s");
+                else if (named.starts_with("Oh, it likes her ")) named.replace(13, 3, reply.name);
+                else named = reply.name + "? " + named;
                 text = named.c_str();
             }
             if (!reply.read && *debug)
@@ -101,6 +125,7 @@ namespace MME::FittingReply
 
     void Register(RE::BSScript::IVirtualMachine* vm)
     {
+        vm->RegisterFunction("FittingWindow", "MMEExtensionsNative", Window);
         vm->RegisterFunction("PrepareFittingReply", "MMEExtensionsNative", Prepare);
         vm->RegisterFunction("FittingReplyUnread", "MMEExtensionsNative", Unread);
     }
@@ -108,6 +133,7 @@ namespace MME::FittingReply
     void Reset()
     {
         std::scoped_lock lock(mutex);
+        quietUntil = {};
         for (auto& reply : replies) {
             // The hook reads info without locking. Keep it immutable after installation.
             reply.name.clear();
