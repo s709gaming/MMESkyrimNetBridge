@@ -200,7 +200,7 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
     If tool == "mme_follower"
         If StringUtil.Find(answer, "\"error\":") >= 0
             Rejected(tool)
-        ElseIf reply == "stage=following" || reply == "stage=dismissed" || reply == "stage=queued" || reply == "stage=already_following"
+        ElseIf reply == "stage=following" || reply == "stage=dismissed" || reply == "stage=queued" || reply == "stage=waiting" || reply == "stage=resumed" || reply == "stage=unchanged" || reply == "stage=already_following"
             Return
         ElseIf reply == "stage=stale"
             Show(MMELocalization.Text("The follower list changed. Check it and try again."))

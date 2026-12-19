@@ -27,6 +27,10 @@ String Function Owner(Actor who, Int facts) Global
     If StorageUtil.GetIntValue(who, "SeverFollow_Overflow", 0) && Game.GetModByName("SeverActions.esp") != 255
         Return "sever"
     EndIf
+    ; SkyrimNet can follow independently of vanilla factions and teammate flags.
+    If source == "mme" && MMEAlertsSkyrimNet.IsAvailable() && SkyrimNetApi.HasPackage(who, "FollowPlayer") > 0
+        Return "skyrimnet"
+    EndIf
     Return source
 EndFunction
 
@@ -51,6 +55,11 @@ EndFunction
 
 String Function Conflict(Actor who, Bool joining = False) Global
     Return Block(MMEExtensionsNative.FollowerFacts(who, joining), joining)
+EndFunction
+
+; A seated follower can stand up for an order. Sleep and scene restrictions still apply.
+String Function OrderBlock(Int facts, Bool remote) Global
+    Return Block(Math.LogicalAnd(facts, Math.LogicalNot(512)), remote)
 EndFunction
 
 String Function PauseReason(Actor who, MilkQUEST milk) Global

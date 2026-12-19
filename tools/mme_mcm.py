@@ -800,7 +800,7 @@ def build_server(server):
 
     @mcp.tool(annotations=ACTION)
     async def mme_follower(
-        action: Annotated[Literal["follow", "dismiss", "dismiss_all", "recheck"], Field(description="Give one order or dismiss the entire Milk Maid group.")],
+        action: Annotated[Literal["follow", "wait", "resume", "dismiss", "dismiss_all", "recheck"], Field(description="Give one order or dismiss the entire Milk Maid group.")],
         stamp: Annotated[str, Field(description="Copy the current stamp from mme_follower_status.")],
         confirm: Confirm,
         actor: Annotated[str | None, Field(description="NPC reference ID. Leave this out for dismiss_all.")] = None,

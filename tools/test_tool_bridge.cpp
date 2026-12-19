@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
         }
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 31 && catalog["api"] == 33 && names.contains("mme_mcm"));
+    assert(names.size() == 31 && catalog["api"] == 34 && names.contains("mme_mcm"));
     for (auto old : {"mme_list_settings","mme_get_setting","mme_set_setting","mme_settings_preview","mme_settings_apply","mme_settings_result"})
         assert(names.insert(old).second);
     std::ofstream("catalog.json") << catalog.dump(2);
@@ -125,6 +125,13 @@ int main(int argc, char** argv) {
     run("mme_follower_status",Json::object(), {"stage=checked|stamp=r1-1|count=0"}, "follower_status");
     const Json follow = {{"action","follow"},{"stamp","r1-1"},{"actor","0001A67C"},{"confirm",true}};
     assert(run("mme_follower",follow,{"stage=Following"},"follower_follow")["stage"] == "following");
+    auto waiting = run("mme_follower_status", Json::object(), {"stage=checked|assignment1=Wait|anchor=-16773674"}, "follower_status");
+    assert(waiting["assignment1"] == "wait" && waiting["anchor"] == "FF000DD6");
+    Json order = follow;
+    order["action"] = "wait";
+    assert(run("mme_follower",order,{"stage=waiting"},"follower_wait")["stage"] == "waiting");
+    order["action"] = "resume";
+    assert(run("mme_follower",order,{"stage=resumed"},"follower_resume")["stage"] == "resumed");
     assert(run("mme_follower",follow,{"stage=STALE"},"follower_follow").contains("hint"));
     auto follower = run("mme_follower_status", {{"actor","0001A66E"}},
         {"stage=checked|id=108142|lastOrderActor=108142|expected=-33441788|observed=-33441788|lastOrder=Following|essentialFollowers=True|protectedByMME=False|essential=True"}, "follower_status");

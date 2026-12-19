@@ -17,6 +17,8 @@ ReferenceAlias[] Slots
 ReferenceAlias[] Shields
 GlobalVariable[] Gates
 Package[] Expected
+Package[] Sandbox
+ReferenceAlias[] Points
 String[] Paused
 GlobalVariable DialogueGate
 GlobalVariable MovementGate
@@ -112,6 +114,8 @@ Function Recover()
     Shields = new ReferenceAlias[11]
     Gates = new GlobalVariable[11]
     Expected = new Package[11]
+    Sandbox = new Package[11]
+    Points = new ReferenceAlias[11]
     Paused = new String[11]
     Owners = new String[11]
     If DistanceMode < 1 || DistanceMode > 3
@@ -122,7 +126,14 @@ Function Recover()
         Slots[i] = GetAlias(i) as ReferenceAlias
         Shields[i] = protection.GetAlias(i) as ReferenceAlias
         Gates[i] = Game.GetFormFromFile(0x801 + i * 2, File) as GlobalVariable
-        Expected[i] = DistancePackage(i, DistanceMode)
+        Points[i] = GetAlias(i + 10) as ReferenceAlias
+        Sandbox[i] = Game.GetFormFromFile(0x831 + i, File) as Package
+        If Points[i] && Sandbox[i] && Points[i].GetReference() && Slots[i] && Slots[i].GetActorRef()
+            Expected[i] = Sandbox[i]
+        Else
+            ClearPoint(i)
+            Expected[i] = DistancePackage(i, DistanceMode)
+        EndIf
         If !Slots[i] || !Shields[i] || !Gates[i] || !Expected[i]
             Alarm(None, "startup broken slot " + i)
             Refreshing = False
@@ -181,7 +192,11 @@ Bool Function SetDistance(Int index)
     Package[] next = new Package[11]
     Int i = 1
     While i <= 10
-        next[i] = DistancePackage(i, mode)
+        If Waiting(i)
+            next[i] = Sandbox[i]
+        Else
+            next[i] = DistancePackage(i, mode)
+        EndIf
         If !next[i]
             Alarm(None, "missing distance package " + i)
             Writing = False
@@ -198,7 +213,7 @@ Bool Function SetDistance(Int index)
         i = 1
         While i <= 10
             Actor member = Slots[i].GetActorRef()
-            If member && Gates[i].GetValueInt() && member.Is3DLoaded() && !member.GetCurrentScene() && MMEFollowerCompatibility.Owner(member, MMEExtensionsNative.FollowerFacts(member, False)) == "mme"
+            If member && Gates[i].GetValueInt() == 1 && member.Is3DLoaded() && !member.GetCurrentScene() && MMEFollowerCompatibility.Owner(member, MMEExtensionsNative.FollowerFacts(member, False)) == "mme"
                 member.EvaluatePackage()
             EndIf
             i += 1
@@ -399,7 +414,7 @@ Bool Function MovementActive(Actor who)
     If slot < 1 || !who.Is3DLoaded() || Owners[slot] != "mme"
         Return False
     EndIf
-    If MovementGate.GetValueInt() != DistanceMode || !Gates[slot].GetValueInt()
+    If MovementGate.GetValueInt() != DistanceMode || Gates[slot].GetValueInt() != 1
         Return False
     EndIf
     Return who.GetCurrentPackage() == Expected[slot] && CanReadRoster(rev)
@@ -446,6 +461,138 @@ String Function CanInvite(Actor who, Bool dialogue = False)
         Return "full"
     EndIf
     Return ""
+EndFunction
+
+; The marker alias survives saves and temporary handoffs. The gate only controls movement.
+Bool Function Waiting(Int i)
+    Return Sandbox[i] && Expected[i] == Sandbox[i]
+EndFunction
+
+String Function Assignment(Int i)
+    If Waiting(i)
+        Return "wait"
+    EndIf
+    Return "follow"
+EndFunction
+
+Int Function MovementMode(Int i, Bool allow)
+    If !allow
+        Return 0
+    ElseIf Waiting(i)
+        Return 2
+    EndIf
+    Return 1
+EndFunction
+
+Function ClearPoint(Int i)
+    If Points[i]
+        ObjectReference point = Points[i].GetReference()
+        If point
+            Points[i].Clear()
+            point.Delete()
+        EndIf
+    EndIf
+EndFunction
+
+String Function ChangeOrder(Actor who, Bool stay, Int rev, Float clicked = -1.0)
+    If !Ready || Writing || rev != Revision || !who
+        Return "stale"
+    ElseIf DialogueActor
+        Return "busy"
+    ElseIf !Controls
+        Return "disabled"
+    EndIf
+    Writing = True
+    Float started = Utility.GetCurrentRealTime()
+    ResetTiming()
+    Int i = SlotOf(who)
+    String result = SetAssignment(i, who, stay, rev, clicked >= 0.0)
+    Float elapsed = Utility.GetCurrentRealTime() - started
+    LastOutcome = result
+    LastActor = who.GetFormID()
+    LastOrderRevision = Revision
+    If clicked >= 0.0
+        LastDispatch = started - clicked
+        If result == "waiting" || result == "resumed"
+            DialogueActor = who
+            ClickTime = clicked
+        Else
+            Debug.Notification(MMELocalization.Text("She couldn't change plans. Try again later."))
+        EndIf
+    EndIf
+    Writing = False
+    Trace("assignment actor=" + who + " slot=" + i + " result=" + result + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
+    Wake()
+    Return result
+EndFunction
+
+String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogue)
+    If !i
+        Return "not_following"
+    ElseIf !Points[i] || !Sandbox[i]
+        Alarm(who, "missing wait package or point in slot " + i)
+        Return "unavailable"
+    ElseIf stay == Waiting(i)
+        Return "unchanged"
+    ElseIf !MMEAlertsController.IsExtensionsEnabled()
+        Return "disabled"
+    EndIf
+    If Owners[i] != "mme"
+        Return "external"
+    EndIf
+    MilkQUEST milk = MMEState.Milk()
+    Int facts = MMEExtensionsNative.FollowerFacts(who, True)
+    String blocked = MMEFollowerCompatibility.OrderBlock(facts, !dialogue)
+    If blocked != ""
+        Return blocked
+    ElseIf MMEActorAssignment.ValidateRole(who, milk) != ""
+        Return "busy_actor"
+    EndIf
+    ; Dialogue keeps movement off. Reconcile checks scenes and animations after the reply.
+    If !dialogue && MMEFollowerCompatibility.PauseReason(who, milk) != ""
+        Return "busy_actor"
+    EndIf
+    Package target = Sandbox[i]
+    If stay
+        ObjectReference point = who.PlaceAtMe(Game.GetForm(0x3B), 1, True)
+        If !point
+            Alarm(who, "could not create wait point")
+            Return "unavailable"
+        EndIf
+        Points[i].ForceRefTo(point)
+        If Points[i].GetReference() != point
+            point.Delete()
+            Alarm(who, "could not bind wait point")
+            Return "unavailable"
+        EndIf
+    Else
+        target = DistancePackage(i, DistanceMode)
+    EndIf
+    ; Placing a marker can span frames. Check ownership again before enabling either package.
+    facts = MMEExtensionsNative.FollowerFacts(who, True)
+    Bool unsafe = MMEFollowerCompatibility.OrderBlock(facts, !dialogue) != ""
+    unsafe = unsafe || MMEFollowerCompatibility.Owner(who, facts) != "mme" || MMEAnimationSafety.GetOwner(who) != ""
+    If unsafe || !target || ShutdownPending || !Ready || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
+        If stay
+            ClearPoint(i)
+        EndIf
+        Return "stale"
+    EndIf
+    Gates[i].SetValue(0)
+    Expected[i] = target
+    Revision += 1
+    If !stay
+        ClearPoint(i)
+    EndIf
+    If dialogue
+        Paused[i] = "dialogue"
+    Else
+        StartMovement(i, who)
+    EndIf
+    If stay
+        Return "waiting"
+    EndIf
+    Return "resumed"
 EndFunction
 
 ; Record the invitation during the reply. Start following after dialogue closes.
@@ -583,7 +730,7 @@ Function StartMovement(Int i, Actor who)
     Issued = Utility.GetCurrentRealTime()
     TimedActor = who
     Paused[i] = ""
-    Gates[i].SetValue(1)
+    Gates[i].SetValue(MovementMode(i, True))
     who.EvaluatePackage()
 EndFunction
 
@@ -615,12 +762,17 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
         Wake()
         Return "release_failed"
     EndIf
+    Package releasedPackage = Expected[i]
+    If Waiting(i)
+        ClearPoint(i)
+        Expected[i] = DistancePackage(i, DistanceMode)
+    EndIf
     Revision += 1
     Paused[i] = ""
     Owners[i] = ""
     If !who.IsDeleted()
         StorageUtil.UnsetIntValue(who, "MMEExt.FollowSlot")
-        If who.Is3DLoaded() && !who.IsDead() && !who.IsDisabled() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == "" && who.GetCurrentPackage() == Expected[i]
+        If who.Is3DLoaded() && !who.IsDead() && !who.IsDisabled() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == "" && who.GetCurrentPackage() == releasedPackage
             who.EvaluatePackage()
         EndIf
     EndIf
@@ -796,7 +948,7 @@ Function Tick()
         EndIf
         If speaker == DialogueActor
             DialogueActor = None
-            If LastActor == speaker.GetFormID() && LastOutcome == "following"
+            If LastActor == speaker.GetFormID() && (LastOutcome == "following" || LastOutcome == "waiting" || LastOutcome == "resumed")
                 LastMenu = Utility.GetCurrentRealTime() - ClickTime
             EndIf
             Int slot = SlotOf(speaker)
@@ -883,7 +1035,7 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
     If owner != "mme" && (reason == "" || reason == "unloaded")
         reason = "external"
     EndIf
-    ; An unloaded follower still needs a package to travel across cells.
+    ; Keep the assigned package while unloaded, including a wait point in another cell.
     Bool allow = reason == "" || reason == "unloaded"
     Paused[i] = reason
     If allow && MMEAnimationSafety.GetOwner(who) != ""
@@ -891,14 +1043,15 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
         reason = "activity"
         Paused[i] = reason
     EndIf
-    If Gates[i].GetValueInt() != (allow as Int) && !Writing && rev == Revision && Ready
+    Int mode = MovementMode(i, allow)
+    If Gates[i].GetValueInt() != mode && !Writing && rev == Revision && Ready
         If starting && allow && LastMenu >= 0.0 && who.Is3DLoaded() && LastActor == who.GetFormID()
             StartMovement(i, who)
             LastResponse = Issued - ClickTime - LastMenu
             Trace("released actor=" + who + " movementSeconds=" + LastResponse)
         Else
-            Gates[i].SetValue(allow as Int)
-            Trace("movement actor=" + who + " enabled=" + allow + " reason=" + reason)
+            Gates[i].SetValue(mode)
+            Trace("movement actor=" + who + " mode=" + mode + " reason=" + reason)
             If who.Is3DLoaded() && !who.GetCurrentScene() && (allow || who.GetCurrentPackage() == Expected[i])
                 who.EvaluatePackage()
             EndIf
@@ -931,11 +1084,17 @@ String Function Status(Actor who)
         result += "|essential=" + who.IsEssential()
         If i > 0
             result += "|protectedByMME=" + (Shields[i].GetActorRef() == who)
-            result += "|movementOwner=" + Owners[i] + "|assignment=follow|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + Expected[i].GetFormID()
+            result += "|movementOwner=" + Owners[i] + "|assignment=" + Assignment(i) + "|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + Expected[i].GetFormID()
+            If Waiting(i)
+                ObjectReference point = Points[i].GetReference()
+                If point
+                    result += "|anchor=" + point.GetFormID() + "|anchorDistance=" + who.GetDistance(point)
+                EndIf
+            EndIf
             If who.Is3DLoaded()
                 Package observed = who.GetCurrentPackage()
                 If observed
-                    result += "|observed=" + observed.GetFormID() + "|packageActive=" + (observed == Expected[i])
+                    result += "|observed=" + observed.GetFormID() + "|packageActive=" + (Gates[i].GetValueInt() > 0 && observed == Expected[i])
                 EndIf
                 result += "|distance=" + who.GetDistance(Game.GetPlayer())
             EndIf
@@ -947,7 +1106,7 @@ String Function Status(Actor who)
         While j <= 10
             Actor member = Slots[j].GetActorRef()
             If member
-                result += "|slot" + j + "=" + member.GetFormID()
+                result += "|slot" + j + "=" + member.GetFormID() + "|assignment" + j + "=" + Assignment(j)
             EndIf
             j += 1
         EndWhile

@@ -32,7 +32,7 @@ constexpr Tool tools[] = {
     {"mme_armor_conversion", "actor action kind", "Add or remove one fitting on worn clothing. Use action add or remove and kind milk, living, parasite or dwemer. Unlock first. Other copies stay unchanged.", true},
     {"mme_armor_service", "actor action days?", "Use refit, unlock, remove or lock. Only lock takes days (0.1 to 30 game days). Remove takes off special armor. To detach a fitting use mme_armor_conversion.", true},
     {"mme_follower_status", "actor=all", "Read the roster and stamp, or check one NPC for movement ownership, protection and delays. Negative times mean no sample."},
-    {"mme_follower", "action stamp actor?", "Copy the stamp from mme_follower_status. Use follow, dismiss or recheck for one NPC. Omit actor for dismiss_all.", true},
+    {"mme_follower", "action stamp actor?", "Copy the stamp from mme_follower_status. Use follow, wait, resume, dismiss or recheck for one NPC. Omit actor for dismiss_all.", true},
     {"mme_leak_status", "actor=player", "Check one loaded actor for equipped leaks, DW overrides, pending requests and duplicate risks. Milk FX rendering is unknown."},
     {"mme_leak_trigger", "trigger value", "Set dw_player or dw_npc for this save, or fx_climax, fx_sexlab, fx_spank or fx_breastplay for all saves. Use on or off. Check mme_leak_status first. Before enabling DW, disable fx_climax and fx_sexlab.", true},
     {"mme_milk_market", "", "Compare Sell All gold and demand across ten markets for the player's bottled milk. No sale or fees."},
@@ -255,7 +255,7 @@ Strings plan(const Text& name, const Json& a) {
         add(arg("actor") == "all" ? "all" : reference(arg("actor")), "follower_status");
     } else if (name == "mme_follower") {
         const auto action = lower(arg("action"));
-        require(action == "follow" || action == "dismiss" || action == "dismiss_all" || action == "recheck", "Unknown follower order.");
+        require(action == "follow" || action == "wait" || action == "resume" || action == "dismiss" || action == "dismiss_all" || action == "recheck", "Unknown follower order.");
         require((action == "dismiss_all") != a.contains("actor"), "Omit actor only for dismiss_all.");
         const auto who = a.contains("actor") ? reference(arg("actor")) : "all";
         require(who != "player", "Select a Milk Maid NPC.");
@@ -614,15 +614,18 @@ Json formatReply(const Text& name, const Json& args, const Strings& tasks, const
         if (stage == "disabled") out["hint"] = "Enable Follower Controls or use dismiss_all.";
         if (stage == "unavailable") out["hint"] = "Check that Milk Maid Followers is installed and ready.";
         if (stage == "busy") out["hint"] = "The roster is changing. Read it again.";
+        if (stage == "external") out["hint"] = "Use the framework that controls her movement.";
         if (stage == "queued") out["hint"] = "Recheck requested. Read the NPC's status again.";
         for (auto key : {"lastOrder", "assignment", "blocked", "movementOwner", "pause"}) {
             if (out.contains(key)) out[key] = lower(out[key].get<Text>());
         }
         // Papyrus returns signed form IDs, including negative light-plugin IDs.
-        for (auto key : {"lastOrderActor", "expected", "observed"}) {
+        for (auto key : {"lastOrderActor", "expected", "observed", "anchor"}) {
             if (out.contains(key)) out[key] = hexID(out[key].dump());
         }
         for (int i = 1; i <= 10; ++i) {
+            const auto assignment = "assignment" + std::to_string(i);
+            if (out.contains(assignment)) out[assignment] = lower(out[assignment].get<Text>());
             const auto key = "slot" + std::to_string(i);
             if (out.contains(key)) out[key] = hexID(out[key].is_string() ? out[key].get<Text>() : out[key].dump());
         }
@@ -736,7 +739,7 @@ Text Catalog() {
         }
         rows.push_back(item);
     }
-    return dump({{"api",33},{"tools",rows},
+    return dump({{"api",34},{"tools",rows},
         {"use","Load a save. Start with mme_troubleshoot for one character. Use player or an eight-digit hex reference ID from mme_roster. "
                  "SkyLink calls MMEExtensionsAPI.RunTool(name, JSON text). SkyrimNet calls MMESetting(ticket, name, run_tool, JSON text) and reads the matching MMESettingReply. "
                  "Use {} for no inputs. ? means optional, = gives the default. Send text except offset (number), include flags and confirm (true/false). "

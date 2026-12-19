@@ -105,11 +105,11 @@ greeting.Responses.Clear();
 greeting.Responses.Add(opening);
 var existing = opening.LinkTo.Select(x => x.FormKey).ToArray();
 mod.DialogTopics.Add(greeting);
-Dialogue(false, "Follow me on a milky adventure!", "Oh, absolutely! The girls are already bouncing with excitement!");
-Dialogue(true, "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
+Dialogue("Invite", "Follow me on a milky adventure!", "Oh, absolutely! The girls are already bouncing with excitement!");
+Dialogue("Dismiss", "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
 
-void Dialogue(bool dismiss, string prompt, string reply) {
-    string action = dismiss ? "Dismiss" : "Invite";
+void Dialogue(string action, string prompt, string reply) {
+    bool dismiss = action == "Dismiss";
     string name = "MMEExt_Follower" + action;
     var branch = new DialogBranch(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
         EditorID = name + "Branch", Flags = 0, Quest = new FormLink<IQuestGetter>(quest.FormKey)
@@ -137,19 +137,36 @@ void Dialogue(bool dismiss, string prompt, string reply) {
     info.Responses.Add(new DialogResponse { Text = reply, ResponseNumber = 1, Emotion = Emotion.Happy, EmotionValue = 30 });
     info.Conditions.Add(Enabled(controls));
     info.Conditions.Add(new ConditionFloat { Data = new IsChildConditionData(), ComparisonValue = 0 });
-    if (!dismiss) {
-        info.Conditions.Add(Member(FormKey.Factory("04D53B:MilkModNEW.esp"), 1));
-        // A follower managed elsewhere can join without receiving our movement package.
-        info.Conditions.Add(new ConditionFloat { Data = new GetSleepingConditionData(), ComparisonValue = 0 });
+    if (action is "Wait" or "Resume") {
+        // One reply per slot pairs the speaker with her own movement gate.
+        for (int i = 1; i <= count; ++i) {
+            var response = i == 1 ? info.DeepCopy() : info.Duplicate(mod.GetNextFormKey());
+            response.EditorID += i.ToString("D2");
+            response.Conditions.Add(new ConditionFloat {
+                Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i }, ComparisonValue = 1
+            });
+            var state = Enabled(gates[i]);
+            state.ComparisonValue = action == "Wait" ? 1 : 2;
+            response.Conditions.Add(state);
+            response.Conditions.Add(Member(current, 0));
+            response.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+            topic.Responses.Add(response);
+        }
+    } else {
+        if (!dismiss) {
+            info.Conditions.Add(Member(FormKey.Factory("04D53B:MilkModNEW.esp"), 1));
+            // A follower managed elsewhere can join without receiving our movement package.
+            info.Conditions.Add(new ConditionFloat { Data = new GetSleepingConditionData(), ComparisonValue = 0 });
+        }
+        // Invite requires all ten misses. Dismiss needs any one matching slot.
+        for (int i = 1; i <= count; i++) {
+            info.Conditions.Add(new ConditionFloat {
+                Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i },
+                ComparisonValue = dismiss ? 1 : 0, Flags = dismiss && i < count ? Condition.Flag.OR : 0
+            });
+        }
+        topic.Responses.Add(info);
     }
-    // Invite requires all ten misses. Dismiss needs any one matching slot.
-    for (int i = 1; i <= count; i++) {
-        info.Conditions.Add(new ConditionFloat {
-            Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i },
-            ComparisonValue = dismiss ? 1 : 0, Flags = dismiss && i < count ? Condition.Flag.OR : 0
-        });
-    }
-    topic.Responses.Add(info);
     mod.DialogTopics.Add(topic);
     opening.LinkTo.Insert(opening.LinkTo.Count - 3, new FormLink<IDialogTopicGetter>(topic.FormKey));
 }
@@ -176,6 +193,43 @@ foreach (var (mode, label, distance) in new[] { (2, "Close", 120), (3, "Far", 30
         quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(pack.FormKey));
     }
 }
+// Append new forms so existing saves keep every published ID.
+quest.NextAliasID = 2 * count + 1;
+for (int i = 1; i <= count; ++i) {
+    quest.Aliases.Add(new QuestAlias {
+        ID = (uint)(count + i), Name = $"MMEExt_WaitPoint{i:D2}",
+        Type = QuestAlias.TypeEnum.Reference, Flags = QuestAlias.Flag.Optional
+    });
+    var sandbox = new Package(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
+        EditorID = $"MMEExt_WaitHere{i:D2}", Type = Package.Types.Package,
+        // Skyrim resolves the wait point against the package's owning quest.
+        OwnerQuest = new FormLinkNullable<IQuestGetter>(quest.FormKey),
+        PackageTemplate = new FormLink<IPackageGetter>(FormKey.Factory("01C254:Skyrim.esm")),
+        DataInputVersion = 10, PreferredSpeed = Package.Speed.Walk,
+        ScheduleMonth = -1, ScheduleHour = -1, ScheduleMinute = -1, ScheduleDayOfWeek = Package.DayOfWeek.Any,
+        InteruptFlags = Package.InterruptFlag.HellosToPlayer | Package.InterruptFlag.ReactionToPlayerActions
+    };
+    sandbox.Data.Add(0, new PackageDataLocation { Location = new LocationTargetRadius {
+        Target = new LocationFallback { Type = LocationTargetRadius.LocationType.AliasForReference, Data = count + i },
+        Radius = 512
+    }});
+    foreach (sbyte key in new sbyte[] {14, 1, 3, 4, 5, 6, 31, 7, 25, 27})
+        sandbox.Data.Add(key, new PackageDataBool { Data = key is 1 or 4 or 5 or 6 or 31 });
+    sandbox.Data.Add(29, new PackageDataFloat { Data = 50 });
+    var active = Enabled(movement);
+    active.CompareOperator = CompareOperator.GreaterThan;
+    active.ComparisonValue = 0;
+    sandbox.Conditions.Add(active);
+    var wait = Enabled(gates[i]);
+    wait.ComparisonValue = 2;
+    sandbox.Conditions.Add(wait);
+    sandbox.Conditions.Add(Member(current, 0));
+    sandbox.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+    mod.Packages.Add(sandbox);
+    quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(sandbox.FormKey));
+}
+Dialogue("Wait", "Stay here and give those melons a little rest.", "Finally! These girls have been bouncing halfway across Skyrim!");
+Dialogue("Resume", "Come on, let's get those melons moving!", "Lead the way! I'll bring the refreshments!");
 mod.WriteToBinary(path);
 var check = SkyrimMod.CreateFromBinary(path, SkyrimRelease.SkyrimSE);
 var q = check.Quests.Single(x => x.FormKey == quest.FormKey);
@@ -184,24 +238,37 @@ var nested = check.DialogTopics.Single(t => t.FormKey == original.FormKey);
 var links = nested.Responses.Single().LinkTo.Select(x => x.FormKey).ToArray();
 var added = check.DialogTopics.Where(t => t.FormKey.ModKey == mod.ModKey).Select(t => t.FormKey).ToHashSet();
 var overrides = new HashSet<FormKey> { original.FormKey, opening.FormKey };
-if (nested.Responses.Single().FormKey != opening.FormKey || links.Length != existing.Length + 2 ||
-    !links.Where(key => !added.Contains(key)).SequenceEqual(existing) || !added.SetEquals(links.Skip(existing.Length - 3).Take(2)) ||
+if (nested.Responses.Single().FormKey != opening.FormKey || links.Length != existing.Length + 4 ||
+    !links.Where(key => !added.Contains(key)).SequenceEqual(existing) || !added.SetEquals(links.Skip(existing.Length - 3).Take(4)) ||
     check.DialogBranches.Any(b => b.Flags.GetValueOrDefault().HasFlag(DialogBranch.Flag.TopLevel)) ||
     check.Quests.Count != 2 || shields.Aliases.Count != count)
     throw new InvalidDataException("Unexpected follower dialogue or protection change");
 if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
     || check.EnumerateMajorRecords().Any(x => x.IsDeleted || (x.FormKey.ModKey == mod.ModKey ? x.FormKey.ID > 0xFFF : !overrides.Contains(x.FormKey)))
     || !check.ModHeader.MasterReferences.Select(m => m.Master.FileName.String).ToHashSet().SetEquals(["Skyrim.esm", "MilkModNEW.esp", "MMEAlert.esp"])
-    || q.Aliases.Count != count + 1 || q.VirtualMachineAdapter!.Aliases.Count != count + 1
-    || check.DialogTopics.Count != 3
+    || q.Aliases.Count != 2 * count + 1 || q.VirtualMachineAdapter!.Aliases.Count != count + 1
+    || check.DialogTopics.Count != 5
     || check.DialogTopics.Where(t => added.Contains(t.FormKey)).SelectMany(t => t.Responses).Count(r =>
         !r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData or GetSittingConditionData) &&
         r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1
-    || check.Packages.Count != count * 3 || check.Globals.Count != count + 2)
+    || check.Packages.Count != count * 4 || check.Globals.Count != count + 2)
     throw new InvalidDataException("Invalid follower component");
 for (int i = 1; i <= count; i++) {
     var slot = q.Aliases.Single(a => a.ID == i);
-    if (slot.PackageData.Count != 3) throw new InvalidDataException("Missing distance");
+    if (slot.PackageData.Count != 4) throw new InvalidDataException("Missing distance");
+    var waitPack = check.Packages.Single(p => p.FormKey == slot.PackageData[3].FormKey);
+    var point = ((PackageDataLocation)waitPack.Data[0]).Location!;
+    if (waitPack.FormKey.ID != 0x831 + i || waitPack.OwnerQuest.FormKey != q.FormKey || point.Radius != 512 ||
+        point.Target is not LocationFallback { Type: LocationTargetRadius.LocationType.AliasForReference } alias ||
+        alias.Data != count + i || ((ConditionFloat)waitPack.Conditions[1]).ComparisonValue != 2)
+        throw new InvalidDataException($"Invalid wait point for slot {i}");
+    foreach (var action in new[] {"Wait", "Resume"}) {
+        var replies = check.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).Responses;
+        var reply = replies.Single(r => r.Conditions.Any(c => c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == i));
+        if (replies.Count != count || ((ConditionFloat)reply.Conditions[3]).ComparisonValue != (action == "Wait" ? 1 : 2) ||
+            ((GetGlobalValueConditionData)reply.Conditions[3].Data).Global.Link.FormKey != gates[i].FormKey)
+            throw new InvalidDataException($"Wrong {action} dialogue for slot {i}");
+    }
     for (int m = 0; m < 3; ++m) {
         var variant = check.Packages.Single(p => p.FormKey == slot.PackageData[m].FormKey);
         if (((ConditionFloat)variant.Conditions[0]).ComparisonValue != m + 1 ||

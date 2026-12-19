@@ -7,3 +7,15 @@ EndFunction
 Function Fragment_Dismiss(ObjectReference speaker)
     (GetOwningQuest() as MMEActorManager).Choose(speaker as Actor, True, Utility.GetCurrentRealTime())
 EndFunction
+
+Function Fragment_Wait(ObjectReference speaker)
+    Float clicked = Utility.GetCurrentRealTime()
+    MMEActorManager manager = GetOwningQuest() as MMEActorManager
+    manager.ChangeOrder(speaker as Actor, True, manager.Revision, clicked)
+EndFunction
+
+Function Fragment_Resume(ObjectReference speaker)
+    Float clicked = Utility.GetCurrentRealTime()
+    MMEActorManager manager = GetOwningQuest() as MMEActorManager
+    manager.ChangeOrder(speaker as Actor, False, manager.Revision, clicked)
+EndFunction

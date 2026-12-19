@@ -47,6 +47,8 @@ String Function Tool(String reference, String actionName, String stamp) Global
     EndIf
     If actionName == "dismiss_all" && !who
         Return "stage=" + service.DismissAll(revision)
+    ElseIf who && (actionName == "wait" || actionName == "resume")
+        Return "stage=" + service.ChangeOrder(who, actionName == "wait", revision)
     ElseIf actionName == "recheck" && who && service.SlotOf(who) > 0
         service.Wake()
         Return "stage=queued"

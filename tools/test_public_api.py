@@ -123,21 +123,42 @@ class Followers(unittest.TestCase):
         manager = (SCRIPTS / "MMEActorManager.psc").read_text()
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         env.update(PapyrusUtil=NS(ActorArray=lambda n: [None] * n, ResizeActorArray=lambda a, n: a[:n]),
-                   Owners=[""] * 11, Gates=[NS(GetValueInt=lambda: 1)] * 11,
+                   Owners=[""] * 11, Sandbox=[None] * 11, Gates=[NS(GetValueInt=lambda: 1)] * 11,
                    MovementGate=NS(GetValueInt=lambda: 1), DistanceMode=1, Expected=list(range(11)),
                    CanInvite=lambda who: "no_sight")
         for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"), ("SlotOf", "who"),
                          ("FollowerSlot", "who"), ("FollowerCount", ""), ("Followers", ""),
+                         ("Waiting", "i"), ("Assignment", "i"), ("MovementMode", "i, allow"),
                          ("MovementOwner", "who"), ("MovementActive", "who"), ("InviteBlock", "who")):
             exec(translate(fn, args, manager), env)
         self.service = NS(**env)
         env["MMEActorManagerAPI"] = NS(Get=lambda: self.service)
         for fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider",
-                   "IsMilkMaidFollower", "GetFollowerMovementOwner", "IsFollowerMovementActive",
+                   "IsMilkMaidFollower", "GetFollowerAssignment", "GetFollowerMovementOwner", "IsFollowerMovementActive",
                    "GetFollowerBlockReason", "IsMilkLeaking"):
             args = "" if fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider") else "target"
             exec(translate(fn, args, api.replace("MMEActorManager manager =", "manager =")), env)
         return NS(**env)
+
+    def test_wait_is_independent_of_pause_and_follow_distance(self):
+        api = self.public_api()
+        a = actor()
+        a.Is3DLoaded = lambda: True
+        self.roster[2].occupant = a
+        api.Owners[2] = "mme"
+        self.assertEqual(api.GetFollowerAssignment(a), "follow")
+        self.assertEqual(api.MovementMode(2, True), 1)
+        api.Sandbox[2] = api.Expected[2] = 900
+        api.Gates[2] = NS(GetValueInt=lambda: 2)
+        a.GetCurrentPackage = lambda: 900
+        self.assertEqual(api.GetFollowerAssignment(a), "wait")
+        self.assertFalse(api.IsFollowerMovementActive(a))
+        self.assertEqual(api.MovementMode(2, True), 2)
+        self.assertEqual(api.MovementMode(2, False), 0)
+        api.Owners[2] = "sever"
+        self.assertEqual(api.GetFollowerAssignment(a), "wait")
+        self.roster[2].occupant = None
+        self.assertEqual(api.GetFollowerAssignment(a), "none")
 
     def test_public_snapshot_and_movement(self):
         api = self.public_api()
@@ -288,7 +309,7 @@ class Menu(unittest.TestCase):
     def test_tool_catalog_and_papyrus_agree(self):
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         version = int(api.split("Int Function GetAPIVersion()", 1)[1].split("Return", 1)[1].split()[0])
-        self.assertEqual(version, 33)
+        self.assertEqual(version, 34)
         self.assertIn('{"api",%d}' % version, (ROOT / "src/ToolBridge.cpp").read_text())
 
 

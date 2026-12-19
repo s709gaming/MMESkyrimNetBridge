@@ -7,9 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 33
+    Return 34
 EndFunction
 
+; Version 34 adds the saved follower assignment and Wait and Resume orders.
 ; Version 33 adds follower and leak queries, plus follower and fitting events.
 ; Version 32 adds optional Milk Maid Follower status and orders.
 ; Version 31 combines the menu tools in mme_mcm. Older calls still work.
@@ -579,6 +580,26 @@ String Function GetFollowerMovementOwner(Actor target) Global
         Return "unavailable"
     EndIf
     Return manager.MovementOwner(target)
+EndFunction
+
+; The saved order survives scenes and temporary control by another framework.
+String Function GetFollowerAssignment(Actor target) Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager
+        Return "unavailable"
+    EndIf
+    Int rev = manager.Revision
+    Int slot = manager.FollowerSlot(target)
+    If slot < 0
+        Return "unavailable"
+    ElseIf !slot
+        Return "none"
+    EndIf
+    String order = manager.Assignment(slot)
+    If !manager.CanReadRoster(rev)
+        Return "unavailable"
+    EndIf
+    Return order
 EndFunction
 
 ; True while Skyrim is running our follow package. A nearby follower may stand still.

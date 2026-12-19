@@ -26,3 +26,4 @@ Bool Function IsPlayerTTSFinished() Global Native
 String Function RenderTemplate(String templateName, String variableName, String variableValue) Global Native
 Bool Function IsVirtualEntity(String entityUuid) Global Native
 Int Function DirectNarrationByUUID(String content, String originatorUuid, String targetUuid = "") Global Native
+Int Function HasPackage(Actor akActor, String packageName) Global Native

@@ -1,12 +1,20 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **33**.
+for other Skyrim mods. The current API version is **34**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
 internal implementation details and may change while the public API remains
 compatible.
+
+## Follower assignments (API 34)
+
+Check `MMEExtensionsAPI.GetAPIVersion() >= 34` before calling
+`GetFollowerAssignment(actor)`. It returns `follow`, `wait`, `none` for a nonmember,
+or `unavailable` while the roster is changing or missing. The order survives
+temporary handoffs. Check the movement owner separately. A waiting Maid still
+counts as a follower, and `IsFollowerMovementActive(actor)` returns false.
 
 ## Followers, leaks and fittings (API 33)
 
@@ -29,7 +37,7 @@ the roster can return an empty array and membership checks can return false.
 Check the count for -1 before treating an empty group as a dismissal.
 Keep actor references because slot numbers can be reused.
 
-Movement owners are `mme`, `nff`, `sever`, `vanilla` and `teammate`.
+Movement owners are `mme`, `nff`, `sever`, `skyrimnet`, `vanilla` and `teammate`.
 `nff_reserved` means MME is leaving movement to NFF. A nonmember returns
 `none`. Missing data returns `unavailable`. During a handoff, the reported
 owner can change before Skyrim selects a package.
@@ -75,7 +83,9 @@ Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, previe
 - GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
 - ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
 
-## Tool catalog (API 28 to 33)
+## Tool catalog (API 28 to 34)
+
+Version 34 adds `wait` and `resume` to `mme_follower`. Read the current assignment and stamp with `mme_follower_status` before ordering.
 
 Version 32 adds `mme_follower_status` and `mme_follower` for [Milk Maid Followers](Milk-Maid-Followers.md). Check the returned stage before sending an order. The companion plugin is optional.
 
@@ -125,7 +135,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `33` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
+Returns `34` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
 
 ### Actions and actor details in version 27
 
