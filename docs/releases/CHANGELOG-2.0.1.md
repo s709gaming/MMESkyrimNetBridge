@@ -1,5 +1,9 @@
 # 🥛 MME Extensions v2.0.1 — Draft
 
+## 📝 Summary
+
+This update focuses on bug fixes, consistency, and better performance, with some extra love for male players outfitting their Milk Maids. After all, you don’t need a pair of your own to manage a dairy farm!
+
 ## ✨ Improvements
 
 - 👀 **Armor and Arousal Checks** — In our test with seven people at the Bannered Mare, armor checks took 12% less time and arousal checks took 23% less. We swear we were there for research!
