@@ -932,7 +932,7 @@ Function BeginApproach()
             Finish(False, "patron preparation handoff failed")
             Return
         EndIf
-        Deadline = Utility.GetCurrentRealTime() + 10.0
+        Deadline = Utility.GetCurrentRealTime() + 5.0
         StartTravelTiming(Patron, PlayerTravelPackage())
         Trace("player approach | owned run assigned")
         Return
@@ -960,7 +960,7 @@ Function BeginApproach()
         Finish(False, "preparation approach handoff failed")
         Return
     EndIf
-    Deadline = Utility.GetCurrentRealTime() + 10.0
+    Deadline = Utility.GetCurrentRealTime() + 5.0
     StartTravelTiming(Maid, route)
     Trace("preparation ready | both standing | travel=True | distance=" + distance + " | elapsed=" + (Utility.GetCurrentRealTime() - RequestedAt))
 EndFunction
