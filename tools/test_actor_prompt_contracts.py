@@ -12,7 +12,7 @@ class Contracts(unittest.TestCase):
   for n in ['SendCapacityMilestone','SendNearbyMilkStatuses','SendNearbyArmorStatuses']:
    self.assertNotIn('RegisterShortLivedEvent',fn(b,n));self.assertNotIn('.'+n+'(',c)
   self.assertNotIn('NextSkyrimNetUpdate = now',c)
-  for token in ['UpdateCapacityState(candidate)','MMEMilkLeakAPI.Observe(MilkFXBelow, NearbyRange)','QueueAutoSelfMilking(candidate)','PlayCapacityReaction(soundActor, soundKind)']:
+  for token in ['Int crossing = ReadCapacityCrossing(candidate)','MMEMilkLeakAPI.Observe(MilkFXBelow, NearbyRange)','QueueAutoSelfMilking(candidate)','PlayCapacityReaction(soundActor, soundKind)']:
    self.assertIn(token,c)
   self.assertNotIn('EvaluateMilkMaidFlavor(candidate)',fn(c,'ScanNearbyMilkMaids'))
  def test_read_only_framework_boundaries(self):
