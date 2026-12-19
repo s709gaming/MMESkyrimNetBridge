@@ -292,7 +292,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ## 🥚 OMania Integration
 
-> [OMania setup](REQUIREMENTS.md#omania)
+> [OMania](https://www.loverslab.com/files/file/47587-omania/) | [Setup](REQUIREMENTS.md#omania)
 
 - Compatible pregnancy events can transform characters into Milk Maids.
 - Get eggnant, become a Milk Maid, and embrace your new calling!

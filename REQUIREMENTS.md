@@ -98,7 +98,7 @@ Install Estrus Unified with its DLL and scripts, enable `EstrusUnified.esp`, and
 
 ### OMania
 
-An implanted pregnancy from **OMania** can turn a character into a Milk Maid.
+An implanted pregnancy from [OMania](https://www.loverslab.com/files/file/47587-omania/) can turn a character into a Milk Maid.
 
 Install OMania and its requirements, enable `OMania.esp`, then select **Install OMania compatibility** in the MME Extensions installer.
 
