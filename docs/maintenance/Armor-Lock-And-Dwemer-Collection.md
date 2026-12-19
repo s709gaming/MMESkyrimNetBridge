@@ -29,6 +29,19 @@ Missing collection prerequisites raise a deduplicated alarm and run sequence
 cleanup before returning. These changes do not diagnose or fix unrelated stuck
 furniture or animation states.
 
+## Vendor armor removal
+
+Blacksmiths, alchemists and court mages who trade can all help with an
+"embarrassing armor accident." Choose *Mine* for your locked suit or
+*My followers'* for nearby followers and friendly allies. The group option
+checks living, tentacle and Dwemer armor in your current cell. Allies can
+get help even if they aren't Milk Maids.
+
+For a removable fitting, ask the matching specialist. Blacksmiths handle
+milking fittings, alchemists handle living fittings and court mages handle
+tentacle fittings. Choose yourself or one of the three nearest
+eligible Milk Maids.
+
 ## Stripping thresholds
 
 [MMEArmorScript](../../Source/Scripts/MMEArmorScript.psc) checks fullness
