@@ -177,6 +177,10 @@ Bool Function TryPresentation(Actor target, Armor equippedArmor, String sourceLa
 EndFunction
 
 Bool Function TryPresentationContext(Actor target, Armor equippedArmor, String sourceLabel, Bool allowRepeat, Int storyMode, Bool initialLock) Global
+    Return Present(target, equippedArmor, sourceLabel, allowRepeat, storyMode, initialLock, True)
+EndFunction
+
+Bool Function Present(Actor target, Armor equippedArmor, String sourceLabel, Bool allowRepeat, Int storyMode, Bool initialLock, Bool showPopup) Global
     Report("presentation entry | actor=" + target + " | initial lock=" + initialLock + " | source=" + sourceLabel)
     Bool trapStory = storyMode == 1
     If target == None || equippedArmor == None
@@ -229,14 +233,17 @@ Bool Function TryPresentationContext(Actor target, Armor equippedArmor, String s
         Return False
     EndIf
 
-    String poolName = GetStoryPool(armorClass)
-    If trapStory
-        poolName = GetTrapStoryPool(armorClass)
-    ElseIf storyMode == 2
-        poolName = GetRepeatStoryPool(armorClass)
+    ; The wearer picker already has a spoken reply. Keep the equip reaction unobstructed.
+    If showPopup
+        String poolName = GetStoryPool(armorClass)
+        If trapStory
+            poolName = GetTrapStoryPool(armorClass)
+        ElseIf storyMode == 2
+            poolName = GetRepeatStoryPool(armorClass)
+        EndIf
+        Bool storyShown = MMEStoryPopup.ShowRandomStoryPopup(target, GetConfigFile(), poolName, GetFallbackStory(armorClass), requestLabel)
+        Report("story result=" + storyShown + " | actor=" + GetActorName(target) + " | pool=" + poolName)
     EndIf
-    Bool storyShown = MMEStoryPopup.ShowRandomStoryPopup(target, GetConfigFile(), poolName, GetFallbackStory(armorClass), requestLabel)
-    Report("story result=" + storyShown + " | actor=" + GetActorName(target) + " | pool=" + poolName)
     Int soundResult = MMEReactionSounds.PlayPresentationHighMoan(target, requestLabel)
     Report("sound result=" + soundResult + " | actor=" + GetActorName(target) + " | class=" + armorType)
 

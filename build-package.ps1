@@ -659,6 +659,7 @@ New-Item -ItemType Directory -Force (Join-Path $packageDocs 'licenses') | Out-Nu
 Copy-Item -LiteralPath (Join-Path $projectRoot "extern/oar-api") -Destination (Join-Path $packageDocs "licenses/OAR-API") -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/Milk-Fullness-API.md") -Destination $packageDocs
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\licenses\nlohmann-json.txt') -Destination (Join-Path $packageDocs 'licenses')
+Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\licenses\MinHook.txt') -Destination (Join-Path $packageDocs 'licenses')
 
 New-Item -ItemType Directory -Force (Join-Path $stageDir 'SKSE/Plugins/StorageUtilData/MMEAlerts') | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'SKSE/Plugins/StorageUtilData/MMEAlerts/Localization') -Destination (Join-Path $stageDir 'SKSE/Plugins/StorageUtilData/MMEAlerts') -Recurse -Force

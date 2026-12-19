@@ -241,17 +241,19 @@ Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool addin
     If !result
         Return False
     EndIf
-    ; Let the vendor answer before the armor story takes over the screen.
+    ; Give the spoken confirmation a head start on the equip reaction.
     If vendor
         MMEVendorRecipients.Speak(vendor, wearer, route)
-        Utility.Wait(0.25)
     EndIf
     If adding && Identity(wearer, item) == identity
         MMECustomArmorRegistry.ApplyEquipEffects(wearer, item, False)
         If !playStory
             Return True
         EndIf
-        If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableRepeatOrdinaryArmorStories", 1) == 1
+        Bool repeat = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableRepeatOrdinaryArmorStories", 1) == 1
+        If vendor
+            MMEArmorIntroduction.Present(wearer, item, "Vendor fitting", repeat, 0, False, False)
+        ElseIf repeat
             MMEExtensionsAPI.TryRepeatArmorEquipStory(wearer, item)
         Else
             MMEArmorIntroduction.TryIntroduction(wearer, item, "Individual armor fitting service")

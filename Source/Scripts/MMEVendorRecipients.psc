@@ -375,27 +375,27 @@ EndFunction
 
 String Function Question(Int route) Global
     If route == 1
-        Return MMELocalization.Text("Who gets the fittings?")
+        Return MMELocalization.Text("Add milking fittings")
     ElseIf route == 2
-        Return MMELocalization.Text("Whose girls need a little breathing room?")
+        Return MMELocalization.Text("Remove milking fittings")
     ElseIf route == 3
-        Return MMELocalization.Text("Who needs a little affection?")
+        Return MMELocalization.Text("Add a living attachment")
     ElseIf route == 4
-        Return MMELocalization.Text("Who's had enough affection?")
+        Return MMELocalization.Text("Remove a living attachment")
     ElseIf route == 5
-        Return MMELocalization.Text("Who's feeling adventurous?")
+        Return MMELocalization.Text("Add tentacles")
     ElseIf route == 6
-        Return MMELocalization.Text("Whose tentacles need a new home?")
+        Return MMELocalization.Text("Remove tentacles")
     ElseIf route == 7
-        Return MMELocalization.Text("Who gets the Dwemer attachment?")
+        Return MMELocalization.Text("Add a Dwemer attachment")
     ElseIf route == 8
-        Return MMELocalization.Text("Whose Dwemer attachment should I remove?")
+        Return MMELocalization.Text("Remove a Dwemer attachment")
     EndIf
     Return ""
 EndFunction
 
 Function Speak(Actor vendor, Actor wearer, Int route) Global
-    If !vendor || !vendor.Is3DLoaded() || vendor.IsDead() || route < 1 || route > 8
+    If !vendor || !wearer || !vendor.Is3DLoaded() || vendor.IsDead() || route < 1 || route > 8
         Return
     EndIf
     ; Each service has replies for the player, the vendor and another Maid.
@@ -414,6 +414,24 @@ Function Speak(Actor vendor, Actor wearer, Int route) Global
         MMELog.Alarm("[MME Fittings] missing reply route=" + route + " vendor=" + vendor)
         Return
     EndIf
+    String name = ""
+    If offset == 4
+        name = wearer.GetDisplayName()
+    EndIf
+    Int ticket = MMEExtensionsNative.PrepareFittingReply(response, name)
+    If ticket < 0
+        MMELog.MasterDiagnostic("[MME Fittings] reply already pending | topic=" + response)
+        Return
+    EndIf
     vendor.Say(response)
-    MMELog.MasterDiagnostic("[MME Fittings] speaker=" + vendor + " topic=" + response)
+    MMELog.MasterDiagnostic("[MME Fittings] speaker=" + vendor + " wearer=" + wearer + " topic=" + response + " ticket=" + ticket)
+    Utility.Wait(0.25)
+    ; Busy speakers can ignore Say. Retry the line once without repeating the service.
+    If ticket > 0 && MMEExtensionsNative.FittingReplyUnread(ticket)
+        Utility.Wait(2.5)
+        If vendor.Is3DLoaded() && !vendor.IsDead() && !vendor.IsInCombat() && !UI.IsMenuOpen("Dialogue Menu") && MMEExtensionsNative.FittingReplyUnread(ticket)
+            vendor.Say(response)
+            MMELog.MasterDiagnostic("[MME Fittings] retry | ticket=" + ticket)
+        EndIf
+    EndIf
 EndFunction

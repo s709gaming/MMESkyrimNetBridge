@@ -57,7 +57,7 @@ class Shared(unittest.TestCase):
                   Install=lambda *a:self.fail('changed garment was fitted'))
    self.assertFalse(self.ns['FitWornItem'](self.actor,'old coat',2,True,True))
    self.assertEqual(len(checks),change_at)
- def test_vendor_replies_only_after_commit_and_before_the_story(self):
+ def test_vendor_replies_only_after_commit_without_a_second_box(self):
   self.actor.GetWornForm=lambda slot:'coat'
   self.ns.update(MMEState=NS(Milk=lambda:True),MMEVendorServices=NS(Nearby=lambda *_:True),MMEVendorRecipients=NS(Ready=lambda *_:True,Eligible=lambda *_:True,Speak=lambda vendor,wearer,route:self.effects.append(vendor)),Capture=lambda *a:'ticket',
                  Identity=lambda *a:'ticket',ServiceState=lambda *a:1,
@@ -67,11 +67,15 @@ class Shared(unittest.TestCase):
   self.assertFalse(fit(self.actor,'coat',1,True,True,'reply',1))
   self.assertEqual([],self.effects)
   self.ns['Install']=lambda *a:self.effects.append('install') or True
+  self.ns['MMEArmorIntroduction'].Present=lambda *args:self.effects.append((args[3],args[-1]))
   for repeat,story in [(1,'story'),(0,'first-story')]:
    self.ns['JsonUtil'].GetIntValue=lambda *a:repeat
    self.effects.clear()
    self.assertTrue(fit(self.actor,'coat',1,True,True,'reply',1))
-   self.assertEqual(['install','reply','equip',story],self.effects)
+   self.assertEqual(['install','reply','equip',(bool(repeat),False)],self.effects)
+   self.effects.clear()
+   self.assertTrue(self.ns['FitWornItem'](self.actor,'coat',1,True,True))
+   self.assertEqual(['install','equip',story],self.effects)
   self.effects.clear()
   self.assertTrue(self.ns['FitWornItem'](self.actor,'coat',1,True,False))
   self.assertEqual(['install','equip'],self.effects)

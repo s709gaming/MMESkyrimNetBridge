@@ -47,7 +47,7 @@ def verify_guides(archive):
     assert version and status.rstrip('\\ ') == f'Release status: {version}', 'README and installer versions differ'
     names = set(archive.namelist())
     assert 'fomod/choices/maid-roster-ui/Docs/MME-Milk-Maid-Roster.txt' not in names
-    documents = {'docs/Milk-Fullness-API.md', 'docs/licenses/nlohmann-json.txt'}
+    documents = {'docs/Milk-Fullness-API.md', 'docs/licenses/nlohmann-json.txt', 'docs/licenses/MinHook.txt'}
     for section in ('developer', 'compatibility'):
         documents.update(p.relative_to(ROOT).as_posix() for p in (ROOT / 'docs' / section).glob('*.md'))
     for name in documents:

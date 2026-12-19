@@ -1,4 +1,5 @@
 #include "../include/ToolBridge.h"
+#include "../include/FittingReply.h"
 #include "../include/MilkFXTriggers.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
@@ -1177,6 +1178,7 @@ namespace
         MME::ActorPreparation::Register(vm);
         MME::LockProtection::Register(vm);
         MME::DwemerAttachments::Register(vm);
+        MME::FittingReply::Register(vm);
         vm->RegisterFunction("QueueNarrationEditorRequest", "MMEExtensionsNative", MME::NarrationEditor::Queue);
         vm->RegisterFunction("GetGeneralLoreOverride", "MMEExtensionsNative", MME::NarrationEditor::GeneralLore);
         vm->RegisterFunction("GetNarrationOverrideValues", "MMEExtensionsNative", MME::NarrationEditor::Values);
@@ -1615,6 +1617,7 @@ namespace
             MME::Fullness::Reset();
             MME::MovementPlayback::Reset();
             MME::DwemerAttachments::Invalidate();
+            MME::FittingReply::Reset();
             gMovementSlapSession.fetch_add(1);
             gMilkLeakGate.Reset(gMovementSlapSession.load());
             gPromptRefreshGate.Reset(gMovementSlapSession.load());
@@ -1630,6 +1633,7 @@ namespace
             MME::MovementPlayback::Initialize();
             LifecycleEventSink::GetSingleton()->Register();
             MME::DwemerAttachments::Initialize();
+            MME::FittingReply::Install(gMasterTraceEnabled);
         }
     }
 }

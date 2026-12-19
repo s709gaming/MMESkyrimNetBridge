@@ -102,6 +102,9 @@ String Function GetMaidBodyFailureReason(Actor target, Int token) Global Native
 Int Function AskArmorService(Actor wearer, Armor item, String question, String yes, String no) Global Native
 ; Recipient buttons use 10 plus the button index. Cancel is first.
 Int Function ChooseWearer(String prompt, String[] labels) Global Native
+; Positive tickets identify one spoken line. Zero keeps the static dialogue fallback.
+Int Function PrepareFittingReply(Topic response, String wearerName) Global Native
+Bool Function FittingReplyUnread(Int ticket) Global Native
 Int Function ArmorServiceAnswer(Int ticket, Bool finish) Global Native
 String Function GetDwemerItemIdentity(Actor wearer, Armor item) Global Native
 Bool Function HasWornDwemerAttachment(Actor wearer, Armor item) Global Native

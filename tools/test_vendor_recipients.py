@@ -87,6 +87,34 @@ class VendorRecipients(unittest.TestCase):
         self.assertLess(callback.index('UI.IsMenuOpen("Dialogue Menu")'),
                         callback.index("MMEVendorRecipients.Choose(vendor,"))
 
+    def test_spoken_wearer_and_retry(self):
+        from types import SimpleNamespace as NS
+        player, maid = object(), NS(GetDisplayName=lambda: "Hulda")
+        said, prepared = [], []
+        vendor = NS(Is3DLoaded=lambda: True, IsDead=lambda: False, IsInCombat=lambda: False, Say=said.append)
+        native = NS(FittingReplyUnread=lambda ticket: False,
+                    PrepareFittingReply=lambda topic, name: prepared.append((topic, name)) or 1)
+        ns = dict(Game=NS(GetPlayer=lambda: player, GetFormFromFile=lambda key, plugin: key),
+                  MMEExtensionsNative=native, Utility=NS(Wait=lambda seconds: None),
+                  UI=NS(IsMenuOpen=lambda menu: False))
+        source = "\n".join(line for line in SOURCE.splitlines() if "MMELog." not in line)
+        source = source.replace("Topic response =", "response =").replace(" as Topic", "")
+        exec(translate("Speak", "vendor,wearer,route", source), ns)
+        for route, topic in enumerate((0xFB3, 0xFB9, 0xFBF, 0xFC5, 0xFCB, 0xFD1, 0xF82, 0xF88), 1):
+            for wearer, offset, name in ((player, 0, ""), (vendor, 2, ""), (maid, 4, "Hulda")):
+                ns["Speak"](vendor, wearer, route)
+                self.assertEqual(prepared.pop(), (topic + offset, name))
+                self.assertEqual(said, [topic + offset])
+                said.clear()
+
+        native.FittingReplyUnread = lambda ticket: True
+        ns["Speak"](vendor, maid, 1)
+        self.assertEqual(said, [0xFB7, 0xFB7])
+        said.clear()
+        native.PrepareFittingReply = lambda topic, name: -1
+        ns["Speak"](vendor, maid, 1)
+        self.assertFalse(said)
+
     def test_topics(self):
         for lang in ("", "korean", "chinese", "russian"):
             base = ROOT / "fomod/choices" / lang / "core" if lang else ROOT
@@ -100,6 +128,19 @@ class VendorRecipients(unittest.TestCase):
             routes = list(TARGETS.items())[:6] + [(0x8A4,"InstallDwemerAttachment"),(0x8A6,"RemoveDwemerAttachment")]
             for i, (local, action) in enumerate(routes):
                 with self.subTest(language=lang, action=action):
+                    first = 0x03000FB4 + i * 6 if i < 6 else 0x03000F83 + (i - 6) * 6
+                    replies = []
+                    for offset in (0, 2, 4):
+                        line = dict(rows[first + offset])[b"NAM1"].rstrip(b"\0").decode("utf-8")
+                        self.assertTrue(line.strip())
+                        self.assertNotRegex(line.lower(), r"<alias=|\{actor\}")
+                        replies.append(line)
+                    if not lang:
+                        player, artisan, other = replies
+                        self.assertRegex(player, r"\byou(r)?\b")
+                        self.assertRegex(artisan, r"\b(my|myself)\b")
+                        self.assertNotRegex(artisan, r"\b(her|you|your)\b")
+                        self.assertRegex(other, r"\bher\b")
                     original = rows[0x03000000 + local]
                     picker = rows[(0x03000FE3 + i if i < 6 else 0x03000F80 + i - 6)]
                     self.assertEqual(dict(original)[b"RNAM"],dict(picker)[b"RNAM"])

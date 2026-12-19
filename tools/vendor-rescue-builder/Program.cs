@@ -105,19 +105,41 @@ foreach (var (topic, prompt, id, replies) in new[] {
     question.LinkTo.Add(topic.FormKey);
 }
 if (!opening.LinkTo.Any(link => link.FormKey == parent.FormKey)) opening.LinkTo.Add(parent.FormKey);
-// The same request works for the player and a selected Maid.
-foreach (var topic in mod.DialogTopics.Where(t => t.Responses.Any(i => i.FormKey.ModKey == mod.ModKey && i.FormKey.ID is >= 0xFE3 and <= 0xFE8)))
+// Keep the request identical whether or not a wearer picker follows.
+string[] requests = [
+    "Could you add some milking fittings to an outfit?",
+    "Could you remove some milking fittings?",
+    "Could you slip a little creature into an outfit?",
+    "Could you coax a little creature out of an outfit?",
+    "Could you conjure some kinky tentacles into an outfit?",
+    "Could you remove some rather clingy tentacles?",
+    "Could you fit one of those kinky Dwemer contraptions into an outfit?",
+    "Could you remove a Dwemer contraption?",
+];
+string[] questions = [
+    "Who gets the milking fittings?",
+    "Whose girls need a little breathing room?",
+    "Who needs a little affection?",
+    "Who's had enough affection?",
+    "Who's feeling adventurous?",
+    "Whose tentacles need a new home?",
+    "Who gets the Dwemer attachment?",
+    "Whose Dwemer attachment should I remove?",
+];
+for (int route = 0; route < 6; ++route)
 {
-    var prompt = topic.Responses.Single(i => i.FormKey.ID is >= 0xFE3 and <= 0xFE8).Prompt;
-    topic.Name = prompt;
-    foreach (var info in topic.Responses) info.Prompt = prompt;
+    var key = new FormKey(mod.ModKey, (uint)(0xFE3 + route));
+    var topic = mod.DialogTopics.Single(t => t.Responses.Any(i => i.FormKey == key));
+    topic.Name = requests[route];
+    foreach (var info in topic.Responses) info.Prompt = requests[route];
+    topic.Responses.Single(i => i.FormKey == key).Responses.Single().Text = questions[route];
 }
 foreach (var add in new[] { true, false })
 {
     var topic = mod.DialogTopics.Single(t => t.FormKey == new FormKey(mod.ModKey, add ? 0x8A3u : 0x8A5u));
     var original = topic.Responses.Single(r => r.FormKey.ID == (add ? 0x8A4u : 0x8A6u));
-    string prompt = add ? "Could you fit one of those kinky Dwemer contraptions inside a suit of armor?"
-                        : "Could you take the Dwemer attachment out?";
+    int route = add ? 6 : 7;
+    string prompt = requests[route];
     original.Prompt = prompt;
     topic.Name = prompt;
     var key = new FormKey(mod.ModKey, add ? 0xF80u : 0xF81u);
@@ -133,7 +155,7 @@ foreach (var add in new[] { true, false })
     if (picker.EditorID != original.EditorID + "Recipients")
         throw new InvalidDataException($"Wrong Dwemer picker {key}");
     picker.Prompt = prompt;
-    picker.Responses.Single().Text = add ? "Who gets the Dwemer attachment?" : "Whose Dwemer attachment should I remove?";
+    picker.Responses.Single().Text = questions[route];
     var fragments = picker.VirtualMachineAdapter!.ScriptFragments!;
     fragments.OnBegin!.FragmentName = "Fragment_AskWearer";
     fragments.OnEnd!.FragmentName = add ? "Fragment_PickInstallDwemerAttachment" : "Fragment_PickRemoveDwemerAttachment";
@@ -147,32 +169,33 @@ foreach (var add in new[] { true, false })
     }
 }
 // Standalone Say topics keep the response voiced without adding menu choices.
-string[] fittingLines = {
-    "You Milk Maids do plenty for folks around here. I'll fit the collection pieces. On the house.",
-    "Me? Well, maybe it's time I tested my own handiwork.",
-    "She does plenty for folks around here. I'll fit her collection pieces. On the house.",
-    "A little more breathing room for the girls? Consider it done. On the house.",
-    "Oh, thank the Divines. I was about to hammer around the problem.",
-    "Her girls need a little breathing room? I'll take care of it. On the house.",
-    "I know just the thing. A naughty little creature, very affectionate, and surprisingly good at helping a Milk Maid find relief.",
-    "For me? I suppose I ought to try my own remedies.",
-    "I know just the thing for her. A naughty little creature, very affectionate.",
-    "Had enough of your little friend already? Shame. It seemed rather attached to you.",
-    "Mine? Good. It's getting jealous of my mortar and pestle.",
-    "Has she had enough of her little friend already? Shame. It seemed rather attached to her.",
-    "My kind of woman! I know just the thing. It'll wrap around you very nicely.",
-    "Me? Purely for research, of course.",
-    "My kind of woman! I know just the thing. It'll wrap around her very nicely.",
-    "Of course. I'll save them for the next gal who might appreciate them.",
-    "Mine? Yes, well. Research concluded.",
-    "Of course. I'll find her tentacles a more appreciative home.",
-    "Damn, girl! Finally, a customer with ambition. I've got just the contraption for you.",
-    "On me? Well, a smith ought to test her own work.",
-    "For her? I've got just the contraption.",
-    "Ha! I was wondering when you'd be back. Hold still, I'll save it for the next brave volunteer.",
-    "Mine? Good. I could use a little peace and quiet.",
-    "I'll give her girls a break. This little marvel can wait.",
-};
+// Each trio addresses the player, the artisan, then another Maid.
+string[] fittingLines = [
+    "I've fitted you with milking cups. Those girls are officially open for business!",
+    "I've fitted myself with milking cups. Time to put my own handiwork to the test!",
+    "I've fitted her with milking cups. Those girls are officially open for business!",
+    "I've taken your milking cups off. Let those girls breathe!",
+    "I've taken my milking cups off. I can hear the anvil again!",
+    "I've taken her milking cups off. Let those girls breathe!",
+    "I've tucked a little creature into your outfit. It likes to cuddle!",
+    "I've tucked a little creature into my outfit. Oh! It's friendly.",
+    "I've tucked a little creature into her outfit. It likes to cuddle!",
+    "I've coaxed the creature out of your outfit. It was getting rather attached!",
+    "I've coaxed the creature out of my outfit. It was jealous of my pestle.",
+    "I've coaxed the creature out of her outfit. It was getting rather attached!",
+    "I've woven tentacles into your outfit. Let's hope they behave!",
+    "I've woven tentacles into my outfit. Purely for research, of course.",
+    "I've woven tentacles into her outfit. Let's hope they behave!",
+    "I've banished your tentacles. One waved goodbye!",
+    "I've banished my tentacles. I couldn't get a moment to myself!",
+    "I've banished her tentacles. One waved goodbye!",
+    "I've fitted you with my finest Dwemer contraption. Enjoy the vibrations!",
+    "I've fitted myself with a Dwemer contraption. Purely for research, of course!",
+    "I've fitted her with my finest Dwemer contraption. Hope she enjoys the vibrations!",
+    "I've removed your Dwemer contraption. Missing the buzz already?",
+    "I've removed my Dwemer contraption. Peace and quiet at last!",
+    "I've removed her Dwemer contraption. Peace and quiet at last!",
+];
 for (int i = 0; i < fittingLines.Length; ++i) {
     var key = new FormKey(mod.ModKey, (uint)(i < 18 ? 0xFB3 + 2 * i : 0xF82 + 2 * (i - 18)));
     var infoKey = new FormKey(mod.ModKey, key.ID + 1);

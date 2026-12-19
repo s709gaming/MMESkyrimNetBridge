@@ -4,7 +4,7 @@ project(
     MMEExtensions
     VERSION 0.5.0
     DESCRIPTION "Native lifecycle bridge for MME Extensions"
-    LANGUAGES CXX
+    LANGUAGES C CXX
 )
 
 set(CMAKE_CXX_STANDARD 23)
@@ -30,6 +30,12 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(CommonLibSSE)
 find_package(nlohmann_json CONFIG REQUIRED)
+# Use the same pinned MinHook sources as CommonLib's instruction decoder.
+FetchContent_Declare(hde64
+    GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git
+    GIT_TAG v1.3.4 GIT_SHALLOW TRUE SOURCE_SUBDIR src/hde)
+FetchContent_MakeAvailable(hde64)
+add_subdirectory("${hde64_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/minhook" EXCLUDE_FROM_ALL)
 
 # A source add_subdirectory does not currently expose the plugin helper.
 if(NOT COMMAND add_commonlibsse_plugin)
@@ -44,11 +50,11 @@ add_commonlibsse_plugin(
     AUTHOR "MMEAlert contributors"
     VERSION ${PROJECT_VERSION}
     USE_ADDRESS_LIBRARY
-    SOURCES src/FeedingEvidence.cpp src/ActorPreparation.cpp src/MilkFullnessState.cpp src/MilkIdleConditions.cpp src/OARConditionAPI.cpp src/MovementSoundPlayback.cpp src/Plugin.cpp src/ToolBridge.cpp src/NarrationStore.cpp src/LockProtection.cpp src/DwemerAttachmentRegistry.cpp
+    SOURCES src/FittingReply.cpp src/FeedingEvidence.cpp src/ActorPreparation.cpp src/MilkFullnessState.cpp src/MilkIdleConditions.cpp src/OARConditionAPI.cpp src/MovementSoundPlayback.cpp src/Plugin.cpp src/ToolBridge.cpp src/NarrationStore.cpp src/LockProtection.cpp src/DwemerAttachmentRegistry.cpp
 )
 
 target_compile_features(MMEExtensions PRIVATE cxx_std_23)
-target_link_libraries(MMEExtensions PRIVATE nlohmann_json::nlohmann_json bcrypt)
+target_link_libraries(MMEExtensions PRIVATE nlohmann_json::nlohmann_json bcrypt minhook)
 target_precompile_headers(MMEExtensions PRIVATE include/PCH.h)
 
 if(MSVC)

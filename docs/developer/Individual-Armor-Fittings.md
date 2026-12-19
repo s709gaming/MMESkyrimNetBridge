@@ -20,3 +20,12 @@ All new inventory/name mutations stay in game-thread native transactions. No new
 `[MME Item Attachments]` master-gated traces report actor, class, item identity, operation/result, label and effect cleanup. Existing `[MME Dwemer Instance]` Papyrus wrappers remain valid for callers of the older facade. Genuine invalid records, native transaction failures and failed passive cleanup alarm independently of the master toggle with deduplication. Disabled features, protected suits, class conflicts and item changes are expected skips.
 
 Required validation includes same-base spare isolation for all classes, player/NPC targets, transfer/container/drop, save/load and old Dwemer migration, class conflicts, first/repeated stories, master/optional dependency behavior, refit and removal/name restoration, Living/Tentacle cleanup, ordinary MCM/spell services and legacy reset. Automated state/facade tests and compilation do not prove live acceptance. Standard, P+ hook, OStim-only and Estrus Unified variants must all ship matching source/PEX pairs. Live acceptance is pending for the new classes.
+
+
+## Artisan replies
+
+The first choice identifies the service. When an NPC qualifies, the box lists eligible wearers and their garments. After a successful change the artisan speaks to the player, speaks about their own outfit, or names the selected Maid. A picker installation keeps the equip reaction and omits the separate story popup. Ordinary equip stories and the player-only service still use their original paths.
+
+SkyrimNet reads the raw response when generating speech and recording dialogue. A quest alias in the response can reach it as literal markup. On desktop Skyrim, `FittingReply.cpp` uses MinHook to intercept CommonLib's `TESTopicInfo::GetResponseList`. Only MME's 24 confirmation records are tracked. The eight third-person responses get the wearer's display name on the transient text, leaving the plugin and save unchanged. VR and a failed hook use the complete, unnamed lines in the plugin.
+
+With master tracing on, match the speaker, wearer and ticket in Papyrus.0.log with the first read in MMEExtensions.log. Skyrim and SkyrimNet can read one line separately. An unread request can retry speech once. It never repeats the gear change. Verify the final name in SkyrimNet.log under background dialogue and TTS. A conversation log entry does not guarantee long-term memory.

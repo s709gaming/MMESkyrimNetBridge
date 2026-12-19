@@ -19,12 +19,12 @@ class SavedArmorCalls(unittest.TestCase):
             shutil.copy2(ROOT / 'Scripts/MMEArmorIntroduction.pex', folder)
             subprocess.run([str(assembler), 'MMEArmorIntroduction', '-D', '-Q'], cwd=folder, check=True, capture_output=True)
             compiled = (Path(folder) / 'MMEArmorIntroduction.disassemble.pas').read_text(encoding='utf-8-sig')
-        for name, count in [('TryAutomatic', 2), ('TryTrapIntroduction', 3), ('TryPresentation', 5)]:
+        for name, count in [('TryAutomatic', 2), ('TryTrapIntroduction', 3), ('TryPresentation', 5), ('TryPresentationContext', 6)]:
             body = re.search(r'\.function\s+' + name + r'\s+static\b(.*?)\.endFunction', compiled, re.S | re.I).group(1)
             self.assertEqual(len(re.findall(r'(?m)^\s*\.param\s+', body)), count, name)
 
     def test_original_argument_counts(self):
-        for name, count in [('TryAutomatic', 2), ('TryTrapIntroduction', 3), ('TryPresentation', 5)]:
+        for name, count in [('TryAutomatic', 2), ('TryTrapIntroduction', 3), ('TryPresentation', 5), ('TryPresentationContext', 6)]:
             declaration = re.search(r'Bool Function ' + name + r'\(([^)]*)\)', SOURCE).group(1)
             self.assertEqual(len(declaration.split(',')), count, name)
 
