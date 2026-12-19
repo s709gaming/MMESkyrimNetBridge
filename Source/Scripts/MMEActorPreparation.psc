@@ -75,6 +75,11 @@ Int Function Begin(Actor target, String owner, Bool aggressive = False, Bool sta
 EndFunction
 ; 0 waiting, 1 ready, negative blocked/cancelled. No independent polling timer.
 Int Function GetReadiness(Actor target, String owner, Int request) Global
+    Return CheckReadiness(target, owner, request, False)
+EndFunction
+
+; Patrons must stay available even while the native request is pending.
+Int Function CheckReadiness(Actor target, String owner, Int request, Bool social) Global
     If target == None || request <= 0 || StorageUtil.GetStringValue(target, OwnerKey(), "") != owner || StorageUtil.GetIntValue(target, RequestKey(), 0) != request
         Return -1
     EndIf
@@ -82,15 +87,20 @@ Int Function GetReadiness(Actor target, String owner, Int request) Global
     If request != 2147483647
         nativeState = MMEExtensionsNative.GetActorPreparationState(request)
     EndIf
-    If nativeState <= 0
+    If nativeState < 0 || (nativeState == 0 && !social)
         Return nativeState
     EndIf
-    String blocked = BlockReason(target, True, owner)
+    String blocked = ""
+    If social
+        blocked = SocialBlockReason(target, owner)
+    Else
+        blocked = BlockReason(target, True, owner)
+    EndIf
     If blocked != ""
         MMELog.MasterDiagnostic("[MME Actor Preparation] readiness blocked | actor=" + target + " | owner=" + owner + " | reason=" + blocked)
         Return -2
     EndIf
-    If target.GetSitState() != 0
+    If nativeState == 0 || target.GetSitState() != 0
         Return 0
     EndIf
     Return 1
@@ -205,6 +215,14 @@ EndFunction
 ; Social interactions may end furniture/ordinary idles, never external scenes.
 ; Existing gentle/aggressive callers retain their original contracts.
 String Function SocialBlockReason(Actor target, String owner = "") Global
+    String reason = SocialContextBlock(target)
+    If reason != ""
+        Return reason
+    EndIf
+    Return BlockReason(target, True, owner)
+EndFunction
+
+String Function SocialContextBlock(Actor target) Global
     If target == None
         Return "actor missing"
     EndIf
@@ -214,7 +232,7 @@ String Function SocialBlockReason(Actor target, String owner = "") Global
     If target.GetCurrentScene() != None || target.IsInDialogueWithPlayer()
         Return "dialogue or scene active"
     EndIf
-    Return BlockReason(target, True, owner)
+    Return ""
 EndFunction
 Function ClearPatronTravel(Actor target) Global
     Package travel = StorageUtil.GetFormValue(target, "MMEExtensions.ActorPreparation.PatronTravel") as Package
@@ -240,27 +258,11 @@ Bool Function BeginPatronTravel(Actor target, String owner, Package travel) Glob
 EndFunction
 
 Int Function BeginSocial(Actor target, String owner, Bool preferStanding = False) Global
-    If SocialBlockReason(target) != ""
+    If SocialContextBlock(target) != ""
         Return 0
     EndIf
-    Bool seated = target.GetSitState() != 0
-    String standingBlock = ""
-    If !seated
-        standingBlock = BlockReason(target, False)
-    EndIf
-    Bool needsInterruption = seated || standingBlock != ""
-    If preferStanding && needsInterruption
-        MMELog.MasterDiagnostic("[MME Actor Preparation] standing path fallback | actor=" + target + " | owner=" + owner + " | seated=" + seated + " | reason=" + standingBlock)
-    EndIf
-    If preferStanding && !needsInterruption
-        Int reservation = Begin(target, owner, False, True)
-        If reservation > 0
-            Return reservation
-        EndIf
-        If SocialBlockReason(target) != ""
-            Return 0
-        EndIf
-        needsInterruption = True
-    EndIf
-    Return Begin(target, owner, needsInterruption)
+    ; Only furniture and known short activities need interruption.
+    ; Begin checks framework safety on both sides of the reservation.
+    Bool interrupt = target.GetSitState() != 0 || MMEAnimationSafety.IsBasicActivityOwner(MMEAnimationSafety.GetOwner(target))
+    Return Begin(target, owner, interrupt, preferStanding && !interrupt)
 EndFunction

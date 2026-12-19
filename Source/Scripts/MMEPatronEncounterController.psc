@@ -121,6 +121,8 @@ Int MaidPreparation = 0
 Int PatronPreparation = 0
 Float Deadline = 0.0
 Float RequestedAt = 0.0
+Float LastLineAt = -1.0
+Bool UpdatingEncounter = False
 Float PoseRequestedAt = 0.0
 String PoseEvent = ""
 Int PoseTurn = -1
@@ -222,10 +224,14 @@ Bool Function CandidateInSearch(Actor target, Actor source, Float distance, Milk
 EndFunction
 
 Bool Function CandidateInSearchForOffer(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles, Bool allowInvitedMaid)
+    Return PatronAvailable(target, source, distance, milk, elsieRoles, allowInvitedMaid) && MMEActorPreparation.SocialBlockReason(target) == ""
+EndFunction
+
+Bool Function PatronAvailable(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles, Bool allowInvitedMaid)
     If distance > 1500.0 || !Safe(target) || target.IsHostileToActor(source) || source.IsHostileToActor(target) || target.IsInDialogueWithPlayer() || target.GetCurrentScene() != None || MilkRoleForOffer(target, milk, elsieRoles, allowInvitedMaid)
         Return False
     EndIf
-    Return MMEActorPreparation.SocialBlockReason(target) == "" && !MMEPatronEncounterCoordinator.Reserved(target)
+    Return !MMEPatronEncounterCoordinator.Reserved(target)
 EndFunction
 Int Function Request(Actor source, Actor explicitPatron = None, Int mode = 0)
     If RequestBusy || Cleaning
@@ -422,8 +428,8 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String sourceBlock = MMEActorPreparation.SocialBlockReason(source)
-    If source.GetCurrentScene() != None || source.IsInDialogueWithPlayer() || sourceBlock != ""
-        Trace("source blocked | actor=" + source + " | scene=" + source.GetCurrentScene() + " | player dialogue=" + source.IsInDialogueWithPlayer() + " | reason=" + sourceBlock)
+    If sourceBlock != ""
+        Trace("source blocked | actor=" + source + " | reason=" + sourceBlock)
         Debug.Notification(MMELocalization.Text("This Milk Maid is busy right now."))
         Return 0
     EndIf
@@ -434,13 +440,24 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Debug.Notification(MMEAlertsSkyrimNet.RenderMessage(MMELocalization.Text("{actor} is taking a moment to see who looks thirstiest."), MMEMinorAnimations.GetActorName(source)))
     EndIf
     Actor chosen = explicitPatron
-    If chosen == None
-        chosen = FindNearestPatron(source)
-    EndIf
     Bool invitedMaidAllowed = mode == 2 && playerOffer && explicitPatron != None
-    If (playerReceive && (!Safe(chosen) || MMEActorPreparation.SocialBlockReason(chosen) != "")) || (!playerReceive && !CandidateForOffer(chosen, source, invitedMaidAllowed))
-        If explicitPatron != None
-            Trace("selected patron unavailable | actor=" + chosen + " | safe=" + Safe(chosen) + " | reason=" + MMEActorPreparation.SocialBlockReason(chosen) + " | scene=" + chosen.GetCurrentScene() + " | dialogue=" + chosen.IsInDialogueWithPlayer() + " | distance=" + source.GetDistance(chosen) + " | reserved=" + MMEPatronEncounterCoordinator.Reserved(chosen) + " | invited maid allowed=" + invitedMaidAllowed + " | blocked role=" + MilkRoleForOffer(chosen, milk, GetElsiePatronExclusions(), invitedMaidAllowed))
+    Bool accepted = False
+    If chosen == None
+        Form[] roles = GetElsiePatronExclusions()
+        chosen = SearchPatrons(source, None, milk, roles)
+        ; The scan can span frames. Recheck range, roles and reservations here.
+        ; BeginSocial checks animation safety again when it takes ownership.
+        If chosen
+            accepted = PatronAvailable(chosen, source, source.GetDistance(chosen), milk, roles, False)
+        EndIf
+    ElseIf playerReceive
+        accepted = Safe(chosen) && MMEActorPreparation.SocialBlockReason(chosen) == ""
+    Else
+        accepted = CandidateForOffer(chosen, source, invitedMaidAllowed)
+    EndIf
+    If !accepted
+        If explicitPatron && MMELog.IsDiagnosticEnabled()
+            Trace("selected patron unavailable | actor=" + chosen + " | distance=" + source.GetDistance(chosen) + " | invited maid allowed=" + invitedMaidAllowed)
         EndIf
         Debug.Notification(MMELocalization.Text("No thirsty patrons nearby."))
         Return 0
@@ -454,6 +471,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     AutoEpoch = autoClientEpoch
     AutoFeedingObserved = False
     RequestedAt = enteredAt
+    LastLineAt = -1.0
     Epoch = MMEExtensionsNative.GetMovementSlapSession()
     Maid = source
     PlayerSource = playerOffer
@@ -544,12 +562,14 @@ Function ReleasePlayerMovement()
     EndIf
 EndFunction
 Actor Function FindNearestPatron(Actor source, Actor excluded = None)
+    Return SearchPatrons(source, excluded, Quest.GetQuest("MME_MilkQUEST") as MilkQUEST, GetElsiePatronExclusions())
+EndFunction
+
+Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles)
     Float lookupAt = Utility.GetCurrentRealTime()
     Actor[] nearby = MMEExtensionsNative.GetNearbyActors(2000.0)
     Float filterAt = Utility.GetCurrentRealTime()
     Actor playerActor = Game.GetPlayer()
-    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    Form[] elsieRoles = GetElsiePatronExclusions()
     Actor chosen
     Float bestDistance = 1501.0
     Bool chosenReady = False
@@ -595,20 +615,9 @@ Bool Function PreparePair(Actor chosen, Bool clicked = False)
     PreparationHeld = True
     ObserveMaidStand = Maid.GetSitState() != 0
     ObservePatronStand = Patron.GetSitState() != 0
-    If clicked && !ObserveMaidStand && !ObservePatronStand
-        ; Both passed social eligibility after goodbye. Begin still validates and acquires each reservation.
-        MaidPreparation = MMEActorPreparation.Begin(Maid, Owner, False, True)
-        Trace("clicked player reservation returned | at=" + Utility.GetCurrentRealTime())
-        PatronPreparation = MMEActorPreparation.Begin(Patron, Owner, False, True)
-        Trace("clicked patron reservation returned | at=" + Utility.GetCurrentRealTime())
-        If MaidPreparation <= 0
-            MaidPreparation = MMEActorPreparation.BeginSocial(Maid, Owner, True)
-        EndIf
-        If PatronPreparation <= 0
-            PatronPreparation = MMEActorPreparation.BeginSocial(Patron, Owner, True)
-        EndIf
-    Else
-        MaidPreparation = MMEActorPreparation.BeginSocial(Maid, Owner, True)
+    MaidPreparation = MMEActorPreparation.BeginSocial(Maid, Owner, True)
+    Float maidReservedAt = Utility.GetCurrentRealTime()
+    If MaidPreparation > 0
         PatronPreparation = MMEActorPreparation.BeginSocial(Patron, Owner, True)
     EndIf
     If MaidPreparation <= 0 || PatronPreparation <= 0
@@ -616,7 +625,7 @@ Bool Function PreparePair(Actor chosen, Bool clicked = False)
         Return False
     EndIf
     Deadline = Utility.GetCurrentRealTime() + 10.0
-    Trace("accepted | preparing ordinary activities | maidSit=" + Maid.GetSitState() + " | patronSit=" + Patron.GetSitState() + " | dispatchSeconds=" + (Utility.GetCurrentRealTime() - prepareAt))
+    Trace("accepted | preparing ordinary activities | maidSit=" + Maid.GetSitState() + " | patronSit=" + Patron.GetSitState() + " | dispatchSeconds=" + (Utility.GetCurrentRealTime() - prepareAt) + " | maidReservedSeconds=" + (maidReservedAt - prepareAt))
     Return True
 EndFunction
 Bool Function QueueApproachRetry(Bool tryStand, String reason)
@@ -1106,7 +1115,7 @@ Bool Function StopOfferPose()
 EndFunction
 Function LineDone(Int turn, Actor speaker)
     Trace("line end callback | turn=" + turn + " | expected=" + ExpectedTurn + " | active=" + ActiveTurn + " | speaker=" + speaker)
-    If !Busy() || ActiveTurn != turn || ExpectedTurn != turn
+    If !Busy() || ActiveTurn != turn || ExpectedTurn != turn || Epoch != MMEExtensionsNative.GetMovementSlapSession()
         Return
     EndIf
     Actor expected = Maid
@@ -1121,6 +1130,14 @@ Function LineDone(Int turn, Actor speaker)
     EndIf
     ExpectedTurn += 1
     ActiveTurn = -1
+    If (Phase == "offering" || Phase == "clicked_closing") && ((PlayerReceives && turn == 0) || (!PlayerReceives && turn == 2))
+        LastLineAt = Utility.GetCurrentRealTime()
+        ; The last line can finish before Skyrim releases its scene.
+        If !UpdatingEncounter
+            UnregisterForUpdate()
+            RegisterForSingleUpdate(0.05)
+        EndIf
+    EndIf
     Trace("line complete | turn=" + turn)
 EndFunction
 Function ClearClosingSubtitle()
@@ -1148,6 +1165,16 @@ Function ReleasePose()
     EndIf
 EndFunction
 Event OnUpdate()
+    ; A line callback and the watchdog can wake the same encounter.
+    If UpdatingEncounter
+        Return
+    EndIf
+    UpdatingEncounter = True
+    AdvanceEncounter()
+    UpdatingEncounter = False
+EndEvent
+
+Function AdvanceEncounter()
     If !Busy()
         Return
     EndIf
@@ -1198,6 +1225,7 @@ Event OnUpdate()
     EndIf
     Scene travel = GetTravelScene()
     Scene reply = GetReplyScene()
+    Bool handoff = False
     If Phase == "retrying"
         If !travel.IsPlaying() && Maid.GetCurrentScene() != travel && Patron.GetCurrentScene() != travel
             Actor nextPatron = RetryPatron
@@ -1212,13 +1240,10 @@ Event OnUpdate()
         EndIf
     ElseIf Phase == "preparing"
         ObserveStanding()
-        String maidBlock = MMEActorPreparation.SocialBlockReason(Maid, Owner)
-        String patronBlock = MMEActorPreparation.SocialBlockReason(Patron, Owner)
-        Int maidReady = MMEActorPreparation.GetReadiness(Maid, Owner, MaidPreparation)
-        Int patronReady = MMEActorPreparation.GetReadiness(Patron, Owner, PatronPreparation)
-        TraceHandoffWait("preparation | maid readiness=" + maidReady + " | patron readiness=" + patronReady + " | maid block=" + maidBlock + " | patron block=" + patronBlock)
-        If maidBlock != "" || patronBlock != "" || maidReady < 0 || patronReady < 0
-            Trace("preparation interrupted | maid=" + maidBlock + " | patron=" + patronBlock)
+        Int maidReady = MMEActorPreparation.CheckReadiness(Maid, Owner, MaidPreparation, True)
+        Int patronReady = MMEActorPreparation.CheckReadiness(Patron, Owner, PatronPreparation, True)
+        TraceHandoffWait("preparation | maid readiness=" + maidReady + " | patron readiness=" + patronReady)
+        If maidReady < 0 || patronReady < 0
             Finish(False, "preparation interrupted")
             Return
         ElseIf maidReady == 1 && patronReady == 1
@@ -1299,19 +1324,19 @@ Event OnUpdate()
             Return
         EndIf
         If ExpectedTurn == 3 && ActiveTurn == -1 && !reply.IsPlaying() && maidScene == None && patronScene == None
-            Int sourceReady = MMEActorPreparation.GetReadiness(Maid, Owner, MaidPreparation)
-            Int receiverReady = MMEActorPreparation.GetReadiness(Patron, Owner, PatronPreparation)
+            Int sourceReady = MMEActorPreparation.CheckReadiness(Maid, Owner, MaidPreparation, True)
+            Int receiverReady = MMEActorPreparation.CheckReadiness(Patron, Owner, PatronPreparation, True)
             TraceHandoffWait("closing complete | readiness=" + sourceReady + "/" + receiverReady)
-            If sourceReady < 0 || receiverReady < 0 || MMEActorPreparation.SocialBlockReason(Maid, Owner) != "" || MMEActorPreparation.SocialBlockReason(Patron, Owner) != ""
+            If sourceReady < 0 || receiverReady < 0
                 Finish(False, "clicked pair unavailable after closing")
                 Return
             EndIf
             If sourceReady == 1 && receiverReady == 1 && Patron.GetCurrentPackage() == MMEActorPreparation.HoldPackage()
-                Phase = "offering"
+                handoff = True
                 Trace("clicked closing and preparation complete | at=" + Utility.GetCurrentRealTime())
             EndIf
         EndIf
-    ElseIf Phase == "offering" && reply.IsPlaying()
+    ElseIf Phase == "offering" && (reply.IsPlaying() || Maid.GetCurrentScene() == reply || Patron.GetCurrentScene() == reply)
         If !MMEAnimationSafety.Owns(Maid, Owner) || !MMEAnimationSafety.Owns(Patron, Owner) || Maid.GetSitState() != 0 || Patron.GetSitState() != 0
             Alarm("actor ownership changed during presentation")
             Finish(False, "presentation ownership failed")
@@ -1319,26 +1344,7 @@ Event OnUpdate()
         EndIf
     ElseIf Phase == "offering"
         If ((PlayerReceives && ExpectedTurn == 1) || (!PlayerReceives && ExpectedTurn == 3)) && ActiveTurn == -1
-            TraceHandoffWait("pose cleanup started")
-            Bool maidReset = StopOfferPose()
-            Bool patronReset = StopPatronGesture()
-            TraceHandoffWait("pose cleanup returned | maid reset=" + maidReset + " | patron reset=" + patronReset)
-            If !maidReset || !patronReset
-                Alarm("pose reset blocked before breastfeeding handoff")
-                Finish(False, "pose cleanup could not be completed")
-                Return
-            EndIf
-            ReleasePose()
-            ReleasePreparation()
-            ReleasePlayerMovement()
-            Phase = "starting"
-            FeedRequest = feed.RequestBreastfeeding(Maid, Patron, "PatronEncounter")
-            Deadline = Utility.GetCurrentRealTime() + 45.0
-            Trace("breastfeeding handoff | request=" + FeedRequest)
-            If FeedRequest <= 0
-                Finish(False, "feeding request declined")
-                Return
-            EndIf
+            handoff = True
         Else
             Finish(False, "offer scene ended before confirmed acceptance/invitation")
             Return
@@ -1386,10 +1392,46 @@ Event OnUpdate()
         Finish(False, "phase timeout")
         Return
     EndIf
+    If handoff
+        ; Both routes must still own the pair when they release it to the backend.
+        If !feed || !MMEAnimationSafety.Owns(Maid, Owner) || !MMEAnimationSafety.Owns(Patron, Owner) || Maid.GetCurrentScene() != None || Patron.GetCurrentScene() != None || (DirectDialogue && !DialoguePairInRange(Maid, Patron))
+            Finish(False, "pair changed before feeding")
+            Return
+        EndIf
+        TraceHandoffWait("pose cleanup started")
+        Bool maidReset = StopOfferPose()
+        Bool patronReset = StopPatronGesture()
+        TraceHandoffWait("pose cleanup returned | maid reset=" + maidReset + " | patron reset=" + patronReset)
+        If !maidReset || !patronReset
+            Alarm("pose reset blocked before breastfeeding handoff")
+            Finish(False, "pose cleanup could not be completed")
+            Return
+        EndIf
+        If CancelRequested || Epoch != MMEExtensionsNative.GetMovementSlapSession() || !Enabled()
+            Finish(False, "feeding cancelled before release")
+            Return
+        EndIf
+        ReleasePose()
+        ReleasePreparation()
+        ReleasePlayerMovement()
+        ; Releasing the holds lets another conversation take control.
+        If CancelRequested || Epoch != MMEExtensionsNative.GetMovementSlapSession() || Maid.IsInDialogueWithPlayer() || Patron.IsInDialogueWithPlayer()
+            Finish(False, "feeding cancelled during release")
+            Return
+        EndIf
+        Phase = "starting"
+        FeedRequest = feed.RequestBreastfeeding(Maid, Patron, "PatronEncounter")
+        Deadline = Utility.GetCurrentRealTime() + 45.0
+        Trace("breastfeeding handoff | request=" + FeedRequest + " | seconds after last line=" + (Utility.GetCurrentRealTime() - LastLineAt))
+        If FeedRequest <= 0
+            Finish(False, "feeding request declined")
+            Return
+        EndIf
+    EndIf
     ScheduleEncounterUpdate()
-EndEvent
+EndFunction
 Function ScheduleEncounterUpdate()
-    If Phase == "clicked_closing" || Phase == "preparing" || Phase == "settling_offer" || Phase == "ready_offer"
+    If (Phase == "offering" && LastLineAt >= 0.0) || Phase == "clicked_closing" || Phase == "preparing" || Phase == "settling_offer" || Phase == "ready_offer"
         RegisterForSingleUpdate(0.25)
     Else
         RegisterForSingleUpdate(1.0)
@@ -1496,6 +1538,7 @@ Function Recover()
     If dialogue != None
         dialogue.ClearQueue()
     EndIf
+    UpdatingEncounter = False
     RequestBusy = False
     DispatchBusy = False
     Cleaning = False

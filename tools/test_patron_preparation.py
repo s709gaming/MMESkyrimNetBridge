@@ -8,6 +8,63 @@ class Actor:
  sit=0
  def GetSitState(self):return self.sit
  def IsHostileToActor(self, other): return False
+class PatronPreview(unittest.TestCase):
+ def setUp(self):
+  source=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronDialogue.psc').read_text()
+  source=re.sub(r'\b(?:GlobalVariable|Quest|Form|ReferenceAlias|MMEPatronEncounterController) (\w+) =',r'Actor \1 =',source)
+  source=re.sub(r' as (GlobalVariable|Quest|ReferenceAlias|MMEPatronEncounterController)\b','',source)
+  source=re.sub(r'(?m)^ +encounter.Trace\(.*\)$','',source)
+  self.flags={};self.slots={};self.checked=[];self.roles=[]
+  self.patron=NS(GetParentCell=lambda:1)
+  self.roster=[]
+  def alias(slot):
+   return NS(Clear=lambda:self.slots.pop(slot,None),ForceRefTo=lambda who:self.slots.update({slot:who}))
+  def form(key,plugin):
+   if key==0x800:return NS(GetAliasById=alias)
+   return NS(SetValue=lambda value:self.flags.update({key:value}),SetName=lambda caption:None)
+  controller=NS(Enabled=lambda:True,Safe=lambda a:self.checked.append(a) or True,
+   GetElsiePatronExclusions=lambda:self.roles.append(1),MilkRole=lambda *args:False)
+  self.ns=dict(Self=controller,MenuGeneration=0,SlotsInitialized=False,VisibleSlots=0,
+   Game=NS(GetDialogueTarget=lambda:self.patron,GetFormFromFile=form,GetPlayer=lambda:None),
+   Quest=NS(GetQuest=lambda name:NS(MilkMaid=self.roster)),Utility=NS(GetCurrentRealTime=lambda:0),
+   MMEPatronEncounterCoordinator=NS(Available=lambda:NS(CanQueueDialogue=lambda:True),Reserved=lambda a:False),
+   MMEState=NS(Amount=lambda a:1),MMEActorPreparation=NS(SocialBlockReason=lambda a:''))
+  code=translate('RefreshCandidates','',source)
+  exec(code.replace('def RefreshCandidates():','def RefreshCandidates():\n    global MenuGeneration, SlotsInitialized, VisibleSlots'),self.ns)
+  self.refresh=self.ns['RefreshCandidates']
+ def maid(self,distance):
+  return NS(Is3DLoaded=lambda:True,GetParentCell=lambda:1,GetDistance=lambda a:distance,
+   IsHostileToActor=lambda a:False,GetDisplayName=lambda:'Maid')
+ def test_empty_or_distant_roster_skips_faction_and_actor_work(self):
+  self.roster.extend([None,self.maid(1501)])
+  self.refresh()
+  self.assertEqual(self.checked,[self.patron])
+  self.assertEqual([],self.roles)
+  self.assertEqual(1,self.flags[0xFD7])
+  self.flags.clear()
+  self.refresh()
+  self.assertEqual({0xFD7:1},self.flags)
+ def test_four_slots_shrink_and_disabled_menu_clears_remaining_choice(self):
+  self.roster.extend(self.maid(40) for _ in range(6))
+  self.refresh()
+  self.assertEqual(4,len(self.slots))
+  self.assertEqual([1],self.roles)
+  self.roster[:]=[self.maid(70)]
+  self.refresh()
+  self.assertEqual({100:self.roster[0]},self.slots)
+  self.assertEqual([1,0,0,0],[self.flags[i] for i in range(0xBA0,0xBA4)])
+  self.ns['Self'].Enabled=lambda:False
+  self.refresh()
+  self.assertEqual({},self.slots)
+  self.assertEqual(0,self.flags[0xBA0])
+  self.assertEqual(0,self.flags[0xFD7])
+ def test_closed_menu_cannot_publish_late_candidate(self):
+  self.roster.append(self.maid(40))
+  self.ns['MMEActorPreparation'].SocialBlockReason=lambda a:self.ns.update(MenuGeneration=2) or ''
+  self.refresh()
+  self.assertEqual({},self.slots)
+  self.assertEqual(0,self.flags[0xBA0])
+
 class PatronPreparation(unittest.TestCase):
  def setUp(self):
   self.result=[];self.ready=[0,0];self.reason=['',''];self.now=0
@@ -15,19 +72,49 @@ class PatronPreparation(unittest.TestCase):
   def index(a):return 0 if a is maid else 1
   def finish(success,reason):self.result.append(('finish',success,reason));self.ns['Phase']='cancelled'
   def approach():self.result.append(('approach',));self.ns['Phase']='approaching';self.ns['Deadline']=35
-  self.ns=dict(AutoEpisode=0,AutoEpoch=0,AutoFeedingObserved=False,ObserveStanding=lambda:None,SampleTravel=lambda:None,EndTravelTiming=lambda reason:None,Phase='preparing',Maid=maid,Patron=patron,Owner='test',Epoch=1,Deadline=10,MaidPreparation=1,PatronPreparation=2,
+  self.ns=dict(UpdatingEncounter=False,LastLineAt=-1,AutoEpisode=0,AutoEpoch=0,AutoFeedingObserved=False,ObserveStanding=lambda:None,SampleTravel=lambda:None,EndTravelTiming=lambda reason:None,Phase='preparing',Maid=maid,Patron=patron,Owner='test',Epoch=1,Deadline=10,MaidPreparation=1,PatronPreparation=2,
    PlayerSource=False,PlayerReceives=False,DirectDialogue=False,Busy=lambda:self.ns['Phase']!='cancelled',Enabled=lambda:True,Safe=lambda a:True,CancelRequested=False,
    MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
-   MMEActorPreparation=NS(SocialBlockReason=lambda a,o:self.reason[index(a)],GetReadiness=lambda a,o,n:self.ready[index(a)]),
+   MMEActorPreparation=NS(CheckReadiness=lambda a,o,n,social:-2 if self.reason[index(a)] else self.ready[index(a)],GetReadiness=lambda a,o,n:self.ready[index(a)]),
    Finish=finish,BeginApproach=approach,FeedingService=lambda:None,QueueApproachRetry=lambda *args:False,GetTravelScene=lambda:None,GetReplyScene=lambda:None,
    Utility=NS(GetCurrentRealTime=lambda:self.now),Alarm=lambda reason:self.result.append(('alarm',reason)),
    TraceHandoffWait=lambda detail:None,RegisterForSingleUpdate=lambda seconds:self.result.append(('tick',seconds)))
   source=SOURCE.replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
   exec(translate('Busy','',source),self.ns)
   exec(translate('ScheduleEncounterUpdate','',source),self.ns)
-  code=translate('OnUpdate','',re.sub(r'(?m)^ +TraceHandoffWait\(.*\)\r?$','',source))
-  code=code.replace('def OnUpdate():','def OnUpdate():\n    global Phase, Deadline, FeedRequest')
-  exec(code,self.ns)
+  for name,fields in [('OnUpdate','UpdatingEncounter'),('AdvanceEncounter','Phase, Deadline, FeedRequest')]:
+   code=translate(name,'',re.sub(r'(?m)^ +TraceHandoffWait\(.*\)\r?$','',source))
+   exec(code.replace(f'def {name}():',f'def {name}():\n    global {fields}'),self.ns)
+ def test_search_reuses_roles_and_prefers_ready_pair(self):
+  nearby=[Actor(),Actor(),Actor()]
+  for a,d in zip(nearby,[60,125,70]):
+   a.distance=d
+   a.HasLOS=lambda other:True
+  nearby[0].sit=3
+  source=NS(GetDistance=lambda who:who.distance)
+  roles=object();checked=[]
+  def check(who,other,distance,milk,exclusions):
+   self.assertIs(exclusions,roles)
+   checked.append(who)
+   return True
+  self.ns.update(Game=NS(GetPlayer=lambda:None),CandidateInSearch=check)
+  self.ns['MMEExtensionsNative'].GetNearbyActors=lambda radius:nearby
+  code=SOURCE.replace('    Actor chosen\n','    Actor chosen = None\n')
+  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles',code),self.ns)
+  self.assertIs(nearby[1],self.ns['SearchPatrons'](source,nearby[2],None,roles))
+  self.assertEqual(nearby[:2],checked)
+ def test_search_winner_is_rechecked_before_reservation(self):
+  taken=set()
+  target=Actor()
+  target.GetCurrentScene=lambda:None
+  target.IsInDialogueWithPlayer=lambda:False
+  self.ns.update(MilkRoleForOffer=lambda *a:False,MMEPatronEncounterCoordinator=NS(Reserved=lambda a:a in taken))
+  exec(translate('PatronAvailable','target,source,distance,milk,elsieRoles,allowInvitedMaid',SOURCE),self.ns)
+  available=lambda d:self.ns['PatronAvailable'](target,Actor(),d,None,[],False)
+  self.assertTrue(available(100))
+  self.assertFalse(available(1501))
+  taken.add(target)
+  self.assertFalse(available(100))
  def test_installed_menu_signatures(self):
   for name,count in [('MilkRole',3),('Candidate',2),('CandidateInSearch',5)]:
    params=re.search(r'Bool Function '+name+r'\(([^)]*)\)', SOURCE).group(1)
@@ -110,20 +197,97 @@ class PatronPreparation(unittest.TestCase):
     self.assertEqual(check(player,npc,7),expected)
     flags[key]=original
   self.assertIn("ClickReleaseBlock(source, explicitPatron, clickEpoch)",SOURCE)
- def test_clicked_line_finishes_while_patron_stands(self):
+ def setup_closing(self):
+  def request(a,b,caller):
+   self.result.append(('request',caller))
+   return 101
+  self.ns.update(StopOfferPose=lambda:True,StopPatronGesture=lambda:True,
+   ReleasePose=lambda:None,ReleasePreparation=lambda:None,ReleasePlayerMovement=lambda:None,
+   FeedingService=lambda:NS(RequestBreastfeeding=request,GetBreastfeedingRequestState=lambda token:'accepted'))
   maid,patron=self.ns['Maid'],self.ns['Patron']
   maid.GetCurrentScene=patron.GetCurrentScene=lambda:None
+  maid.IsInDialogueWithPlayer=patron.IsInDialogueWithPlayer=lambda:False
   patron.GetCurrentPackage=lambda:'hold'
   self.ns['MMEActorPreparation'].HoldPackage=lambda:'hold'
   self.ns.update(Phase='clicked_closing',ExpectedTurn=3,ActiveTurn=-1,
    GetReplyScene=lambda:NS(IsPlaying=lambda:False),DialoguePairInRange=lambda a,b:True,
    MMEAnimationSafety=NS(Owns=lambda a,o:True),Trace=lambda msg:None)
+  self.ns.update(PlayerSource=True,DirectDialogue=True)
+ def test_clicked_line_finishes_while_patron_stands(self):
+  self.setup_closing()
   self.ready[:]=[1,0]
   self.ns['OnUpdate']()
   self.assertEqual(self.ns['Phase'],'clicked_closing')
   self.ready[1]=1
   self.ns['OnUpdate']()
+  self.assertEqual(self.ns['Phase'],'starting')
+  self.assertEqual(self.ns['FeedRequest'],101)
+  self.ns['OnUpdate']()
+  self.assertEqual(self.result.count(('request','PatronEncounter')),1)
+ def test_reentry_during_handoff_is_ignored(self):
+  self.setup_closing()
+  self.ready[:]=[1,1]
+  self.ns['ReleasePose']=self.ns['OnUpdate']
+  self.ns['OnUpdate']()
+  self.assertEqual(self.result.count(('request','PatronEncounter')),1)
+  self.assertFalse(self.ns['UpdatingEncounter'])
+ def test_held_or_interrupted_pair_cannot_start(self):
+  self.setup_closing()
+  self.ready[:]=[1,1]
+  self.ns['Patron'].GetCurrentPackage=lambda:'unrelated'
+  self.ns['OnUpdate']()
+  self.assertEqual(self.ns['Phase'],'clicked_closing')
+  self.ns['Patron'].GetCurrentScene=lambda:'new scene'
+  self.ns['OnUpdate']()
+  self.assertEqual(self.ns['Phase'],'cancelled')
+  self.assertFalse(any(item[0]=='request' for item in self.result))
+ def test_last_line_wakes_watchdog_once_and_waits_for_scene(self):
+  self.setup_closing()
+  self.ns.update(Phase='offering',PlayerReceives=True,PlayerSource=False,ExpectedTurn=0,ActiveTurn=0,
+   UnregisterForUpdate=lambda:None,GetReplyScene=lambda:NS(IsPlaying=lambda:True))
+  code=translate('LineDone','turn,speaker',SOURCE)
+  exec(code.replace('def LineDone(turn,speaker):','def LineDone(turn,speaker):\n    global LastLineAt, ExpectedTurn, ActiveTurn'),self.ns)
+  self.ns['LineDone'](0,self.ns['Patron'])
+  self.assertEqual([],self.result)
+  self.ns['LineDone'](0,self.ns['Maid'])
+  self.ns['LineDone'](0,self.ns['Maid'])
+  self.assertEqual([('tick',0.05)],self.result)
+  self.ns['OnUpdate']()
   self.assertEqual(self.ns['Phase'],'offering')
+  self.ns['GetReplyScene']=lambda:NS(IsPlaying=lambda:False)
+  self.ns['OnUpdate']()
+  self.assertEqual(self.result.count(('request','PatronEncounter')),1)
+ def test_scene_must_release_actors_after_playback(self):
+  self.setup_closing()
+  reply=NS(IsPlaying=lambda:False)
+  self.ns.update(Phase='offering',LastLineAt=0,GetReplyScene=lambda:reply)
+  self.ns['Maid'].GetCurrentScene=lambda:reply
+  self.ns['OnUpdate']()
+  self.assertEqual([('tick',0.25)],self.result)
+  self.ns['Maid'].GetCurrentScene=lambda:None
+  self.ns['OnUpdate']()
+  self.assertEqual(self.result.count(('request','PatronEncounter')),1)
+ def test_expired_closing_does_not_start_feeding(self):
+  self.setup_closing()
+  self.ready[:]=[1,1]
+  self.now=11
+  self.ns['OnUpdate']()
+  self.assertEqual(self.ns['Phase'],'cancelled')
+  self.assertFalse(any(item[0]=='request' for item in self.result))
+ def test_new_dialogue_during_release_blocks_handoff(self):
+  self.setup_closing()
+  self.ready[:]=[1,1]
+  self.ns['ReleasePreparation']=lambda:setattr(self.ns['Maid'],'IsInDialogueWithPlayer',lambda:True)
+  self.ns['OnUpdate']()
+  self.assertEqual(self.ns['Phase'],'cancelled')
+  self.assertFalse(any(item[0]=='request' for item in self.result))
+ def test_cancel_during_cleanup_does_not_start_feeding(self):
+  self.setup_closing()
+  self.ready[:]=[1,1]
+  self.ns['StopOfferPose']=lambda:self.ns.update(CancelRequested=True) or True
+  self.ns['OnUpdate']()
+  self.assertEqual(self.ns['Phase'],'cancelled')
+  self.assertFalse(any(item[0]=='request' for item in self.result))
 
  def test_clicked_offer_cues_pose_once_and_keeps_final_turn(self):
   clicked=SOURCE.split("Int Function RequestClickedOffer(")[1].split("EndFunction")[0]
@@ -242,7 +406,9 @@ class PatronPreparation(unittest.TestCase):
  def test_holds_are_not_applied_until_preparation_ready(self):
   request=SOURCE.split('Function RequestInternal(',1)[1].split('Function BeginApproach()',1)[0]
   self.assertNotIn('SetDontMove(',request);self.assertNotIn('ApproachScene.Start()',request)
-  self.assertIn('ReleasePlayerMovement()\n            Phase = "starting"',SOURCE)
+  handoff=SOURCE.split('    If handoff\n',1)[1].split('EndFunction',1)[0]
+  self.assertLess(handoff.index('ReleasePlayerMovement()'),handoff.index('Phase = "starting"'))
+  self.assertLess(handoff.index('Phase = "starting"'),handoff.index('feed.RequestBreastfeeding('))
   self.assertIn('ReleasePlayerMovement()\n    If MaidAlias',SOURCE)
  def test_nearby_visible_pair_skips_the_travel_scene(self):
   self.check_close_range_route(148,True,True)

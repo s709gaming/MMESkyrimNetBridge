@@ -55,7 +55,7 @@ class Preparation(unittest.TestCase):
   source=re.sub(r'\bPackage (\w+)',r'Actor \1',source).replace(' as Package','')
   self.ns['Noop']=lambda:None
   self.ns['Alarm']=lambda *a:self.alarms.append(a)
-  for name,args in [('OwnerKey',''),('RequestKey',''),('ActorsKey',''),('HoldPackage',''),('BlockReason',"target, aggressive=False, owner=''"),('Begin','target, owner, aggressive=False, standingOnly=False'),('GetReadiness','target, owner, request'),('Handoff','target, owner'),('Release',"target, owner, reason='finished'"),('Recover',''),('ReleaseFrameworkHold','target, owner'),('SocialBlockReason',"target, owner=''"),('BeginSocial','target, owner, preferStanding=False')]:exec(translate(name,args,source),self.ns)
+  for name,args in [('OwnerKey',''),('RequestKey',''),('ActorsKey',''),('HoldPackage',''),('BlockReason',"target, aggressive=False, owner=''"),('Begin','target, owner, aggressive=False, standingOnly=False'),('GetReadiness','target, owner, request'),('CheckReadiness','target, owner, request, social'),('SocialContextBlock','target'),('Handoff','target, owner'),('Release',"target, owner, reason='finished'"),('Recover',''),('ReleaseFrameworkHold','target, owner'),('SocialBlockReason',"target, owner=''"),('BeginSocial','target, owner, preferStanding=False')]:exec(translate(name,args,source),self.ns)
  def test_aggressive_request_is_not_reported_ready_until_native_and_chair_clear(self):
   a=self.actor;a.sit=3;n=self.ns['Begin'](a,'test',True)
   self.assertEqual(self.calls,[(a,True)]);self.assertTrue(a.package)
@@ -90,6 +90,37 @@ class Preparation(unittest.TestCase):
  def test_recovery_cleans_interrupted_preparations(self):
   a=Actor();self.ns['Begin'](self.actor,'first',True);self.ns['Begin'](a,'second',True);self.ns['Recover']()
   self.assertFalse(self.pending);self.assertFalse(self.store.actors);self.assertFalse(a.package or self.actor.package)
+ def count_checks(self):
+  calls=[]
+  original=self.ns['BlockReason']
+  def count(*args):
+   calls.append(args)
+   return original(*args)
+  self.ns['BlockReason']=count
+  return calls
+ def test_social_checks_once_per_side_of_claim_and_once_on_readiness(self):
+  a=self.actor
+  checks=self.count_checks()
+  n=self.ns['BeginSocial'](a,'social',True)
+  self.assertEqual(len(checks),2)
+  self.assertEqual(1,self.ns['CheckReadiness'](a,'social',n,True))
+  self.assertEqual(len(checks),3)
+  a.dialogue=True
+  self.assertLess(self.ns['CheckReadiness'](a,'social',n,True),0)
+  self.assertEqual(len(checks),3)
+ def test_pending_social_request_still_checks_other_frameworks(self):
+  a=self.actor;a.sit=2
+  n=self.ns['BeginSocial'](a,'social',True)
+  self.assertEqual(0,self.ns['CheckReadiness'](a,'social',n,True))
+  a.block='external scene started'
+  self.assertLess(self.ns['CheckReadiness'](a,'social',n,True),0)
+  self.assertEqual(0,self.ns['GetReadiness'](a,'social',n))
+ def test_social_can_cancel_only_a_known_activity(self):
+  self.owners[self.actor]='DrinkAnimation.water'
+  n=self.ns['BeginSocial'](self.actor,'social',True)
+  self.assertGreater(n,0)
+  self.assertEqual(['DrinkAnimation.water'],self.cancelled)
+  self.assertEqual([(self.actor,True)],self.calls)
  def test_nearby_standing_reservation_needs_no_native_idle_exit(self):
   a=self.actor;n=self.ns['BeginSocial'](a,'social',True)
   self.assertGreater(n,0);self.assertEqual([],self.calls)

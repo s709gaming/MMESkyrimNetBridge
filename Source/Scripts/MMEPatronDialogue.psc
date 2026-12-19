@@ -4,6 +4,9 @@ Actor QueuedMaid
 Actor QueuedPatron
 Float QueuedAt
 Int QueuedEpoch
+Int MenuGeneration
+Int VisibleSlots
+Bool SlotsInitialized
 
 Event OnInit()
     RegisterForMenu("Dialogue Menu")
@@ -17,6 +20,10 @@ Event OnMenuOpen(String menuName)
 EndEvent
 
 Function RefreshCandidates()
+    MenuGeneration += 1
+    Int generation = MenuGeneration
+    Float started = Utility.GetCurrentRealTime()
+    Actor patron = Game.GetDialogueTarget() as Actor
     GlobalVariable requestMilk = Game.GetFormFromFile(0xFD7, "MMEAlert.esp") as GlobalVariable
     If requestMilk
         requestMilk.SetValue(0)
@@ -24,61 +31,78 @@ Function RefreshCandidates()
     Quest ownerQuest = Self
     MMEPatronEncounterController encounter = ownerQuest as MMEPatronEncounterController
     Quest displayQuest = Game.GetFormFromFile(0x800, "MMEAlert.esp") as Quest
-    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    Actor patron = Game.GetDialogueTarget() as Actor
-    MMEPatronEncounterController available = MMEPatronEncounterCoordinator.Available()
-    Int slot = 0
-    Int index = 0
-    If displayQuest == None || encounter == None
+    If !displayQuest || !encounter
         Return
     EndIf
-    Actor playerActor = Game.GetPlayer()
-    Bool canOffer = milk != None && patron != None && available != None
-    If canOffer
-        canOffer = available.CanQueueDialogue() && encounter.Enabled() && encounter.Safe(patron) && !MMEPatronEncounterCoordinator.Reserved(patron)
+
+    ; Clear all four once for older saves, then only the slots we used.
+    If !SlotsInitialized
+        VisibleSlots = 4
     EndIf
-    If requestMilk && canOffer && MMEState.Amount(patron) > 0.0 && Game.GetDialogueTarget() == patron
-        requestMilk.SetValue(1)
-    EndIf
-    If canOffer
-        canOffer = !encounter.MilkRole(patron, milk, encounter.GetElsiePatronExclusions())
-    EndIf
-    While slot < 4
-        ReferenceAlias choice = displayQuest.GetAliasById(100 + slot) as ReferenceAlias
-        GlobalVariable visible = Game.GetFormFromFile(0xBA0 + slot, "MMEAlert.esp") as GlobalVariable
-        If choice == None || visible == None
+    While VisibleSlots > 0 && generation == MenuGeneration
+        Int oldSlot = VisibleSlots - 1
+        GlobalVariable oldFlag = Game.GetFormFromFile(0xBA0 + oldSlot, "MMEAlert.esp") as GlobalVariable
+        ReferenceAlias oldChoice = displayQuest.GetAliasById(100 + oldSlot) as ReferenceAlias
+        If !oldFlag || !oldChoice
             encounter.Alarm("named patron dialogue bindings missing")
             Return
         EndIf
-        visible.SetValue(0)
-        choice.Clear()
-        Actor candidate = None
-        If canOffer
-            While index < milk.MilkMaid.Length && candidate == None
-                Actor nextMaid = milk.MilkMaid[index]
-                index += 1
-                If nextMaid != None && nextMaid != patron && nextMaid != playerActor && encounter.Safe(nextMaid)
-                    If nextMaid.GetParentCell() == patron.GetParentCell() && nextMaid.GetDistance(patron) <= 1500.0 && nextMaid.GetCurrentScene() == None && !nextMaid.IsHostileToActor(patron) && !MMEPatronEncounterCoordinator.Reserved(nextMaid) && MMEActorPreparation.SocialBlockReason(nextMaid) == ""
-                        candidate = nextMaid
-                    EndIf
-                EndIf
-            EndWhile
-        EndIf
-        If candidate != None
-            Form choiceTopic = Game.GetFormFromFile(0xB2A + slot * 2, "MMEAlert.esp")
-            If choiceTopic == None
-                encounter.Alarm("named patron choice topic missing")
-                Return
-            EndIf
-            String caption = "Thirsty? " + candidate.GetDisplayName() + "'s got some wonderful melons. Shall I send her over?"
-            choiceTopic.SetName(caption)
-            encounter.Trace("dialogue caption | slot=" + slot + " | label=" + choiceTopic.GetName())
-            choice.ForceRefTo(candidate)
-            visible.SetValue(1)
-            encounter.Trace("dialogue candidate | slot=" + slot + " | maid=" + candidate + " | patron=" + patron)
-        EndIf
-        slot += 1
+        oldFlag.SetValue(0)
+        oldChoice.Clear()
+        VisibleSlots = oldSlot
     EndWhile
+    If generation != MenuGeneration
+        Return
+    EndIf
+    SlotsInitialized = True
+    If !patron || !encounter.Enabled()
+        Return
+    EndIf
+    MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    MMEPatronEncounterController available = MMEPatronEncounterCoordinator.Available()
+    If !milk || !available || !available.CanQueueDialogue() || !encounter.Safe(patron) || MMEPatronEncounterCoordinator.Reserved(patron)
+        Return
+    EndIf
+    If requestMilk && MMEState.Amount(patron) > 0.0 && generation == MenuGeneration && Game.GetDialogueTarget() == patron
+        requestMilk.SetValue(1)
+    EndIf
+    Actor[] roster = milk.MilkMaid
+    Actor playerActor = Game.GetPlayer()
+    Int index = 0
+    Bool checkedRole = False
+    While index < roster.Length && VisibleSlots < 4 && generation == MenuGeneration
+        Actor candidate = roster[index]
+        index += 1
+        If candidate && candidate != patron && candidate != playerActor && candidate.Is3DLoaded() && candidate.GetParentCell() == patron.GetParentCell() && candidate.GetDistance(patron) <= 1500.0
+            ; Resolve optional roles only when a nearby Maid could be offered.
+            If !checkedRole
+                If encounter.MilkRole(patron, milk, encounter.GetElsiePatronExclusions())
+                    Return
+                EndIf
+                checkedRole = True
+            EndIf
+            If encounter.Safe(candidate) && !candidate.IsHostileToActor(patron) && !MMEPatronEncounterCoordinator.Reserved(candidate) && MMEActorPreparation.SocialBlockReason(candidate) == ""
+                Int slot = VisibleSlots
+                ReferenceAlias choice = displayQuest.GetAliasById(100 + slot) as ReferenceAlias
+                GlobalVariable visible = Game.GetFormFromFile(0xBA0 + slot, "MMEAlert.esp") as GlobalVariable
+                Form choiceTopic = Game.GetFormFromFile(0xB2A + slot * 2, "MMEAlert.esp")
+                If !choice || !visible || !choiceTopic
+                    encounter.Alarm("named patron dialogue bindings missing")
+                    Return
+                EndIf
+                If generation != MenuGeneration || Game.GetDialogueTarget() != patron
+                    Return
+                EndIf
+                VisibleSlots = slot + 1
+                String caption = "Thirsty? " + candidate.GetDisplayName() + "'s got some wonderful melons. Shall I send her over?"
+                choiceTopic.SetName(caption)
+                choice.ForceRefTo(candidate)
+                visible.SetValue(1)
+                encounter.Trace("dialogue candidate | slot=" + slot + " | maid=" + candidate + " | patron=" + patron)
+            EndIf
+        EndIf
+    EndWhile
+    encounter.Trace("dialogue preview | slots=" + VisibleSlots + " | seconds=" + (Utility.GetCurrentRealTime() - started))
 EndFunction
 
 Function QueuePair(Actor maid, Actor patron)
@@ -101,7 +125,6 @@ Function QueuePair(Actor maid, Actor patron)
     QueuedPatron = patron
     QueuedAt = Utility.GetCurrentRealTime()
     QueuedEpoch = MMEExtensionsNative.GetMovementSlapSession()
-    RegisterForMenu("Dialogue Menu")
     encounter.Trace("dialogue bus | choice | source=" + maid + " | patron=" + patron)
     If !UI.IsMenuOpen("Dialogue Menu")
         DispatchClosedPair()
@@ -109,10 +132,12 @@ Function QueuePair(Actor maid, Actor patron)
 EndFunction
 
 Event OnMenuClose(String menuName)
-    If menuName != "Dialogue Menu" || QueuedMaid == None
-        Return
+    If menuName == "Dialogue Menu"
+        MenuGeneration += 1
+        If QueuedMaid
+            DispatchClosedPair()
+        EndIf
     EndIf
-    DispatchClosedPair()
 EndEvent
 
 Function DispatchClosedPair()
