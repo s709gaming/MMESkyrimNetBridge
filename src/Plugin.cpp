@@ -63,6 +63,7 @@ namespace MME::Feeding
 #include <spdlog/sinks/basic_file_sink.h>
 
 #include <chrono>
+#include "../include/DialogueTrace.h"
 #include <atomic>
 #include <unordered_set>
 #include <unordered_map>
@@ -581,6 +582,7 @@ namespace
         return actor->IsDead() || actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kDying;
     }
 
+    template <bool service = false>
     std::vector<RE::Actor*> GetNearbyActors(RE::StaticFunctionTag*, float radius)
     {
         // Build one deduplicated, current-cell snapshot from ProcessLists. The
@@ -599,9 +601,14 @@ namespace
         std::unordered_set<RE::FormID> seen{ player->GetFormID() };
 
         processLists->ForAllActors([&](RE::Actor* actor) {
-            // Require loaded 3D and the Player's exact cell before measuring
-            // squared distance; this avoids handles that Papyrus cannot use.
-            if (!actor || actor == player || !actor->Is3DLoaded() || actor->GetParentCell() != playerCell) {
+            if (!actor || actor == player || !actor->Is3DLoaded()) {
+                return RE::BSContainer::ForEachResult::kContinue;
+            }
+            // Only artisan services cross outdoor cell seams. Keep other scans local.
+            const auto* cell = actor->GetParentCell();
+            if (cell != playerCell && (!service || !cell || !playerCell ||
+                cell->IsInteriorCell() || playerCell->IsInteriorCell() ||
+                !player->GetWorldspace() || player->GetWorldspace() != actor->GetWorldspace())) {
                 return RE::BSContainer::ForEachResult::kContinue;
             }
             const auto delta = actor->GetPosition() - playerPosition;
@@ -1190,7 +1197,8 @@ namespace
         vm->RegisterFunction("GetLocalizationError", "MMEExtensionsNative", GetLocalizationError);
         // Keep registration names synchronized with MMEExtensionsNative.psc.
         // Renaming either side is an API break for existing compiled scripts.
-        vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors);
+        vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors<false>);
+        vm->RegisterFunction("GetNearbyServiceActors", "MMEExtensionsNative", GetNearbyActors<true>);
         vm->RegisterFunction("GetShoutActors", "MMEExtensionsNative", GetShoutActors);
         vm->RegisterFunction("GetFormByEditorID", "MMEExtensionsNative", GetFormByEditorID);
         vm->RegisterFunction("GetTopicInfos", "MMEExtensionsNative", GetTopicInfos);
@@ -1556,6 +1564,8 @@ namespace
             const RE::MenuOpenCloseEvent* event,
             RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
         {
+            if (event && event->menuName == "Dialogue Menu")
+                MME::DialogueTrace::Menu(event->opening, gMasterTraceEnabled);
             // Papyrus OnUpdate pauses with the game. Publish menu entry so the
             // owned movement loop is stopped even while its watchdog is paused.
             if (event && event->opening) {

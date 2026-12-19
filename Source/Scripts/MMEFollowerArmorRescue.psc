@@ -31,7 +31,7 @@ Bool Function TryRescueNearbyCompanions(Actor blacksmith) Global
     ; Followers gather around the player, who may be across a cell boundary.
     String job = MMEArmorNotices.Trade(blacksmith)
     Trace("rescue selected | vendor=" + blacksmith + " trade=" + job)
-    Return RescueGroup(Game.GetPlayer(), "Follower Vendor Assistance", job)
+    Return RescueGroup(Game.GetPlayer(), "Follower Vendor Assistance", job, True)
 EndFunction
 
 Bool Function TryDebugRescueNearbyCompanions() Global
@@ -57,7 +57,7 @@ Bool Function RescueNearbyCompanionsFromAnchor(Actor anchor, String source, Bool
     Return RescueGroup(anchor, source, "")
 EndFunction
 
-Bool Function RescueGroup(Actor anchor, String source, String job) Global
+Bool Function RescueGroup(Actor anchor, String source, String job, Bool timedOnly = False) Global
     Float started = Utility.GetCurrentRealTime()
     Actor playerActor = Game.GetPlayer()
     If playerActor == None || anchor == None
@@ -72,21 +72,38 @@ Bool Function RescueGroup(Actor anchor, String source, String job) Global
         Return False
     EndIf
 
-    ; Check the same living, tentacle or Dwemer piece each companion wore.
+    ; Verify each accepted order against the original garment.
     Actor[] companions
     Form[] outfits
     Int accepted = 0
-    Int refs = currentCell.GetNumRefs(43)
+    Actor[] nearby
+    If timedOnly
+        nearby = MMEExtensionsNative.GetNearbyServiceActors(GetScanRadius())
+    Else
+        nearby = MMEExtensionsNative.GetNearbyActors(GetScanRadius())
+    EndIf
+    Int refs = nearby.Length
+    Bool[] staysOn = Utility.CreateBoolArray(refs)
     Int index = 0
     While index < refs
-        Actor candidate = currentCell.GetNthRef(index, 43) as Actor
+        Actor candidate = nearby[index]
         If candidate && candidate != playerActor
             String failure = GetNearbyAllyFailure(candidate, anchor)
             If failure == ""
                 If MMEForcedMilkDrink.IsEligibleActor(candidate)
                     ; Capture the worn piece here. The shared removal checks its class once.
                     Armor targetArmor = candidate.GetWornForm(0x4) as Armor
-                    If targetArmor && RescueExactArmor(candidate, targetArmor, source)
+                    Bool success = False
+                    If timedOnly
+                        Bool fitted = MMETimedArmorLock.GetItemTag(candidate) != ""
+                        success = ReleaseTimer(candidate, targetArmor, source)
+                        If success
+                            staysOn[accepted] = fitted
+                        EndIf
+                    ElseIf targetArmor
+                        success = RescueExactArmor(candidate, targetArmor, source)
+                    EndIf
+                    If success
                         companions = PapyrusUtil.PushActor(companions, candidate)
                         outfits = PapyrusUtil.PushForm(outfits, targetArmor)
                         accepted += 1
@@ -110,11 +127,11 @@ Bool Function RescueGroup(Actor anchor, String source, String job) Global
     While index < accepted && index < companions.Length && index < outfits.Length
         Actor friend = companions[index]
         If friend && outfits[index]
-            If !waited && friend.IsEquipped(outfits[index])
+            If !staysOn[index] && !waited && friend.IsEquipped(outfits[index])
                 Utility.WaitMenuMode(MMEArmorRemoval.GetVerificationDelay())
                 waited = True
             EndIf
-            If !friend.IsEquipped(outfits[index])
+            If (staysOn[index] && !MMETimedArmorLock.IsLocked(friend)) || (!staysOn[index] && !friend.IsEquipped(outfits[index]))
                 rescued += 1
                 rescuedName = GetActorName(friend)
             EndIf
@@ -124,6 +141,8 @@ Bool Function RescueGroup(Actor anchor, String source, String job) Global
     String notice = ""
     If rescued > 0 && rescued < accepted
         Debug.Notification(MMENarrationText.Render(MMELocalization.Text("Freed {count} of {total} companions. Some clasps refuse to play along!"), "count", rescued as String, "total", accepted as String))
+    ElseIf rescued > 0 && staysOn.Find(True) >= 0
+        notice = MMENarrationText.Render(MMELocalization.Text("Locks released for {count} companions. Fittings stay attached."), "count", rescued as String)
     ElseIf rescued == 1
         If job == "smith"
             notice = MMEFlavorText.Text("rescue_blacksmith_single", "The smith teases " + rescuedName + " out of that clingy armor. Quite the expert!", None, "actor", rescuedName)
@@ -160,7 +179,7 @@ Bool Function RescueGroup(Actor anchor, String source, String job) Global
         Debug.Notification(notice)
     EndIf
     Trace("group result | trade=" + job + " seconds=" + (Utility.GetCurrentRealTime() - started))
-    Trace("service complete | source=" + source + " | anchor=" + GetActorName(anchor) + " | accepted=" + accepted + " | removed=" + rescued)
+    Trace("service complete | source=" + source + " | anchor=" + GetActorName(anchor) + " | accepted=" + accepted + " | verified=" + rescued)
     Return rescued > 0
 EndFunction
 
@@ -171,10 +190,11 @@ Int Function CountEligibleCompanions(Actor blacksmith, Bool traceSkips = True) G
         Return 0
     EndIf
     Int eligible = 0
-    Int refs = currentCell.GetNumRefs(43)
+    Actor[] nearby = MMEExtensionsNative.GetNearbyServiceActors(GetScanRadius())
+    Int refs = nearby.Length
     Int index = 0
     While index < refs
-        Actor candidate = currentCell.GetNthRef(index, 43) as Actor
+        Actor candidate = nearby[index]
         If candidate != None && candidate != playerActor && IsNearbyAlly(candidate, blacksmith)
             String failure = GetCandidateFailure(candidate, blacksmith)
             If failure == ""
@@ -202,7 +222,7 @@ EndFunction
 Bool Function IsKnownAlly(Actor candidate) Global
     Actor playerActor = Game.GetPlayer()
     Return candidate != None && playerActor != None \
-        && (candidate.IsPlayerTeammate() || candidate.GetRelationshipRank(playerActor) >= 1)
+        && (candidate.IsPlayerTeammate() || candidate.GetRelationshipRank(playerActor) >= 1 || MMEExtensionsAPI.IsMilkMaidFollower(candidate))
 EndFunction
 
 String Function GetNearbyAllyFailure(Actor candidate, Actor anchor) Global
@@ -215,7 +235,7 @@ String Function GetNearbyAllyFailure(Actor candidate, Actor anchor) Global
         Return "missing player"
     ElseIf !IsKnownAlly(candidate)
         Return "not a teammate or friendly relationship"
-    ElseIf candidate.GetParentCell() != anchor.GetParentCell()
+    ElseIf candidate.GetParentCell() != anchor.GetParentCell() && (!anchor.GetWorldSpace() || candidate.GetWorldSpace() != anchor.GetWorldSpace())
         Return "different cell"
     ElseIf anchor.GetDistance(candidate) > GetScanRadius()
         Return "farther than " + GetScanRadius() + " units (distance=" + anchor.GetDistance(candidate) + ")"
@@ -236,31 +256,35 @@ String Function GetCandidateFailure(Actor candidate, Actor anchor) Global
     If busyReason != ""
         Return busyReason
     EndIf
-    Armor targetArmor = GetRescuableArmor(candidate)
-    If targetArmor == None
-        Return "no supported Living, Parasite, or Dwemer body armor"
+    If !GetRescuableArmor(candidate)
+        Return "no matching timer on the worn armor"
     EndIf
     Return ""
 EndFunction
 
 Armor Function GetRescuableArmor(Actor candidate) Global
-    If candidate == None
+    If !candidate || !MMETimedArmorLock.IsLocked(candidate)
         Return None
     EndIf
-    Armor lockedArmor = MMETimedArmorLock.GetLockedArmor(candidate)
-    If MMETimedArmorLock.IsLocked(candidate) && lockedArmor != None && candidate.IsEquipped(lockedArmor)
-        Int lockedClass = MMETimedArmorLock.GetRegisteredArmorClass(lockedArmor)
-        If lockedClass == 2 || lockedClass == 3 || lockedClass == 4
-            Return lockedArmor
-        EndIf
+    Armor item = candidate.GetWornForm(0x4) as Armor
+    If !item || MMETimedArmorLock.GetLockedArmor(candidate) != item
+        Return None
     EndIf
-    Armor wornArmor = candidate.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
-    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    Int armorClass = MMEArmorScript.ClassifyArmor(milkController, wornArmor, "follower-blacksmith-rescue", candidate)
-    If armorClass == 2 || armorClass == 3 || armorClass == 4
-        Return wornArmor
+    String tag = MMETimedArmorLock.GetItemTag(candidate)
+    If tag != "" && MMEItemAttachments.Tag(candidate, item) != tag
+        Return None
     EndIf
-    Return None
+    Return item
+EndFunction
+
+Bool Function ReleaseTimer(Actor who, Armor item, String source) Global
+    If !item || GetRescuableArmor(who) != item || MMEArmorRemoval.ActorBlock(who, True) != ""
+        Return False
+    EndIf
+    If who.GetWornForm(0x4) != item || MMETimedArmorLock.GetLockedArmor(who) != item
+        Return False
+    EndIf
+    Return MMETimedArmorLock.ReleaseQuiet(who, source)
 EndFunction
 
 Bool Function RescueExactArmor(Actor candidate, Armor targetArmor, String source = "Follower Vendor Assistance") Global

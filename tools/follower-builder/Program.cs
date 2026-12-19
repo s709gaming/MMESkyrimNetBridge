@@ -105,7 +105,7 @@ greeting.Responses.Clear();
 greeting.Responses.Add(opening);
 var existing = opening.LinkTo.Select(x => x.FormKey).ToArray();
 mod.DialogTopics.Add(greeting);
-Dialogue(false, "Follow me on a milky adventure!", "A milky adventure? Let me check my schedule!");
+Dialogue(false, "Follow me on a milky adventure!", "Oh, absolutely! The girls are already bouncing with excitement!");
 Dialogue(true, "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
 
 void Dialogue(bool dismiss, string prompt, string reply) {

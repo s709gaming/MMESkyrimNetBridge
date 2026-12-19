@@ -105,6 +105,47 @@ foreach (var (topic, prompt, id, replies) in new[] {
     question.LinkTo.Add(topic.FormKey);
 }
 if (!opening.LinkTo.Any(link => link.FormKey == parent.FormKey)) opening.LinkTo.Add(parent.FormKey);
+// The same request works for the player and a selected Maid.
+foreach (var topic in mod.DialogTopics.Where(t => t.Responses.Any(i => i.FormKey.ModKey == mod.ModKey && i.FormKey.ID is >= 0xFE3 and <= 0xFE8)))
+{
+    var prompt = topic.Responses.Single(i => i.FormKey.ID is >= 0xFE3 and <= 0xFE8).Prompt;
+    topic.Name = prompt;
+    foreach (var info in topic.Responses) info.Prompt = prompt;
+}
+foreach (var add in new[] { true, false })
+{
+    var topic = mod.DialogTopics.Single(t => t.FormKey == new FormKey(mod.ModKey, add ? 0x8A3u : 0x8A5u));
+    var original = topic.Responses.Single(r => r.FormKey.ID == (add ? 0x8A4u : 0x8A6u));
+    string prompt = add ? "Could you fit one of those kinky Dwemer contraptions inside a suit of armor?"
+                        : "Could you take the Dwemer attachment out?";
+    original.Prompt = prompt;
+    topic.Name = prompt;
+    var key = new FormKey(mod.ModKey, add ? 0xF80u : 0xF81u);
+    var picker = topic.Responses.SingleOrDefault(i => i.FormKey == key);
+    if (picker == null)
+    {
+        if (mod.EnumerateMajorRecords().Any(r => r.FormKey == key))
+            throw new InvalidDataException($"Occupied Dwemer picker {key}");
+        picker = original.Duplicate(key);
+        picker.EditorID = original.EditorID + "Recipients";
+        topic.Responses.Add(picker);
+    }
+    if (picker.EditorID != original.EditorID + "Recipients")
+        throw new InvalidDataException($"Wrong Dwemer picker {key}");
+    picker.Prompt = prompt;
+    picker.Responses.Single().Text = add ? "Who gets the Dwemer attachment?" : "Whose Dwemer attachment should I remove?";
+    var fragments = picker.VirtualMachineAdapter!.ScriptFragments!;
+    fragments.OnBegin!.FragmentName = "Fragment_AskWearer";
+    fragments.OnEnd!.FragmentName = add ? "Fragment_PickInstallDwemerAttachment" : "Fragment_PickRemoveDwemerAttachment";
+    picker.Conditions.Clear();
+    foreach (int state in new[] { add ? 5 : 6, 7 })
+    {
+        var gate = new GetGlobalValueConditionData();
+        gate.Global.Link.SetTo(new FormKey(mod.ModKey, 0x8A2));
+        picker.Conditions.Add(new ConditionFloat { Data = gate, ComparisonValue = state,
+            Flags = state == 7 ? 0 : Condition.Flag.OR });
+    }
+}
 // Standalone Say topics keep the response voiced without adding menu choices.
 string[] fittingLines = {
     "You Milk Maids do plenty for folks around here. I'll fit the collection pieces. On the house.",
@@ -125,9 +166,15 @@ string[] fittingLines = {
     "Of course. I'll save them for the next gal who might appreciate them.",
     "Mine? Yes, well. Research concluded.",
     "Of course. I'll find her tentacles a more appreciative home.",
+    "Damn, girl! Finally, a customer with ambition. I've got just the contraption for you.",
+    "On me? Well, a smith ought to test her own work.",
+    "For her? I've got just the contraption.",
+    "Ha! I was wondering when you'd be back. Hold still, I'll save it for the next brave volunteer.",
+    "Mine? Good. I could use a little peace and quiet.",
+    "I'll give her girls a break. This little marvel can wait.",
 };
 for (int i = 0; i < fittingLines.Length; ++i) {
-    var key = new FormKey(mod.ModKey, (uint)(0xFB3 + 2 * i));
+    var key = new FormKey(mod.ModKey, (uint)(i < 18 ? 0xFB3 + 2 * i : 0xF82 + 2 * (i - 18)));
     var infoKey = new FormKey(mod.ModKey, key.ID + 1);
     string id = $"MMEExt_FittingReply{i:D2}";
     var topic = mod.DialogTopics.SingleOrDefault(t => t.FormKey == key);

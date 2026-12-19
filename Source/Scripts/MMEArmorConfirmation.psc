@@ -32,19 +32,10 @@ String Function Prompt(Actor vendor, Actor who, String request, Bool locked) Glo
         line = MMELocalization.Text("{helper} wants to slip a rather affectionate tentacle parasite beneath {owner} armor. Shall we give her something else to carry?")
     EndIf
     line = MMENarrationText.Render(line, "helper", MMEForcedMilkDrink.GetActorName(vendor), "owner", MMEArmorNotices.Owner(who))
-    ; Only the player can become a Milk Maid through an artisan fitting.
-    If player && StringUtil.Find(request, "add:") == 0 && CanBecomeMaid(who)
-        line = line + "\n\n" + MMELocalization.Text("This may also launch your career as a Milk Maid.")
-    ElseIf locked && StringUtil.Find(request, "remove") == 0
+    If locked && request == "remove"
         line = line + "\n\n" + MMELocalization.Text("This also releases the lock.")
     EndIf
     Return line
-EndFunction
-
-Bool Function CanBecomeMaid(Actor who) Global
-    MilkQUEST milk = MMEState.Milk()
-    ActorBase wearerBase = who.GetLeveledActorBase()
-    Return milk && wearerBase && (wearerBase.GetSex() == 1 || milk.MaleMaids) && !MMEArmorScript.IsMMEMilkMaid(who, milk)
 EndFunction
 
 ; Direct tools skip the question. A preview or expired answer never grants permission.

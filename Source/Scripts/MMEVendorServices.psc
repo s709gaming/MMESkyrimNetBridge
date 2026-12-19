@@ -60,14 +60,14 @@ Bool Function Skilled(Actor speaker, String request, Int kindId, MilkQUEST milk)
     Return CanHelp(request, kindId, smith, specialist, experienced)
 EndFunction
 
-; Ordinary clothing can be fitted before the wearer becomes a Milk Maid.
 Bool Function CanUseFittings(Actor wearer, MilkQUEST milk) Global
-    Return wearer && milk && milk.MilkSlaveFaction && !wearer.IsInFaction(milk.MilkSlaveFaction)
+    ; Current roster and factions must agree, including the player in slot zero.
+    Return wearer && milk && milk.MilkMaidFaction && milk.MilkSlaveFaction && wearer.IsInFaction(milk.MilkMaidFaction) && !wearer.IsInFaction(milk.MilkSlaveFaction) && MMEState.Role(wearer, milk) == "maid"
 EndFunction
 
 ; Resizing still depends on Milk Maid growth.
 Bool Function FreeMaid(Actor wearer, MilkQUEST milk) Global
-    Return CanUseFittings(wearer, milk) && milk.MilkMaidFaction && wearer.IsInFaction(milk.MilkMaidFaction)
+    Return CanUseFittings(wearer, milk)
 EndFunction
 
 ; Check names once per fitting. Never pick between two nearby people with the same name.
@@ -76,7 +76,7 @@ Bool Function HasUniqueNearbyName(Actor wearer) Global
     If name == ""
         Return False
     EndIf
-    Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(2000.0)
+    Actor[] nearbyActors = MMEExtensionsNative.GetNearbyServiceActors(2000.0)
     Bool found = False
     Int i = 0
     While i < nearbyActors.Length
@@ -94,7 +94,8 @@ EndFunction
 ; SkyrimNet supplies the speaker. Only the named ally can receive help.
 String Function Speak(Actor vendor, Actor who, String request, Bool ally = False) Global
     Actor player = Game.GetPlayer()
-    If !MMEAlertsController.IsExtensionsEnabled() || !Nearby(player) || !Nearby(vendor) || vendor == player || vendor == who || !who || ally == (who == player)
+    Bool fittingOrder = request == "detach" || StringUtil.Find(request, "add:") == 0 || StringUtil.Find(request, "remove:") == 0
+    If !MMEAlertsController.IsExtensionsEnabled() || !Nearby(player) || !Nearby(vendor) || vendor == player || (vendor == who && !fittingOrder) || !who || ally == (who == player)
         MMELog.MasterDiagnostic("[MME Vendor] skipped " + request + " | check distance, speaker and target | speaker=" + vendor + " target=" + who)
         If request != "sell_all" && MMEAlertsController.IsExtensionsEnabled()
             MMEArmorNotices.Blocked("unknown")
@@ -110,7 +111,7 @@ String Function Speak(Actor vendor, Actor who, String request, Bool ally = False
         Bool fitted = previous && MMEItemAttachments.GetClassFast(who, previous) > 0
         Bool locked = MMETimedArmorLock.IsLocked(who)
         String tag = ""
-        If ally && StringUtil.Find(request, "add:") == 0 && !HasUniqueNearbyName(who)
+        If ally && fittingOrder && !HasUniqueNearbyName(who)
             result = "stage=blocked|reason=Choose one clearly named ally nearby"
         ElseIf request == "detach"
             String fitting = MMEArmorContext.Fitting(MMEItemAttachments.GetClass(who, previous))
@@ -210,7 +211,15 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
     If !milk || !milk.IsRunning() || !MMEAlertsController.IsExtensionsEnabled() || MMEAlertsController.IsDhlpSuspended() || !Nearby(who)
         Return "stage=blocked|reason=Check MME and approach the character outside combat"
     EndIf
-    If who != player && (!MMEFollowerArmorRescue.IsKnownAlly(who) || (vendor && !MMEFollowerArmorRescue.IsNearbyAlly(who, vendor)))
+    Bool fittingOrder = StringUtil.Find(request, "add:") == 0 || StringUtil.Find(request, "remove:") == 0
+    If fittingOrder && !vendor && !CanUseFittings(who, milk)
+        Return "stage=blocked|reason=Choose a registered Milk Maid"
+    EndIf
+    If vendor && fittingOrder
+        If !MMEVendorRecipients.Eligible(who, vendor, milk)
+            Return "stage=blocked|reason=Choose a nearby registered Milk Maid"
+        EndIf
+    ElseIf who != player && (!MMEFollowerArmorRescue.IsKnownAlly(who) || (vendor && !MMEFollowerArmorRescue.IsNearbyAlly(who, vendor)))
         Return "stage=blocked|reason=Choose the player or one nearby ally"
     EndIf
     String block = MMEAnimationSafety.GetStartBlockReason(who, milk, False)
@@ -292,24 +301,9 @@ String Function CheckedRequest(Actor who, String request, Actor vendor, Armor pr
         If who.GetWornForm(Armor.GetMaskForSlot(32)) != item
             Return "stage=blocked|reason=Armor changed"
         EndIf
-        ; Only agreed fitting work can release a lock on that same fitted copy.
-        If tag != "" && MMETimedArmorLock.IsLocked(who)
-            If !vendor || adding || !Skilled(vendor, "unlock", 0, milk) || MMETimedArmorLock.GetLockedArmor(who) != item || MMETimedArmorLock.GetItemTag(who) != tag
-                Return "stage=blocked|reason=Unlock the garment first"
-            EndIf
-            If MMEItemAttachments.Tag(who, item) != tag
-                Return "stage=blocked|reason=Fitting changed"
-            EndIf
-            ; Detaching can release the lock. Ask before either change.
-            If ticket == 0
-                Return "ready"
-            ElseIf !MMEArmorConfirmation.Valid(ticket)
-                Return "stage=blocked|reason=Armor changed"
-            EndIf
-            If !MMETimedArmorLock.ReleaseQuiet(who, "Fitting removal")
-                Return "stage=blocked|reason=Unlock the garment first"
-            EndIf
-            MMELog.MasterDiagnostic("[MME Vendor] released matching fitting lock | target=" + who)
+        ; A fitting request never authorizes an unlock.
+        If MMETimedArmorLock.IsLocked(who)
+            Return "stage=blocked|reason=Unlock the garment first"
         EndIf
         If MMEItemAttachments.ServiceState(who, armorClass) != (2 - (adding as Int))
             If MMETimedArmorLock.IsLocked(who)

@@ -84,7 +84,7 @@ EndFunction
 
 ; Describe the outfit. Leave the decision to the conversation.
 String Function AllyOutfit(Actor target, MilkQUEST milk, String name, Armor worn) Global
-    If !MMEFollowerArmorRescue.IsKnownAlly(target) || !MMEVendorServices.CanUseFittings(target, milk) || !MMEVendorServices.Nearby(target)
+    If !MMEVendorServices.CanUseFittings(target, milk) || !MMEVendorServices.Nearby(target)
         Return ""
     EndIf
     If !worn
@@ -137,7 +137,7 @@ String Function Describe(Actor target, MilkQUEST milk, String name, Bool maid) G
         styleKey = "added_" + Fitting(added)
         detail = MMENarrationText.Text("ActorStatus", "armor_" + styleKey, "actor", name, "garment", GarmentName(target, worn))
         If locked
-            detail += " The fitting is locked. Removing it includes releasing its lock. Unlocking alone leaves it attached."
+            detail += " The fitting is locked. Unlock it before detaching it. Unlocking leaves it attached."
         Else
             detail += " The fitting is unlocked. Detaching it restores the clothing and leaves it on."
         EndIf
@@ -174,11 +174,7 @@ String Function Describe(Actor target, MilkQUEST milk, String name, Bool maid) G
         Return ""
     EndIf
     If player
-        Bool detachable = canService && added > 0
-        If detachable && MMETimedArmorLock.IsLocked(target)
-            String tag = MMEExtensionsNative.GetDwemerAttachmentTag(target, worn)
-            detachable = locked && tag != "" && StorageUtil.GetStringValue(target, "MMEExtensions.TimedArmor.ItemTag", "") == tag
-        EndIf
+        Bool detachable = canService && added > 0 && !MMETimedArmorLock.IsLocked(target)
         Choices(target, False, detachable, True, resize)
     EndIf
     Return detail

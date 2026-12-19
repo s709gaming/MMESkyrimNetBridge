@@ -61,6 +61,6 @@ class Tests(unittest.TestCase):
  def test_legacy_conversion_property_and_early_preview_contract(self):
   self.assertIn('MilkQUEST Property MilkQ Auto',V)
   wrapper=(R/'Source/Scripts/MMEBlacksmithDialogue.psc').read_text(encoding='utf-8').split('Function Fragment_RefreshBlacksmithArmorState(',1)[1].split('EndFunction',1)[0]
-  self.assertLess(wrapper.index('MMEDwemerBlacksmithDialogue.GetLiveServiceState'),wrapper.index('Parent.Fragment_00'))
+  self.assertLess(wrapper.index('MMEDwemerBlacksmithDialogue.SetDialogueState'),wrapper.index('Parent.Fragment_00'))
   self.assertIn('MME Vendor Timing',wrapper)
 if __name__=='__main__':unittest.main()

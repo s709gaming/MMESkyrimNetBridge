@@ -222,6 +222,7 @@ Function InitializeController(Bool reportStatus = False)
     RegisterForModEvent("MMEExtensions_MMEEffectRemoved", "OnMMEEffectRemoved")
     ; The service reminder uses Papyrus's menu event instead of the native
     ; TESTopicInfoEvent observer. Refresh this registration after every load.
+    ClearFittings()
     UnregisterForMenu("Dialogue Menu")
     RegisterForMenu("Dialogue Menu")
     UnregisterForMenu("Journal Menu")
@@ -601,6 +602,7 @@ Function DisableController()
     UnregisterForModEvent("MMEExtensions_Lifecycle")
     UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
     UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
+    ClearFittings()
     UnregisterForMenu("Dialogue Menu")
     UnregisterForModEvent("MMEExtensions_FittingChoice")
     UnregisterForModEvent("MMEExtensions_ArmorEquipped")
@@ -666,11 +668,44 @@ Event OnOManiaInseminated(String eventName, String strArg, Float numArg, Form se
     EndIf
 EndEvent
 
-; Menu-open is safe but may arrive just before Skyrim publishes its dialogue
-; target. Defer resolution through the controller's existing one-shot scheduler
-; and retry briefly instead of reading MenuTopicManager's transient pointers.
+Int fittingSession
+Actor preparedVendor
+Int[] preparedFittings
+
+; A short spoken greeting can end before a roster scan. Start at conversation open.
+Function PrepareFittings(Actor vendor, Int session)
+    If !vendor || !MMEVendorServices.InTrade(vendor, 0x051596)
+        Return
+    EndIf
+    Float started = Utility.GetCurrentRealTime()
+    Int[] choices = MMEVendorRecipients.Menu(vendor)
+    If session == fittingSession && vendor == Game.GetDialogueTarget() && UI.IsMenuOpen("Dialogue Menu")
+        preparedFittings = choices
+        preparedVendor = vendor
+        MMELog.MasterDiagnostic("[MME Vendor Timing] prepared | session=" + session + " vendor=" + vendor + " seconds=" + (Utility.GetCurrentRealTime() - started))
+    EndIf
+EndFunction
+
+; Only the first greeting in this conversation may consume this preview.
+Int[] Function TakeFittings(Actor vendor)
+    Int[] choices
+    If vendor && vendor == preparedVendor && vendor == Game.GetDialogueTarget()
+        choices = preparedFittings
+    EndIf
+    ClearFittings()
+    Return choices
+EndFunction
+
+Function ClearFittings()
+    fittingSession += 1
+    ; The speaker validates the preview. Papyrus cannot assign None to an Int array.
+    preparedVendor = None
+EndFunction
+
 Event OnMenuOpen(String menuName)
     If menuName == "Dialogue Menu" && IsExtensionsEnabled()
+        ClearFittings()
+        Int session = fittingSession
 		RefreshNewMilkMaidDialogueAvailability(IsMMESexLabBreastfeedingAvailable())
         CheckOpeningDialogueHealth(Game.GetDialogueTarget() as Actor)
         If JsonUtil.GetIntValue(SettingsFile, "enableArmorCheckReminder", 1) == 1
@@ -678,12 +713,16 @@ Event OnMenuOpen(String menuName)
             NextArmorReminder = Utility.GetCurrentRealTime() + 0.25
             ScheduleNextUpdate()
         EndIf
+        PrepareFittings(Game.GetDialogueTarget() as Actor, session)
     EndIf
 EndEvent
 
 ; Both SkyUI MCMs live inside Journal Menu. Reconcile after it closes so level
 ; edits made in original MME are observed without modifying MME's scripts.
 Event OnMenuClose(String menuName)
+    If menuName == "Dialogue Menu"
+        ClearFittings()
+    EndIf
     If menuName == "Journal Menu" && IsExtensionsEnabled()
         If IsMovementSlapEnabled()
             UpdatePlayerMovementSlap()
@@ -1595,7 +1634,7 @@ EndEvent
 ; A picker needs the vendor who offered the service, even after dialogue closes.
 Event OnFittingChoice(String eventName, String requestType, Float trade, Form sender)
     Actor vendor = sender as Actor
-    If !vendor || trade < 1 || trade > 3 || (requestType != "add" && requestType != "remove")
+    If !vendor || trade < 1 || trade > 4 || (requestType != "add" && requestType != "remove")
         Return
     EndIf
     ; The menu may still be closing when the fragment returns.

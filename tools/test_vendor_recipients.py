@@ -15,18 +15,25 @@ FRAGMENTS = (ROOT / "Source/Scripts/MMEBlacksmithDialogue.psc").read_text()
 class VendorRecipients(unittest.TestCase):
     def test_neutral_maid(self):
         from types import SimpleNamespace as NS
-        player, cell, faction = object(), object(), object()
-        milk = NS(MilkMaidFaction=faction)
-        maid = NS(Is3DLoaded=lambda: True, GetParentCell=lambda: cell,
-                  GetDistance=lambda other: 0, IsInFaction=lambda group: group is faction)
-        ns = dict(Game=NS(GetPlayer=lambda: player),
-                  MMEVendorServices=NS(CanUseFittings=lambda a,m: True, Nearby=lambda a: True))
+        cell, world = object(), object()
+        def actor(registered, location):
+            return NS(Is3DLoaded=lambda: True, GetParentCell=lambda: location, GetWorldSpace=lambda:world,
+                      GetDistance=lambda other:364.31, IsInFaction=lambda f:registered and f=="maid")
+        player, vendor = actor(False,cell), actor(True,cell)
+        milk = NS(MilkMaidFaction="maid",MilkSlaveFaction="slave")
+        ns = dict(Game=NS(GetPlayer=lambda: player), MMEState=NS(Role=lambda *_:"maid"))
+        exec(translate("CanUseFittings","wearer,milk",(ROOT/"Source/Scripts/MMEVendorServices.psc").read_text()),ns)
+        ns["MMEVendorServices"]=NS(CanUseFittings=ns["CanUseFittings"], Nearby=lambda a:True)
         exec(translate("WearerBlock", "who,vendor,milk", SOURCE), ns)
-        self.assertEqual(ns["WearerBlock"](maid, maid, milk), "")
-        self.assertNotIn("IsNearbyAlly", SOURCE)
-        maid.IsInFaction = lambda group: False
-        self.assertIn("Milk Maid", ns["WearerBlock"](maid, maid, milk))
-        self.assertEqual(ns["WearerBlock"](player, maid, milk), "")
+        check=lambda who:ns["WearerBlock"](who,vendor,milk)
+        self.assertEqual(check(vendor),"")
+        self.assertIn("Milk Maid",check(player))
+        maid=actor(True,object())
+        self.assertEqual(check(maid),"")
+        maid.GetWorldSpace=lambda:None
+        self.assertIn("closer",check(maid))
+        ns["MMEState"].Role=lambda *_:"markers_only"
+        self.assertIn("Milk Maid",check(vendor))
 
     def test_mixed_party(self):
         ns = {}
@@ -51,6 +58,25 @@ class VendorRecipients(unittest.TestCase):
         self.assertEqual(distances, [0, 10, 25, 30])
         self.assertEqual(ns["Rank"](distances, 25), 3)
 
+    def test_greeting_publishes_one_speakers_choices_before_parent(self):
+        controller = (ROOT / "Source/Scripts/MMEAlertsController.psc").read_text()
+        prepare = controller.split("Function PrepareFittings(", 1)[1].split("EndFunction")[0]
+        self.assertIn("session == fittingSession && vendor == Game.GetDialogueTarget()", prepare)
+        take = controller.split("Function TakeFittings(", 1)[1].split("EndFunction")[0]
+        self.assertIn("vendor == preparedVendor && vendor == Game.GetDialogueTarget()", take)
+        self.assertLess(take.index("ClearFittings()"), take.index("Return choices"))
+        clear = controller.split("Function ClearFittings()", 1)[1].split("EndFunction")[0]
+        self.assertIn("preparedVendor = None", clear)
+        self.assertNotIn("preparedFittings = None", clear)
+        for event in ("OnMenuOpen", "OnMenuClose"):
+            body = controller.split(f"Event {event}(", 1)[1].split("EndEvent")[0]
+            self.assertIn("ClearFittings()", body)
+        greeting = FRAGMENTS.split("Function Fragment_RefreshBlacksmithArmorState(", 1)[1].split("EndFunction")[0]
+        self.assertEqual(greeting.count("Parent.Fragment_00("), 1)
+        before = greeting.split("Parent.Fragment_00(")[0]
+        for kind in range(1, 5):
+            self.assertIn(f"choices[{kind}])", before)
+
     def test_picker_runs_after_fragment(self):
         queue = FRAGMENTS.split("Function QueueChoice(", 1)[1].split("EndFunction")[0]
         self.assertIn('vendor.SendModEvent("MMEExtensions_FittingChoice", requestType, kind)', queue)
@@ -71,11 +97,13 @@ class VendorRecipients(unittest.TestCase):
                     key = struct.unpack_from("<I", header, 12)[0]
                     self.assertNotIn(key, rows)
                     rows[key] = list(fields(body))
-            for i, (local, action) in enumerate(list(TARGETS.items())[:6]):
+            routes = list(TARGETS.items())[:6] + [(0x8A4,"InstallDwemerAttachment"),(0x8A6,"RemoveDwemerAttachment")]
+            for i, (local, action) in enumerate(routes):
                 with self.subTest(language=lang, action=action):
                     original = rows[0x03000000 + local]
-                    picker = rows[0x03000FE3 + i]
-                    topic = dict(rows[0x03000000 + local - 2])
+                    picker = rows[(0x03000FE3 + i if i < 6 else 0x03000F80 + i - 6)]
+                    self.assertEqual(dict(original)[b"RNAM"],dict(picker)[b"RNAM"])
+                    topic = dict(rows[0x03000000 + local - (1 if i >= 6 else 2)])
                     self.assertEqual(topic[b"TIFC"], struct.pack("<I", 2))
                     vmad = dict(original)[b"VMAD"]
                     before = packed_string(("Fragment_" + action).encode())

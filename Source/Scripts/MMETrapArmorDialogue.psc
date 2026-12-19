@@ -26,14 +26,19 @@ Bool Function TryVendorRelease(Actor speaker) Global
     Armor lockedArmor = MMETimedArmorLock.GetLockedArmor(playerActor)
     Int armorClass = MMETimedArmorLock.GetRegisteredArmorClass(lockedArmor)
     Trace("release starting | speaker=" + GetActorName(speaker) + " | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
-    ; This dialogue is for whole living, tentacle or Dwemer suits.
+    ; A timed fitting stays on. A whole suit comes off when the timer ends.
+    Bool fitted = MMETimedArmorLock.GetItemTag(playerActor) != ""
     If !MMETimedArmorLock.ReleaseQuiet(playerActor, "Vendor Assistance")
         MMEArmorNotices.Blocked("blocked_lock")
         Alarm("vendor release failed | speaker=" + GetActorName(speaker) + " | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
         Return False
     EndIf
     ; Skyrim may finish taking the suit off after the reply has ended.
-    MMEArmorRemoval.VerifyVendorRemoval(playerActor, lockedArmor, speaker)
+    If fitted
+        MMEArmorNotices.Done(speaker, playerActor, "unlock")
+    Else
+        MMEArmorRemoval.VerifyVendorRemoval(playerActor, lockedArmor, speaker)
+    EndIf
     Trace("vendor release | seconds=" + (Utility.GetCurrentRealTime() - started))
     Trace("release complete | speaker=" + GetActorName(speaker) + " | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
     Return True
@@ -55,7 +60,12 @@ String Function GetEligibilityFailure(Actor speaker, Actor playerActor) Global
         Return "locked armor is no longer equipped"
     EndIf
     Int armorClass = MMETimedArmorLock.GetRegisteredArmorClass(lockedArmor)
-    If !SupportedClass(armorClass)
+    String tag = MMETimedArmorLock.GetItemTag(playerActor)
+    If tag != ""
+        If MMEItemAttachments.Tag(playerActor, lockedArmor) != tag
+            Return "locked fitting changed"
+        EndIf
+    ElseIf !SupportedClass(armorClass)
         Alarm("active trap armor has unsupported class | armor=" + lockedArmor.GetName() + " | class=" + armorClass)
         Return "unsupported trap armor class"
     EndIf

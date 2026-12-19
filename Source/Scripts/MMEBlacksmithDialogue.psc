@@ -17,27 +17,36 @@ Bool followerRescueAttempted = False
 Function Fragment_RefreshBlacksmithArmorState(ObjectReference akSpeakerRef)
     Float menuStarted = Utility.GetCurrentRealTime()
     MMELog.MasterDiagnostic("[MME Vendor Timing] opening | speaker=" + akSpeakerRef)
-    SetDialogueState(0)
-    MMEAlchemistDialogue.SetDialogueState(MMEExt_AlchemistLivingArmorState, 0)
-    MMEMageDialogue.SetDialogueState(MMEExt_MageParasiteArmorState, 0)
-    If MMEExt_MageReverseLevelAvailable != None
-        MMEExt_MageReverseLevelAvailable.SetValue(0.0)
+    Actor vendor = akSpeakerRef as Actor
+    MMEAlertsController controller = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEAlertsController
+    Int[] choices
+    If controller
+        choices = controller.TakeFittings(vendor)
     EndIf
+    Bool prepared = choices && choices.Length == 5 && MMEAlertsController.IsExtensionsEnabled()
+    If !prepared
+        ; A missing or repeated menu-open event must never reuse the last speaker's choices.
+        SetDialogueState(0)
+        MMEAlchemistDialogue.SetDialogueState(MMEExt_AlchemistLivingArmorState, 0)
+        MMEMageDialogue.SetDialogueState(MMEExt_MageParasiteArmorState, 0)
+        MMEDwemerBlacksmithDialogue.SetDialogueState(MMEExt_DwemerBlacksmithArmorState, 0)
+        choices = MMEVendorRecipients.Menu(vendor)
+    EndIf
+    SetDialogueState(choices[1])
+    MMEAlchemistDialogue.SetDialogueState(MMEExt_AlchemistLivingArmorState, choices[2])
+    MMEMageDialogue.SetDialogueState(MMEExt_MageParasiteArmorState, choices[3])
+    MMEDwemerBlacksmithDialogue.SetDialogueState(MMEExt_DwemerBlacksmithArmorState, choices[4])
+    MMELog.MasterDiagnostic("[MME Vendor Timing] published | vendor=" + vendor + " prepared=" + prepared + " milk=" + choices[1] + " living=" + choices[2] + " parasite=" + choices[3] + " dwemer=" + choices[4] + " seconds=" + (Utility.GetCurrentRealTime() - menuStarted))
     SetTrapArmorDialogueState(0)
-    MMEDwemerBlacksmithDialogue.SetDialogueState(MMEExt_DwemerBlacksmithArmorState, 0)
     SetMilkingEquipmentRefitState(0)
     SetFollowerArmorRescueState(0)
-    ; Keep the original greeting before Skyrim checks the fitting topics.
-    MMEDwemerBlacksmithDialogue.SetDialogueState(MMEExt_DwemerBlacksmithArmorState, MMEDwemerBlacksmithDialogue.GetLiveServiceState(akSpeakerRef as Actor))
-    MMELog.MasterDiagnostic("[MME Vendor Timing] Dwemer preview published | seconds=" + (Utility.GetCurrentRealTime() - menuStarted))
     Parent.Fragment_00(akSpeakerRef)
-    If MMEExt_MageReverseLevelAvailable != None && MMEMageDialogue.CanOfferReverseLeveling(akSpeakerRef as Actor)
-        MMEExt_MageReverseLevelAvailable.SetValue(1.0)
+    MMELog.MasterDiagnostic("[MME Vendor Timing] original greeting complete | speaker=" + vendor + " seconds=" + (Utility.GetCurrentRealTime() - menuStarted))
+    If MMEExt_MageReverseLevelAvailable
+        MMEExt_MageReverseLevelAvailable.SetValue(MMEMageDialogue.CanOfferReverseLeveling(vendor) as Float)
     EndIf
-    SetDialogueState(MMEVendorRecipients.Preview(akSpeakerRef as Actor, 1, GetLiveServiceState(akSpeakerRef as Actor)))
-    MMEAlchemistDialogue.SetDialogueState(MMEExt_AlchemistLivingArmorState, MMEVendorRecipients.Preview(akSpeakerRef as Actor, 2, MMEAlchemistDialogue.GetLiveServiceState(akSpeakerRef as Actor)))
-    MMEMageDialogue.SetDialogueState(MMEExt_MageParasiteArmorState, MMEVendorRecipients.Preview(akSpeakerRef as Actor, 3, MMEMageDialogue.GetLiveServiceState(akSpeakerRef as Actor)))
     SetMilkingEquipmentRefitState(MMEMilkingEquipmentRefit.GetLiveServiceState(akSpeakerRef as Actor))
+    MMELog.MasterDiagnostic("[MME Vendor Timing] fitting choices ready | speaker=" + vendor + " seconds=" + (Utility.GetCurrentRealTime() - menuStarted) + " inMenu=" + UI.IsMenuOpen("Dialogue Menu"))
     ; Compare the offered services with the choices Skyrim displays.
     MMEDiagnostics.ObserveBlacksmithDialogueState(akSpeakerRef as Actor)
     MMEDiagnostics.ObserveAlchemistDialogueState(akSpeakerRef as Actor)
@@ -278,4 +287,13 @@ EndFunction
 
 Function Fragment_PickRemoveParasiteArmor(ObjectReference akSpeakerRef)
     QueueChoice(akSpeakerRef as Actor, 3, False)
+EndFunction
+
+
+Function Fragment_PickInstallDwemerAttachment(ObjectReference akSpeakerRef)
+    QueueChoice(akSpeakerRef as Actor, 4, True)
+EndFunction
+
+Function Fragment_PickRemoveDwemerAttachment(ObjectReference akSpeakerRef)
+    QueueChoice(akSpeakerRef as Actor, 4, False)
 EndFunction

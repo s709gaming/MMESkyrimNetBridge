@@ -58,6 +58,8 @@ Int Function GetArousalFrameworkKind(Quest frameworkQuest) Global Native
 
 ; Returns the player followed by living, loaded actors in the same cell and radius.
 Actor[] Function GetNearbyActors(Float radius) Global Native
+; Artisan services also reach nearby actors across outdoor cell boundaries.
+Actor[] Function GetNearbyServiceActors(Float radius) Global Native
 ; Includes caster; other actors are a frozen forward-cone snapshot.
 Actor[] Function GetShoutActors(Float radius, Float halfAngle) Global Native
 

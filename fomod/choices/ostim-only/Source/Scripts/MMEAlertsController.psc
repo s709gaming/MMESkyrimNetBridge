@@ -142,6 +142,7 @@ Function InitializeController(Bool reportStatus = False)
         MMEExtensionsNative.ReportMasterLoggingState(JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0) == 1, "game initialization")
     EndIf
     RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
+    RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
     MMEMovementSounds.MigrateFullRoutes()
     MMEExhaustion.Recover()
     MMEDungeonTrapEquipment.Recover()
@@ -222,6 +223,7 @@ Function InitializeController(Bool reportStatus = False)
     RegisterForModEvent("MMEExtensions_MMEEffectRemoved", "OnMMEEffectRemoved")
     ; The service reminder uses Papyrus's menu event instead of the native
     ; TESTopicInfoEvent observer. Refresh this registration after every load.
+    ClearFittings()
     UnregisterForMenu("Dialogue Menu")
     RegisterForMenu("Dialogue Menu")
     UnregisterForMenu("Journal Menu")
@@ -563,7 +565,9 @@ Function DisableController()
     UnregisterForModEvent("MMEExtensions_Lifecycle")
     UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
     UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
+    ClearFittings()
     UnregisterForMenu("Dialogue Menu")
+    UnregisterForModEvent("MMEExtensions_FittingChoice")
     UnregisterForModEvent("MMEExtensions_ArmorEquipped")
     UnregisterForModEvent("MMEExtensions_ArmorUnequipped")
     UnregisterForModEvent("MMEExtensions_InnPalaceEntered")
@@ -627,11 +631,44 @@ Event OnOManiaInseminated(String eventName, String strArg, Float numArg, Form se
     EndIf
 EndEvent
 
-; Menu-open is safe but may arrive just before Skyrim publishes its dialogue
-; target. Defer resolution through the controller's existing one-shot scheduler
-; and retry briefly instead of reading MenuTopicManager's transient pointers.
+Int fittingSession
+Actor preparedVendor
+Int[] preparedFittings
+
+; A short spoken greeting can end before a roster scan. Start at conversation open.
+Function PrepareFittings(Actor vendor, Int session)
+    If !vendor || !MMEVendorServices.InTrade(vendor, 0x051596)
+        Return
+    EndIf
+    Float started = Utility.GetCurrentRealTime()
+    Int[] choices = MMEVendorRecipients.Menu(vendor)
+    If session == fittingSession && vendor == Game.GetDialogueTarget() && UI.IsMenuOpen("Dialogue Menu")
+        preparedFittings = choices
+        preparedVendor = vendor
+        MMELog.MasterDiagnostic("[MME Vendor Timing] prepared | session=" + session + " vendor=" + vendor + " seconds=" + (Utility.GetCurrentRealTime() - started))
+    EndIf
+EndFunction
+
+; Only the first greeting in this conversation may consume this preview.
+Int[] Function TakeFittings(Actor vendor)
+    Int[] choices
+    If vendor && vendor == preparedVendor && vendor == Game.GetDialogueTarget()
+        choices = preparedFittings
+    EndIf
+    ClearFittings()
+    Return choices
+EndFunction
+
+Function ClearFittings()
+    fittingSession += 1
+    ; The speaker validates the preview. Papyrus cannot assign None to an Int array.
+    preparedVendor = None
+EndFunction
+
 Event OnMenuOpen(String menuName)
     If menuName == "Dialogue Menu" && IsExtensionsEnabled()
+        ClearFittings()
+        Int session = fittingSession
 		RefreshNewMilkMaidDialogueAvailability(IsMMESexLabBreastfeedingAvailable())
         CheckOpeningDialogueHealth(Game.GetDialogueTarget() as Actor)
         If JsonUtil.GetIntValue(SettingsFile, "enableArmorCheckReminder", 1) == 1
@@ -639,12 +676,16 @@ Event OnMenuOpen(String menuName)
             NextArmorReminder = Utility.GetCurrentRealTime() + 0.25
             ScheduleNextUpdate()
         EndIf
+        PrepareFittings(Game.GetDialogueTarget() as Actor, session)
     EndIf
 EndEvent
 
 ; Both SkyUI MCMs live inside Journal Menu. Reconcile after it closes so level
 ; edits made in original MME are observed without modifying MME's scripts.
 Event OnMenuClose(String menuName)
+    If menuName == "Dialogue Menu"
+        ClearFittings()
+    EndIf
     If menuName == "Journal Menu" && IsExtensionsEnabled()
         If IsMovementSlapEnabled()
             UpdatePlayerMovementSlap()
@@ -1553,7 +1594,25 @@ Event OnMMEEffectRemoved(String eventName, String pluginName, Float localEffectF
     EndIf
 EndEvent
 
-; Resolves the exact equipped ARMO published by the native global equip sink.
+; A picker needs the vendor who offered the service, even after dialogue closes.
+Event OnFittingChoice(String eventName, String requestType, Float trade, Form sender)
+    Actor vendor = sender as Actor
+    If !vendor || trade < 1 || trade > 4 || (requestType != "add" && requestType != "remove")
+        Return
+    EndIf
+    ; The menu may still be closing when the fragment returns.
+    Int retries = 20
+    While retries > 0 && UI.IsMenuOpen("Dialogue Menu")
+        Utility.Wait(0.1)
+        retries -= 1
+    EndWhile
+    If UI.IsMenuOpen("Dialogue Menu")
+        MMEVendorRecipients.Changed()
+        Return
+    EndIf
+    MMEVendorRecipients.Choose(vendor, trade as Int, requestType == "add")
+EndEvent
+
 Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm, Form sender)
     ; Native events cross the DLL/Papyrus boundary as plugin name + local ID so
     ; load order is irrelevant. Resolve the actual ARMO here, then delegate all
@@ -1785,9 +1844,9 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         MMEArmorFamiliarity.Observe(MMEExtensionsNative.GetNearbyActors(2000.0))
     EndIf
     If reason == "load"
+        ; Existing saves do not reliably rerun quest/effect initialization.
         RegisterLeakEvents()
         MilkFXBelow = new Actor[128]
-        ; Existing saves do not reliably rerun quest/effect initialization.
         RefreshFeedingAction(False)
         MMEAutoRelief.Recover()
         RegisterForModEvent("MMEExtensions_AutoPatronOutcome", "OnAutoPatronOutcome")
@@ -1826,6 +1885,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         RegisterForModEvent("MMEExtensions_MaidBodyComplete", "OnMaidBodyComplete")
         MMEMaidBodyScaling.ReconcileAll("save loaded", True)
         RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
+        RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
         MMEMovementSounds.MigrateFullRoutes()
         MMETimedArmorLock.RecoverAfterLoad()
         MMEExhaustion.Recover()

@@ -15,13 +15,13 @@ Int Function GetLiveServiceState(Actor blacksmith) Global
     If wornArmor == None
         Return 0
     EndIf
+    If MMETimedArmorLock.IsLocked(playerActor)
+        Return 3
+    EndIf
     Int cachedClass = MMEExtensionsNative.GetWornItemAttachmentClass(playerActor, wornArmor)
     If cachedClass == 4
         Return 2
     ElseIf cachedClass > 0
-        Return 3
-    EndIf
-    If MMETimedArmorLock.IsLocked(playerActor) && MMETimedArmorLock.GetLockedArmor(playerActor) == wornArmor
         Return 3
     EndIf
     Int armorClass = MMEArmorScript.ClassifyArmor(milkController, wornArmor, "dwemer-blacksmith-menu", None)
@@ -146,7 +146,7 @@ String Function ServiceFailure(Actor blacksmith, Actor playerActor, MilkQUEST mi
         Alarm("Milk Slave faction unavailable")
         Return "MME faction data unavailable"
     ElseIf !MMEVendorServices.CanUseFittings(playerActor, milkController)
-        Return "fittings unavailable for Milk Slaves"
+        Return "only registered Milk Maids can receive fittings"
     EndIf
     Return ""
 EndFunction

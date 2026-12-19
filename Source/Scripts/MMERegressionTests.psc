@@ -118,6 +118,11 @@ Int[] Function RunVendorRescueSuite() Global
         MMELog.MasterDiagnostic("[MME Regression] nearest three failed")
     EndIf
     result[0] = result[0] + 2
+    If MMEVendorRecipients.Question(7) == "" || MMEVendorRecipients.Question(8) == "" || MMEVendorRecipients.Question(7) == MMEVendorRecipients.Question(8)
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] missing Dwemer picker prompts")
+    EndIf
+    result[0] = result[0] + 1
     ; These requests leave different things on the wearer.
     If MMEArmorNotices.Pool("unlock") != "service_unlock" || MMEArmorNotices.Pool("remove") != "service_remove" || MMEArmorNotices.Pool("removed_fitted") != "service_removed_fitted"
         result[1] = result[1] + 1

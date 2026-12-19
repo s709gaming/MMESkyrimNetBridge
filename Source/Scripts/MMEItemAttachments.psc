@@ -208,7 +208,7 @@ Bool Function FitWornItem(Actor wearer, Armor item, Int armorClass, Bool adding,
 EndFunction
 
 ; Keep the agreed garment through the final check, even if the wearer changes clothes.
-Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory, Actor vendor, Int route) Global
+Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool adding, Bool playStory, Actor vendor, Int route, String agreed = "") Global
     Int expected = 2
     If adding
         expected = 1
@@ -217,7 +217,17 @@ Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool addin
         MMELog.MasterDiagnostic("[MME Item Attachments] service skip | target unavailable/protected or class changed")
         Return False
     EndIf
+    If agreed != "" && Identity(wearer, item) != agreed
+        Return False
+    EndIf
     String identity = Capture(wearer, item)
+    ; Capture can assign an ID to ordinary clothing. Existing IDs must match.
+    If agreed != "" && agreed != "ordinary" && agreed != identity
+        Return False
+    EndIf
+    If vendor && (!MMEVendorRecipients.Ready(wearer, armorClass) || !MMEVendorRecipients.Eligible(wearer, vendor, MMEState.Milk()) || !MMEVendorServices.Nearby(vendor))
+        Return False
+    EndIf
     If ServiceState(wearer, armorClass) != expected || wearer.GetWornForm(Armor.GetMaskForSlot(32)) != item
         MMELog.MasterDiagnostic("[MME Item Attachments] commit skipped | actor state changed during capture")
         Return False

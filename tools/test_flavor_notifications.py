@@ -267,6 +267,9 @@ class ArmorServiceTests(unittest.TestCase):
         env=self.env
         env.update(GetActorName=lambda actor:actor.name,MMEArmorRemoval=NS(GetVerificationDelay=lambda:3),
                    Utility=NS(WaitMenuMode=lambda seconds:waits.append(seconds)),MMEArmorNotices=NS(Blocked=env['Blocked'],RescueLine=env['RescueLine'],ShortResult=env['ShortResult']))
+        class Locks(list):
+            def Find(self, value):return self.index(value) if value in self else -1
+        env['staysOn']=Locks([False,False])
         exec(translate('Report','accepted,companions,outfits,job',snippet),env)
         for states,phrase in [(('off',),'Lydia'),(('late','late'),'2 companions'),(('off','stuck'),'1 of 2'),
                               (('stuck','stuck'),'still on'),((),'Nobody nearby')]:

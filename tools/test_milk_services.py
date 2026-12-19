@@ -23,11 +23,11 @@ class Services(unittest.TestCase):
         load(env,"MMEArmorConfirmation",dict(Question="request",Prompt="vendor,who,request,locked"))
         prompt=env["Prompt"]
         for kind in ("milk","dwemer","living","parasite"):
-            self.assertIn("Milk Maid", prompt(vendor,player,"add:"+kind,False))
+            self.assertNotIn("Milk Maid", prompt(vendor,player,"add:"+kind,False))
             line=prompt(vendor,ally,"add:"+kind,False)
             self.assertIn("Lydia's",line)
             self.assertNotIn("Milk Maid",line)
-            self.assertIn("releases the lock",prompt(vendor,player,"remove:"+kind,True))
+            self.assertNotIn("releases the lock",prompt(vendor,player,"remove:"+kind,True))
         env["CanBecomeMaid"]=lambda _:False
         self.assertNotIn("Milk Maid",prompt(vendor,player,"add:milk",False))
         self.assertIn("breathing room",prompt(vendor,player,"refit",False))
@@ -75,11 +75,11 @@ class Services(unittest.TestCase):
         self.assertFalse(can("refit", 0, False, True, True))
         self.assertTrue(can("refit", 0, True, False, False))
 
-    def test_worn_fittings_do_not_require_maid_status(self):
+    def test_vendor_fittings_require_registered_maid(self):
         milk = NS(MilkMaidFaction="maid", MilkSlaveFaction="slave")
         roles = set()
         player = NS(IsInFaction=lambda faction: faction in roles)
-        env = dict(Skilled=lambda vendor,*args: vendor == "artisan",
+        env = dict(MMEState=NS(Role=lambda *_:role),Skilled=lambda vendor,*args: vendor == "artisan",
                    StorageUtil=NS(GetIntValue=lambda *args: 0),
                    MMEDwemerArmor=NS(GetSequenceKey=lambda: "busy"))
         for name,args in [("CanUseFittings","wearer,milk"), ("FreeMaid","wearer,milk"),
@@ -99,13 +99,13 @@ class Services(unittest.TestCase):
             roles.clear()
             roles.add(role)
             for kind in range(1,5):
-                self.assertEqual(env["Qualified"]("artisan",player,milk,kind), role != "slave")
+                self.assertEqual(env["Qualified"]("artisan",player,milk,kind), role == "maid")
                 self.assertFalse(env["Qualified"]("stranger",player,milk,kind))
             self.assertEqual(env["FreeMaid"](player,milk), role == "maid")
             for garment,locked in [("coat",False),(None,False),("coat",True)]:
                 player.GetWornForm = lambda slot: garment if slot == 32 else None
                 env["Describe"](player,milk,"Player",role=="maid")
-                allowed = bool(garment) and not locked and role != "slave"
+                allowed = bool(garment) and not locked and role == "maid"
                 self.assertEqual(choices[-1],(allowed,False,False,False))
         for name in ("Blacksmith","DwemerBlacksmith","Mage","Alchemist"):
             self.assertIn("MMEVendorServices.CanUseFittings(playerActor, milkController)",
@@ -117,7 +117,7 @@ class Services(unittest.TestCase):
     def test_ally_actions_from_speaker_to_verified_result(self):
         def person(name):
             return NS(name=name, GetFormID=lambda:53, GetWornForm=lambda slot:coat if slot==32 else None,
-                      IsInFaction=lambda faction:False)
+                      IsInFaction=lambda faction:faction=="maid" and name=="Lydia")
         player, vendor, ally = map(person, ("Player", "Adrianne", "Lydia"))
         actors = [player, vendor, ally]
         coat, locked, friendly, available = "coat", False, True, True
@@ -125,10 +125,11 @@ class Services(unittest.TestCase):
         def fit(who, item, kind, adding, story):
             writes.append((who,item,kind,adding,story))
             return True
-        milk = NS(IsRunning=lambda:True, MilkSlaveFaction="slave")
-        env = dict(add=add, Game=NS(GetPlayer=lambda:player), MMEState=NS(Milk=lambda:milk),
+        milk = NS(IsRunning=lambda:True, MilkSlaveFaction="slave", MilkMaidFaction="maid")
+        env = dict(add=add, Game=NS(GetPlayer=lambda:player), MMEState=NS(Milk=lambda:milk,Role=lambda *_:"maid"),
+            MMEVendorRecipients=NS(Eligible=lambda who,*_:who==ally and available),
             MMEAlertsController=NS(IsExtensionsEnabled=lambda:True,IsDhlpSuspended=lambda:False),
-            MMEExtensionsNative=NS(GetNearbyActors=lambda radius:actors,ArmorServiceAnswer=lambda *_:1),
+            MMEExtensionsNative=NS(GetNearbyServiceActors=lambda radius:actors,ArmorServiceAnswer=lambda *_:1),
             MMEArmorConfirmation=NS(Ask=lambda *_:42, Valid=lambda ticket:ticket==42),
             MMEAlertsSkyrimNet=NS(ResolveActorName=lambda actor,fallback:actor.name,
                                   ShareService=lambda *args:events.append(args)),
@@ -155,6 +156,8 @@ class Services(unittest.TestCase):
         # A refusal, busy prompt or changed garment must leave the ally untouched.
         confirmed = True
         smith = True
+        for request in ("add:milk", "remove:milk"):
+            self.assertIn("registered Milk Maid", env["CheckedRequest"](player, request, None, None, ""))
         for answer in (-2, 0, -3):
             env["MMEArmorConfirmation"].Ask=lambda *_:answer
             self.assertEqual(env["Speak"](vendor,ally,"add:milk",True),"stage=cancelled")
@@ -207,7 +210,9 @@ class Services(unittest.TestCase):
         call(vendor,ally)
         self.assertEqual(events[-1],(vendor,ally,"needs_clothes"))
         coat = "coat"
-        for friendly,available,locked in ((False,True,False),(True,False,False),(True,True,True)):
+        friendly = False
+        self.assertIn("room for a fitting", describe())
+        for available,locked in ((False,False),(True,True)):
             self.assertEqual("",describe())
             call(vendor,ally)
         self.assertFalse(writes or notices)
@@ -299,42 +304,14 @@ class Services(unittest.TestCase):
             self.assertIn('["GetIntValue", "player", "' + key + '"]', yaml)
             self.assertIn(key, script("MMETimedArmorLock") if flag == "Locked" else context)
         self.assertIn("canService && added > 0",context)
-        self.assertIn('tag != "" && StorageUtil.GetStringValue(target, "MMEExtensions.TimedArmor.ItemTag", "") == tag',context)
-        service = script("MMEVendorServices").split("String Function CheckedRequest")[1].split("EndFunction")[0]
-        release = service.index('MMETimedArmorLock.ReleaseQuiet(who, "Fitting removal")')
-        for guard in ['!Qualified(vendor, who, milk', 'tag != "" && MMETimedArmorLock.IsLocked(who)',
-                      '!Skilled(vendor, "unlock"', 'MMETimedArmorLock.GetLockedArmor(who) != item',
-                      'MMETimedArmorLock.GetItemTag(who) != tag', 'MMEItemAttachments.Tag(who, item) != tag']:
-            self.assertIn(guard,service[:release])
-        self.assertIn('MMEItemAttachments.ServiceState',service[release:])
+        self.assertIn("canService && added > 0 && !MMETimedArmorLock.IsLocked(target)",context)
         self.assertIn('tag != MMEExtensionsNative.GetDwemerAttachmentTag(who, item)',script("MMEVendorServices"))
 
-    def test_fitting_lock_only_releases_for_the_same_piece(self):
-        source = script("MMEVendorServices")
-        start = source.index('If tag != "" && MMETimedArmorLock.IsLocked(who)')
-        guard = source[start:source.index("If MMEItemAttachments.ServiceState", start)]
-        calls = []
-        lock = NS(IsLocked=lambda a: True, GetLockedArmor=lambda a: "coat",
-                  GetItemTag=lambda a: "7", ReleaseQuiet=lambda a,why: calls.append(a) or True)
-        env = dict(MMETimedArmorLock=lock, MMEItemAttachments=NS(Tag=lambda a,i:"7"),
-                   MMELog=NS(MasterDiagnostic=lambda s:None),
-                   Skilled=lambda helper,*args:helper=="artisan", who="wearer", milk=True)
-        env.update(ticket=42,MMEArmorConfirmation=NS(Valid=lambda n:n==42))
-        block = "Function CheckLock()\n" + guard + "Return True\nEndFunction"
-        exec(translate("CheckLock","vendor,adding,item,tag",block),env)
-        check = env["CheckLock"]
-        for args in [(None,False,"coat","7"),("artisan",True,"coat","7"),("untrained",False,"coat","7"),
-                     ("artisan",False,"dress","7"),("artisan",False,"coat","6")]:
-            self.assertIn("stage=blocked",check(*args))
-        self.assertIs(check("artisan",False,"coat",""),True)  # No request to release a lock.
-        self.assertEqual(calls,[])
-        for ticket in (0,99):
-            env["ticket"]=ticket
-            self.assertIn(check("artisan",False,"coat","7"),("ready","stage=blocked|reason=Armor changed"))
-            self.assertFalse(calls)
-        env["ticket"]=42
-        self.assertIs(check("artisan",False,"coat","7"),True)
-        self.assertEqual(calls,["wearer"])
+    def test_detach_never_authorizes_unlock(self):
+        service = script("MMEVendorServices").split('String[] parts = StringUtil.Split(request')[1].split('EndFunction')[0]
+        self.assertNotIn('ReleaseQuiet', service)
+        self.assertLess(service.index("If MMETimedArmorLock.IsLocked(who)"),service.index('MMEItemAttachments.ServiceState'))
+        self.assertIn('!Qualified(vendor, who, milk',service)
 
     def test_skyrimnet_shows_fittings_to_the_right_helpers(self):
         # Keep the visible choices in step with the trade checks in Papyrus.
