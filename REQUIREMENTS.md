@@ -92,7 +92,7 @@ For physics, 3BA may use CBPC, FSMP, or both depending on your setup.
 
 ### Estrus Unified
 
-MME can recognize Chaurus, Spider, and Dwemer pregnancies from **Estrus Unified**. Version 1.1 requires SexLab.
+MME can recognize Chaurus, Spider, and Dwemer pregnancies from [Estrus Unified](https://www.loverslab.com/files/file/52434-estrus-unified/). Version 1.1 requires SexLab.
 
 Install Estrus Unified with its DLL and scripts, enable `EstrusUnified.esp`, and disable the older Estrus plugins. Select **Estrus Unified pregnancy support** in the MME Extensions installer.
 

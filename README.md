@@ -286,7 +286,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ## 🥚 Estrus Unified Integration
 
-> [Estrus Unified setup](REQUIREMENTS.md#estrus-unified)
+> [Estrus Unified](https://www.loverslab.com/files/file/52434-estrus-unified/) | [Setup](REQUIREMENTS.md#estrus-unified)
 
 - MME recognizes Chaurus, Spider, and Dwemer pregnancies. Even the Dwemer left us a little something to remember them by!
 
