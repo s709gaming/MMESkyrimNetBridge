@@ -235,7 +235,9 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
         ElseIf calls[2] == "refit"
             Show(MMELocalization.Text("MCP resized the milking gear."), True)
         Else
-            Show(MMELocalization.Text("MCP locked the armor."), True)
+            If Enabled()
+                Show(MMETimedArmorLock.WithArtisanHint(MMELocalization.Text("MCP locked the armor."), MMEActions.Resolve(calls[0]), "Requested lock"), True)
+            EndIf
         EndIf
     ElseIf tool == "mme_milk_transaction" && calls[2] == "sell_all"
         Show(MMELocalization.Text("MCP sold your bottled milk."), True)

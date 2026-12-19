@@ -27,6 +27,7 @@ class Notices(unittest.TestCase):
             StringUtil=strings, JsonUtil=NS(GetIntValue=lambda *a: int(self.enabled)),
             MMELocalization=NS(Text=str), MMEAlertsSkyrimNet=NS(ReplaceAll=str.replace),
             Game=NS(GetPlayer=lambda: self.player), MMEActions=NS(Resolve=lambda ref: self.npc),
+            MMETimedArmorLock=NS(WithArtisanHint=lambda line,who,source: line+" Find a talented artisan!" if who==self.npc and source=="Requested lock" else line),
             MMELog=NS(MasterDiagnostic=lambda s: None), Debug=NS(Notification=self.messages.append),
             MMEExtensionsNative=NS(Localize=str, SameToolValue=lambda a,b: float(a)==float(b)),
             MMEMCMSettings=NS(Request=lambda key,*args: self.values[key]),
@@ -210,7 +211,9 @@ class Notices(unittest.TestCase):
                 self.n.Result(tool,["28","service_armor",action],"stage=checked",'{"verified":true}')
                 self.assertEqual(len(self.messages),int(enabled))
                 if enabled:
-                    self.assertIn(word,self.messages.pop())
+                    notice=self.messages.pop()
+                    self.assertIn(word,notice)
+                    self.assertEqual("talented artisan" in notice,action=="lock:2")
 
     def test_examples_and_localized_templates(self):
         examples = re.findall(r"^; (MCP .+)$", CODE, re.M)

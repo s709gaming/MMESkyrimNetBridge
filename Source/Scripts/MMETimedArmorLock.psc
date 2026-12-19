@@ -246,6 +246,23 @@ Bool Function TryLockItem(Actor target, Armor item, Float durationDays = -1.0) G
     Return True
 EndFunction
 
+; Chest traps already chose a removable suit. Other requests may lock ordinary gear.
+String Function WithArtisanHint(String notice, Actor target, String source) Global
+    If !target || (target != Game.GetPlayer() && !target.IsPlayerTeammate())
+        Return notice
+    EndIf
+    If source != "Balanced Chest Armor" && source != "Treasure Chest Trap"
+        If StorageUtil.GetStringValue(target, "MMEExtensions.TimedArmor.ItemTag", "") != ""
+            Return notice
+        EndIf
+        If !MMETrapArmorDialogue.SupportedClass(GetRegisteredArmorClass(GetLockedArmor(target)))
+            Return notice
+        EndIf
+    EndIf
+    Trace("artisan hint | source=" + source + " | wearer=" + target)
+    Return notice + " " + MMELocalization.Text("Find a talented artisan!")
+EndFunction
+
 Bool Function TryLock(Actor target, Armor targetArmor, Float durationDays = -1.0, String source = "API") Global
     If !MMEAlertsController.IsExtensionsEnabled()
         Trace("lock skipped | Extensions disabled | source=" + source)
@@ -321,11 +338,13 @@ Bool Function TryLock(Actor target, Armor targetArmor, Float durationDays = -1.0
     EndIf
     ; Tool requests have their own confirmation and notification switch.
     If source != "Requested lock"
+        String notice
         If target == Game.GetPlayer()
-            Debug.Notification(MMEFlavorText.Text("armor_lock_player", "Your armor insists on a " + shownDays + "-day embrace. How very forward!", target, "days", shownDays as String))
+            notice = MMEFlavorText.Text("armor_lock_player", "Your armor insists on a " + shownDays + "-day embrace. How very forward!", target, "days", shownDays as String)
         Else
-            Debug.Notification(MMEFlavorText.Text("armor_lock_npc", GetActorName(target) + "'s armor insists on a " + shownDays + "-day embrace!", target, "actor", GetActorName(target), "days", shownDays as String))
+            notice = MMEFlavorText.Text("armor_lock_npc", GetActorName(target) + "'s armor insists on a " + shownDays + "-day embrace!", target, "actor", GetActorName(target), "days", shownDays as String)
         EndIf
+        Debug.Notification(WithArtisanHint(notice, target, source))
     EndIf
     Trace("lock complete | source=" + source + " | actor=" + GetActorName(target) + " | armor=" + targetArmor.GetName() + " | days=" + durationDays + " | deadline=" + deadline)
     Publish("MMEExtensions_TimedArmorLocked", target, targetArmor, durationDays, source)
