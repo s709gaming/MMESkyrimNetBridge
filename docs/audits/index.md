@@ -5,7 +5,7 @@ Use the [maintained references](../index.md) for current behavior and setup.
 
 ## Performance and regression evidence
 
-- [2.0.2 Beta dialogue and armor fittings](2.0.2-dialogue-and-fittings.md) tracks the greeting loop, Hulda’s eligibility and the player-only Dwemer fitting.
+- [2.0.2 Beta dialogue and armor fittings](2.0.2-dialogue-and-fittings.md) tracks the greeting loop, Hulda’s eligibility, the player-only Dwemer fitting and the shared invitation reply.
 - [2.0.0 performance review](MME-2.0.0-performance-audit.md) distinguishes repeated work from measured time savings and records the proposed comparison tests.
 - [Armor events after death](armor-events-after-death.md) records the equipment event stress tests and their limits.
 - [Original MME overrides](MME-Override-Audit.md) explains which original scripts changed and what to retest.
