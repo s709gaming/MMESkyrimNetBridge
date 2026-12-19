@@ -1,4 +1,5 @@
 #include <SKSE/SKSE.h>
+#include "../include/FollowerTrade.h"
 #include <RE/Skyrim.h>
 #include <RE/N/NativeFunction.h>
 #include <RE/S/SendUIMessage.h>
@@ -373,6 +374,7 @@ void Clear() {
  std::scoped_lock lock(mutex);++generation;offer={};records.clear();nextSerial=0;views.clear();refreshing.clear();requests.clear();failures.clear();usable=true;
 }
 void Save(SKSE::SerializationInterface* io) {
+ MME::FollowerTrade::Save(io);
  std::scoped_lock lock(mutex);
  const auto text=state.Encode();
  if(text.size()>4*1024*1024 || !io->WriteRecord(signature,4,text.data(),static_cast<std::uint32_t>(text.size()))) Alarm("save failed for attachment registry");
@@ -381,6 +383,7 @@ void Load(SKSE::SerializationInterface* io) {
  Clear();std::scoped_lock lock(mutex);
  std::uint32_t type=0,version=0,size=0;
  while(io->GetNextRecordInfo(type,version,size)) {
+  if(MME::FollowerTrade::Load(io,type,version,size)) continue;
   if(type!=signature) continue;
   if((version!=1 && version!=2 && version!=3 && version!=4) || size>4*1024*1024) {usable=false;Alarm("unsupported or oversized attachment save record");continue;}
   std::string text(size,'\0');

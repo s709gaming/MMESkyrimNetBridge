@@ -109,7 +109,7 @@ Dialogue("Invite", "Follow me on a milky adventure!", "Oh, absolutely! The girls
 Dialogue("Dismiss", "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
 
 void Dialogue(string action, string prompt, string reply) {
-    bool dismiss = action == "Dismiss";
+    bool memberOnly = action is "Dismiss" or "Trade";
     string name = "MMEExt_Follower" + action;
     var branch = new DialogBranch(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
         EditorID = name + "Branch", Flags = 0, Quest = new FormLink<IQuestGetter>(quest.FormKey)
@@ -134,6 +134,12 @@ void Dialogue(string action, string prompt, string reply) {
         }
     };
     info.VirtualMachineAdapter.Scripts.Add(new ScriptEntry { Name = script });
+    if (action == "Trade") {
+        var fragments = info.VirtualMachineAdapter.ScriptFragments!;
+        fragments.OnEnd = fragments.OnBegin;
+        fragments.OnBegin = null;
+        info.Conditions.Add(Member(FormKey.Factory("04D53B:MilkModNEW.esp"), 1));
+    }
     info.Responses.Add(new DialogResponse { Text = reply, ResponseNumber = 1, Emotion = Emotion.Happy, EmotionValue = 30 });
     info.Conditions.Add(Enabled(controls));
     info.Conditions.Add(new ConditionFloat { Data = new IsChildConditionData(), ComparisonValue = 0 });
@@ -153,22 +159,21 @@ void Dialogue(string action, string prompt, string reply) {
             topic.Responses.Add(response);
         }
     } else {
-        if (!dismiss) {
+        if (!memberOnly) {
             info.Conditions.Add(Member(FormKey.Factory("04D53B:MilkModNEW.esp"), 1));
             // A follower managed elsewhere can join without receiving our movement package.
             info.Conditions.Add(new ConditionFloat { Data = new GetSleepingConditionData(), ComparisonValue = 0 });
         }
-        // Invite requires all ten misses. Dismiss needs any one matching slot.
+        // Invite requires all ten misses. Trade and Dismiss need one matching slot.
         for (int i = 1; i <= count; i++) {
             info.Conditions.Add(new ConditionFloat {
                 Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i },
-                ComparisonValue = dismiss ? 1 : 0, Flags = dismiss && i < count ? Condition.Flag.OR : 0
+                ComparisonValue = memberOnly ? 1 : 0, Flags = memberOnly && i < count ? Condition.Flag.OR : 0
             });
         }
         topic.Responses.Add(info);
     }
     mod.DialogTopics.Add(topic);
-    opening.LinkTo.Insert(opening.LinkTo.Count - 3, new FormLink<IDialogTopicGetter>(topic.FormKey));
 }
 // Clearing one of these aliases removes only our protection.
 var protection = new Quest(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
@@ -230,6 +235,12 @@ for (int i = 1; i <= count; ++i) {
 }
 Dialogue("Wait", "Stay here and give those melons a little rest.", "Finally! These girls have been bouncing halfway across Skyrim!");
 Dialogue("Resume", "Come on, let's get those melons moving!", "Lead the way! I'll bring the refreshments!");
+// Append new records to preserve form IDs, then arrange the visible commands.
+Dialogue("Trade", "Let's see what you're carrying besides those two heavy burdens.", "Have a look! Just don't squeeze the merchandise!");
+var commands = new[] { "Invite", "Wait", "Resume", "Trade", "Dismiss" }
+    .Select(action => mod.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).FormKey).ToArray();
+for (int i = 0; i < commands.Length; ++i)
+    opening.LinkTo.Insert(i, new FormLink<IDialogTopicGetter>(commands[i]));
 mod.WriteToBinary(path);
 var check = SkyrimMod.CreateFromBinary(path, SkyrimRelease.SkyrimSE);
 var q = check.Quests.Single(x => x.FormKey == quest.FormKey);
@@ -238,8 +249,13 @@ var nested = check.DialogTopics.Single(t => t.FormKey == original.FormKey);
 var links = nested.Responses.Single().LinkTo.Select(x => x.FormKey).ToArray();
 var added = check.DialogTopics.Where(t => t.FormKey.ModKey == mod.ModKey).Select(t => t.FormKey).ToHashSet();
 var overrides = new HashSet<FormKey> { original.FormKey, opening.FormKey };
-if (nested.Responses.Single().FormKey != opening.FormKey || links.Length != existing.Length + 4 ||
-    !links.Where(key => !added.Contains(key)).SequenceEqual(existing) || !added.SetEquals(links.Skip(existing.Length - 3).Take(4)) ||
+var trade = check.DialogTopics.Single(t => t.EditorID == "MMEExt_FollowerTrade").Responses.Single();
+if (trade.VirtualMachineAdapter?.ScriptFragments?.OnEnd?.FragmentName != "Fragment_Trade" ||
+    trade.VirtualMachineAdapter.ScriptFragments.OnBegin != null ||
+    trade.Conditions.Count(c => c.Data is GetIsAliasRefConditionData) != count)
+    throw new InvalidDataException("Trade requires a follower and must run after the reply");
+if (nested.Responses.Single().FormKey != opening.FormKey || !links.SequenceEqual(commands.Concat(existing)) ||
+    !added.SetEquals(commands) ||
     check.DialogBranches.Any(b => b.Flags.GetValueOrDefault().HasFlag(DialogBranch.Flag.TopLevel)) ||
     check.Quests.Count != 2 || shields.Aliases.Count != count)
     throw new InvalidDataException("Unexpected follower dialogue or protection change");
@@ -247,7 +263,7 @@ if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
     || check.EnumerateMajorRecords().Any(x => x.IsDeleted || (x.FormKey.ModKey == mod.ModKey ? x.FormKey.ID > 0xFFF : !overrides.Contains(x.FormKey)))
     || !check.ModHeader.MasterReferences.Select(m => m.Master.FileName.String).ToHashSet().SetEquals(["Skyrim.esm", "MilkModNEW.esp", "MMEAlert.esp"])
     || q.Aliases.Count != 2 * count + 1 || q.VirtualMachineAdapter!.Aliases.Count != count + 1
-    || check.DialogTopics.Count != 5
+    || check.DialogTopics.Count != 6
     || check.DialogTopics.Where(t => added.Contains(t.FormKey)).SelectMany(t => t.Responses).Count(r =>
         !r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData or GetSittingConditionData) &&
         r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1

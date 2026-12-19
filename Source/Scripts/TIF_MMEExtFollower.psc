@@ -4,6 +4,11 @@ Function Fragment_Invite(ObjectReference speaker)
     (GetOwningQuest() as MMEActorManager).Choose(speaker as Actor, False, Utility.GetCurrentRealTime())
 EndFunction
 
+; Open after the spoken reply so the inventory doesn't interrupt it.
+Function Fragment_Trade(ObjectReference speaker)
+    (GetOwningQuest() as MMEActorManager).Trade(speaker as Actor, Utility.GetCurrentRealTime())
+EndFunction
+
 Function Fragment_Dismiss(ObjectReference speaker)
     (GetOwningQuest() as MMEActorManager).Choose(speaker as Actor, True, Utility.GetCurrentRealTime())
 EndFunction

@@ -1,6 +1,6 @@
 # Milk Maid Followers
 
-Use **Hey there!** to invite, wait, resume or dismiss a registered Milk Maid. The optional plugin adds four links to the MME Extensions greeting. It keeps the existing choices. Load it after MMEAlert.esp and check for later overrides of the same greeting.
+Use **Hey there!** to invite a registered Milk Maid, ask her to wait or resume, trade with her or dismiss her. The optional plugin places these commands above the existing choices. Load it after MMEAlert.esp and check for later overrides of the same greeting.
 
 ## Followers menu
 
@@ -25,6 +25,18 @@ Essential setting. Dismiss All also releases waiting followers.
 Each occupied wait point uses the matching alias 11–20 on the manager. The alias
 holds a marker until resume or dismissal. Distance changes only affect Follow.
 After loading or an activity, the manager selects the package for the saved order.
+
+## Trading
+
+Trade opens after the reply and works while following or waiting. Unlock timed armor first. To change her clothes, take the old outfit and give her one replacement in the same trade. MME only fills an empty body slot. It leaves competing outfits to Skyrim.
+
+For followers led by MME, `FollowerTrade.cpp` temporarily reveals eligible default clothing. It matches each piece by its inventory ID when the menu closes. The SKSE save records the actor and outfit if the player took a piece. This prevents Skyrim from recreating the set on area changes. Dismissal or a handoff to another framework releases that protection.
+
+Skyrim can replace a dismissed NPC's clothes. MME remembers which default pieces the player took and keeps those replacements hidden on rehire. Ordinary inventory items, including identical spares, remain available.
+
+With Papyrus logging enabled, check `[MME Followers]` for the speaker, owner and dispatch time. Check `[MME Trade]` in MMEExtensions.log for the number of pieces revealed and restored. Opening and closing without transferring anything should restore every piece.
+
+On a disposable save, compare both inventories before and after ten trades. Check an identical spare, enchanted gear, a fitted item and a timed lock. Trade away the entire default outfit, save, reload and travel to a distant cell. Verify the original pieces stay with the player and the replacement stays on the follower.
 
 ## Movement
 

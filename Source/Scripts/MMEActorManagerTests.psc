@@ -5,6 +5,8 @@ Int[] Function Run() Global
     Int[] checks = new Int[2]
     Actor playerRef = Game.GetPlayer()
     Check(checks, MMEActorManagerAPI.GetAPIVersion() == 1, "API")
+    Check(checks, !MMEExtensionsNative.PrepareFollowerTrade(None, True), "trade needs a speaker")
+    Check(checks, !MMEExtensionsNative.PrepareFollowerTrade(playerRef, True), "trade rejects player")
     Check(checks, !MMEActorAssignment.Matches(None, None, 1, 1), "empty slot")
     Check(checks, !MMEActorAssignment.Matches(playerRef, playerRef, 1, 2), "old revision")
     Check(checks, MMEActorAssignment.Matches(playerRef, playerRef, 2, 2), "current identity")

@@ -45,6 +45,6 @@
   "fomod\\choices\\elsie-compatibility\\MME Extensions - Elsie LaVache Fix.esp": 8,
   "fomod\\choices\\maid-roster-ui\\MME Extensions - Maid Roster.esp": 1,
   "fomod\\choices\\milk-leaks\\MME Extensions - Milk Leaks.esp": 1,
-  "Source\\Scripts\\MMEActorManager.psc": 4,
-  "fomod\\choices\\followers\\MME Extensions - Followers.esp": 8
+  "Source\\Scripts\\MMEActorManager.psc": 5,
+  "fomod\\choices\\followers\\MME Extensions - Followers.esp": 14
 }

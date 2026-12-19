@@ -1,5 +1,6 @@
 #include "../include/ToolBridge.h"
 #include "../include/FittingReply.h"
+#include "../include/FollowerTrade.h"
 #include "../include/MilkFXTriggers.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
@@ -1179,6 +1180,7 @@ namespace
         MME::LockProtection::Register(vm);
         MME::DwemerAttachments::Register(vm);
         MME::FittingReply::Register(vm);
+        MME::FollowerTrade::Register(vm);
         vm->RegisterFunction("QueueNarrationEditorRequest", "MMEExtensionsNative", MME::NarrationEditor::Queue);
         vm->RegisterFunction("GetGeneralLoreOverride", "MMEExtensionsNative", MME::NarrationEditor::GeneralLore);
         vm->RegisterFunction("GetNarrationOverrideValues", "MMEExtensionsNative", MME::NarrationEditor::Values);
@@ -1578,9 +1580,11 @@ namespace
                     source->SendEvent(&pauseEvent);
                 }
             }
-            if (!event || !event->opening || event->menuName != RE::ContainerMenu::MENU_NAME) {
+            if (!event || event->menuName != RE::ContainerMenu::MENU_NAME) {
                 return RE::BSEventNotifyControl::kContinue;
             }
+            MME::FollowerTrade::Menu(event->opening, gMasterTraceEnabled.load());
+            if (!event->opening) return RE::BSEventNotifyControl::kContinue;
             const auto targetHandle = RE::ContainerMenu::GetTargetRefHandle();
             RE::NiPointer<RE::TESObjectREFR> target;
             RE::LookupReferenceByHandle(targetHandle, target);
@@ -1618,6 +1622,7 @@ namespace
             MME::MovementPlayback::Reset();
             MME::DwemerAttachments::Invalidate();
             MME::FittingReply::Reset();
+            MME::FollowerTrade::Reset();
             gMovementSlapSession.fetch_add(1);
             gMilkLeakGate.Reset(gMovementSlapSession.load());
             gPromptRefreshGate.Reset(gMovementSlapSession.load());
@@ -1634,6 +1639,7 @@ namespace
             LifecycleEventSink::GetSingleton()->Register();
             MME::DwemerAttachments::Initialize();
             MME::FittingReply::Install(gMasterTraceEnabled);
+            MME::FollowerTrade::Install();
         }
     }
 }

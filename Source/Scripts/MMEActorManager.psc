@@ -595,6 +595,40 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
     Return "resumed"
 EndFunction
 
+Function Trade(Actor who, Float started)
+    Int rev = Revision
+    Int slot = FollowerSlot(who)
+    If slot < 1 || !Controls || !MMEAlertsController.IsExtensionsEnabled()
+        Return
+    EndIf
+    String reason = MMEActorAssignment.ValidateRole(who, MMEState.Milk())
+    Int facts = MMEExtensionsNative.FollowerFacts(who, True)
+    If reason == ""
+        reason = MMEFollowerCompatibility.OrderBlock(facts, True)
+    EndIf
+    If reason != ""
+        Trace("trade skipped actor=" + who + " reason=" + reason)
+        Return
+    EndIf
+    String owner = MMEFollowerCompatibility.Owner(who, facts)
+    ; A transferred lock can trigger replacement armor before the menu closes.
+    If MMETimedArmorLock.IsLocked(who)
+        Trace("trade blocked by armor lock actor=" + who)
+        Debug.Notification(MMELocalization.Text("Unlock her armor before trading."))
+        Return
+    EndIf
+    If !Controls || !MMEActorAssignment.Matches(who, Occupant(slot), rev, Revision) || !CanReadRoster(rev)
+        Return
+    EndIf
+    If !MMEExtensionsNative.PrepareFollowerTrade(who, owner == "mme")
+        Alarm(who, "could not prepare trade")
+        Return
+    EndIf
+    who.OpenInventory(True)
+    Float elapsed = Utility.GetCurrentRealTime() - started
+    Trace("trade actor=" + who + " owner=" + owner + " dispatchSec=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
+EndFunction
+
 ; Record the invitation during the reply. Start following after dialogue closes.
 Function Choose(Actor who, Bool dismiss, Float clicked)
     If !who
@@ -763,6 +797,7 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
         Return "release_failed"
     EndIf
     Package releasedPackage = Expected[i]
+    MMEExtensionsNative.ReleaseFollowerOutfit(who)
     If Waiting(i)
         ClearPoint(i)
         Expected[i] = DistancePackage(i, DistanceMode)
@@ -1067,6 +1102,9 @@ Function RecordOwner(Int i, Actor who, String owner, Int rev)
     If Slots[i].GetActorRef() == who && CanReadRoster(rev) && Owners[i] != owner
         String previous = Owners[i]
         Owners[i] = owner
+        If owner != "mme" && owner != "unavailable"
+            MMEExtensionsNative.ReleaseFollowerOutfit(who)
+        EndIf
         ; Recovery fills empty owner records without announcing a handoff.
         If previous != ""
             who.SendModEvent("MMEExtensions_FollowerOwnerChanged", owner, i)
