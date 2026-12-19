@@ -38,6 +38,10 @@ Whole trap suits come off on release. Say so before consent. Keep resizing, foll
 
 ### 3. Diagnose the greeting before changing its timing
 
+**Regression comparison.** Start with the last build known to work for the player if available. Use `e6d82eaf` as the pre-picker reference, then compare `d03c3b9c` with nearby previews, `81e7ce9d` with nested followers and `95ccd798` with reordered topics. These are comparison points, not proven good or bad builds. If the symptom first appears between two points, narrow the interval and test the suspect change in isolation.
+
+Use copies of one compatible disposable save made before the newest changes. Keep actor, party, gear, location, input timing, load order and SkyrimNet version fixed. Never load a newer save into an older build. Capture one early click without a retry first. Record whether the original choices stayed visible, returned after the submenu appeared, or simply took time to change. Compare with a delayed click, then retry about one second after voice release. Repeat with voice holding off as a separate control. Include Hulda to separate general greeting behavior from artisan work.
+
 Correlate “Hey there!” selection, voice release, original MME greeting, publication of each choice, first usable submenu and close. Measure visible readiness separately from script duration. Compare early clicks, delayed clicks and retries. If preview work is responsible, skip irrelevant trades and defer nonessential diagnostics. Preserve the original greeting once. Never replay a stale click, add a fixed delay or poll continuously.
 
 - **Footprints.** With master logging on, record a request ID, stage, vendor, wearer, action, class, copy, reason and elapsed time. Include picker timeout and verified outcome. Compare existing vendor status with each actual choice, including Dwemer.
