@@ -1,0 +1,27 @@
+name: MMEFindPatron
+label: Find a Patron
+description: "When a Milk Maid decides to seek one nearby paying patron for breastfeeding, a milking show, or sex. Use Work Here for an ongoing job. Skip bottled milk sales and direct offers to the player."
+questEditorId: MMEExt_PatronEncounter
+scriptName: MMEPatronEncounterController
+executionFunctionName: MMEFindPatron
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: speaker
+    description: "The Milk Maid looking for a paying patron."
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "currentActor", "MME.Prompt.IsMaid"]
+        comparisonOperator: "=="
+        expectedValue: 1
+    logicalOperator: "AND"
+    required: true

@@ -200,6 +200,29 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('mme_player_gives_milk_to_speaker_to_drink.yaml', build)
         self.assertIn('mme_speaker_gives_milk_to_player_to_drink.yaml', build)
 
+    def test_skyrimnet_find_patron_uses_the_dashboard_search_once(self):
+        action = (ROOT / 'SkyrimNet/actions/mme_find_patron.yaml').read_text()
+        controller = (ROOT / 'Source/Scripts/MMEPatronEncounterController.psc').read_text()
+        dashboard = (ROOT / 'fomod/choices/maid-roster-ui/Source/Scripts/MMEMaidRosterUI.psc').read_text()
+        self.assertIn('name: MMEFindPatron\n', action)
+        self.assertIn('questEditorId: MMEExt_PatronEncounter', action)
+        self.assertIn('scriptName: MMEPatronEncounterController', action)
+        self.assertIn('executionFunctionName: MMEFindPatron', action)
+        self.assertEqual(action.count('- type:'), 1)
+        self.assertIn('- type: speaker\n    name: speaker', action)
+        self.assertIn('"currentActor", "MME.Prompt.IsMaid"', action)
+        self.assertNotIn('MMEExt.Order', action)
+        self.assertNotIn('customCategory: mmefollowers', action)
+        handler = controller.split('Function MMEFindPatron(Actor speaker)', 1)[1].split('EndFunction', 1)[0]
+        self.assertIn('speaker == Game.GetPlayer()', handler)
+        self.assertIn('!Enabled()', handler)
+        self.assertIn('session != MMEExtensionsNative.GetMovementSlapSession()', handler)
+        self.assertIn('Game.GetPlayer().IsInCombat()', handler)
+        self.assertEqual(handler.count('MMEPatronEncounterAPI.RequestPatronService(speaker)'), 1)
+        self.assertIn('MMEPatronEncounterAPI.RequestPatronService(target)', dashboard)
+        self.assertNotIn('SpeakOrder', handler)
+        self.assertIn('mme_find_patron.yaml', (ROOT / 'build-package.ps1').read_text())
+
     def test_skyrimnet25_plus_bundle_is_always_installed_from_canonical_content(self):
         manifest_path = ROOT / 'SkyrimNet/manifest.json'
         manifest = json.loads(manifest_path.read_text())
@@ -217,6 +240,7 @@ class ServiceTests(unittest.TestCase):
             'actions/mmefollow.yaml',
             'actions/mmewait.yaml',
             'actions/mmework.yaml',
+            'actions/mmefindpatron.yaml',
             'actions/mmeresume.yaml',
             'actions/mmedismiss.yaml',
             'actions/mmeshare.yaml',

@@ -343,6 +343,25 @@ Bool Function PatronAvailable(Actor target, Actor source, Float distance, MilkQU
     EndIf
     Return !MMEExtensionsNative.PatronReserved(target, PairTicket)
 EndFunction
+Function MMEFindPatron(Actor speaker)
+    If !speaker || speaker == Game.GetPlayer() || !Enabled()
+        Return
+    EndIf
+    ; SkyrimNet can dispatch before the speaker leaves dialogue. Never interrupt it.
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Int retries = 12
+    While speaker.IsInDialogueWithPlayer() && retries > 0
+        Utility.Wait(0.25)
+        retries -= 1
+    EndWhile
+    If session != MMEExtensionsNative.GetMovementSlapSession() || speaker.IsInDialogueWithPlayer() || Game.GetPlayer().IsInCombat()
+        Trace("SkyrimNet search skipped | speaker unavailable or session changed | actor=" + speaker)
+        Return
+    EndIf
+    Int token = MMEPatronEncounterAPI.RequestPatronService(speaker)
+    Trace("SkyrimNet search | actor=" + speaker + " | request=" + token)
+EndFunction
+
 Int Function Request(Actor source, Actor explicitPatron = None, Int mode = 0)
     Return LocalRequest(source, explicitPatron, mode, 0, MMEExtensionsNative.GetMovementSlapSession())
 EndFunction

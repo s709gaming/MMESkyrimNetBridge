@@ -739,6 +739,7 @@ $skyrimNetActions = @(
     (Join-Path $projectRoot "SkyrimNet\actions\mme_follow.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_wait.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_work.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_find_patron.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_resume.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_dismiss.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_share.yaml"),

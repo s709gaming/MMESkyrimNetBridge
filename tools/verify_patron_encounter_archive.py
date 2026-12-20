@@ -24,7 +24,7 @@ with zipfile.ZipFile(archive) as z:
   (work/(script+'.pex')).write_bytes(z.read('Scripts/'+script+'.pex'))
   subprocess.run([str(assembler),script,'-D','-Q'],cwd=work,check=True,stdout=subprocess.PIPE)
   assembly=(work/(script+'.disassemble.pas')).read_text(errors='replace')
-  for function,expected in [('MilkRole',3),('Candidate',2),('CandidateInSearch',5)]:
+  for function,expected in [('MilkRole',3),('Candidate',2),('CandidateInSearch',5),('MMEFindPatron',1)]:
    block=re.search(r'(?ims)^\s*\.function[ \t]+'+function+r'\b(.*?)^\s*\.endFunction\b',assembly)
    assert block and len(re.findall(r'(?im)^\s*\.param[ \t]+',block[1]))==expected, f'Incompatible compiled signature: {function}'
  assert z.testzip() is None,'CRC failure'
