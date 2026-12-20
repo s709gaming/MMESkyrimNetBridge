@@ -1,5 +1,5 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-  <moduleName>MME Extensions 2.0.2 Beta</moduleName>
+  <moduleName>MME Extensions 2.1.0 BETA 1</moduleName>
   <requiredInstallFiles>
     <folder source="fomod/choices/breastfeeding-scenes" destination="" priority="10" />
     <folder source="Scripts" destination="Scripts" priority="0" />
