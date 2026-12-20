@@ -119,6 +119,10 @@ Main requirement: Milk Mod Economy (and its requirements)
 - 🍼 **Breastfeeding:** Offer a thirsty sweetheart a sip or ask her to feed you. Take turns being the milk bar!
 - 🥛 **Bottled Milk:** Offer someone a bottle, ask for one yourself or have a friend share with another NPC. Bottoms up!
 - 🐄 **New Milk Maids:** Roleplay becoming a Milk Maid yourself or welcoming another lady to the herd!
+- 👣 **Milk Maid Followers:** Invite a Milk Maid on a milky adventure, ask her to wait, resume following, or part ways. Even those melons deserve a vacation!
+- 💋 **Find a Patron:** Encourage a Milk Maid to find a paying customer for her intimate services. Someone out there is thirsty!
+- 📍 **Work Here:** Ask a Milk Maid to stay and offer her services locally. Congratulations, you've just opened another dairy branch!
+- 💰 **Share Earnings:** Ask a Milk Maid to hand over her earnings. Time to squeeze those profits!
 - 🪙 **Milk Sales:** Ask an innkeeper or merchant to buy ALL your bottled milk. Finally, a sales pitch that comes straight from the source!
 - 🔩 **Milking Attachments:** Ask an artisan to fit milking gear or Dwemer devices beneath your clothes or an ally’s. Prefer something alive? Ask a mage or alchemist for a living growth or parasite!
 - ⚒️ **Devious Armor:** Ask for help unlocking or taking off your armor or an ally’s. Want just the attachment removed? Say so and keep your clothes on for once!
