@@ -12,6 +12,7 @@ var mod = new SkyrimMod(ModKey.FromNameAndExtension(file), SkyrimRelease.SkyrimS
 mod.ModHeader.Flags |= SkyrimModHeader.HeaderFlag.Small;
 var player = FormKey.Factory("000014:Skyrim.esm");
 var current = FormKey.Factory("05C84E:Skyrim.esm");
+var maid = FormKey.Factory("04D53B:MilkModNEW.esp");
 var quest = new Quest(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
     EditorID = "MMEExt_ActorManager", Name = "Milk Maid Followers",
     Flags = Quest.Flag.StartGameEnabled, Priority = 45,
@@ -108,6 +109,15 @@ mod.DialogTopics.Add(greeting);
 Dialogue("Invite", "Follow me on a milky adventure!", "Oh, absolutely! The girls are already bouncing with excitement!");
 Dialogue("Dismiss", "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
 
+void RequireUnassignedMaid(DialogResponses reply) {
+    reply.Conditions.Add(Member(maid, 1));
+    reply.Conditions.Add(new ConditionFloat { Data = new GetSleepingConditionData(), ComparisonValue = 0 });
+    for (int i = 1; i <= count; ++i)
+        reply.Conditions.Add(new ConditionFloat {
+            Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i }, ComparisonValue = 0
+        });
+}
+
 void Dialogue(string action, string prompt, string reply) {
     bool memberOnly = action is "Dismiss" or "Trade";
     string name = "MMEExt_Follower" + action;
@@ -138,7 +148,7 @@ void Dialogue(string action, string prompt, string reply) {
         var fragments = info.VirtualMachineAdapter.ScriptFragments!;
         fragments.OnEnd = fragments.OnBegin;
         fragments.OnBegin = null;
-        info.Conditions.Add(Member(FormKey.Factory("04D53B:MilkModNEW.esp"), 1));
+        info.Conditions.Add(Member(maid, 1));
     }
     info.Responses.Add(new DialogResponse { Text = reply, ResponseNumber = 1, Emotion = Emotion.Happy, EmotionValue = 30 });
     info.Conditions.Add(Enabled(controls));
@@ -166,18 +176,26 @@ void Dialogue(string action, string prompt, string reply) {
             response.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
             topic.Responses.Add(response);
         }
-    } else {
-        if (!memberOnly) {
-            info.Conditions.Add(Member(FormKey.Factory("04D53B:MilkModNEW.esp"), 1));
-            // A follower managed elsewhere can join without receiving our movement package.
-            info.Conditions.Add(new ConditionFloat { Data = new GetSleepingConditionData(), ComparisonValue = 0 });
+        if (action is "Wait" or "Work") {
+            // Keep every existing reply ID. A first duty uses the same line and script.
+            var first = info.Duplicate(new FormKey(mod.ModKey, action == "Wait" ? 0x9DBu : 0x9DCu));
+            first.EditorID += "First";
+            RequireUnassignedMaid(first);
+            first.Conditions.Add(Member(current, 0));
+            first.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+            topic.Responses.Add(first);
         }
-        // Invite requires all ten misses. Trade and Dismiss need one matching slot.
-        for (int i = 1; i <= count; i++) {
-            info.Conditions.Add(new ConditionFloat {
-                Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i },
-                ComparisonValue = memberOnly ? 1 : 0, Flags = memberOnly && i < count ? Condition.Flag.OR : 0
-            });
+    } else {
+        if (memberOnly) {
+            for (int i = 1; i <= count; i++) {
+                info.Conditions.Add(new ConditionFloat {
+                    Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i },
+                    ComparisonValue = 1, Flags = i < count ? Condition.Flag.OR : 0
+                });
+            }
+        } else {
+            // Another mod can keep control when the player only asks her to follow.
+            RequireUnassignedMaid(info);
         }
         topic.Responses.Add(info);
     }
@@ -293,7 +311,7 @@ for (int i = 1; i <= count; i++) {
     mod.Packages.Add(hold);
     quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(hold.FormKey));
 }
-mod.ModHeader.Stats.NextFormID = Math.Max(mod.ModHeader.Stats.NextFormID, 0x9DBu);
+mod.ModHeader.Stats.NextFormID = Math.Max(mod.ModHeader.Stats.NextFormID, 0x9DDu);
 mod.WriteToBinary(path);
 var check = SkyrimMod.CreateFromBinary(path, SkyrimRelease.SkyrimSE);
 var q = check.Quests.Single(x => x.FormKey == quest.FormKey);
@@ -322,6 +340,21 @@ if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
         r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1
     || check.Packages.Count != count * 5 || check.Globals.Count != count + 2)
     throw new InvalidDataException("Invalid follower component");
+foreach (var action in new[] { "Wait", "Work" }) {
+    var replies = check.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).Responses;
+    var first = replies.Single(r => r.EditorID == "MMEExt_Follower" + action + "ReplyFirst");
+    var rules = first.Conditions.Cast<ConditionFloat>().ToArray();
+    if (first.VirtualMachineAdapter?.ScriptFragments?.OnBegin?.FragmentName != "Fragment_" + action ||
+        rules.Any(c => c.Flags.HasFlag(Condition.Flag.OR) || c.CompareOperator != CompareOperator.EqualTo) ||
+        !rules.Any(c => c.Data is GetGlobalValueConditionData g && g.Global.Link.FormKey == controls.FormKey && c.ComparisonValue == 1) ||
+        !rules.Any(c => c.Data is GetInFactionConditionData f && f.Faction.Link.FormKey == maid && c.ComparisonValue == 1) ||
+        !rules.Any(c => c.Data is GetInFactionConditionData f && f.Faction.Link.FormKey == current && c.ComparisonValue == 0) ||
+        !rules.Any(c => c.Data is GetPlayerTeammateConditionData && c.ComparisonValue == 0) ||
+        !rules.Any(c => c.Data is GetSleepingConditionData && c.ComparisonValue == 0) ||
+        !rules.Any(c => c.Data is IsChildConditionData && c.ComparisonValue == 0) ||
+        !Enumerable.Range(1, count).All(i => rules.Any(c => c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == i && c.ComparisonValue == 0)))
+        throw new InvalidDataException($"Invalid first {action} order");
+}
 for (int i = 1; i <= count; i++) {
     var slot = q.Aliases.Single(a => a.ID == i);
     if (slot.PackageData.Count != 5 || slot.PackageData[4].FormKey.ID != 0x9D0 + i) throw new InvalidDataException("Missing distance");
@@ -333,9 +366,10 @@ for (int i = 1; i <= count; i++) {
         throw new InvalidDataException($"Invalid wait point for slot {i}");
     foreach (var action in new[] {"Wait", "Resume", "Work", "Rest"}) {
         var replies = check.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).Responses;
-        var reply = replies.Single(r => r.Conditions.Any(c => c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == i));
+        var reply = replies.Single(r => r.Conditions.Any(c => c is ConditionFloat { ComparisonValue: 1 } &&
+            c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == i));
         var gateValue = action switch { "Wait" => 1, "Resume" => 2, _ => 3 };
-        if (replies.Count != count || ((ConditionFloat)reply.Conditions[3]).ComparisonValue != gateValue ||
+        if (replies.Count != count + (action is "Wait" or "Work" ? 1 : 0) || ((ConditionFloat)reply.Conditions[3]).ComparisonValue != gateValue ||
             ((GetGlobalValueConditionData)reply.Conditions[3].Data).Global.Link.FormKey != gates[i].FormKey)
             throw new InvalidDataException($"Wrong {action} dialogue for slot {i}");
     }

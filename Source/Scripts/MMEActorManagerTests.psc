@@ -52,6 +52,8 @@ Int[] Function Run() Global
         Check(checks, group.Length == MMEExtensionsAPI.GetMilkMaidFollowerCount() && (group.Length == 0 || group.Find(playerRef) < 0), "follower snapshot")
         Check(checks, MMEExtensionsAPI.GetFollowerAssignment(playerRef) == "none", "nonmember assignment")
         Check(checks, manager.MovementMode(1, False) == 0, "pause suppresses both packages")
+        Check(checks, MMEActorManagerAPI.Tool("player", "work", "expired") == "stage=stale", "stale work")
+        Check(checks, MMEExtensionsAPI.RequestFollowerOrder(playerRef, "wait", "expired") == "stale", "old roster cannot assign a Maid")
         Check(checks, MMEActorManagerAPI.Tool("player", "wait", "expired") == "stage=stale", "stale wait")
         Check(checks, MMEActorManagerAPI.Tool("player", "resume", "expired") == "stage=stale", "stale resume")
         Check(checks, MMEExtensionsAPI.GetFollowerMovementOwner(playerRef) == "none", "nonmember")

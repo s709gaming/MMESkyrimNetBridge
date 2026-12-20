@@ -553,7 +553,11 @@ String Function ChangeOrder(Actor who, Bool stay, Int rev, Float clicked = -1.0)
 EndFunction
 
 String Function Assign(Actor who, Bool stay, Bool work, Int rev, Float clicked = -1.0)
-    Return AssignOrder(who, stay, work, rev, clicked, False)
+    String result = AssignOrder(who, stay, work, rev, clicked, False)
+    If clicked >= 0.0 && result != "working" && result != "waiting" && result != "resumed"
+        DialogueFailure(result)
+    EndIf
+    Return result
 EndFunction
 
 String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clicked, Bool rosterOrder)
@@ -568,8 +572,9 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     Float started = Utility.GetCurrentRealTime()
     ResetTiming()
     Int i = SlotOf(who)
-    ; A first Wait or Work order reserves a slot without starting Follow.
-    Bool joining = !i && stay && rosterOrder
+    ; Work and Wait can be a Maid's first order. Resume never recruits her.
+    Bool dialogue = clicked >= 0.0
+    Bool joining = !i && stay && (rosterOrder || dialogue)
     String result = ""
     If joining
         result = CanInvite(who)
@@ -579,7 +584,8 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
         EndIf
         If result == ""
             ; ClaimSlot just checked the Maid and movement owner. Keep Follow off.
-            result = ApplyDuty(i, who, True, rev, False, work, True)
+            ; Keep her at the conversation until she finishes her reply.
+            result = ApplyDuty(i, who, True, rev, dialogue, work, True)
             If result == "waiting" || result == "working"
                 StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
             Else
@@ -587,19 +593,17 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
             EndIf
         EndIf
     Else
-        result = SetAssignment(i, who, stay, rev, clicked >= 0.0, work, rosterOrder)
+        result = SetAssignment(i, who, stay, rev, dialogue, work, rosterOrder)
     EndIf
     Float elapsed = Utility.GetCurrentRealTime() - started
     LastOutcome = result
     LastActor = who.GetFormID()
     LastOrderRevision = Revision
-    If clicked >= 0.0
+    If dialogue
         LastDispatch = started - clicked
         If result == "working" || result == "waiting" || result == "resumed"
             DialogueActor = who
             ClickTime = clicked
-        Else
-            Debug.Notification(MMELocalization.Text("She couldn't change plans. Try again later."))
         EndIf
     EndIf
     Writing = False
@@ -611,7 +615,7 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
         who.SendModEvent("MMEExtensions_AssignmentChanged", Assignment(i), i)
         MMEOrderFeedback.Report(who, result)
     EndIf
-    Trace("assignment actor=" + who + " slot=" + i + " result=" + result + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
+    Trace("assignment actor=" + who + " slot=" + i + " result=" + result + " dialogue=" + dialogue + " joining=" + joining + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
     Wake()
     Return result
 EndFunction
@@ -702,7 +706,7 @@ String Function ApplyDuty(Int i, Actor who, Bool stay, Int rev, Bool dialogue, B
     EndIf
     ; Placing a marker can span frames. Check ownership again before enabling either package.
     Int facts = OrderFacts(who, rosterOrder)
-    Bool unsafe = DutyBlock(who, facts, !dialogue) != "" || MMEPatronEncounterCoordinator.Reserved(who)
+    Bool unsafe = DutyBlock(who, facts, rosterOrder || !dialogue) != "" || MMEPatronEncounterCoordinator.Reserved(who)
     unsafe = unsafe || MMEFollowerCompatibility.Owner(who, facts) != "mme" || MMEAnimationSafety.GetOwner(who) != ""
     unsafe = unsafe || StorageUtil.GetStringValue(who, "MMEExtensions.ActorPreparation.Owner", "") != ""
     If unsafe || !target || ShutdownPending || !Ready || !Controls || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
@@ -783,13 +787,19 @@ Function Choose(Actor who, Bool dismiss, Float clicked)
     EndIf
     String result = Order(who, dismiss, Revision, True, clicked)
     Trace("dialogue actor=" + who + " dismiss=" + dismiss + " result=" + result)
+    If result != "following" && result != "dismissed" && result != "already_following"
+        DialogueFailure(result)
+    EndIf
+EndFunction
+
+Function DialogueFailure(String result)
     If result == "full"
         Debug.Notification(MMELocalization.Text("Your group is full. Let someone go first."))
     ElseIf result == "busy_actor"
         Debug.Notification(MMELocalization.Text("She's busy. Try again later."))
-    ElseIf result == "tdf"
+    ElseIf result == "tdf" || result == "external"
         Debug.Notification(MMELocalization.Text("She already has another assignment."))
-    ElseIf result != "following" && result != "dismissed" && result != "already_following"
+    Else
         Debug.Notification(MMELocalization.Text("She couldn't change plans. Try again later."))
     EndIf
 EndFunction
