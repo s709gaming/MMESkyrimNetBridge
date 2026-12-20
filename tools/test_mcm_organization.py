@@ -28,7 +28,7 @@ for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','DemandBonus','
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
 for state in ('SetWorkIncome', 'SetWorkCooldown', 'SetWorkEncounters'):
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
-assert service.count('AddSliderOptionST(') == 12 and service.count('AddToggleOptionST(') == 2
+assert service.count('AddSliderOptionST(') == 12 and service.count('AddToggleOptionST(') == 3 and 'SetRandomPatronPoses' in service
 pages = function(MCM, 'SetPageNames')
 assert 'Pages[1] = "Prostitution"' in pages and 'Pages[10] = "Troubleshoot"' in pages
 assert '"Sex "' in service and '"Recovery "' in MCM

@@ -19,6 +19,8 @@ if ($LASTEXITCODE) { throw 'Maintenance regressions failed' }
 & (Join-Path $PSScriptRoot 'tools/Test-PatronReservations.ps1')
 & python -B (Join-Path $PSScriptRoot "tools/test_soreness_cleanup.py")
 if ($LASTEXITCODE) { throw "Soreness overlay cleanup regression failed" }
+& python -B (Join-Path $PSScriptRoot "tools/test_patron_poses.py")
+if ($LASTEXITCODE -ne 0) { throw "Patron pose checks failed." }
 & python -B (Join-Path $PSScriptRoot "tools/test_patron_preparation.py")
 if ($LASTEXITCODE) { throw "Patron preparation regression failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_fix_migration.py")
@@ -160,7 +162,7 @@ $quickStartSourceDir = Join-Path $projectRoot "fomod\choices\recommended-quickst
 $scriptNames += "MMEChestEventPool", "MMETrapChance", "MMEAutoRelief"
 $scriptNames += "MMEMimicAlerts", "MMEMimicAlertTests", "MMETrapTargetTests", "MMEMimicPlacement", "MMEDungeonSurprise", "MMEOSHITMimics", "MMETrapEscape"
 $scriptNames += "MMETrapMilking", "MMEExhaustion"
-$scriptNames += "MMEMilkCraze", "MMEPatronOptions", "MMEPatronService", "MMEPatronServiceTests", "MMEPatronEncounterAPI", "MMEPatronEncounterController", "MMEPatronDialogue", "MMEPatronEncounterCoordinator", "MMEPatronFeedingSession", "MMEPatronEncounterLine", "MMEPatronEncounterPlayerAlias", "TIF_MMEExtPatronInvite"
+$scriptNames += "MMEMilkCraze", "MMEPatronOptions", "MMEPatronService", "MMEPatronServiceTests", "MMEPatronPoses", "MMEPatronPoseTests", "MMEPatronEncounterAPI", "MMEPatronEncounterController", "MMEPatronDialogue", "MMEPatronEncounterCoordinator", "MMEPatronFeedingSession", "MMEPatronEncounterLine", "MMEPatronEncounterPlayerAlias", "TIF_MMEExtPatronInvite"
 $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrapEquipment"
 
 $scriptNames += "MMEItemAttachments", "MMEArmorTrapPool", "MMEChestAttachmentTrap"

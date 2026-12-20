@@ -47,6 +47,7 @@ Int[] Function Run() Global
         Check(checks, slot && slot.ApproachGate && slot.ApproachScene && slot.ApproachScene.GetOwningQuest() == slot && slot.PlayerApproachScene && slot.PlayerApproachScene.GetOwningQuest() == slot && slot.PlayerApproachScene != slot.ApproachScene, "travel scenes " + i)
         i += 1
     EndWhile
+    MMEPatronPoseTests.Run(checks)
     Return checks
 EndFunction
 

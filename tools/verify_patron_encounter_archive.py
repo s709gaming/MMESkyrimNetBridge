@@ -6,7 +6,7 @@ import re, subprocess, sys, tempfile, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 archive=Path(sys.argv[1])
 paths=['MME Extensions - Patron Encounters.esp','SEQ/MME Extensions - Patron Encounters.seq']
-for name in ['MMEPatronService','MMEPatronServiceTests','MMEPatronEncounterAPI','MMEPatronEncounterController','MMEPatronDialogue','MMEPatronEncounterCoordinator','MMEPatronFeedingSession','TIF_MMEExtPatronInvite','MMEPatronEncounterLine','MMEPatronEncounterPlayerAlias','MMEActorPreparation']:
+for name in ['MMEPatronService','MMEPatronServiceTests','MMEPatronPoses','MMEPatronPoseTests','MMEPatronEncounterAPI','MMEPatronEncounterController','MMEPatronDialogue','MMEPatronEncounterCoordinator','MMEPatronFeedingSession','TIF_MMEExtPatronInvite','MMEPatronEncounterLine','MMEPatronEncounterPlayerAlias','MMEActorPreparation']:
  paths += [f'Scripts/{name}.pex',f'Source/Scripts/{name}.psc']
 paths += ['fomod/choices/ostim-only/Scripts/MMEActorPreparation.pex','fomod/choices/ostim-only/Source/Scripts/MMEActorPreparation.psc']
 paths += ['fomod/choices/maid-roster-ui/Scripts/MMEMaidRosterUI.pex','fomod/choices/maid-roster-ui/Magelight/mmeextensions/views/roster/index.html']

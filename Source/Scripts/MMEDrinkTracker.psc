@@ -52,11 +52,17 @@ Event OnPatronSpeechStarted(String eventName, String speechText, Float value, Fo
         StorageUtil.UnsetIntValue(player, "MME.Patron.CueBusy")
         Return
     EndIf
-    If MiscUtil.FileExists("Data/meshes/actors/character/animations/CP_Elsie/HandsBehindPose.hkx") && MiscUtil.FileExists("Data/meshes/actors/character/behaviors/FNIS_CP_Elsie_Behavior.hkx")
-        StorageUtil.SetFormValue(player, "MME.Patron.EarlyListener", listener)
+    Int openingPose = MMEPatronPoses.Opening()
+    String cue = MMEPatronPoses.InstalledEvent(openingPose)
+    If cue != ""
+        StorageUtil.SetIntValue(player, "MME.Patron.EarlyPose", openingPose)
         StorageUtil.SetFloatValue(player, "MME.Patron.EarlyAt", cueAt)
-        Debug.SendAnimationEvent(player, "ELVHandsBehindPose")
-        MMELog.MasterDiagnostic("[MME Patron Dialogue] player speech opening cue | at=" + cueAt + " | patron=" + listener)
+        StorageUtil.SetFormValue(player, "MME.Patron.EarlyListener", listener)
+        ; Wait for the confirmed click before turning the player around.
+        If !MMEPatronPoses.Backward(openingPose)
+            Debug.SendAnimationEvent(player, cue)
+            MMELog.MasterDiagnostic("[MME Patron Dialogue] early pose=" + cue + " | patron=" + listener)
+        EndIf
     EndIf
     StorageUtil.UnsetIntValue(player, "MME.Patron.CueBusy")
 EndEvent

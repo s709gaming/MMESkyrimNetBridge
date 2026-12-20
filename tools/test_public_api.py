@@ -367,10 +367,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 268)
+        self.assertEqual(sum(map(len, rows.values())), 269)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 280)
+        self.assertEqual(len(entries), 281)
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
@@ -384,7 +384,7 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 165)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 166)
         self.assertNotIn("patronRequireFullness", entries)
         for bonus in ("patronDemandBonus", "patronCrazeBonus"):
             self.assertIn(bonus, limits["range|0|100|5|%"])

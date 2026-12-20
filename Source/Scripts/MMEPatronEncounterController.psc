@@ -239,6 +239,10 @@ Float PoseRequestedAt = 0.0
 String PoseEvent = ""
 Int PoseTurn = -1
 Bool PoseStartConfirmed = False
+Int OpeningPose
+Int SecondPose
+String ClickEvent = ""
+Float OriginalYaw = -1.0
 Bool PatronGestureActive = False
 Bool PatronGestureConfirmed = False
 Float PatronGestureAt = 0.0
@@ -408,17 +412,26 @@ Int Function RequestClickedOffer(Actor source, Actor receiver, Float clickedAt =
         RequestBusy = False
         Return 0
     EndIf
-    If MMELog.IsDiagnosticEnabled()
-        RegisterForAnimationEvent(receiver, "IdleLaugh")
-        RegisterForAnimationEvent(source, "ELVHandsBehindPose")
-    EndIf
-    ; Engine-owned INFO idles bypass the pair guard. Cue both actors here.
-    Bool customOpening = MiscUtil.FileExists("Data/meshes/actors/character/animations/CP_Elsie/HandsBehindPose.hkx") && MiscUtil.FileExists("Data/meshes/actors/character/behaviors/FNIS_CP_Elsie_Behavior.hkx")
     Float earlyAt = StorageUtil.GetFloatValue(source, "MME.Patron.EarlyAt", -100.0)
     Float earlyAge = clickedAt - earlyAt
     Bool earlyPose = earlyAge >= 0.0 && earlyAge < 30.0 && StorageUtil.GetFormValue(source, "MME.Patron.EarlyListener") == receiver
+    If earlyPose
+        OpeningPose = StorageUtil.GetIntValue(source, "MME.Patron.EarlyPose", 3)
+        earlyPose = !MMEPatronPoses.Backward(OpeningPose)
+    Else
+        OpeningPose = MMEPatronPoses.Opening()
+    EndIf
+    StorageUtil.UnsetIntValue(source, "MME.Patron.EarlyPose")
     StorageUtil.UnsetFormValue(source, "MME.Patron.EarlyListener")
     StorageUtil.UnsetFloatValue(source, "MME.Patron.EarlyAt")
+    ClickEvent = MMEPatronPoses.InstalledEvent(OpeningPose)
+    Bool customOpening = ClickEvent != ""
+    If MMELog.IsDiagnosticEnabled()
+        RegisterForAnimationEvent(receiver, "IdleLaugh")
+        If customOpening
+            RegisterForAnimationEvent(source, ClickEvent)
+        EndIf
+    EndIf
     Bool openingSent = earlyPose
     Idle laugh = Game.GetFormFromFile(0x075C5F, "Skyrim.esm") as Idle
     If laugh
@@ -427,7 +440,8 @@ Int Function RequestClickedOffer(Actor source, Actor receiver, Float clickedAt =
     If earlyPose
         Trace("early opening reused | seconds before reply=" + earlyAge)
     ElseIf customOpening
-        Debug.SendAnimationEvent(source, "ELVHandsBehindPose")
+        OriginalYaw = MMEPatronPoses.Face(source, receiver, OpeningPose)
+        Debug.SendAnimationEvent(source, ClickEvent)
         openingSent = True
     Else
         Idle vanillaOpening = Game.GetFormFromFile(0x0B240A, "Skyrim.esm") as Idle
@@ -435,7 +449,7 @@ Int Function RequestClickedOffer(Actor source, Actor receiver, Float clickedAt =
             openingSent = source.PlayIdle(vanillaOpening)
         EndIf
     EndIf
-    Trace("clicked opening cue | custom=" + customOpening + " | seconds from INFO=" + (Utility.GetCurrentRealTime() - ClickOrigin))
+    Trace("clicked opening cue | event=" + ClickEvent + " | custom=" + customOpening + " | seconds from INFO=" + (Utility.GetCurrentRealTime() - ClickOrigin))
     Int result = RequestInternal(source, receiver, 2, 0, 0, clickEpoch)
     If clickEpoch == MMEExtensionsNative.GetMovementSlapSession()
         EndReplyWait()
@@ -451,12 +465,16 @@ Int Function RequestClickedOffer(Actor source, Actor receiver, Float clickedAt =
         EndIf
         If blocked == ""
             Debug.SendAnimationEvent(source, "IdleForceDefaultState")
+            RestoreFacing(source)
             Trace("clicked cue reset sent | source=" + source + " | receiver=" + receiver)
         Else
             Trace("clicked cue reset skipped | source=" + source + " | receiver=" + receiver + " | reason=" + blocked)
         EndIf
     EndIf
     If clickEpoch == MMEExtensionsNative.GetMovementSlapSession()
+        If result <= 0
+            OriginalYaw = -1.0
+        EndIf
         If result <= 0 && PairTicket == ticket
             ReleaseTicket()
         EndIf
@@ -667,6 +685,10 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     Trace("service selected | kind=" + selectedService)
     ServiceKind = selectedService
+    If clickEpoch < 0
+        OpeningPose = MMEPatronPoses.Opening()
+    EndIf
+    SecondPose = MMEPatronPoses.FollowUp(ServiceKind, OpeningPose)
     WorkVisit = mode == 3
     Employer = host
     WorkWave = 0
@@ -730,6 +752,9 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     If !PreparePair(chosen, clickEpoch >= 0)
         Return 0
+    EndIf
+    If MMELog.IsDiagnosticEnabled()
+        Trace("poses | service=" + ServiceKind + " | opening=" + MMEPatronPoses.Clip(OpeningPose) + " | follow-up=" + MMEPatronPoses.Clip(SecondPose))
     EndIf
     If PlayerSource && DirectDialogue
         Trace("clicked opening accepted | turn=0 | speaker=" + Maid)
@@ -1281,26 +1306,41 @@ Function LineBegin(Int turn, Actor speaker)
         EndIf
     EndIf
 EndFunction
-Function PlayOfferPose(Int turn)
-    String eventName = "ELVHandsBehindPose"
-    String clip = "HandsBehindPose.hkx"
-    If turn == 2
-        eventName = "ELVAintIHot"
-        clip = "AintIHot.hkx"
+Function RestoreFacing(Actor target)
+    If OriginalYaw >= 0.0
+        MMEPatronPoses.Restore(target, OriginalYaw)
+        Trace("pose restore | heading=" + OriginalYaw)
+        OriginalYaw = -1.0
     EndIf
+EndFunction
+
+Function PlayOfferPose(Int turn)
+    Int choice = OpeningPose
+    If turn == 2
+        choice = SecondPose
+    EndIf
+    String eventName = MMEPatronPoses.InstalledEvent(choice)
     PoseTurn = turn
     PoseRequestedAt = Utility.GetCurrentRealTime()
     PoseStartConfirmed = False
-    If MiscUtil.FileExists("Data/meshes/actors/character/animations/CP_Elsie/" + clip) && MiscUtil.FileExists("Data/meshes/actors/character/behaviors/FNIS_CP_Elsie_Behavior.hkx")
+    If eventName != ""
         PoseEvent = eventName
+        Float before = MMEPatronPoses.Face(Maid, Patron, choice)
+        If OriginalYaw < 0.0
+            OriginalYaw = before
+        EndIf
+        If MMELog.IsDiagnosticEnabled()
+            Trace("pose facing | event=" + PoseEvent + " | backward=" + MMEPatronPoses.Backward(choice) + " | angle to patron=" + Maid.GetHeadingAngle(Patron) + " | customer angle=" + Patron.GetHeadingAngle(Maid))
+        EndIf
         Bool subscribed = MMELog.IsDiagnosticEnabled() && RegisterForAnimationEvent(Maid, PoseEvent)
         Trace("pose requested | event=" + PoseEvent + " | turn=" + turn + " | subscribed=" + subscribed)
         Debug.SendAnimationEvent(Maid, PoseEvent)
         Return
     EndIf
+    RestoreFacing(Maid)
     PoseEvent = "IdleHandsBehindBack"
     Idle fallbackPose = Game.GetFormFromFile(0x0B240A, "Skyrim.esm") as Idle
-    If PlayerSource
+    If turn == 2
         PoseEvent = "IdleWave"
         fallbackPose = Game.GetFormFromFile(0x03EA32, "Skyrim.esm") as Idle
     EndIf
@@ -1312,7 +1352,9 @@ EndFunction
 Function CloseClickObservers()
     If ClickListener
         UnregisterForAnimationEvent(ClickListener, "IdleLaugh")
-        UnregisterForAnimationEvent(ClickPlayer, "ELVHandsBehindPose")
+        If ClickEvent != ""
+            UnregisterForAnimationEvent(ClickPlayer, ClickEvent)
+        EndIf
         Trace("click observers closed | opening event seen=" + ClickPoseSeen + " | laugh event seen=" + ClickLaughSeen)
         ClickListener = None
         ClickPlayer = None
@@ -1320,7 +1362,7 @@ Function CloseClickObservers()
 EndFunction
 
 Event OnAnimationEvent(ObjectReference source, String eventName)
-    If source == ClickPlayer && eventName == "ELVHandsBehindPose"
+    If source == ClickPlayer && eventName == ClickEvent
         ClickPoseSeen = True
         Trace("clicked opening animation event observed | seconds from INFO=" + (Utility.GetCurrentRealTime() - ClickOrigin))
     ElseIf source == ClickListener && eventName == "IdleLaugh"
@@ -1363,22 +1405,29 @@ Bool Function StopPatronGesture()
     Return False
 EndFunction
 Bool Function StopOfferPose()
-    If PoseEvent == ""
+    If PoseEvent == "" && OriginalYaw < 0.0
         Return True
     EndIf
     Float elapsed = Utility.GetCurrentRealTime() - PoseRequestedAt
     If !PoseStartConfirmed
         Trace("pose start event not observed | event=" + PoseEvent + " | turn=" + PoseTurn + " | elapsed=" + elapsed)
     EndIf
-    UnregisterForAnimationEvent(Maid, PoseEvent)
+    If PoseEvent != ""
+        UnregisterForAnimationEvent(Maid, PoseEvent)
+    EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String blocked = MMEAnimationSafety.GetResetBlockReason(Maid, milk, Owner)
     If blocked == ""
+        If MMELog.IsDiagnosticEnabled() && PoseEvent != "" && Patron && Patron.Is3DLoaded()
+            Trace("pose end | event=" + PoseEvent + " | turn=" + PoseTurn + " | angle to patron=" + Maid.GetHeadingAngle(Patron) + " | customer angle=" + Patron.GetHeadingAngle(Maid))
+        EndIf
         Debug.SendAnimationEvent(Maid, "IdleForceDefaultState")
+        RestoreFacing(Maid)
         Trace("pose reset sent | event=" + PoseEvent + " | turn=" + PoseTurn + " | elapsed=" + elapsed)
     Else
         Trace("pose reset blocked | event=" + PoseEvent + " | turn=" + PoseTurn + " | reason=" + blocked)
     EndIf
+    OriginalYaw = -1.0
     PoseEvent = ""
     PoseTurn = -1
     Return blocked == ""
@@ -1836,6 +1885,8 @@ Function AdvanceEncounter()
             Phase = "offering"
             Deadline = Utility.GetCurrentRealTime() + 65.0
             If !PlayerReceives && !(PlayerSource && DirectDialogue)
+                ; The standing package can leave the customer facing the wall.
+                MMEPatronPoses.Face(Patron, Maid)
                 ObservePatronGesture()
             EndIf
             reply.Start()

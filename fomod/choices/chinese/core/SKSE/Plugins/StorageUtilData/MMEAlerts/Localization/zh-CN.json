@@ -3995,6 +3995,8 @@
     "High Animation Duration": "高 动画持续时间",
     "Extreme Tease Chance": "极高 挑逗机会",
     "Extreme Animation Duration": "极高 动画持续时间",
+    "Random Patron Poses": "随机招揽姿势",
+    "Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations.": "让奶妈用不同姿势吸引顾客。需要安装 Elsie 的动画。",
     "MME Share of External Mimics": "MME Share of External Mimics",
     "Chance to use an MME encounter at a new eligible external mimic. At 0% all stay with their original mod.": "Chance to use an MME encounter at a new eligible external mimic. At 0% all stay with their original mod.",
     "Turn on Papyrus Logging and Verbose Papyrus Logging. Close the menu and reproduce the bug. Return here and select Create Bug Report. Attach the saved file to your report.": "Turn on Papyrus Logging and Verbose Papyrus Logging. Close the menu and reproduce the bug. Return here and select Create Bug Report. Attach the saved file to your report.",

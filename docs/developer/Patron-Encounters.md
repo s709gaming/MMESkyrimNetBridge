@@ -30,6 +30,20 @@ The DLL checks the pair together and checks sight only at talking distance. Papy
 
 For timing, compare selection, preparation, travel and arrival to first line separately. Check the request ID for payment and cleanup. A missing pose event alone doesn't tell you whether the pose played.
 
+## Offer poses
+
+Random Patron Poses is on by default under Prostitution. MCP uses
+`prostitution.randomPatronPoses`. Install Elsie's animations and generate
+behaviors for the custom poses. Missing files fall back to Skyrim idles.
+
+Each offer draws from six openers. Feeding and milk play use the same pool
+for the second pose. Sex uses nine special follow-ups. Neither repeats the
+opener. Turn the setting off for HandsBehindPose followed by AintIHot.
+
+With master logging on, match the encounter ID across `poses`, `pose facing`
+and `pose end`. Expect near 0 degrees facing the customer or ±180 facing away.
+An angle confirms direction only. Some clips never send a start event.
+
 ## Ordinary activities
 
 Patron selection accepts chairs, ordinary idles and known short MME drink/give activity. BeginSocial preserves sleeping, current-scene, player-dialogue, combat, framework, milking, restraint and unknown-owner exclusions. Both actors receive bounded standing preparation before movement holds. Remove preparation AI holds before approach, retaining owner reservations; release all owned preparation state before feeding and on cancellation/load/disable. Preparation timeout is a normal cancellation. Existing strict and shout APIs remain compatible; the bundled native plugin filters and orders nearby candidates only when a search is requested.

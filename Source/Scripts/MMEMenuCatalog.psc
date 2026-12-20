@@ -501,7 +501,7 @@ String Function Page(String section) Global
     ElseIf section == "prostitution"
         String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronDemandBonus~int_slider~25~High Demand Bonus|patronCrazeBonus~int_slider~50~Milk Craze Bonus"
         entries += "|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronMaleChance~int_slider~75~Male Patron Chance|patronFeed~int_slider~50~Breastfeeding|patronShow~int_slider~25~Milk Show"
-        entries += "|patronSex~int_slider~25~Sex|workIncome~switch~1~Daily Milk Maid Earnings|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
+        entries += "|patronSex~int_slider~25~Sex|randomPatronPoses~switch~1~Random Patron Poses|workIncome~switch~1~Daily Milk Maid Earnings|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
         Return entries
     EndIf
     Return "unknown_key"

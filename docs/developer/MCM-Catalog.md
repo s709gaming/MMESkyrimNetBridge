@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 338 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 339 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -339,6 +339,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Breastfeeding<br>`prostitution.patronFeed` | Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on. | 50 | 0–100 %, step 1 | Shared |
 | Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
 | Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
+| Random Patron Poses<br>`prostitution.randomPatronPoses` | Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations. | On | Off / On | Shared |
 | Daily Milk Maid Earnings<br>`prostitution.workIncome` | At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold. | On | Off / On | Shared |
 | Encounter Cooldown<br>`prostitution.workCooldown` | Game hours between groups of encounters. All working Milk Maids share this cooldown. | 4 | 1–24 h, step 1 | Shared |
 | Simultaneous Encounters<br>`prostitution.workEncounters` | How many nearby working Milk Maids can approach different patrons at once. | 2 | 1–4 points, step 1 | Shared |

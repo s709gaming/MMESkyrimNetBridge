@@ -405,7 +405,7 @@ class PatronPreparation(unittest.TestCase):
  def test_clicked_offer_cues_pose_once_and_keeps_final_turn(self):
   clicked=SOURCE.split("Int Function RequestClickedOffer(")[1].split("EndFunction")[0]
   self.assertLess(clicked.index("If earlyPose"),clicked.index("ElseIf customOpening"))
-  self.assertEqual(clicked.count("SendAnimationEvent(source, \"ELVHandsBehindPose\")"),1)
+  self.assertEqual(clicked.count("SendAnimationEvent(source, ClickEvent)"),1)
   self.assertIn("ExpectedTurn = 2",SOURCE)
   early=(Path(__file__).resolve().parents[1]/"Source/Scripts/MMEDrinkTracker.psc").read_text().split("Event OnPatronSpeechStarted(")[1].split("EndEvent")[0]
   self.assertLess(early.index("IsMilkMaid(player)"),early.index("SendAnimationEvent"))
@@ -439,6 +439,7 @@ class PatronPreparation(unittest.TestCase):
    return True
   self.ns.update(Phase='ready_offer',PlayerSource=True,Trace=lambda msg:None,
    MMEAnimationSafety=NS(Owns=lambda *args:True),
+   MMEPatronPoses=NS(Face=lambda actor,target:self.result.append(('face',actor,target))),
    PlayOfferPose=lambda turn:self.result.append(('pose',turn)),ObservePatronGesture=lambda:None,
    GetReplyScene=lambda:NS(Start=lambda:self.result.append(('reply',))))
   prep=self.ns['MMEActorPreparation']
@@ -451,7 +452,7 @@ class PatronPreparation(unittest.TestCase):
    self.ns['OnUpdate']()
    self.assertEqual(expected,self.ns['Phase'])
    self.assertTrue(self.ns['Busy']())
-  self.assertEqual([('reply',)],
+  self.assertEqual([('face',self.ns['Patron'],self.ns['Maid']),('reply',)],
    [result for result in self.result if result[0]!='tick'])
  def test_waits_for_both_without_starting_or_holding_movement(self):
   self.ready=[1,0];self.ns['OnUpdate']();self.assertEqual([('tick',0.25)],self.result)

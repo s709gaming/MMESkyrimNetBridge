@@ -49,7 +49,7 @@ def inventory(menu):
 
 # New controls start read-only. Review their save and refresh handlers before adding a name.
 REVIEWED = set("""
-patronPlayerPay patronNPCPay patronLevelBonus patronDemandBonus patronCrazeBonus patronExcludeMaids patronMinFullness patronMaleChance patronFeed patronShow patronSex workIncome workCooldown workEncounters
+patronPlayerPay patronNPCPay patronLevelBonus patronDemandBonus patronCrazeBonus patronExcludeMaids patronMinFullness patronMaleChance patronFeed patronShow patronSex randomPatronPoses workIncome workCooldown workEncounters
 enableOStimBreastfeeding enableMCPNotifications enablePatronEncounters maidRosterUiEnabled enableReactionSounds
 reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
 enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance

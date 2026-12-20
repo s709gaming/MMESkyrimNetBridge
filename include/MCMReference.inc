@@ -279,6 +279,7 @@
 {"prostitution", "prostitution.patronFeed", "Breastfeeding", "Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on.", ""},
 {"prostitution", "prostitution.patronShow", "Milk Show", "Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on.", ""},
 {"prostitution", "prostitution.patronSex", "Sex", "Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on.", ""},
+{"prostitution", "prostitution.randomPatronPoses", "Random Patron Poses", "Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations.", ""},
 {"prostitution", "prostitution.workIncome", "Daily Milk Maid Earnings", "At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold.", ""},
 {"prostitution", "prostitution.workCooldown", "Encounter Cooldown", "Game hours between groups of encounters. All working Milk Maids share this cooldown.", ""},
 {"prostitution", "prostitution.workEncounters", "Simultaneous Encounters", "How many nearby working Milk Maids can approach different patrons at once.", ""},

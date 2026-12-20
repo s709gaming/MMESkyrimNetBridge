@@ -749,6 +749,7 @@ Function DrawProstitution()
     AddSliderOptionST("SetPatronFeed", MMELocalization.Text("Breastfeeding"), JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50), "{0}%")
     AddSliderOptionST("SetPatronShow", MMELocalization.Text("Milk Show"), JsonUtil.GetIntValue(SettingsFile, "patronShow", 25), "{0}%")
     AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex "), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
+    AddToggleOptionST("SetRandomPatronPoses", MMELocalization.Text("Random Patron Poses"), JsonUtil.GetIntValue(SettingsFile, "randomPatronPoses", 1) == 1)
     If MMEActorManagerAPI.Get()
         SetCursorPosition(1)
         DrawFollowers()
@@ -758,6 +759,20 @@ Function DrawProstitution()
         AddSliderOptionST("SetWorkEncounters", MMELocalization.Text("Simultaneous Encounters"), JsonUtil.GetIntValue(SettingsFile, "workEncounters", 2), "{0}")
     EndIf
 EndFunction
+
+State SetRandomPatronPoses
+    Event OnSelectST()
+        MMEMenuCatalog.Request("prostitution.randomPatronPoses", "flip", "", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.randomPatronPoses", "set", "On", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations."))
+    EndEvent
+EndState
 
 State SetWorkIncome
     Event OnSelectST()
