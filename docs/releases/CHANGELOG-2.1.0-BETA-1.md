@@ -30,4 +30,6 @@ This update focuses on bug fixes, consistency, and better performance, with some
 
 - 🪱 **Mimics and Worms:** Fixed a bug that reset your Lactacid to 10 after a mimic or worm milked you. They now add 10 to what you already have. A proper top-off for a change!
 - 🙌 **Milk Fullness Idles (OAR):** Fixed a bug that could grey out the toggle under MCM → Body and leave you unable to turn off the idles. Your Milk Maids can finally stop using their hands as nursing pads!
-- ⏰ **Milk Craze Duration:** Fixed a bug that could make several days of a Milk Craze pass in a single morning. Apparently, Akatosh was a little too eager for his next glass of milk!
+- 🎮 **Gamepad Movement Sounds:** Fixed a bug that caused breast slaps to play at running speed while walking with a controller. Just because you're taking it slow doesn't mean the girls got the memo!
+- ⏰ **Milk Craze Duration:** Fixed a bug that could make several days of a Milk Craze pass in a single morning or end prematurely when changing difficulty. Apparently, Akatosh was a little too eager for his next glass of milk!
+- 💬 **SkyrimNet Breastfeeding Consent:** Restored the confirmation prompt before SkyrimNet initiates breastfeeding involving the player. Just because the dairy is open doesn't mean it's self-service!
