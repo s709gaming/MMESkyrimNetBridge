@@ -7,9 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 35
+    Return 36
 EndFunction
 
+; Version 36 adds follower commands, earnings and assignment events.
 ; Version 35 adds work to the saved follower assignments.
 ; Version 34 adds the saved follower assignment and Wait and Resume orders.
 ; Version 33 adds follower and leak queries, plus follower and fitting events.
@@ -548,6 +549,53 @@ Int Function GetMilkMaidCount() Global
     EndIf
     Actor[] members = MMEState.Members(controller)
     Return members.Length
+EndFunction
+
+; Read before showing orders. An empty stamp means controls are unavailable.
+String Function GetFollowerStamp() Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager && manager.Ready && manager.Controls
+        Return manager.Stamp()
+    EndIf
+    Return ""
+EndFunction
+
+; Returns none, follow, wait, work, external or an empty string when unavailable.
+String Function GetFollowerOrderState(Actor target) Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager || !manager.Controls || MMEActorAssignment.ValidateRole(target, MMEState.Milk()) != ""
+        Return ""
+    EndIf
+    Int index = manager.FollowerSlot(target)
+    If index < 0
+        Return ""
+    ElseIf MMEFollowerCompatibility.Owner(target, MMEExtensionsNative.FollowerFacts(target, False)) != "mme"
+        Return "external"
+    ElseIf index > 0
+        Return manager.Assignment(index)
+    EndIf
+    Return "none"
+EndFunction
+
+; Confirm one order with a fresh stamp. Only collect_all accepts a None target.
+String Function RequestFollowerOrder(Actor target, String order, String stamp, Int amount = 0) Global
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If !manager || !manager.Ready
+        Return "unavailable"
+    EndIf
+    Int rev = manager.Revision
+    If stamp != manager.Stamp()
+        Return "stale"
+    EndIf
+    Return manager.Command(target, order, rev, amount)
+EndFunction
+
+; Returns the shareable balance capped at carried gold, or -1 for an invalid target.
+Int Function GetMilkMaidEarnings(Actor target) Global
+    If MMEActorAssignment.ValidateRole(target, MMEState.Milk()) != ""
+        Return -1
+    EndIf
+    Return MMEFieldOrders.Earnings(target)
 EndFunction
 
 ; Membership includes followers led by another mod. False if the roster is unavailable.

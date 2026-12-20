@@ -60,6 +60,7 @@ namespace MME::Feeding
 #include <RE/T/TESTopic.h>
 #include <RE/T/TESTopicInfo.h>
 #include <RE/T/TESSleepStopEvent.h>
+#include <RE/T/TESCombatEvent.h>
 #include <RE/T/TESWaitStopEvent.h>
 #include <RE/U/UI.h>
 
@@ -655,6 +656,16 @@ namespace
     }
 
     // Rank unclaimed actors once. Selection rechecks ownership before committing.
+    // Preserve nearest-first order. Apply the same eligibility checks to either pool.
+    std::vector<RE::Actor*> PatronPool(RE::StaticFunctionTag*, std::vector<RE::Actor*> actors, int sex)
+    {
+        std::erase_if(actors, [sex](RE::Actor* actor) {
+            auto* base = actor ? actor->GetActorBase() : nullptr;
+            return !base || static_cast<int>(base->GetSex()) != sex;
+        });
+        return actors;
+    }
+
     std::vector<RE::Actor*> GetPatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded, RE::TESFaction* excludedMaids)
     {
         if (!maid) return {};
@@ -1250,6 +1261,7 @@ namespace
         vm->RegisterFunction("GetLocalizationError", "MMEExtensionsNative", GetLocalizationError);
         // Keep registration names synchronized with MMEExtensionsNative.psc.
         // Renaming either side is an API break for existing compiled scripts.
+        vm->RegisterFunction("PatronPool", "MMEExtensionsNative", PatronPool);
         vm->RegisterFunction("GetPatronCandidates", "MMEExtensionsNative", GetPatronCandidates);
         vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors<false>);
         vm->RegisterFunction("GetNearbyServiceActors", "MMEExtensionsNative", GetNearbyActors<true>);
@@ -1416,6 +1428,7 @@ namespace
     }
 
     class LifecycleEventSink final :
+        public RE::BSTEventSink<RE::TESCombatEvent>,
         public RE::BSTEventSink<RE::TESWaitStopEvent>,
         public RE::BSTEventSink<RE::TESSleepStopEvent>,
         public RE::BSTEventSink<RE::TESActorLocationChangeEvent>,
@@ -1439,6 +1452,7 @@ namespace
             // gameplay or calls Papyrus directly; it only emits ModCallbackEvents.
             auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
             holder->AddEventSink<RE::TESCellFullyLoadedEvent>(MME::MimicSafety::CellSink::Get());
+            holder->AddEventSink<RE::TESCombatEvent>(this);
             holder->AddEventSink<RE::TESWaitStopEvent>(this);
             holder->AddEventSink<RE::TESSleepStopEvent>(this);
             holder->AddEventSink<RE::TESActorLocationChangeEvent>(this);
@@ -1449,6 +1463,20 @@ namespace
             holder->AddEventSink<RE::TESActivateEvent>(this);
             RE::UI::GetSingleton()->AddEventSink<RE::MenuOpenCloseEvent>(this);
             SKSE::log::info("Lifecycle event sinks registered");
+        }
+
+        // Player aliases can miss combat start. An enemy targeting the player wakes the roster too.
+        RE::BSEventNotifyControl ProcessEvent(
+            const RE::TESCombatEvent* event, RE::BSTEventSource<RE::TESCombatEvent>*) override
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (player && event && (event->actor.get() == player || event->targetActor.get() == player)) {
+                if (auto* source = SKSE::GetModCallbackEventSource()) {
+                    SKSE::ModCallbackEvent wake{ RE::BSFixedString("MMEExt_CombatChanged"), {}, 0.0F, player };
+                    source->SendEvent(&wake);
+                }
+            }
+            return RE::BSEventNotifyControl::kContinue;
         }
 
         RE::BSEventNotifyControl ProcessEvent(

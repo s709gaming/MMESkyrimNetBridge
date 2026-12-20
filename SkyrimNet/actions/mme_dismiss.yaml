@@ -1,0 +1,36 @@
+name: MMEDismiss
+label: Dismiss
+description: "When a Milk Maid agrees to leave the group and return to her routine."
+customCategory: mmefollowers
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: MMEDismiss
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: maid
+    description: "The Milk Maid speaking to the player."
+eligibilityRules:
+  - conditions:
+      - decoratorName: "is_in_combat"
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "is_in_combat"
+        arguments: ["player"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MMEExt.Orders"]
+        comparisonOperator: "=="
+        expectedValue: 1
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "currentActor", "MME.Prompt.IsMaid"]
+        comparisonOperator: "=="
+        expectedValue: 1
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "currentActor", "MMEExt.Order"]
+        comparisonOperator: ">"
+        expectedValue: 0
+    logicalOperator: "AND"
+    required: true

@@ -3216,3 +3216,50 @@ EndFunction
 Event OnDeveloperMimicChestOpened(String eventName, String identity, Float unused, Form sender)
     MMEDevQuickStart.HandleMimicTest(sender as Actor, identity)
 EndEvent
+
+
+Function MMEFollow(Actor maid)
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        manager.SpeakOrder(maid, "follow")
+    EndIf
+EndFunction
+
+Function MMEWait(Actor maid)
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        manager.SpeakOrder(maid, "wait")
+    EndIf
+EndFunction
+
+Function MMEWork(Actor maid)
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        manager.SpeakOrder(maid, "work")
+    EndIf
+EndFunction
+
+Function MMEResume(Actor maid)
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        manager.SpeakOrder(maid, "resume")
+    EndIf
+EndFunction
+
+Function MMEDismiss(Actor maid)
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        manager.SpeakOrder(maid, "dismiss")
+    EndIf
+EndFunction
+
+Function MMEShare(Actor maid, String amount)
+    Int gold = amount as Int
+    If gold <= 0 || (gold as String) != amount
+        Return
+    EndIf
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager
+        manager.SpeakOrder(maid, "share", gold)
+    EndIf
+EndFunction

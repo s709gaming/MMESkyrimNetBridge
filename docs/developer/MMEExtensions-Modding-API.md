@@ -1,12 +1,23 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **35**.
+for other Skyrim mods. The current API version is **36**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
 internal implementation details and may change while the public API remains
 compatible.
+
+## Milk Maid orders (API 36)
+
+Read `GetFollowerStamp()` when showing a roster. An empty string means orders are unavailable.
+`GetFollowerOrderState(actor)` returns `none`, `follow`, `wait`, `work`, `external` or an empty string when unavailable.
+
+Call `RequestFollowerOrder(actor, order, stamp, amount = 0)` once per confirmed choice.
+Refresh on `stale`. Use `follow`, `resume`, `wait`, `work`, `dismiss`, `trade` or `teleport` for one actor.
+Only `collect_all` accepts None. Both `collect` and `collect_all` take all carried gold from eligible NPC Milk Maids.
+`share` requires an explicit positive amount within `GetMilkMaidEarnings(actor)`. This balance tracks new service and daily pay, capped by carried gold. An invalid actor returns -1.
+A successful transfer returns `collected|amount=N` and sends `MMEExtensions_GoldCollected` from each paying actor with the amount as its numeric argument.
 
 ## Follower assignments (API 34)
 
@@ -83,7 +94,9 @@ Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, previe
 - GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
 - ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
 
-## Tool catalog (API 28 to 35)
+## Tool catalog (API 28 to 36)
+
+Version 36 adds `trade`, `teleport`, `collect` and `collect_all` to `mme_follower`. Only player-directed collection takes a whole purse.
 
 Version 35 adds `work` to `mme_follower`. Use `wait` to stop working in place or `resume` to follow again.
 
@@ -137,7 +150,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `35` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
+Returns `36` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
 
 ### Actions and actor details in version 27
 

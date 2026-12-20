@@ -311,11 +311,46 @@ class Followers(unittest.TestCase):
         self.assertFalse(show(42, 0))
 
 
+class FieldOrders(unittest.TestCase):
+    def test_dashboard_range_preserves_other_blocks(self):
+        env = dict(MMEExtensionsNative=NS(FollowerFacts=lambda who, joining: who.facts),
+                   Game=NS(GetPlayer=lambda: None),
+                   Math=NS(LogicalAnd=int.__and__, LogicalNot=int.__invert__))
+        exec(translate("OrderFacts", "who,rosterOrder", (SCRIPTS / "MMEActorManager.psc").read_text()), env)
+        for bits in [1, 1|16, 1|32, 1|64, 1|256, 1|1024]:
+            maid = NS(facts=bits|128, GetDistance=lambda p: 2000)
+            self.assertEqual(env["OrderFacts"](maid, True), bits)
+            self.assertEqual(env["OrderFacts"](maid, False), bits|128)
+            maid.GetDistance = lambda p: 2001
+            self.assertEqual(env["OrderFacts"](maid, True), bits|128)
+
+    def test_spoken_share_cannot_exceed_carried_or_earned(self):
+        env = dict(StorageUtil=NS(GetIntValue=lambda who, key, default: who.earned),
+                   Game=NS(GetForm=lambda form: form))
+        exec(translate("Earnings", "who", (SCRIPTS / "MMEFieldOrders.psc").read_text()), env)
+        for earned, carried, available in [(3, 70, 3), (70, 3, 3), (3, 0, 0), (0, 70, 0), (-1, 70, 0)]:
+            maid = NS(earned=earned, GetItemCount=lambda coin: carried)
+            self.assertEqual(env["Earnings"](maid), available)
+
+    def test_speaker_only_duty_actions(self):
+        script = (SCRIPTS / "MMEAlertsController.psc").read_text()
+        for name in ("Follow", "Wait", "Resume", "Work", "Dismiss", "Share"):
+            action = (ROOT / f"SkyrimNet/actions/mme_{name.lower()}.yaml").read_text()
+            self.assertIn(f"executionFunctionName: MME{name}", action)
+            self.assertIn(f"Function MME{name}(Actor maid", script)
+            self.assertIn("type: speaker", action)
+            self.assertIn("MME.Prompt.IsMaid", action)
+            self.assertIn("MMEExt.Orders", action)
+            self.assertIn('"MMEExt.Order"', action)
+            self.assertEqual(action.count("type: dynamic"), int(name == "Share"))
+            self.assertNotIn("sever_", action.lower())
+
+
 class Menu(unittest.TestCase):
     def test_tool_catalog_and_papyrus_agree(self):
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         version = int(api.split("Int Function GetAPIVersion()", 1)[1].split("Return", 1)[1].split()[0])
-        self.assertEqual(version, 35)
+        self.assertEqual(version, 36)
         self.assertIn('{"api",%d}' % version, (ROOT / "src/ToolBridge.cpp").read_text())
 
 
@@ -323,10 +358,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 266)
+        self.assertEqual(sum(map(len, rows.values())), 267)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 278)
+        self.assertEqual(len(entries), 279)
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])

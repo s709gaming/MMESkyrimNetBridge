@@ -77,7 +77,7 @@ Package MakePackage(FormKey key, string suffix, GlobalShort gate, int mode, floa
         PackageTemplate = new FormLink<IPackageGetter>(FormKey.Factory("019B2C:Skyrim.esm")),
         DataInputVersion = 4, Type = Package.Types.Package,
         ScheduleMonth = -1, ScheduleHour = -1, ScheduleMinute = -1, ScheduleDayOfWeek = Package.DayOfWeek.Any,
-        Flags = Package.Flag.AllowSwimming, PreferredSpeed = Package.Speed.Run,
+        Flags = Package.Flag.AllowSwimming | Package.Flag.IgnoreCombat, PreferredSpeed = Package.Speed.Run,
         InteruptFlags = Package.InterruptFlag.HellosToPlayer | Package.InterruptFlag.ReactionToPlayerActions
     };
     var target = new PackageTargetSpecificReference();
@@ -237,6 +237,10 @@ for (int i = 1; i <= count; ++i) {
     wait.ComparisonValue = 2;
     wait.CompareOperator = CompareOperator.GreaterThanOrEqualTo;
     sandbox.Conditions.Add(wait);
+    var offDuty = Enabled(gates[i]);
+    offDuty.CompareOperator = CompareOperator.LessThan;
+    offDuty.ComparisonValue = 4;
+    sandbox.Conditions.Add(offDuty);
     sandbox.Conditions.Add(Member(current, 0));
     sandbox.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
     mod.Packages.Add(sandbox);
@@ -252,6 +256,44 @@ var commands = new[] { "Invite", "Wait", "Resume", "Work", "Rest", "Trade", "Dis
     .Select(action => mod.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).FormKey).ToArray();
 for (int i = 0; i < commands.Length; ++i)
     opening.LinkTo.Insert(i, new FormLink<IDialogTopicGetter>(commands[i]));
+// Own the calm effect so dismissal never removes another mod's spell or changes base AI.
+var calm = new MagicEffect(new FormKey(mod.ModKey, 0x9CF), SkyrimRelease.SkyrimSE) {
+    EditorID = "MMEExt_NoncombatantEffect", Name = "Milk Maid Noncombatant",
+    CastType = CastType.ConstantEffect, TargetType = TargetType.Self,
+    Archetype = new MagicEffectArchetype { Type = MagicEffectArchetype.TypeEnum.Calm, ActorValue = ActorValue.Aggression },
+    MagicSkill = ActorValue.None, ResistValue = ActorValue.None,
+    Flags = MagicEffect.Flag.NoHitEvent | MagicEffect.Flag.NoArea | MagicEffect.Flag.HideInUI
+};
+mod.MagicEffects.Add(calm);
+var safety = new Spell(new FormKey(mod.ModKey, 0x9D0), SkyrimRelease.SkyrimSE) {
+    EditorID = "MMEExt_Noncombatant", Name = "Milk Maid Noncombatant",
+    Type = SpellType.Ability, CastType = CastType.ConstantEffect, TargetType = TargetType.Self
+};
+safety.Effects.Add(new Effect { BaseEffect = new FormLinkNullable<IMagicEffectGetter>(calm.FormKey),
+    Data = new EffectData { Magnitude = 65535 } });
+mod.Spells.Add(safety);
+for (int i = 1; i <= count; i++) {
+    var hold = new Package(new FormKey(mod.ModKey, (uint)(0x9D0 + i)), SkyrimRelease.SkyrimSE) {
+        EditorID = $"MMEExt_TakeCover{i:D2}", Type = Package.Types.Package,
+        PackageTemplate = new FormLink<IPackageGetter>(FormKey.Factory("0503D0:Skyrim.esm")),
+        Flags = Package.Flag.IgnoreCombat | Package.Flag.WeaponsUnequipped,
+        DataInputVersion = 5, ScheduleMonth = -1, ScheduleHour = -1, ScheduleMinute = -1,
+        ScheduleDayOfWeek = Package.DayOfWeek.Any,
+        OwnerQuest = new FormLinkNullable<IQuestGetter>(quest.FormKey)
+    };
+    hold.Data.Add(0, new PackageDataLocation { Location = new LocationTargetRadius {
+        Target = new LocationFallback { Type = LocationTargetRadius.LocationType.AliasForReference, Data = i },
+        Radius = 32
+    }});
+    var gate = Enabled(gates[i]);
+    gate.ComparisonValue = 4;
+    hold.Conditions.Add(gate);
+    hold.Conditions.Add(Member(current, 0));
+    hold.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+    mod.Packages.Add(hold);
+    quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(hold.FormKey));
+}
+mod.ModHeader.Stats.NextFormID = Math.Max(mod.ModHeader.Stats.NextFormID, 0x9DBu);
 mod.WriteToBinary(path);
 var check = SkyrimMod.CreateFromBinary(path, SkyrimRelease.SkyrimSE);
 var q = check.Quests.Single(x => x.FormKey == quest.FormKey);
@@ -278,11 +320,11 @@ if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
     || check.DialogTopics.Where(t => added.Contains(t.FormKey)).SelectMany(t => t.Responses).Count(r =>
         !r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData or GetSittingConditionData) &&
         r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1
-    || check.Packages.Count != count * 4 || check.Globals.Count != count + 2)
+    || check.Packages.Count != count * 5 || check.Globals.Count != count + 2)
     throw new InvalidDataException("Invalid follower component");
 for (int i = 1; i <= count; i++) {
     var slot = q.Aliases.Single(a => a.ID == i);
-    if (slot.PackageData.Count != 4) throw new InvalidDataException("Missing distance");
+    if (slot.PackageData.Count != 5 || slot.PackageData[4].FormKey.ID != 0x9D0 + i) throw new InvalidDataException("Missing distance");
     var waitPack = check.Packages.Single(p => p.FormKey == slot.PackageData[3].FormKey);
     var point = ((PackageDataLocation)waitPack.Data[0]).Location!;
     if (waitPack.FormKey.ID != 0x831 + i || waitPack.OwnerQuest.FormKey != q.FormKey || point.Radius != 512 ||

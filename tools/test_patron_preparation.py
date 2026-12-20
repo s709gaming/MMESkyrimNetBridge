@@ -200,9 +200,20 @@ class PatronPreparation(unittest.TestCase):
   self.ns.update(Game=NS(GetPlayer=lambda:None),CandidateInSearchForOffer=check,SearchResult=lambda chosen,*args:chosen,MMEPatronService=NS(AllowMaidCustomers=lambda:False))
   self.ns['MMEExtensionsNative'].GetPatronCandidates=lambda maid,excluded,excludedMaids:nearby
   code=SOURCE.replace('Faction excludedMaids', 'Actor excludedMaids').replace('    Actor chosen\n','    Actor chosen = None\n')
+  self.ns.update(PreferredSex=-1,StrictSex=False)
+  exec(translate('BestPatron','nearby,source,excluded,milk,elsieRoles,allowMaids,lookupAt',code),self.ns)
   exec(translate('SearchPatrons','source,excluded,milk,elsieRoles',code),self.ns)
   self.assertIs(nearby[1],self.ns['SearchPatrons'](source,nearby[2],None,roles))
   self.assertEqual(nearby[:2],checked)
+  # The preferred group gets first pick, preserving distance order and all existing checks.
+  self.ns['MMEExtensionsNative'].PatronPool=lambda pool,sex:nearby[:1] if sex==1 else nearby[1:]
+  self.ns.update(PreferredSex=1,StrictSex=True)
+  self.assertIs(nearby[0],self.ns['SearchPatrons'](source,nearby[2],None,roles))
+  self.assertIsNone(self.ns['SearchPatrons'](source,nearby[0],None,roles))
+  self.ns['StrictSex']=False
+  self.assertIs(nearby[1],self.ns['SearchPatrons'](source,nearby[0],None,roles))
+  self.ns.update(PreferredSex=0,StrictSex=True)
+  self.assertIs(nearby[1],self.ns['SearchPatrons'](source,nearby[2],None,roles))
  def test_search_winner_is_rechecked_before_reservation(self):
   taken=set()
   target=Actor()

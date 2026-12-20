@@ -222,6 +222,9 @@ Bool PlayerMovementHeld = False
 Bool CancelRequested = False
 Bool Cleaning = False
 Bool AutomaticPatron = False
+; One roll per invitation, retained across reservation and travel retries.
+Int PreferredSex = -1
+Bool StrictSex
 Bool StandRetryUsed = False
 Bool AlternateUsed = False
 Actor RetryPatron
@@ -577,6 +580,13 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     If !QuietRequest && explicitPatron == None
         Debug.Notification(MMEAlertsSkyrimNet.RenderMessage(MMELocalization.Text("{actor} is taking a moment to see who looks thirstiest."), MMEMinorAnimations.GetActorName(source)))
     EndIf
+    PreferredSex = -1
+    StrictSex = False
+    If !explicitPatron && (mode == 3 || mode == 4)
+        Int chance = JsonUtil.GetIntValue(Settings, "patronMaleChance", 75)
+        PreferredSex = (Utility.RandomInt(1, 100) > chance) as Int
+        StrictSex = chance <= 0 || chance >= 100
+    EndIf
     Actor chosen = explicitPatron
     Bool invitedMaidAllowed = MMEPatronService.AllowMaidCustomers()
     Bool accepted = False
@@ -771,6 +781,18 @@ Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[
         excludedMaids = milk.MilkMaidFaction
     EndIf
     Actor[] nearby = MMEExtensionsNative.GetPatronCandidates(source, excluded, excludedMaids)
+    If PreferredSex >= 0
+        Actor[] pool = MMEExtensionsNative.PatronPool(nearby, PreferredSex)
+        Actor pick = BestPatron(pool, source, excluded, milk, elsieRoles, allowMaids, lookupAt)
+        If pick || StrictSex
+            Return pick
+        EndIf
+        nearby = MMEExtensionsNative.PatronPool(nearby, 1 - PreferredSex)
+    EndIf
+    Return BestPatron(nearby, source, excluded, milk, elsieRoles, allowMaids, lookupAt)
+EndFunction
+
+Actor Function BestPatron(Actor[] nearby, Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool allowMaids, Float lookupAt)
     Actor chosen
     ; Closest first. Only a standing customer in sight can beat a closer seated one.
     Int i = 0

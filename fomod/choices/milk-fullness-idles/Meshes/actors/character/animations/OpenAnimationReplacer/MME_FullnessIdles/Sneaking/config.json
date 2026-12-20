@@ -19,11 +19,6 @@
       "negated": true
     },
     {
-      "condition": "IsInCombat",
-      "requiredVersion": "3.0.0.0",
-      "negated": true
-    },
-    {
       "condition": "IsWeaponDrawn",
       "requiredVersion": "3.0.0.0",
       "negated": true
@@ -72,9 +67,37 @@
       "requiredVersion": "1.0.0.0",
       "Conditions": [
         {
-          "condition": "MMEFullMilkIdle",
-          "requiredPlugin": "MMEExtensions",
-          "requiredVersion": "0.5.0.0"
+          "condition": "AND",
+          "requiredVersion": "1.0.0.0",
+          "Conditions": [
+            {
+              "condition": "IsInCombat",
+              "requiredVersion": "3.0.0.0",
+              "negated": true
+            },
+            {
+              "condition": "MMEFullMilkIdle",
+              "requiredPlugin": "MMEExtensions",
+              "requiredVersion": "0.5.0.0"
+            },
+            {
+              "condition": "Random",
+              "requiredVersion": "2.3.0.0",
+              "Minimum random value": {
+                "value": 0.0
+              },
+              "Maximum random value": {
+                "value": 1.0
+              },
+              "Comparison": "<",
+              "Numeric value": {
+                "value": 0.25
+              },
+              "State": {
+                "shouldResetOnLoopOrEcho": false
+              }
+            }
+          ]
         },
         {
           "condition": "AND",
@@ -96,13 +119,23 @@
               },
               "Comparison": "<",
               "Numeric value": {
-                "value": 0.5
+                "value": 0.1
               },
               "State": {
                 "shouldResetOnLoopOrEcho": false
               }
+            },
+            {
+              "condition": "IsInCombat",
+              "requiredVersion": "3.0.0.0",
+              "negated": true
             }
           ]
+        },
+        {
+          "condition": "MMEFollowerCover",
+          "requiredPlugin": "MMEExtensions",
+          "requiredVersion": "0.5.0.0"
         }
       ]
     }

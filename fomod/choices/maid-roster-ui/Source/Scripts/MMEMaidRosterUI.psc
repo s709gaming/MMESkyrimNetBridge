@@ -5,6 +5,8 @@ Int ViewId = 0
 Int Generation = 0
 Form[] SnapshotActors
 Int SnapshotRevision = 0
+String SnapshotStamp = ""
+String PendingStamp = ""
 Bool ActionBusy = False
 Actor PendingActor
 String PendingAction = ""
@@ -445,6 +447,7 @@ Function RefreshRoster()
     Int requestGeneration = Generation
     Int requestView = ViewId
     String rows = ""
+    String orderStamp = MMEExtensionsAPI.GetFollowerStamp()
     Int nextRevision = SnapshotRevision + 1
     Form[] nextActors
     Int rowCount = 0
@@ -548,7 +551,17 @@ Function RefreshRoster()
                             arousalUnknown += 1
                         EndIf
                     EndIf
-                    rows += "{\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"status\":\"" + actorStatus + "\"}"
+                    String order = ""
+                    Bool nearby = False
+                    If orderStamp != "" && playerJson == "0"
+                        order = MMEExtensionsAPI.GetFollowerOrderState(candidate)
+                        Actor p = Game.GetPlayer()
+                        nearby = availableJson == "1" && p.GetParentCell() == candidate.GetParentCell()
+                        If nearby && order == "none"
+                            nearby = p.GetDistance(candidate) <= 300.0 && p.HasLOS(candidate)
+                        EndIf
+                    EndIf
+                    rows += "{\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"nearby\":" + (nearby as Int) + ",\"order\":\"" + order + "\",\"status\":\"" + actorStatus + "\"}"
                     rowCount += 1
                 Else
                     skipped += 1
@@ -559,6 +572,7 @@ Function RefreshRoster()
     EndIf
     If requestGeneration == Generation && requestView == ViewId && Enabled() && Magelight.IsVisible(ViewId)
         SnapshotActors = nextActors
+        SnapshotStamp = orderStamp
         SnapshotRevision = nextRevision
         String payload = "{\"session\":\"" + (Generation as String) + "\",\"message\":\"" + Escape(statusMessage) + "\",\"arousalAvailable\":" + arousalAvailableJson + ",\"rows\":[" + rows + "]}"
         Magelight.Call(ViewId, "setRoster", payload)
@@ -592,7 +606,11 @@ Event OnActionClick(String eventName, String strArg, Float numArg, Form sender)
     If rowIndex < 0 || rowIndex >= SnapshotActors.Length || (rowIndex as String) != rowToken[1]
         Return
     EndIf
-    If parts[2] != "patron" && parts[2] != "drink" && parts[2] != "self" && parts[2] != "mode_auto" && parts[2] != "mode_manual"
+    Bool isOrder = parts[2] == "follow" || parts[2] == "resume" || parts[2] == "wait" || parts[2] == "work" || parts[2] == "teleport" || parts[2] == "collect" || parts[2] == "collect_all"
+    If isOrder && (SnapshotStamp == "" || SnapshotActors[rowIndex] == Game.GetPlayer())
+        Return
+    EndIf
+    If !isOrder && parts[2] != "patron" && parts[2] != "drink" && parts[2] != "self" && parts[2] != "mode_auto" && parts[2] != "mode_manual"
         Return
     EndIf
     If SnapshotActors[rowIndex] == None
@@ -620,6 +638,10 @@ Event OnActionClick(String eventName, String strArg, Float numArg, Form sender)
     ActionBusy = True
     PendingActor = SnapshotActors[rowIndex] as Actor
     PendingAction = parts[2]
+    PendingStamp = ""
+    If isOrder
+        PendingStamp = SnapshotStamp
+    EndIf
     Trace("action entry | actor=" + PendingActor + " | action=" + PendingAction + " | token=" + parts[1])
     CloseRoster("action dispatch")
     RegisterForSingleUpdate(0.1)
@@ -629,8 +651,36 @@ Event OnUpdate()
     If PendingActor != None
         Actor target = PendingActor
         String requestedAction = PendingAction
+        String stamp = PendingStamp
+        PendingStamp = ""
         PendingActor = None
         PendingAction = ""
+        If stamp != ""
+            Float startTime = Utility.GetCurrentRealTime()
+            String outcome = "menu_busy"
+            If Enabled() && !Utility.IsInMenuMode() && !Magelight.IsUIModeActive()
+                If requestedAction == "collect_all"
+                    target = None
+                EndIf
+                outcome = MMEExtensionsAPI.RequestFollowerOrder(target, requestedAction, stamp)
+            EndIf
+            ActionBusy = False
+            Trace("order=" + requestedAction + " actor=" + target + " result=" + outcome + " seconds=" + (Utility.GetCurrentRealTime() - startTime))
+            If StringUtil.Find(outcome, "collected|amount=") == 0
+                Debug.Notification(MMELocalization.Text("Gold collected") + ": " + StringUtil.Substring(outcome, 17))
+            ElseIf outcome == "no_payment"
+                Debug.Notification(MMELocalization.Text("Gold collected") + ": 0")
+            ElseIf outcome == "busy_actor"
+                Debug.Notification(MMELocalization.Text("She's busy. Try again later."))
+            ElseIf outcome == "too_far" || outcome == "different_cell" || outcome == "no_sight"
+                Debug.Notification(MMELocalization.Text("Move closer and face her to give orders."))
+            ElseIf outcome == "stale"
+                Debug.Notification(MMELocalization.Text("The follower list changed. Check it and try again."))
+            ElseIf outcome != "following" && outcome != "resumed" && outcome != "waiting" && outcome != "working" && outcome != "teleported"
+                Debug.Notification(MMELocalization.Text("She couldn't change plans. Try again later."))
+            EndIf
+            Return
+        EndIf
         MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
         If !Enabled() || Utility.IsInMenuMode() || Magelight.IsUIModeActive() || milkController == None || target.IsDeleted() || target.IsChild() || !target.Is3DLoaded() || target.IsDead() || target.IsDisabled() || target.IsInCombat() || Game.GetPlayer().GetDistance(target) > 2000.0 || milkController.MilkMaid.Length == 0 || milkController.MilkMaid.Find(target) < 0
             ActionBusy = False

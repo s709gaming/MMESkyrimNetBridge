@@ -58,6 +58,14 @@ Float LastMenu
 Float LastDispatch
 Float LastRelease
 String LastOutcome
+Spell Calm
+Int[] CoverPose
+Float[] StrandedAt
+Float[] LastJump
+Bool CheckSoon
+Bool Collecting
+Actor LastSpeaker
+Float VoiceAt
 
 Event OnInit()
     Recover()
@@ -86,6 +94,14 @@ Function Recover()
     WorkScanning = False
     RetryWork = 0.0
     Paying = False
+    LastSpeaker = None
+    Collecting = False
+    Calm = Game.GetFormFromFile(0x9D0, File) as Spell
+    StrandedAt = new Float[11]
+    LastJump = new Float[11]
+    If !CoverPose
+        CoverPose = new Int[11]
+    EndIf
     If !PaidThrough
         PaidThrough = new Int[11]
     EndIf
@@ -93,6 +109,7 @@ Function Recover()
         Workers = new Actor[11]
     EndIf
     RegisterForModEvent("MMEExt_CheckWork", "CheckWork")
+    RegisterForModEvent("MMEExt_CombatChanged", "CombatChanged")
     Ready = False
     Session = epoch
     ResetTiming()
@@ -162,6 +179,7 @@ Function Recover()
             Return
         EndIf
         Gates[i].SetValue(0)
+        EndCover(i, Slots[i].GetActorRef())
         Protect(i, Slots[i].GetActorRef())
         i += 1
     EndWhile
@@ -253,6 +271,7 @@ Function SyncMaster()
         Return
     EndIf
     Bool enabled = MMEAlertsController.IsExtensionsEnabled()
+    StorageUtil.SetIntValue(Game.GetPlayer(), "MMEExt.Orders", (enabled && Controls) as Int)
     DialogueGate.SetValue((enabled && Controls) as Int)
     MovementGate.SetValue((enabled as Int) * DistanceMode)
     If !enabled
@@ -271,6 +290,7 @@ Bool Function SetControls(Bool value)
     EndIf
     Writing = True
     Controls = value
+    StorageUtil.SetIntValue(Game.GetPlayer(), "MMEExt.Orders", (value && MMEAlertsController.IsExtensionsEnabled()) as Int)
     Revision += 1
     DialogueActor = None
     DialogueGate.SetValue((value && MMEAlertsController.IsExtensionsEnabled()) as Int)
@@ -527,6 +547,10 @@ String Function ChangeOrder(Actor who, Bool stay, Int rev, Float clicked = -1.0)
 EndFunction
 
 String Function Assign(Actor who, Bool stay, Bool work, Int rev, Float clicked = -1.0)
+    Return AssignOrder(who, stay, work, rev, clicked, False)
+EndFunction
+
+String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clicked, Bool rosterOrder)
     If !Ready || Writing || rev != Revision || !who
         Return "stale"
     ElseIf DialogueActor
@@ -538,7 +562,7 @@ String Function Assign(Actor who, Bool stay, Bool work, Int rev, Float clicked =
     Float started = Utility.GetCurrentRealTime()
     ResetTiming()
     Int i = SlotOf(who)
-    String result = SetAssignment(i, who, stay, rev, clicked >= 0.0, work)
+    String result = SetAssignment(i, who, stay, rev, clicked >= 0.0, work, rosterOrder)
     Float elapsed = Utility.GetCurrentRealTime() - started
     LastOutcome = result
     LastActor = who.GetFormID()
@@ -553,12 +577,25 @@ String Function Assign(Actor who, Bool stay, Bool work, Int rev, Float clicked =
         EndIf
     EndIf
     Writing = False
+    If result == "working" || result == "waiting" || result == "resumed"
+        PublishOrder(i, who, Owners[i])
+        who.SendModEvent("MMEExtensions_AssignmentChanged", Assignment(i), i)
+    EndIf
     Trace("assignment actor=" + who + " slot=" + i + " result=" + result + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
     Wake()
     Return result
 EndFunction
 
-String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogue, Bool work = False)
+; A waiting Maid can wander out of conversation range while the dashboard is open.
+Int Function OrderFacts(Actor who, Bool rosterOrder)
+    Int facts = MMEExtensionsNative.FollowerFacts(who, True)
+    If rosterOrder && Math.LogicalAnd(facts, 128) && who.GetDistance(Game.GetPlayer()) <= 2000.0
+        Return Math.LogicalAnd(facts, Math.LogicalNot(128))
+    EndIf
+    Return facts
+EndFunction
+
+String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogue, Bool work = False, Bool rosterOrder = False)
     If !i
         Return "not_following"
     ElseIf !Points[i] || !Sandbox[i]
@@ -573,7 +610,7 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         Return "external"
     EndIf
     MilkQUEST milk = MMEState.Milk()
-    Int facts = MMEExtensionsNative.FollowerFacts(who, True)
+    Int facts = OrderFacts(who, rosterOrder)
     String blocked = MMEFollowerCompatibility.OrderBlock(facts, !dialogue)
     If blocked != ""
         Return blocked
@@ -603,7 +640,7 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         target = DistancePackage(i, DistanceMode)
     EndIf
     ; Placing a marker can span frames. Check ownership again before enabling either package.
-    facts = MMEExtensionsNative.FollowerFacts(who, True)
+    facts = OrderFacts(who, rosterOrder)
     Bool unsafe = MMEFollowerCompatibility.OrderBlock(facts, !dialogue) != ""
     unsafe = unsafe || MMEFollowerCompatibility.Owner(who, facts) != "mme" || MMEAnimationSafety.GetOwner(who) != ""
     If unsafe || !target || ShutdownPending || !Ready || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
@@ -638,10 +675,14 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
 EndFunction
 
 Function Trade(Actor who, Float started)
+    TryTrade(who, started)
+EndFunction
+
+String Function TryTrade(Actor who, Float started)
     Int rev = Revision
     Int slot = FollowerSlot(who)
     If slot < 1 || !Controls || !MMEAlertsController.IsExtensionsEnabled() || MMEPatronEncounterCoordinator.Reserved(who)
-        Return
+        Return "busy_actor"
     EndIf
     String reason = MMEActorAssignment.ValidateRole(who, MMEState.Milk())
     Int facts = MMEExtensionsNative.FollowerFacts(who, True)
@@ -650,25 +691,26 @@ Function Trade(Actor who, Float started)
     EndIf
     If reason != ""
         Trace("trade skipped actor=" + who + " reason=" + reason)
-        Return
+        Return "busy_actor"
     EndIf
     String owner = MMEFollowerCompatibility.Owner(who, facts)
     ; A transferred lock can trigger replacement armor before the menu closes.
     If MMETimedArmorLock.IsLocked(who)
         Trace("trade blocked by armor lock actor=" + who)
         Debug.Notification(MMELocalization.Text("Unlock her armor before trading."))
-        Return
+        Return "busy_actor"
     EndIf
     If !Controls || !MMEActorAssignment.Matches(who, Occupant(slot), rev, Revision) || !CanReadRoster(rev)
-        Return
+        Return "busy_actor"
     EndIf
     If !MMEExtensionsNative.PrepareFollowerTrade(who, owner == "mme")
         Alarm(who, "could not prepare trade")
-        Return
+        Return "busy_actor"
     EndIf
     who.OpenInventory(True)
     Float elapsed = Utility.GetCurrentRealTime() - started
     Trace("trade actor=" + who + " owner=" + owner + " dispatchSec=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
+    Return "trading"
 EndFunction
 
 ; Record the invitation during the reply. Start following after dialogue closes.
@@ -788,6 +830,7 @@ String Function Bind(Actor who, Int rev, Float started, Bool dialogue, Int i)
     Paused[i] = ""
     Owners[i] = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False))
     LastBind = Utility.GetCurrentRealTime() - started
+    PublishOrder(i, who, Owners[i])
     Trace("joined actor=" + who + " slot=" + i + " owner=" + Owners[i] + " seconds=" + LastBind)
     If Owners[i] != "mme"
         Paused[i] = "external"
@@ -800,6 +843,8 @@ String Function Bind(Actor who, Int rev, Float started, Bool dialogue, Int i)
 EndFunction
 
 Function StartMovement(Int i, Actor who)
+    EndCover(i, who)
+    Peace(who, !Waiting(i))
     TimedSlot = i
     StartX = who.GetPositionX()
     StartY = who.GetPositionY()
@@ -825,6 +870,10 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
         Return "release_failed"
     EndIf
     Gates[i].SetValue(0)
+    EndCover(i, who)
+    Peace(who, False)
+    LastJump[i] = 0.0
+    StrandedAt[i] = 0.0
     If who == TimedActor
         TimedActor = None
     EndIf
@@ -848,7 +897,8 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
     Paused[i] = ""
     Owners[i] = ""
     If !who.IsDeleted()
-        StorageUtil.UnsetIntValue(who, "MMEExt.FollowSlot")
+        StorageUtil.UnsetIntValue(who, "MMEExt.Order")
+    StorageUtil.UnsetIntValue(who, "MMEExt.FollowSlot")
         If who.Is3DLoaded() && !who.IsDead() && !who.IsDisabled() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == "" && who.GetCurrentPackage() == releasedPackage
             who.EvaluatePackage()
         EndIf
@@ -978,6 +1028,7 @@ Function Activity(Actor who, Bool starting)
         If i >= 1 && i <= 10 && Slots[i].GetActorRef() == who
             If starting
                 Gates[i].SetValue(0)
+                EndCover(i, who)
                 Paused[i] = "activity"
                 If who.Is3DLoaded() && who.GetCurrentPackage() == Expected[i]
                     who.EvaluatePackage()
@@ -988,6 +1039,12 @@ Function Activity(Actor who, Bool starting)
         EndIf
     EndIf
 EndFunction
+
+Event CombatChanged(String eventName, String detail, Float value, Form sender)
+    If Ready && !Updating && Count()
+        Wake()
+    EndIf
+EndEvent
 
 Function Wake()
     If Ready
@@ -1047,6 +1104,7 @@ Function Tick()
     Float sweepStart = Utility.GetCurrentRealTime()
     Bool active = False
     Bool pausedActor = False
+    CheckSoon = False
     Bool onDuty = False
     MilkQUEST milk = MMEState.Milk()
     While i <= 10 && Ready
@@ -1074,7 +1132,7 @@ Function Tick()
     EndIf
     If TimedActor || DialogueActor || ShutdownPending
         Wake()
-    ElseIf pausedActor
+    ElseIf pausedActor || CheckSoon
         RegisterForSingleUpdate(1.0)
     ElseIf active
         RegisterForSingleUpdate(10.0)
@@ -1130,7 +1188,23 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
         reason = "activity"
         Paused[i] = reason
     EndIf
+    Bool ours = owner == "mme" && !Waiting(i)
+    Peace(who, ours)
+    If rev != Revision || Writing || !Ready || Slots[i].GetActorRef() != who
+        Return True
+    EndIf
     Int mode = MovementMode(i, allow)
+    If ours && Game.GetPlayer().IsInCombat() && who.Is3DLoaded() && (reason == "" || reason == "in combat") && !who.IsOnMount() && !who.IsSwimming() && !who.GetSitState() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == ""
+        mode = 4
+        CheckSoon = True
+    Else
+        EndCover(i, who)
+    EndIf
+    If mode == 1 && ours
+        CatchUp(i, who, rev)
+    Else
+        StrandedAt[i] = 0.0
+    EndIf
     If Gates[i].GetValueInt() != mode && !Writing && rev == Revision && Ready
         If starting && allow && LastMenu >= 0.0 && who.Is3DLoaded() && LastActor == who.GetFormID()
             StartMovement(i, who)
@@ -1144,6 +1218,10 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
             EndIf
         EndIf
     EndIf
+    If mode == 4 && Gates[i].GetValueInt() == 4 && !Writing && rev == Revision
+        TakeCover(i, who)
+    EndIf
+    PublishOrder(i, who, owner)
     If owner != Owners[i]
         RecordOwner(i, who, owner, rev)
     EndIf
@@ -1171,10 +1249,15 @@ String Function Status(Actor who)
     If who
         Int i = SlotOf(who)
         result += "|id=" + who.GetFormID() + "|slot=" + i + "|loaded=" + who.Is3DLoaded() + "|teammate=" + who.IsPlayerTeammate()
-        result += "|essential=" + who.IsEssential()
+        result += "|essential=" + who.IsEssential() + "|gold=" + who.GetItemCount(Game.GetForm(0xF)) + "|earnings=" + MMEFieldOrders.Earnings(who)
         If i > 0
+            result += "|coverPose=" + CoverPose[i] + "|noncombatant=" + (Calm && who.HasSpell(Calm)) + "|lastTeleportSec=" + LastJump[i]
             result += "|protectedByMME=" + (Shields[i].GetActorRef() == who)
-            result += "|movementOwner=" + Owners[i] + "|assignment=" + Assignment(i) + "|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + Expected[i].GetFormID()
+            Package wanted = Expected[i]
+            If Gates[i].GetValueInt() == 4
+                wanted = Game.GetFormFromFile(0x9D0 + i, File) as Package
+            EndIf
+            result += "|movementOwner=" + Owners[i] + "|assignment=" + Assignment(i) + "|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + wanted.GetFormID()
             If Waiting(i)
                 ObjectReference point = Points[i].GetReference()
                 If point
@@ -1184,7 +1267,7 @@ String Function Status(Actor who)
             If who.Is3DLoaded()
                 Package observed = who.GetCurrentPackage()
                 If observed
-                    result += "|observed=" + observed.GetFormID() + "|packageActive=" + (Gates[i].GetValueInt() > 0 && observed == Expected[i])
+                    result += "|observed=" + observed.GetFormID() + "|packageActive=" + (Gates[i].GetValueInt() > 0 && observed == wanted)
                 EndIf
                 Float distance = who.GetDistance(Game.GetPlayer())
                 If distance < 1000000.0
@@ -1378,6 +1461,7 @@ Event OnUpdateGameTime()
                 If valid && rate > 0
                     Int level = StorageUtil.GetFloatValue(who, "MME.MilkMaid.Level", 0.0) as Int
                     Int gold = MMEPatronService.Earnings(rate, level, bonus) * owed
+                    MMEFieldOrders.Credit(who, gold)
                     who.AddItem(Game.GetForm(0xF), gold, True)
                     total += gold
                     Trace("midnight actor=" + who + " day=" + day + " days=" + owed + " paid=" + gold)
@@ -1394,3 +1478,214 @@ Event OnUpdateGameTime()
         SchedulePay()
     EndIf
 EndEvent
+
+Function Peace(Actor who, Bool enable)
+    If !Calm || !who || who.HasSpell(Calm) == enable
+        Return
+    EndIf
+    If enable
+        If !who.AddSpell(Calm, False) && !who.HasSpell(Calm)
+            Alarm(who, "unable to apply noncombatant ability")
+        EndIf
+    Else
+        who.RemoveSpell(Calm)
+    EndIf
+EndFunction
+
+Function EndCover(Int i, Actor who)
+    If !CoverPose || !CoverPose[i]
+        Return
+    EndIf
+    MMEExtensionsNative.SetFollowerCover(i, None)
+    If CoverPose[i] == 2 && who && who.Is3DLoaded() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == ""
+        Debug.SendAnimationEvent(who, "IdleForceDefaultState")
+    EndIf
+    CoverPose[i] = 0
+EndFunction
+
+Function TakeCover(Int i, Actor who)
+    Bool useCover = MMEFullnessState.IsAddonInstalled() && JsonUtil.GetIntValue(WorkSettings, "enableMilkFullnessIdles", 1) == 1 && who.GetLeveledActorBase().GetSex() == 1
+    If useCover
+        useCover = MMEExtensionsNative.SetFollowerCover(i, who)
+    EndIf
+    If useCover && CoverPose[i] == 2
+        EndCover(i, who)
+        MMEExtensionsNative.SetFollowerCover(i, who)
+    EndIf
+    If useCover
+        CoverPose[i] = 1
+    ElseIf CoverPose[i] != 2
+        EndCover(i, who)
+        If who.PlayIdle(Game.GetForm(0xEFC68) as Idle)
+            CoverPose[i] = 2
+        EndIf
+    EndIf
+EndFunction
+
+Function CatchUp(Int i, Actor who, Int rev)
+    Actor p = Game.GetPlayer()
+    Float now = Utility.GetCurrentRealTime()
+    If (LastJump[i] > 0.0 && now - LastJump[i] < 30.0) || !MMEFieldOrders.Separated(who, p)
+        StrandedAt[i] = 0.0
+        Return
+    EndIf
+    If !StrandedAt[i]
+        StrandedAt[i] = now
+    EndIf
+    If now - StrandedAt[i] < 1.5
+        CheckSoon = True
+        Return
+    EndIf
+    StrandedAt[i] = 0.0
+    If !MMEFieldOrders.SafeTravel(who, p) || (who.Is3DLoaded() && p.HasLOS(who))
+        Return
+    EndIf
+    If Writing || rev != Revision || !Ready || Waiting(i) || Slots[i].GetActorRef() != who || !MMEFieldOrders.Separated(who, p)
+        Return
+    EndIf
+    Writing = True
+    LastJump[i] = now
+    MMEFieldOrders.Arrive(who, p, i)
+    Writing = False
+    Trace("catch-up actor=" + who + " elapsedSeconds=" + (Utility.GetCurrentRealTime() - now))
+EndFunction
+
+; SkyrimNet reads this hint. Commands always check live ownership again.
+Function PublishOrder(Int i, Actor who, String owner)
+    If !Ready || Slots[i].GetActorRef() != who
+        Return
+    EndIf
+    Int stateCode = -1
+    If owner == "mme"
+        stateCode = MovementMode(i, True)
+    EndIf
+    If StorageUtil.GetIntValue(who, "MMEExt.Order", 0) != stateCode
+        StorageUtil.SetIntValue(who, "MMEExt.Order", stateCode)
+    EndIf
+EndFunction
+
+String Function Command(Actor who, String actionName, Int rev, Int amount = 0)
+    If !CanReadRoster(rev) || Collecting
+        Return "stale"
+    ElseIf !Controls || !MMEAlertsController.IsExtensionsEnabled()
+        Return "disabled"
+    EndIf
+    ; Assign validates the live slot, role and movement owner again before committing.
+    If actionName == "wait" || actionName == "work" || actionName == "resume"
+        Return AssignOrder(who, actionName != "resume", actionName == "work", rev, -1.0, True)
+    EndIf
+    MilkQUEST milk = MMEState.Milk()
+    If actionName == "collect_all"
+        If who || !milk || Game.GetPlayer().IsInCombat() || Collecting || !CanReadRoster(rev)
+            Return "invalid"
+        EndIf
+        Collecting = True
+        Int index = 1
+        Int total = 0
+        While index < milk.MilkMaid.Length && Controls && Ready && rev == Revision
+            Actor member = milk.MilkMaid[index]
+            If member
+                Int taken = MMEFieldOrders.Transfer(member, 0, False)
+                If taken > 0
+                    total += taken
+                EndIf
+            EndIf
+            index += 1
+        EndWhile
+        Collecting = False
+        Revision += 1
+        Trace("collect all gold=" + total)
+        Return "collected|amount=" + total
+    EndIf
+    If actionName == "collect" || actionName == "share"
+        If Collecting || Game.GetPlayer().IsInCombat() || !CanReadRoster(rev)
+            Return "busy_actor"
+        EndIf
+        Collecting = True
+        Int paid = MMEFieldOrders.Transfer(who, amount, actionName == "share")
+        Collecting = False
+        If paid < 0
+            Return "busy_actor"
+        ElseIf paid == 0
+            Return "no_payment"
+        EndIf
+        Revision += 1
+        Trace("payment actor=" + who + " action=" + actionName + " gold=" + paid)
+        Return "collected|amount=" + paid
+    ElseIf MMEActorAssignment.ValidateRole(who, milk) != ""
+        Return "invalid_actor"
+    ElseIf actionName == "trade"
+        Return TryTrade(who, Utility.GetCurrentRealTime())
+    EndIf
+    Int slot = SlotOf(who)
+    If MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) != "mme"
+        Return "external"
+    EndIf
+    If actionName == "teleport"
+        Actor playerRef = Game.GetPlayer()
+        If !MMEFieldOrders.SafeTravel(who, playerRef) || !CanReadRoster(rev)
+            Return "busy_actor"
+        EndIf
+        Writing = True
+        Revision += 1
+        If slot
+            LastJump[slot] = Utility.GetCurrentRealTime()
+        EndIf
+        MMEFieldOrders.Arrive(who, playerRef, slot)
+        Writing = False
+        Wake()
+        If who.GetDistance(playerRef) > 600.0
+            Alarm(who, "summon did not reach player")
+            Return "travel_failed"
+        EndIf
+        Trace("summoned actor=" + who)
+        Return "teleported"
+    ElseIf actionName == "follow" || actionName == "dismiss"
+        Return Order(who, actionName == "dismiss", rev)
+    EndIf
+    Return "invalid"
+EndFunction
+
+; Speak for this actor only. A later handoff must never issue a second order.
+Function SpeakOrder(Actor who, String actionName, Int gold = 0)
+    If !who || who == Game.GetPlayer() || !who.Is3DLoaded() || who.GetDistance(Game.GetPlayer()) > 2000.0 || who.IsInCombat() || Game.GetPlayer().IsInCombat()
+        Return
+    EndIf
+    If who == LastSpeaker && Utility.GetCurrentRealTime() - VoiceAt < 4.0
+        Return
+    EndIf
+    If !Controls || !Ready || Writing || (actionName != "follow" && FollowerSlot(who) <= 0)
+        Return
+    EndIf
+    If MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) != "mme"
+        Return
+    EndIf
+    LastSpeaker = who
+    VoiceAt = Utility.GetCurrentRealTime()
+    String result
+    If actionName == "follow"
+        ; Speaking confirms proximity even when the player turns away during the reply.
+        If MMEFollowerCompatibility.Block(MMEExtensionsNative.FollowerFacts(who, True), True) != ""
+            Return
+        EndIf
+        result = Order(who, False, Revision, True, Utility.GetCurrentRealTime())
+    Else
+        result = Command(who, actionName, Revision, gold)
+    EndIf
+    String story = ""
+    If result == "waiting"
+        story = " is waiting here for the player."
+    ElseIf result == "working"
+        story = " started working here as a Milk Maid."
+    ElseIf (result == "following" || result == "resumed") && MovementOwner(who) == "mme"
+        story = " is following the player as a Milk Maid."
+    ElseIf result == "dismissed"
+        story = " left the player's Milk Maid group."
+    ElseIf result == "collected|amount=" + gold
+        story = " gave the player " + gold + " septims from her earnings."
+    EndIf
+    Trace("voice actor=" + who + " order=" + actionName + " result=" + result)
+    If story != "" && MMEAlertsSkyrimNet.IsAvailable()
+        SkyrimNetApi.RegisterPersistentEvent(who.GetDisplayName() + story, who, Game.GetPlayer())
+    EndIf
+EndFunction

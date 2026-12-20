@@ -42,7 +42,9 @@ namespace MME::Fullness
                 {"ageSeconds",value.state == Unknown ? -1.0 : now-value.sampled}}.dump();
         }
     }
-    void Reset() { cache.Reset(); }
+    bool Cover(RE::StaticFunctionTag*, int, RE::Actor*);
+    void ClearCover();
+    void Reset() { ClearCover(); cache.Reset(); }
     bool IdleEligible(RE::TESObjectREFR* actor, bool full)
     {
         return actor && cache.IdleEligible(actor->GetFormID(), full, Now());
@@ -50,6 +52,7 @@ namespace MME::Fullness
     void Register(RE::BSScript::IVirtualMachine* vm)
     {
         constexpr auto script = "MMEExtensionsNative";
+        vm->RegisterFunction("SetFollowerCover",script,Cover);
         vm->RegisterFunction("GetFullnessEpoch",script,Epoch);
         vm->RegisterFunction("ResetFullnessState",script,Clear);
         vm->RegisterFunction("SetMilkFullnessIdlesEnabled",script,Enable);

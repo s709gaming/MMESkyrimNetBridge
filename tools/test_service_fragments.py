@@ -213,6 +213,13 @@ class ServiceTests(unittest.TestCase):
         declared_actions = {entry['file'] for entry in manifest['invocation']['actions']}
         self.assertEqual(declared_actions, {
             'actions/mmearmor.yaml',
+            'actions/mmefollowers.yaml',
+            'actions/mmefollow.yaml',
+            'actions/mmewait.yaml',
+            'actions/mmework.yaml',
+            'actions/mmeresume.yaml',
+            'actions/mmedismiss.yaml',
+            'actions/mmeshare.yaml',
             'actions/mmemilk.yaml',
             'actions/startbreastfeedingdrinkfromtarget.yaml',
             'actions/startbreastfeedingmilkshare.yaml',

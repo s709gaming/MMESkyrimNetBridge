@@ -14,6 +14,18 @@ Settings apply to the current save. Both switches default to On.
 
 The manager tracks up to ten NPCs independently of vanilla followers. Alias 0 belongs to the player. Aliases 1–10 on `MMEExt_ActorManager` hold the followers. Matching aliases on `MMEExt_FollowerProtection` grant Essential without editing the NPC's base record. Ship the ESP and SEQ together.
 
+## Travel and combat
+
+A following Milk Maid who falls over 5,000 units behind or stays in another interior can catch up behind the player. Two checks at least 1.5 seconds apart confirm separation. An automatic jump has a 30-second cooldown. Visible, busy, waiting, working and externally led NPCs stay put.
+
+Only active MME followers receive the combat calming ability. They hold position during player combat. Female followers use the cover pose with the enabled idle add-on and OAR. Others cower. Returning to ordinary duty clears the pose. Waiting, working, dismissal and external handoff remove the ability.
+
+## Magelight and SkyrimNet
+
+The dashboard offers Follow or Resume, Work Here, Wait Here, Teleport to Me and Collect Gold. Invitations need a visible NPC within 300 units. Existing followers can take dashboard and SkyrimNet duty orders in the same cell within 2,000 units. Teleport keeps the assignment, so a waiting or working Maid can return to her post. Collect All Gold includes eligible NPC Milk Maids away from the player. Both collection buttons take all carried gold, including personal funds.
+
+SkyrimNet orders apply only to the speaking Milk Maid. A spoken payment requires a specific amount within her tracked earnings. The action checks ownership again before changing duties. Use the original framework for ordinary companion orders.
+
 ## Wait and resume
 
 Choose **Stay here and give those melons a little rest.** to let a follower use
@@ -27,6 +39,8 @@ holds a marker until resume or dismissal. Distance changes only affect Follow.
 After loading or an activity, the manager selects the package for the saved order.
 
 ## Work Here
+
+Male Patron Chance applies to Work Here and Find a Patron. The default is 75% in steps of 5%. Only 0% and 100% exclude the other group. A retry keeps the original preference.
 
 Work uses the same 512-unit area as Wait. Changing between them keeps the marker. Resume and dismissal clear it. All three assignments share the ten follower slots. An outside movement owner suspends work.
 
@@ -55,9 +69,9 @@ NFF, Sever Actions and SkyrimNet are optional. When another framework controls m
 ## MCP
 
 - Read `mme_follower_status` with `{}` for the roster or `{"actor":"0001A66E"}` for one NPC. Check `controls` and `essentialFollowers`. For one follower, compare `protectedByMME` with `essential`. An NPC can be essential for other reasons.
-- Send `mme_follower` the current `stamp`, `confirm` set to true and one `action`. Include `actor` for `follow`, `wait`, `work`, `resume`, `dismiss` or `recheck`. Omit it for `dismiss_all`. A queued recheck needs a fresh status read.
+- Send `mme_follower` the current `stamp`, `confirm` set to true and one `action`. Include `actor` for `follow`, `wait`, `work`, `resume`, `dismiss`, `trade`, `teleport`, `collect` or `recheck`. Omit it for `dismiss_all` and `collect_all`. A queued recheck needs a fresh status read.
 - Refresh the stamp after an order, setting change or reload. If the roster is busy, read it again. Use `mme_mcm` with `general.followerControls` or `general.essentialFollowers` for the switches. Set `general.followDistance` to `Close`, `Normal` or `Far`.
-- Read `assignment` for the saved order. A waiting Maid reports `anchor` and `anchorDistance`. Gate 0 pauses movement, 1 follows and 2 sandboxes.
+- Read `assignment` for the saved order. A waiting Maid reports `anchor` and `anchorDistance`. Gate 0 pauses movement, 1 follows, 2 waits, 3 works and 4 holds position in combat. `coverPose` is 0 for none, 1 for OAR or 2 for cowering. Check `noncombatant` for the calming ability. `lastTeleportSec` is the real-time clock at the last jump.
 - Check `movementOwner` before diagnosing a stalled follower. An external owner normally means `gate=0` and `pause=external`. A reserved NFF slot can also suppress MME movement. With MME in control, compare `expected` and `observed` once the gate opens.
 
 ## Timing

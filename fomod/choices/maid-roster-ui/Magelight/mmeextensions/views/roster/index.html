@@ -15,7 +15,9 @@
  .lactacid-meter{margin-top:14px;padding-top:10px;border-top:1px solid #4b4033}.lactacid-amount{font-size:12px;color:#b8caea;font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:5px}.lactacid-meter .bar{width:100%;height:8px;border-color:#7589ac}.lactacid-meter .fill{background:linear-gradient(#c3d6ff,#829bd1)}.lactacid-meter:focus-visible{outline:2px solid #b8caea;outline-offset:4px;border-radius:3px}
 .preset-group{margin:12px 0;padding:10px 12px;border:1px solid #665642;border-radius:5px}.preset-group h3{margin:0;color:#f7dfb4;font-size:15px}.preset-group .editor-filters{margin-top:7px}.preset-recovery{margin-top:12px}.preset-recovery-item{margin:10px 0}.preset-tools[open]{padding-right:8px}.confirm-card p{white-space:pre-line}#editor-preset-list{min-width:170px}
 .entry-title{display:inline}.rename-title{margin-left:10px;padding:2px 8px;vertical-align:middle}.rename-box{margin:8px 12px;padding:12px;border:1px solid #a88b57;border-radius:4px}.rename-box input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:7px 9px;font:inherit;color:#eee2cf;background:#15130f;border:1px solid #a88b57;border-radius:4px}.rename-box .editor-hint{margin:6px 0}.rename-box .error:empty{display:none}.user-title{white-space:normal}
-</style></head><body><main class="panel" aria-labelledby="title"><header><div><h1 id="title">Milk Maids</h1><p>Milk Maid dashboard</p></div><div class="actions"><button id="refresh" class="icon-button" aria-label="Refresh" disabled>↻</button><button id="close" class="icon-button" aria-label="Close">×</button></div></header><nav class="tabs" role="tablist" aria-label="Dashboard"><button id="roster-tab" role="tab" aria-selected="true" aria-controls="roster-panel">Milk Maids</button><button id="lore-tab" role="tab" aria-selected="false" aria-controls="lore-panel">Reactions, Lore &amp; Messages</button></nav><section id="roster-panel" role="tabpanel" aria-labelledby="roster-tab"><div class="scroll"><table><thead><tr><th>Milk Maid</th><th><span class="heading-icon" aria-hidden="true">&#129371;</span> Milk Capacity</th><th id="arousal-heading" hidden><span class="heading-icon heart" aria-hidden="true">&#9829;</span> Arousal</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" role="status">Loading Milk Maids…</div></div><footer><span id="count">Waiting for roster</span><span id="notice" role="status">Change automatic milking here, or choose a drink/self-milk action to close the panel and begin.</span></footer></section><section id="lore-panel" class="editor" role="tabpanel" aria-labelledby="lore-tab" hidden>
+.orders{margin-top:5px;gap:5px}.orders .icon-button{width:39px;height:38px;font-size:21px;padding:3px}
+#collect-all{font-family:"Segoe UI","Segoe UI Emoji",sans-serif}
+</style></head><body><main class="panel" aria-labelledby="title"><header><div><h1 id="title">Milk Maids</h1><p>Milk Maid dashboard</p></div><div class="actions"><button id="collect-all" hidden>💰 Collect All Gold</button><button id="refresh" class="icon-button" aria-label="Refresh" disabled>↻</button><button id="close" class="icon-button" aria-label="Close">×</button></div></header><nav class="tabs" role="tablist" aria-label="Dashboard"><button id="roster-tab" role="tab" aria-selected="true" aria-controls="roster-panel">Milk Maids</button><button id="lore-tab" role="tab" aria-selected="false" aria-controls="lore-panel">Reactions, Lore &amp; Messages</button></nav><section id="roster-panel" role="tabpanel" aria-labelledby="roster-tab"><div class="scroll"><table><thead><tr><th>Milk Maid</th><th><span class="heading-icon" aria-hidden="true">&#129371;</span> Milk Capacity</th><th id="arousal-heading" hidden><span class="heading-icon heart" aria-hidden="true">&#9829;</span> Arousal</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" role="status">Loading Milk Maids…</div></div><footer><span id="count">Waiting for roster</span><span id="notice" role="status">Change automatic milking here, or choose a drink/self-milk action to close the panel and begin.</span></footer></section><section id="lore-panel" class="editor" role="tabpanel" aria-labelledby="lore-tab" hidden>
 <div id="editor-controls" class="editor-controls"><div class="editor-kicker">Your Milk Maid experience</div><div class="editor-sections" role="group" aria-label="Text library section"><button id="editor-skyrimnet" aria-pressed="true">SkyrimNet Reactions &amp; Lore</button><button id="editor-messages" aria-pressed="false">Game Messages &amp; Stories</button></div><p id="editor-intro">Customize wording, not gameplay.</p><button id="editor-message-link" class="editor-link">Looking for the exact thought or message? Open Game Messages &amp; Stories.</button><p id="editor-hidden-note" class="editor-hint" hidden>Some saved customizations are hidden from this list and remain active.</p>
 <div class="editor-filters"><input id="editor-search" type="search" aria-label="Search narration" placeholder="Search lore, thoughts, armor…"><select id="editor-group" aria-label="Feature"><option value="">All features</option></select><label><input id="editor-modified" type="checkbox"> Modified only</label><button id="editor-up" aria-label="Scroll narration list up">↑</button><button id="editor-down" aria-label="Scroll narration list down">↓</button></div>
 <div id="editor-minor-controls" hidden><label><input id="editor-minor" type="checkbox" aria-describedby="editor-minor-help"> Show minor messages</label><p id="editor-minor-help" class="editor-hint">Include less-used equipment, service and encounter messages. This changes the editor list, not which messages appear during play.</p><p id="editor-minor-note" class="editor-hint"></p></div>
@@ -43,6 +45,13 @@ function explain(node,text){
  node.addEventListener('mouseenter',show);node.addEventListener('mouseleave',hideTooltip);
  node.addEventListener('focus',show);node.addEventListener('blur',hideTooltip);
 }
+const collectAll=document.getElementById('collect-all');
+const icons={follow:'👣',resume:'👣',work:'💼',wait:'⏳',teleport:'🧲',collect:'🪙'};
+let collectionToken='';
+explain(collectAll,'Take all carried gold from every available Milk Maid, including those away from you.');
+collectAll.addEventListener('click',function(){
+ if(collectionToken&&!collectAll.disabled&&post('mmeRosterAction',session+'|'+collectionToken+'|collect_all'))collectAll.disabled=true;
+});
 explain(refresh,'Update milk, Lactacid, fullness, milking modes and available arousal levels. Opening the dashboard also refreshes them.');
 explain(document.getElementById('close'),'Close the dashboard and return to the game. You can also press Escape or your dashboard hotkey.');
 function cell(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
@@ -58,7 +67,7 @@ window.beginRosterRefresh=function(nextSession){
  notice.textContent='';
  empty.hidden=false;
  empty.textContent='Loading Milk Maids…';
- refresh.disabled=true;
+ refresh.disabled=true;collectAll.disabled=true;
 };
 window.setRoster=function(payload){
  try {
@@ -66,6 +75,9 @@ window.setRoster=function(payload){
   if(!data||!Array.isArray(data.rows)||typeof data.session!=='string')throw new Error('Invalid roster');
   hideTooltip();if(window.editorSessionChanged)window.editorSessionChanged(data.session);session=data.session;rows.textContent='';
   const showArousal=data.arousalAvailable===1||data.arousalAvailable===true;document.getElementById('arousal-heading').hidden=!showArousal;
+  const firstMaid=data.rows.find(m=>!m.player&&m.order&&m.token);
+  collectionToken=firstMaid?firstMaid.token:'';
+  collectAll.disabled=!collectionToken;collectAll.hidden=!collectionToken;
   data.rows.forEach(function(maid){
    const row=document.createElement('tr'),name=cell('td',typeof maid.name==='string'?maid.name:'Unnamed Milk Maid');
    if(maid.status)name.appendChild(cell('small',String(maid.status)));
@@ -91,20 +103,36 @@ window.setRoster=function(payload){
    const mode=number(maid.milkingMode),validMode=mode===0||mode===1||mode===2,auto=mode===2;
    const modeLabel=mode===2?'Auto':mode===0?'Manual':mode===1?'Off (set in MME)':'Unknown';
    const modeReason=typeof maid.modeReason==='string'?maid.modeReason:'mode data unavailable';
+   let group=action;
    function actionButton(label,kind,blocked,customDescription){
-    const slot=document.createElement('span'),button=cell('button',kind.startsWith('mode_')?'\u{1f916}':kind==='self'?'\u{1f42e}':kind==='patron'?'\u{1f465}':'\u{1f95b}');slot.className='action-slot';button.className='icon-button';button.setAttribute('aria-label',label);
+    const slot=document.createElement('span'),button=cell('button',icons[kind]||(kind.startsWith('mode_')?'\u{1f916}':kind==='self'?'\u{1f42e}':kind==='patron'?'\u{1f465}':'\u{1f95b}'));slot.className='action-slot';button.className='icon-button';button.setAttribute('aria-label',label);
     button.disabled=blocked||typeof maid.token!=='string';
     let description=kind==='self'?'Self Milk: start self-milking.':label+': use milk from the player inventory. Lactacid is preferred only for confirmed Milk Maids. If no eligible milk is owned, the Free Jug cheat can supply ordinary milk.';
     if(customDescription)description=customDescription;
-    if(button.disabled){description+=' Unavailable: '+(kind.startsWith('mode_')?modeReason||'original MME mode is invalid':kind==='patron'&&maid.canOfferMilk===0?'not enough milk for a patron':kind==='self'&&maid.selfReason?maid.selfReason:'target or roster entry is unavailable')+'.';slot.setAttribute('tabindex','0');slot.setAttribute('role','group');slot.setAttribute('aria-label',label+' unavailable');}
+    if(button.disabled&&icons[kind]&&maid.nearby===0){
+     description='Move closer and face her to give orders.';
+     slot.setAttribute('tabindex','0');slot.setAttribute('aria-label',description);
+    }else if(button.disabled){description+=' Unavailable: '+(kind.startsWith('mode_')?modeReason||'original MME mode is invalid':kind==='patron'&&maid.canOfferMilk===0?'not enough milk for a patron':kind==='self'&&maid.selfReason?maid.selfReason:'target or roster entry is unavailable')+'.';slot.setAttribute('tabindex','0');slot.setAttribute('role','group');slot.setAttribute('aria-label',label+' unavailable');}
     explain(slot,description);explain(button,description);
-    button.addEventListener('click',function(){if(button.disabled)return;const sent=post('mmeRosterAction',session+'|'+maid.token+'|'+kind);if(sent){for(const child of action.children)child.firstChild.disabled=true;}});
-    slot.appendChild(button);action.appendChild(slot);return button;
+    button.addEventListener('click',function(){if(button.disabled)return;const sent=post('mmeRosterAction',session+'|'+maid.token+'|'+kind);if(sent){for(const line of actionCell.children)for(const child of line.children)child.firstChild.disabled=true;}});
+    slot.appendChild(button);group.appendChild(slot);return button;
    }
    const available=maid.available===1||maid.available===true;const player=maid.player===1||maid.player===true;
    actionButton(player?'Drink':'Give Milk','drink',!available);actionButton('Self Milk','self',!available||maid.selfReason!=='');
    const modeButton=actionButton('MME milking mode: '+modeLabel,auto?'mode_manual':'mode_auto',!validMode||modeReason!=='','Original MME milking mode: '+modeLabel+'. Click to set '+(auto?'Manual':'Auto')+'. Mirrors the original MME setting only; Extensions Auto Self-Milking is separate. Updates here without starting a milking action.');
    if(!player)actionButton('Find a Patron','patron',!available||maid.canOfferMilk===0,'Find a Patron. Offer milk to a nearby patron.');
+   if(!player&&maid.order){
+    group=document.createElement('div');group.className='actions orders';actionCell.appendChild(group);
+    const duty=maid.order.toLowerCase();
+    const external=duty==='external',member=duty!=='none'&&!external;
+    const near=available&&maid.nearby!==0;
+    const resume=member&&duty!=='follow';
+    actionButton(resume?'Resume following':'Follow',resume?'resume':'follow',external||duty==='follow'||!near,'Follow the player as a Milk Maid.');
+    actionButton('Work Here','work',!member||!near||duty==='work','Stay here and find patrons.');
+    actionButton('Wait Here','wait',!member||!near||duty==='wait','Wait nearby until called back.');
+    actionButton('Teleport to Me','teleport',external,'Bring her to you without changing her assignment.');
+    actionButton('Collect Gold','collect',false,'Take all the gold she carries.');
+   }
    modeButton.className+=' '+(auto?'mode-auto':'mode-manual');modeButton.setAttribute('aria-pressed',String(auto));row.appendChild(actionCell);rows.appendChild(row);
   });
   empty.hidden=data.rows.length>0;empty.textContent=data.message||'No registered Milk Maids.';count.textContent=data.rows.length+' Milk Maid'+(data.rows.length===1?'':'s');notice.textContent=data.message||'Change automatic milking here, or choose a drink/self-milk action to close the panel and begin.';refresh.disabled=false;

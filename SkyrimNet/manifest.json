@@ -2,7 +2,7 @@
   "id": "s709gaming.mme-extensions",
   "type": "bundle",
   "title": "MME Extensions",
-  "tagline": "Milk Maid dialogue, milk sales and armor services.",
+  "tagline": "Milk Maid duties, dialogue, milk sales and armor services.",
   "description": "Share milk, sell a full stock of bottles or ask someone with the right experience for help with special armor.",
   "author": "s709gaming",
   "tags": [
@@ -13,7 +13,7 @@
   ],
   "nsfw": true,
   "icon": "droplets",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "min_skyrimnet_version": "0.25.0",
   "mods": [
     {
@@ -26,7 +26,7 @@
     "Milk Mod Economy"
   ],
   "invocation": {
-    "purpose": "Share milk by agreement, recognize a new Milk Maid, buy a full stock of milk or help with special armor.",
+    "purpose": "Manage Milk Maid duties, share milk by agreement, recognize a new Milk Maid, buy a full stock of milk or help with special armor.",
     "actions": [
       {
         "file": "actions/mmearmor.yaml",
@@ -237,6 +237,69 @@
       },
       {
         "file": "actions/takeoffspecialarmorforally.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmefollowers.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmefollow.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmewait.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmework.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmeresume.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmedismiss.yaml",
+        "source_mods": [
+          {
+            "name": "MME Extensions",
+            "url": "https://github.com/s709gaming/MMESkyrimNetBridge"
+          }
+        ]
+      },
+      {
+        "file": "actions/mmeshare.yaml",
         "source_mods": [
           {
             "name": "MME Extensions",

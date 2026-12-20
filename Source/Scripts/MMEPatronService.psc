@@ -75,6 +75,7 @@ Function Pay(Actor maid, Int base, Int token) Global
     Int level = StorageUtil.GetFloatValue(maid, "MME.MilkMaid.Level", 0.0) as Int
     Int bonus = JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronLevelBonus", 1)
     Int gold = Earnings(base, level, bonus)
+    MMEFieldOrders.Credit(maid, gold)
     maid.AddItem(Game.GetForm(0xF), gold, True)
     Debug.Notification(Receipt(maid == Game.GetPlayer(), maid.GetDisplayName(), gold))
     If MMELog.IsDiagnosticEnabled()

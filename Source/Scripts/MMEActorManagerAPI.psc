@@ -1,7 +1,7 @@
 Scriptname MMEActorManagerAPI Hidden
 
 Int Function GetAPIVersion() Global
-    Return 2
+    Return 3
 EndFunction
 
 ; The base mod can run without the Followers plugin.
@@ -44,6 +44,9 @@ String Function Tool(String reference, String actionName, String stamp) Global
     Int revision = service.Revision
     If stamp != service.Stamp()
         Return "stage=stale"
+    EndIf
+    If actionName == "collect_all" || (who && (actionName == "trade" || actionName == "teleport" || actionName == "collect"))
+        Return "stage=" + service.Command(who, actionName, revision)
     EndIf
     If actionName == "dismiss_all" && !who
         Return "stage=" + service.DismissAll(revision)

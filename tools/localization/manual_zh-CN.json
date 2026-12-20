@@ -2032,5 +2032,22 @@
   "Work here. Let's put those girls on the payroll!": "在这儿工作吧。也该让这对宝贝挣点钱了！",
   "I'll stay here and keep the customers thirsty!": "我就待在这儿，保准让客人们口渴难耐！",
   "Clock out and rest those girls here.": "收工吧，让这对宝贝在这儿歇会儿。",
-  "Finally! Even a dairy gets a day off.": "可算下班了！奶铺也得有休息日嘛。"
+  "Finally! Even a dairy gets a day off.": "可算下班了！奶铺也得有休息日嘛。",
+  "Male Patron Chance": "男性顾客几率",
+  "Chance to prefer a man for Find a Patron and Work Here. Other patrons can fill in, except at 0% (women only) or 100% (men only).": "寻找顾客和在此工作时优先选择男性的几率。找不到时可选择另一性别。0% 仅限女性，100% 仅限男性。",
+  "Covering idles have a 10% chance above half full and 25% at full. Followers can also take cover during combat. Requires Milk Fullness Idles and OAR.": "超过半满时有 10% 的几率遮胸，全满时为 25%。随从在战斗时也会遮胸。需要 Milk Fullness Idles 和 OAR。",
+  "Gold collected": "已收取金币",
+  "💰 Collect All Gold": "💰 收取所有人的金币",
+  "Take all carried gold from every available Milk Maid, including those away from you.": "收取所有可用奶女身上携带的全部金币，包括远处的奶女。",
+  "Collect Gold": "收取金币",
+  "Take all the gold she carries.": "收取她携带的全部金币。",
+  "Follow": "跟随",
+  "Resume following": "继续跟随",
+  "Follow the player as a Milk Maid.": "作为奶女跟随玩家。",
+  "Stay here and find patrons.": "留在这里寻找顾客。",
+  "Wait Here": "在此等待",
+  "Wait nearby until called back.": "在附近等待召回。",
+  "Teleport to Me": "传送到我身边",
+  "Bring her to you without changing her assignment.": "将她传送到身边，不改变任务。",
+  "Move closer and face her to give orders.": "走近并面向她以发出指令。"
 }

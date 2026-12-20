@@ -274,6 +274,7 @@
 {"prostitution", "prostitution.patronExcludeMaids", "Exclude Milk Maid Patrons", "Only customers who are not Milk Maids can ask for a drink. This includes you.", ""},
 {"prostitution", "prostitution.patronRequireFullness", "Require Minimum Milk Fullness", "Require enough milk for breastfeeding and Milk Shows. Work Here ignores this percentage.", ""},
 {"prostitution", "prostitution.patronMinFullness", "Minimum Milk Fullness", "Minimum fullness for breastfeeding and Milk Shows outside Work Here.", ""},
+{"prostitution", "prostitution.patronMaleChance", "Male Patron Chance", "Chance to prefer a man for Find a Patron and Work Here. Other patrons can fill in, except at 0% (women only) or 100% (men only).", ""},
 {"prostitution", "prostitution.patronFeed", "Breastfeeding", "Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on.", ""},
 {"prostitution", "prostitution.patronShow", "Milk Show", "Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on.", ""},
 {"prostitution", "prostitution.patronSex", "Sex", "Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on.", ""},

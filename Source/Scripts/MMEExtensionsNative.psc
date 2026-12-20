@@ -75,6 +75,8 @@ Bool Function PatronReserved(Actor target, Int exceptTicket = 0, Bool patronsOnl
 Bool Function ReleasePatronPair(Int ticket, Int epoch) Global Native
 
 ; Nearby customers, closest to the Maid first. Recheck the chosen pair before starting.
+Bool Function SetFollowerCover(Int slot, Actor who) Global Native
+Actor[] Function PatronPool(Actor[] candidates, Int sex) Global Native
 Actor[] Function GetPatronCandidates(Actor maid, Actor excluded, Faction excludedMaids) Global Native
 ; Artisan services also reach nearby actors across outdoor cell boundaries.
 Actor[] Function GetNearbyServiceActors(Float radius) Global Native

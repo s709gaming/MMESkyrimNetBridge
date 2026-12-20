@@ -795,15 +795,15 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_follower_status(actor: Annotated[str, Field(description="Use all for the roster or an eight-digit NPC reference ID for one Milk Maid.")] = "all") -> dict[str, Any]:
-        """Read the roster and stamp, or check one NPC for protection, movement and delays. Negative times mean no sample."""
+        """Read the roster and stamp, or check one NPC for movement, protection, delays, carried gold and earnings. Negative times mean no sample."""
         return await support("mme_follower_status", actor=actor)
 
     @mcp.tool(annotations=ACTION)
     async def mme_follower(
-        action: Annotated[Literal["follow", "wait", "work", "resume", "dismiss", "dismiss_all", "recheck"], Field(description="Give one order or dismiss the entire Milk Maid group.")],
+        action: Annotated[Literal["follow", "wait", "work", "resume", "dismiss", "dismiss_all", "recheck", "trade", "teleport", "collect", "collect_all"], Field(description="Give a Milk Maid order. Collect takes all carried gold. Collect all includes distant NPC Milk Maids.")],
         stamp: Annotated[str, Field(description="Copy the current stamp from mme_follower_status.")],
         confirm: Confirm,
-        actor: Annotated[str | None, Field(description="NPC reference ID. Leave this out for dismiss_all.")] = None,
+        actor: Annotated[str | None, Field(description="NPC reference ID. Leave this out for dismiss_all or collect_all.")] = None,
     ) -> dict[str, Any]:
         """Use a fresh roster stamp. Recheck asks the manager to review the assignment. Read status again for the result."""
         return await support("mme_follower", action=action, stamp=stamp, actor=actor, confirm=confirm)

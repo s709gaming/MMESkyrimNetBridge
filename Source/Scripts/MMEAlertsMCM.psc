@@ -746,6 +746,7 @@ Function DrawProstitution()
     EndIf
     AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%", flags)
     AddHeaderOption(MMELocalization.Text("Patron Services"))
+    AddSliderOptionST("SetPatronMaleChance", MMELocalization.Text("Male Patron Chance"), JsonUtil.GetIntValue(SettingsFile, "patronMaleChance", 75), "{0}%")
     AddSliderOptionST("SetPatronFeed", MMELocalization.Text("Breastfeeding"), JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50), "{0}%")
     AddSliderOptionST("SetPatronShow", MMELocalization.Text("Milk Show"), JsonUtil.GetIntValue(SettingsFile, "patronShow", 25), "{0}%")
     AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex"), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
@@ -908,6 +909,26 @@ State SetPatronRequireFullness
     EndEvent
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Require enough milk for breastfeeding and Milk Shows. Work Here ignores this percentage."))
+    EndEvent
+EndState
+
+State SetPatronMaleChance
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronMaleChance", 75))
+        SetSliderDialogDefaultValue(75)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.patronMaleChance", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.patronMaleChance", "set", "75", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance to prefer a man for Find a Patron and Work Here. Other patrons can fill in, except at 0% (women only) or 100% (men only)."))
     EndEvent
 EndState
 
@@ -2698,7 +2719,7 @@ Event OnOptionHighlight(Int option)
         Return
     EndIf
     If option == milkFullnessIdlesOption && option >= 0
-        SetInfoText(MMELocalization.Text("Above half full, special idles have a 50% chance. At full, they always qualify. Modesty takes priority. Requires Milk Fullness Idles and OAR."))
+        SetInfoText(MMELocalization.Text("Covering idles have a 10% chance above half full and 25% at full. Followers can also take cover during combat. Requires Milk Fullness Idles and OAR."))
         Return
     EndIf
     If option == movementPollingOption && option >= 0

@@ -22,9 +22,13 @@ class FullnessAddon(unittest.TestCase):
    self.assertTrue(9001005<c['priority']<2123100913)
    self.assertTrue(c['interruptible']);self.assertTrue(c['replaceOnLoop'])
    rule=c['conditions'][-1];self.assertEqual(rule['condition'],'OR')
-   self.assertEqual(rule['Conditions'][0]['condition'],'MMEFullMilkIdle')
+   full,mid,cover=rule['Conditions']
+   self.assertEqual(full['Conditions'][1]['condition'],'MMEFullMilkIdle')
+   self.assertEqual(full['Conditions'][2]['Numeric value']['value'],.25)
+   self.assertFalse(full['Conditions'][2]['State']['shouldResetOnLoopOrEcho'])
+   self.assertEqual(cover['condition'],'MMEFollowerCover')
    chance=rule['Conditions'][1]['Conditions'][1]
-   self.assertEqual(chance['Numeric value']['value'],.5)
+   self.assertEqual(chance['Numeric value']['value'],.1)
    self.assertFalse(chance['State']['shouldResetOnLoopOrEcho'])
    self.assertNotIn('Modesty_Keyword',json.dumps(c));self.assertNotIn('SexLabAroused',json.dumps(c))
  def test_normal_and_shield_guards_are_exclusive(self):

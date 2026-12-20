@@ -6,12 +6,22 @@ class Element {
  appendChild(child){this.children.push(child);return child;}get firstChild(){return this.children[0];}
  setAttribute(name,value){this[name]=value;}addEventListener(name,fn){this.listeners[name]=fn;}
 }
-const elements={};for(const id of ['rows','empty','count','notice','refresh','close','tooltip','arousal-heading','roster-tab','lore-tab','roster-panel','lore-panel','lore-text','lore-status','lore-save','lore-reset','lore-length','lore-validation','lore-source','lore-path','lore-reload','lore-confirm','confirm-message','confirm-cancel','confirm-accept'])elements[id]=new Element('div');
+const elements={};for(const id of ['rows','empty','count','notice','collect-all','refresh','close','tooltip','arousal-heading','roster-tab','lore-tab','roster-panel','lore-panel','lore-text','lore-status','lore-save','lore-reset','lore-length','lore-validation','lore-source','lore-path','lore-reload','lore-confirm','confirm-message','confirm-cancel','confirm-accept'])elements[id]=new Element('div');
 elements['lore-confirm'].hidden=true;
 const handlers={},calls=[];const document={getElementById:id=>elements[id],createElement:tag=>new Element(tag),addEventListener:(name,fn)=>handlers[name]=fn};
 const window={requestEditorClose:()=>{},confirm:()=>true,mmeLoreRequest:s=>calls.push(['lore',s]),mmeRosterAction:s=>calls.push(['action',s]),mmeRosterRefresh:s=>calls.push(['refresh',s]),mmeRosterClose:s=>calls.push(['close',s]),mmeRosterError:s=>calls.push(['error',s])};
 const html=fs.readFileSync(process.argv[2],'utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];vm.runInNewContext(script,{window,document,Number,Math,JSON,Error});
 
+window.setRoster({session:'3',rows:[{player:0,name:'Hulda',available:1,nearby:0,token:'3:0',order:'Wait'}]});
+const far=elements.rows.children[0].children[2].children[1].children;
+assert.deepEqual(far.map(x=>x.firstChild.disabled),[true,true,true,false,false]);
+window.setRoster({session:'4',rows:[{player:1,token:'4:0'},{player:0,name:'Hulda',available:1,token:'4:1',order:'Work'}]});
+assert.equal(elements.rows.children[0].children[2].children.length,1);
+const duty=elements.rows.children[1].children[2].children[1].children;
+assert.deepEqual(duty.map(x=>x.firstChild['aria-label']),['Resume following','Work Here','Wait Here','Teleport to Me','Collect Gold']);
+assert(duty[1].firstChild.disabled);
+duty[0].firstChild.listeners.click();assert.deepEqual(calls.pop(),['action','4|4:1|resume']);
+elements['collect-all'].listeners.click();assert.deepEqual(calls.pop(),['action','4|4:1|collect_all']);
 window.setRoster(JSON.stringify({session:'4',message:'',rows:[{name:'<img src=x onerror=alert(1)> 雪 "Hulda"',milk:24,capacity:20,percent:120,status:'Last stored values'},{name:'Player',milk:0,capacity:null,percent:null,status:'',token:'1:1',player:1,available:1,selfReason:'no milk available'}]}));
 assert.equal(elements.rows.children.length,2);const first=elements.rows.children[0];assert(first.children[0].textContent.startsWith('<img src=x'));assert.equal(first.children[0].children.length,1);assert.equal(first.children[1].firstChild.children[0].textContent,'24.0 / 20.0');assert.equal(first.children[1].firstChild.children[1].children[0].textContent,'120.0%');assert.equal(first.children[1].firstChild.children[1].children[1].children[0].style.width,'100%');assert(first.children[2].firstChild.firstChild.firstChild.disabled);assert.equal(elements.rows.children[1].children[1].firstChild.children[0].textContent,'0.0 / N/A');assert.equal(elements.rows.children[1].children[1].firstChild.children[1].firstChild.textContent,'N/A');
 const playerAction=elements.rows.children[1].children[2].firstChild;assert.equal(playerAction.children[0].firstChild['aria-label'],'Drink');assert.equal(playerAction.children[0].firstChild.disabled,false);assert.equal(playerAction.children[1].firstChild.disabled,true);playerAction.children[0].firstChild.listeners.click();assert.deepEqual(calls.pop(),['action','4|1:1|drink']);assert(playerAction.children[0].firstChild.disabled);playerAction.children[0].firstChild.listeners.click();assert.equal(calls.filter(c=>c[0]==='action').length,0);

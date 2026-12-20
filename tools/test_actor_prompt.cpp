@@ -12,8 +12,10 @@ int main(int argc,char** argv){
   bool globalEnabled=true,ready=true;int globalEpoch=2,actorEpoch=2;
   std::string role="source",guidance="Guidance.";bool recent=false;
   json flavors={{"empty","Empty flavor."},{"below_half","Low flavor."},{"half_to_full","Half flavor."},{"full","Full flavor."}};
+  int order=0; bool controls=true;
   env.add_callback("papyrus_util",4,[&](inja::Arguments& a)->json{
    auto fn=a[0]->get<std::string>(),key=a[2]->get<std::string>();
+   if(*a[1]=="player" && key=="MMEExt.Orders")return controls?1:0;
    if(a[1]->is_string() && a[1]->get<std::string>()=="none"){
     if(key=="MME.Prompt.Enabled")return globalEnabled?1:0;
     if(key=="MME.Prompt.Epoch")return globalEpoch;
@@ -30,6 +32,7 @@ int main(int argc,char** argv){
    if(fn=="GetIntValue"){
     if(key=="MME.Prompt.Ready")return ready?1:0;
     if(key=="MME.Prompt.Epoch")return actorEpoch;
+    if(key=="MMEExt.Order")return order;
     if(key=="MME.Prompt.IsMaid")return maid?1:0;
     if(key=="MME.Prompt.Recent")return recent?1:0;
     auto field=key=="MME.Prompt.StateEnabled"?"enabled":key=="MME.Prompt.MilkEnabled"?"milkEnabled":"armorEnabled";
@@ -71,6 +74,11 @@ int main(int argc,char** argv){
   actorEpoch=1;lacks(render(),"## Milk Maid Status");actorEpoch=2;
   globalEnabled=false;lacks(render(),"## Milk Maid Status");globalEnabled=true;
   maid=false;recent=true;has(render(),"Milk Maid lore.");lacks(render(),"## Milk Maid Status");recent=false;lacks(render(),"Milk Maid lore.");maid=true;
+  for (auto state : {"following the player", "waiting here", "working here"}) {
+   ++order;has(render(),std::string("Milk Maid duty: ")+state);
+  }
+  controls=false;lacks(render(),"Milk Maid duty:");controls=true;
+  order=-1;lacks(render(),"Milk Maid duty:");order=0;
   has(render(),"NPC 1's breasts are empty. Empty flavor.");lacks(render(),"0.0/8.0");lacks(render(),"Decorator metadata");
   for(double value:{0.0001,0.25,3.99}){actor["milk"]=value;has(render(),"are under half full. Low flavor.");lacks(render(),"Empty flavor.");}
   for(double value:{4.0,7.99}){actor["milk"]=value;has(render(),"are at least half full. Half flavor.");}

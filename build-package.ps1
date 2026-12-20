@@ -165,7 +165,7 @@ $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrap
 
 $scriptNames += "MMEItemAttachments", "MMEArmorTrapPool", "MMEChestAttachmentTrap"
 $scriptNames += "MMEDevQuickStart"
-$scriptNames += "MMEActorAssignment", "MMEActorManager", "MMEActorManagerAPI", "MMEManagedActorAlias", "MMEActorManagerPlayerAlias", "MMEFollowerCompatibility", "TIF_MMEExtFollower", "MMEActorManagerTests"
+$scriptNames += "MMEFieldOrders", "MMEActorAssignment", "MMEActorManager", "MMEActorManagerAPI", "MMEManagedActorAlias", "MMEActorManagerPlayerAlias", "MMEFollowerCompatibility", "TIF_MMEExtFollower", "MMEActorManagerTests"
 & dotnet run --project (Join-Path $projectRoot 'tools/follower-builder') -- (Join-Path $projectRoot 'fomod/choices/followers')
 if ($LASTEXITCODE) { throw 'Follower component checks failed' }
 $scriptNames += "MMEArmorNames", "MMEArmorContext"
@@ -735,6 +735,13 @@ if (!(Test-Path -LiteralPath $milkmaidPrompt)) {
 # Give Milk contracts fix player/speaker direction before one shared transaction.
 $skyrimNetActions = @(
     (Join-Path $projectRoot "SkyrimNet\actions\mmearmor.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mmefollowers.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_follow.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_wait.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_work.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_resume.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_dismiss.yaml"),
+    (Join-Path $projectRoot "SkyrimNet\actions\mme_share.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mmemilk.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_breastfeeding_milk_share.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_breastfeeding_drink_from_target.yaml"),

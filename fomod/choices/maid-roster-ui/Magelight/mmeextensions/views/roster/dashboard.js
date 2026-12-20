@@ -290,7 +290,7 @@ el('editor-capture').addEventListener('click',()=>capture('capture'));el('editor
 
 function showTab(editor){
  el('roster-tab').setAttribute('aria-selected',String(!editor));el('lore-tab').setAttribute('aria-selected',String(editor));
- el('roster-panel').hidden=editor;el('lore-panel').hidden=!editor;el('refresh').hidden=editor;
+ el('roster-panel').hidden=editor;el('lore-panel').hidden=!editor;el('refresh').hidden=editor;el('collect-all').hidden=editor||el('collect-all').disabled;
  if(editor&&(!state.catalog.length||(state.uncertain&&!dirtyCount())))loadCatalog(false);
  else if(editor&&state.uncertain){
   status('Checking saved text; your edits are kept…');

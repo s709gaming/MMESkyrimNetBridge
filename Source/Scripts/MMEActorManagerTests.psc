@@ -4,6 +4,14 @@ Scriptname MMEActorManagerTests Hidden
 Int[] Function Run() Global
     Int[] checks = new Int[2]
     Actor playerRef = Game.GetPlayer()
+    Actor[] pool = new Actor[2]
+    pool[1] = playerRef
+    Int sex = playerRef.GetLeveledActorBase().GetSex()
+    Actor[] matches = MMEExtensionsNative.PatronPool(pool, sex)
+    Check(checks, matches.Length == 1 && matches[0] == playerRef, "patron pool skips empty references")
+    Check(checks, MMEExtensionsNative.PatronPool(pool, 1 - sex).Length == 0, "strict patron preference")
+    Check(checks, MMEExtensionsAPI.GetMilkMaidEarnings(playerRef) == -1, "no player earnings")
+    Check(checks, !MMEFieldOrders.SafeTravel(playerRef, playerRef), "no player summon")
     Check(checks, MMEActorManagerAPI.GetAPIVersion() >= 2, "API")
     Check(checks, !MMEExtensionsNative.PrepareFollowerTrade(None, True), "trade needs a speaker")
     Check(checks, !MMEExtensionsNative.PrepareFollowerTrade(playerRef, True), "trade rejects player")
@@ -25,7 +33,7 @@ Int[] Function Run() Global
     Check(checks, MMEFollowerCompatibility.OrderBlock(513, True) == "", "resume from furniture")
     Check(checks, MMEFollowerCompatibility.OrderBlock(529, True) == "busy_actor", "sleep and combat block orders")
     Check(checks, MMEFollowerCompatibility.OrderBlock(641, True) == "too_far", "remote range still applies")
-    Check(checks, MMEExtensionsAPI.GetAPIVersion() >= 34, "public follower API")
+    Check(checks, MMEExtensionsAPI.GetAPIVersion() >= 36, "public follower API")
     Check(checks, !MMEExtensionsAPI.IsMilkMaidFollower(None) && !MMEExtensionsAPI.IsFollowerMovementActive(None), "missing actor")
     Check(checks, MMEExtensionsAPI.GetFollowerBlockReason(None) == "invalid_actor", "invalid invitation")
     Check(checks, !MMEExtensionsAPI.IsMilkLeaking(None) && MMEExtensionsAPI.GetMilkLeakProvider() != "", "leak queries")

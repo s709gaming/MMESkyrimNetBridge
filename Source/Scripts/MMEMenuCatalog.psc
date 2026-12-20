@@ -335,7 +335,7 @@ EndFunction
 String Function SliderChoices(String field) Global
     If field == "reactionSoundVolume" || field == "milkSpeedMediumPenalty" || field == "milkSpeedHighPenalty" || field == "armorStripHeavyPercent" || field == "armorStripLightPercent" || field == "armorStripClothingPercent" || field == "postMilkingNarrationChance" || field == "milkFullNarrationChance" || field == "patronFeed" || field == "patronShow" || field == "patronSex"
         Return "range|0|100|1|%"
-    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronMinFullness"
+    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronMinFullness" || field == "patronMaleChance"
         Return "range|0|100|5|%"
     ElseIf field == "innPalaceDrinkDelaySeconds"
         Return "range|1|60|1|seconds"
@@ -500,8 +500,8 @@ String Function Page(String section) Global
         Return entries
     ElseIf section == "prostitution"
         String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronRequireFullness~switch~1~Require Minimum Milk Fullness"
-        entries += "|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronFeed~int_slider~50~Breastfeeding|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex|workIncome~switch~1~Daily Milk Maid Earnings"
-        entries += "|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
+        entries += "|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronMaleChance~int_slider~75~Male Patron Chance|patronFeed~int_slider~50~Breastfeeding|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex"
+        entries += "|workIncome~switch~1~Daily Milk Maid Earnings|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
         Return entries
     EndIf
     Return "unknown_key"
