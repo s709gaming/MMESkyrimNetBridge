@@ -26,6 +26,8 @@ Int[] Function Run() Global
     Check(checks, MMEFollowerCompatibility.OwnerFromFlags(65) == "sever", "casual companion")
     Check(checks, MMEFollowerCompatibility.OwnerFromFlags(71) == "nff", "NFF with Sever tracking")
     Check(checks, MMEFollowerCompatibility.OwnerFromFlags(257) == "nff_reserved", "NFF guard")
+    Check(checks, MMEFollowerCompatibility.OwnerFromFlags(259) == "nff_reserved", "NFF package with teammate flag")
+    Check(checks, MMEFollowerCompatibility.OwnerFromFlags(261) == "nff", "NFF roster and package")
     Check(checks, MMEFollowerCompatibility.OwnerFromFlags(1027) == "vanilla", "vanilla alias")
     Check(checks, MMEFollowerCompatibility.Block(33, True) == "different_cell" && MMEFollowerCompatibility.Block(33, False) == "", "speaker across cell edge")
     Check(checks, MMEFollowerCompatibility.Block(513, True) == "busy_actor" && MMEFollowerCompatibility.Block(513, False) == "", "workstation")

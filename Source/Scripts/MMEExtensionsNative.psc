@@ -46,7 +46,7 @@ Bool Function IsActorMovingOnFoot(Actor target) Global Native
 ; Session token for rejecting audio instance IDs restored from another load.
 Int Function GetMovementSlapSession() Global Native
 ; Valid 1, teammate 2, NFF 4, TDF 8, busy 16, other cell 32.
-; Sever follow 64, distant 128, NFF guard/import 256, furniture 512, vanilla slot 1024.
+; Sever follow 64, distant 128, NFF guard/import/package 256, furniture 512, vanilla slot 1024.
 Int Function FollowerFacts(Actor who, Bool joining) Global Native
 Bool Function PrepareFollowerTrade(Actor who, Bool reveal) Global Native
 Function ReleaseFollowerOutfit(Actor who) Global Native

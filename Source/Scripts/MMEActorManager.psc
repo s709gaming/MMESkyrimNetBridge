@@ -601,16 +601,17 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
     ElseIf !Points[i] || !Sandbox[i]
         Alarm(who, "missing wait package or point in slot " + i)
         Return "unavailable"
-    ElseIf stay == Waiting(i) && work == Working(i)
-        Return "unchanged"
     ElseIf !MMEAlertsController.IsExtensionsEnabled()
         Return "disabled"
     EndIf
-    If Owners[i] != "mme"
+    Int facts = OrderFacts(who, rosterOrder)
+    ; The saved assignment can match even while another framework is giving orders.
+    If Owners[i] != "mme" || MMEFollowerCompatibility.Owner(who, facts) != "mme"
         Return "external"
+    ElseIf stay == Waiting(i) && work == Working(i)
+        Return "unchanged"
     EndIf
     MilkQUEST milk = MMEState.Milk()
-    Int facts = OrderFacts(who, rosterOrder)
     String blocked = MMEFollowerCompatibility.OrderBlock(facts, !dialogue)
     If blocked != ""
         Return blocked

@@ -66,6 +66,8 @@ The invitation reserves a slot during the reply. Movement starts after the conve
 
 NFF, Sever Actions and SkyrimNet are optional. When another framework controls movement, MME keeps the roster slot and optional protection but disables its follow package. Changing distance or dismissing her in MME leaves the other framework's orders alone. If that framework releases her first, MME resumes her saved order when she is free. Use the owning framework to change its orders.
 
+NFF 2.8.6b can restore a movement package during startup after a very early dismissal. If an NPC keeps following with an empty NFF roster slot, check for `nff_reserved`. MME leaves NFF's package alone. In testing, waiting for startup to finish, recruiting her again in NFF and then dismissing her cleared the assignment.
+
 ## MCP
 
 - Read `mme_follower_status` with `{}` for the roster or `{"actor":"0001A66E"}` for one NPC. Check `controls` and `essentialFollowers`. For one follower, compare `protectedByMME` with `essential`. An NPC can be essential for other reasons.

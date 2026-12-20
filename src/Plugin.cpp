@@ -126,11 +126,20 @@ namespace
         auto* pool = data->LookupForm<RE::TESQuest>(0x16A78D, sever);
         auto* vanilla = data->LookupForm<RE::TESQuest>(0x750BA, "Skyrim.esm");
         const bool nffInstalled = data->LookupForm<RE::TESQuest>(0x434F, nff) != nullptr;
+        // NFF can restore its movement alias after a dismissal during load.
+        // Only check the package quests when the faction didn't already tell us.
+        const bool checkPacks = nffInstalled && !(facts & (4 | 256));
+        auto* normal = checkPacks ? data->LookupForm<RE::TESQuest>(0x019662, nff) : nullptr;
+        auto* high = checkPacks ? data->LookupForm<RE::TESQuest>(0x23F35A, nff) : nullptr;
+        auto* veryHigh = checkPacks ? data->LookupForm<RE::TESQuest>(0x241AF5, nff) : nullptr;
+        auto* serana = checkPacks ? data->LookupForm<RE::TESQuest>(0x14C8F1, nff) : nullptr;
         if (auto* list = actor->extraList.GetByType<RE::ExtraAliasInstanceArray>()) {
             RE::BSReadLockGuard guard(list->lock);
             for (auto* entry : list->aliases) {
                 if (!entry || !entry->alias) continue;
                 if (pool && entry->quest == pool) facts |= 64;
+                if (checkPacks && entry->quest && (entry->quest == normal || entry->quest == high ||
+                    entry->quest == veryHigh || entry->quest == serana)) facts |= 256;
                 if (vanilla && entry->quest == vanilla) {
                     // NFF extends DialogueFollower. Alias 1 is the animal slot.
                     auto id = entry->alias->aliasID;

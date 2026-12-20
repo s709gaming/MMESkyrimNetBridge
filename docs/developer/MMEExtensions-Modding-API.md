@@ -49,7 +49,8 @@ Check the count for -1 before treating an empty group as a dismissal.
 Keep actor references because slot numbers can be reused.
 
 Movement owners are `mme`, `nff`, `sever`, `skyrimnet`, `vanilla` and `teammate`.
-`nff_reserved` means MME is leaving movement to NFF. A nonmember returns
+`nff_reserved` means an NFF guard, import or movement assignment still controls
+the actor. This can outlast the NFF roster entry. A nonmember returns
 `none`. Missing data returns `unavailable`. During a handoff, the reported
 owner can change before Skyrim selects a package.
 
