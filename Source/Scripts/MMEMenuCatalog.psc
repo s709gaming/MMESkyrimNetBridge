@@ -308,7 +308,12 @@ String Function Request(String settingKey, String operation, String value, Strin
         If StorageUtil.GetIntValue(None, failedSave, 0) != 0
             StorageUtil.UnsetIntValue(None, failedSave)
         EndIf
-        If field == "milkLeakProvider" || field == "leakAtFullness" || field == "milkLeakThreshold" || field == "milkLeakThroughClothing"
+        If field == "workIncome"
+            MMEActorManager workers = MMEActorManagerAPI.Get()
+            If workers
+                workers.IncomeChanged()
+            EndIf
+        ElseIf field == "milkLeakProvider" || field == "leakAtFullness" || field == "milkLeakThreshold" || field == "milkLeakThroughClothing"
             MMEAlertsController controller = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEAlertsController
             If controller != None
                 controller.RefreshLeakProvider()
@@ -404,6 +409,10 @@ String Function SliderChoices(String field) Global
         Return "range|0|1000|50|gold"
     ElseIf field == "patronLevelBonus"
         Return "range|0|5|1|%"
+    ElseIf field == "workCooldown"
+        Return "range|1|24|1|h"
+    ElseIf field == "workEncounters"
+        Return "range|1|4|1|points"
     EndIf
     Return "read_only"
 EndFunction
@@ -491,7 +500,8 @@ String Function Page(String section) Global
         Return entries
     ElseIf section == "prostitution"
         String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronRequireFullness~switch~1~Require Minimum Milk Fullness"
-        entries += "|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronFeed~int_slider~50~Breastfeeding|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex"
+        entries += "|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronFeed~int_slider~50~Breastfeeding|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex|workIncome~switch~1~Daily Milk Maid Earnings"
+        entries += "|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
         Return entries
     EndIf
     Return "unknown_key"

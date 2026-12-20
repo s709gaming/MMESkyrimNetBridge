@@ -81,3 +81,11 @@ Function Pay(Actor maid, Int base, Int token) Global
         MMELog.MasterDiagnostic("[MME Patron] paid | id=" + token + " | maid=" + maid + " | base=" + base + " | level=" + level + " | bonus=" + bonus + " | gold=" + gold)
     EndIf
 EndFunction
+
+String Function DailyReceipt(Int total) Global
+    String line = MMEAlertsSkyrimNet.RenderToken(MMELocalization.Text("Midnight! Your Milk Maids tuck {gold} septims into the Bank of Cleavage."), "{gold}", total as String)
+    If line == "" || StringUtil.GetLength(line) >= 90
+        Return MMEAlertsSkyrimNet.RenderToken(MMELocalization.Text("Milk Maids earned {gold} septims."), "{gold}", total as String)
+    EndIf
+    Return line
+EndFunction

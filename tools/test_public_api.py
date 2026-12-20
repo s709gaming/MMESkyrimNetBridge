@@ -123,12 +123,12 @@ class Followers(unittest.TestCase):
         manager = (SCRIPTS / "MMEActorManager.psc").read_text()
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         env.update(PapyrusUtil=NS(ActorArray=lambda n: [None] * n, ResizeActorArray=lambda a, n: a[:n]),
-                   Owners=[""] * 11, Sandbox=[None] * 11, Gates=[NS(GetValueInt=lambda: 1)] * 11,
+                   Workers=[None] * 11, Owners=[""] * 11, Sandbox=[None] * 11, Gates=[NS(GetValueInt=lambda: 1)] * 11,
                    MovementGate=NS(GetValueInt=lambda: 1), DistanceMode=1, Expected=list(range(11)),
                    CanInvite=lambda who: "no_sight")
         for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"), ("SlotOf", "who"),
                          ("FollowerSlot", "who"), ("FollowerCount", ""), ("Followers", ""),
-                         ("Waiting", "i"), ("Assignment", "i"), ("MovementMode", "i, allow"),
+                         ("Waiting", "i"), ("Working", "i"), ("Assignment", "i"), ("MovementMode", "i, allow"),
                          ("MovementOwner", "who"), ("MovementActive", "who"), ("InviteBlock", "who")):
             exec(translate(fn, args, manager), env)
         self.service = NS(**env)
@@ -155,6 +155,11 @@ class Followers(unittest.TestCase):
         self.assertFalse(api.IsFollowerMovementActive(a))
         self.assertEqual(api.MovementMode(2, True), 2)
         self.assertEqual(api.MovementMode(2, False), 0)
+        api.Workers[2] = a
+        self.assertEqual(api.GetFollowerAssignment(a), "work")
+        self.assertEqual(api.MovementMode(2, True), 3)
+        self.assertEqual(api.MovementMode(2, False), 0)
+        api.Workers[2] = None
         api.Owners[2] = "sever"
         self.assertEqual(api.GetFollowerAssignment(a), "wait")
         self.roster[2].occupant = None
@@ -310,7 +315,7 @@ class Menu(unittest.TestCase):
     def test_tool_catalog_and_papyrus_agree(self):
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         version = int(api.split("Int Function GetAPIVersion()", 1)[1].split("Return", 1)[1].split()[0])
-        self.assertEqual(version, 34)
+        self.assertEqual(version, 35)
         self.assertIn('{"api",%d}' % version, (ROOT / "src/ToolBridge.cpp").read_text())
 
 
@@ -318,10 +323,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 260)
+        self.assertEqual(sum(map(len, rows.values())), 266)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 272)
+        self.assertEqual(len(entries), 278)
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
@@ -335,7 +340,7 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 165)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 166)
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
         self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},
                          {field for fields in limits.values() for field in fields} | LINKED)

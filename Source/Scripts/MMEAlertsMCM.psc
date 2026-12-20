@@ -752,8 +752,66 @@ Function DrawProstitution()
     If MMEActorManagerAPI.Get()
         SetCursorPosition(1)
         DrawFollowers()
+        AddHeaderOption(MMELocalization.Text("Work Here"))
+        AddToggleOptionST("SetWorkIncome", MMELocalization.Text("Daily Milk Maid Earnings"), JsonUtil.GetIntValue(SettingsFile, "workIncome", 1) == 1)
+        AddSliderOptionST("SetWorkCooldown", MMELocalization.Text("Encounter Cooldown"), JsonUtil.GetIntValue(SettingsFile, "workCooldown", 4), "{0} h")
+        AddSliderOptionST("SetWorkEncounters", MMELocalization.Text("Simultaneous Encounters"), JsonUtil.GetIntValue(SettingsFile, "workEncounters", 2), "{0}")
     EndIf
 EndFunction
+
+State SetWorkIncome
+    Event OnSelectST()
+        MMEMenuCatalog.Request("prostitution.workIncome", "flip", "", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.workIncome", "set", "On", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold."))
+    EndEvent
+EndState
+
+State SetWorkCooldown
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "workCooldown", 4))
+        SetSliderDialogDefaultValue(4)
+        SetSliderDialogRange(1.0, 24.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.workCooldown", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.workCooldown", "set", "4", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Game hours between groups of encounters. All working Milk Maids share this cooldown."))
+    EndEvent
+EndState
+
+State SetWorkEncounters
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "workEncounters", 2))
+        SetSliderDialogDefaultValue(2)
+        SetSliderDialogRange(1.0, 4.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.workEncounters", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.workEncounters", "set", "2", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("How many nearby working Milk Maids can approach different patrons at once."))
+    EndEvent
+EndState
 
 State SetPatronPlayerPay
     Event OnSliderOpenST()
@@ -849,7 +907,7 @@ State SetPatronRequireFullness
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Wait until a Milk Maid has enough milk to offer her services."))
+        SetInfoText(MMELocalization.Text("Require enough milk for breastfeeding and Milk Shows. Work Here ignores this percentage."))
     EndEvent
 EndState
 
@@ -931,7 +989,7 @@ State SetPatronMinFullness
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("How full a Milk Maid must be to serve a patron. She always needs some milk."))
+        SetInfoText(MMELocalization.Text("Minimum fullness for breastfeeding and Milk Shows outside Work Here."))
     EndEvent
 EndState
 

@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 333 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 336 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -332,11 +332,14 @@ Defaults are starting values. Add-ons and other settings can change availability
 | NPC Pay<br>`prostitution.patronNPCPay` | Gold each Milk Maid keeps after serving a patron. Set to zero for free visits. | 50 | 0–1000 gold, step 50 | Shared |
 | Milk Maid Level Bonus<br>`prostitution.patronLevelBonus` | Extra pay per Milk Maid level. At 1%, level 100 earns double. | 1 | 0–5 %, step 1 | Shared |
 | Exclude Milk Maid Patrons<br>`prostitution.patronExcludeMaids` | Only customers who are not Milk Maids can ask for a drink. This includes you. | On | Off / On | Shared |
-| Require Minimum Milk Fullness<br>`prostitution.patronRequireFullness` | Wait until a Milk Maid has enough milk to offer her services. | On | Off / On | Shared |
-| Minimum Milk Fullness<br>`prostitution.patronMinFullness` | How full a Milk Maid must be to serve a patron. She always needs some milk. | 50 | 0–100 %, step 5 | Shared |
-| Breastfeeding<br>`prostitution.patronFeed` | Chance a Milk Maid will feed a patron. Set to 0% to turn off. Other chances adjust to total 100%. | 50 | 0–100 %, step 1 | Shared |
-| Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will milk herself for a patron. Set to 0% to turn off. Other chances adjust to total 100%. | 25 | 0–100 %, step 1 | Shared |
-| Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. Set to 0% to turn off. Other chances adjust to total 100%. | 25 | 0–100 %, step 1 | Shared |
+| Require Minimum Milk Fullness<br>`prostitution.patronRequireFullness` | Require enough milk for breastfeeding and Milk Shows. Work Here ignores this percentage. | On | Off / On | Shared |
+| Minimum Milk Fullness<br>`prostitution.patronMinFullness` | Minimum fullness for breastfeeding and Milk Shows outside Work Here. | 50 | 0–100 %, step 5 | Shared |
+| Breastfeeding<br>`prostitution.patronFeed` | Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on. | 50 | 0–100 %, step 1 | Shared |
+| Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
+| Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
+| Daily Milk Maid Earnings<br>`prostitution.workIncome` | At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold. | On | Off / On | Shared |
+| Encounter Cooldown<br>`prostitution.workCooldown` | Game hours between groups of encounters. All working Milk Maids share this cooldown. | 4 | 1–24 h, step 1 | Shared |
+| Simultaneous Encounters<br>`prostitution.workEncounters` | How many nearby working Milk Maids can approach different patrons at once. | 2 | 1–4 points, step 1 | Shared |
 
 ## Original MME
 

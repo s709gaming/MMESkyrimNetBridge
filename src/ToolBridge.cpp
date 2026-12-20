@@ -739,7 +739,7 @@ Text Catalog() {
         }
         rows.push_back(item);
     }
-    return dump({{"api",34},{"tools",rows},
+    return dump({{"api",35},{"tools",rows},
         {"use","Load a save. Start with mme_troubleshoot for one character. Use player or an eight-digit hex reference ID from mme_roster. "
                  "SkyLink calls MMEExtensionsAPI.RunTool(name, JSON text). SkyrimNet calls MMESetting(ticket, name, run_tool, JSON text) and reads the matching MMESettingReply. "
                  "Use {} for no inputs. ? means optional, = gives the default. Send text except offset (number), include flags and confirm (true/false). "

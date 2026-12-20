@@ -26,6 +26,8 @@ Int[] Function Run() Global
     Int[] adjusted = MMEExtensionsNative.BalancePatronServices(50, 25, 25, 0, 0)
     Check(checks, adjusted.Length == 3 && adjusted[0] == 0 && adjusted[1] == 50 && adjusted[2] == 50, "balanced services")
     Check(checks, MMEExtensionsNative.DrawPatronService(50, 0, 50, 2) == 0 && MMEExtensionsNative.DrawPatronService(50, 0, 50, 6) == 3, "eligible services")
+    String daily = MMEPatronService.DailyReceipt(12500)
+    Check(checks, StringUtil.GetLength(daily) < 90 && StringUtil.Find(daily, "12500") >= 0, "midnight receipt")
     String shortName = MMEPatronService.Receipt(False, "Jenassa", 75)
     Check(checks, StringUtil.Find(shortName, "Jenassa") >= 0 && StringUtil.Find(shortName, "75") >= 0, "actor and pay")
     String receipt = MMEPatronService.Receipt(False, "A very long name that would otherwise overflow the entire notification area", 6000)

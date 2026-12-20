@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
         }
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 31 && catalog["api"] == 34 && names.contains("mme_mcm"));
+    assert(names.size() == 31 && catalog["api"] == 35 && names.contains("mme_mcm"));
     for (auto old : {"mme_list_settings","mme_get_setting","mme_set_setting","mme_settings_preview","mme_settings_apply","mme_settings_result"})
         assert(names.insert(old).second);
     std::ofstream("catalog.json") << catalog.dump(2);
@@ -243,7 +243,7 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 330);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 336);
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
     for (auto menuAction : {"get","set","apply","preview","result"})

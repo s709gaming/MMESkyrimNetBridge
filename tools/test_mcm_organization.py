@@ -23,10 +23,12 @@ builders = dict(re.findall(r'(?ms)^Function (Draw\w+Page)\(\)\n(.*?)^EndFunction
 assert len(builders) == 10
 service = function(MCM, 'DrawProstitution')
 assert 'SetCursorPosition(1)' in service and 'DrawFollowers()' in service
-for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','RequireFullness','MinFullness'):
+for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','RequireFullness','MinFullness','Feed','Show','Sex'):
     state = 'SetPatron' + setting
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
-assert service.count('AddSliderOptionST(') == 4 and service.count('AddToggleOptionST(') == 2
+for state in ('SetWorkIncome', 'SetWorkCooldown', 'SetWorkEncounters'):
+    assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
+assert service.count('AddSliderOptionST(') == 9 and service.count('AddToggleOptionST(') == 3
 pages = function(MCM, 'SetPageNames')
 assert 'new String[11]' in pages and 'Prostitution' in pages and 'MMEActorManagerAPI.Get()' not in pages and 'nimations' not in pages
 assert '"Debug"' not in pages and '"Armor Reactions"' in pages

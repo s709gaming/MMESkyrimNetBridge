@@ -25,6 +25,8 @@ Float RetryWork
 Float LastWork = -1.0
 Int WorkWave
 Int ConfirmedWave
+Int[] PaidThrough
+Bool Paying
 String WorkSettings = "/MMEAlerts/Settings"
 String[] Paused
 GlobalVariable DialogueGate
@@ -83,6 +85,10 @@ Function Recover()
     Updating = False
     WorkScanning = False
     RetryWork = 0.0
+    Paying = False
+    If !PaidThrough
+        PaidThrough = new Int[11]
+    EndIf
     If !Workers
         Workers = new Actor[11]
     EndIf
@@ -163,6 +169,7 @@ Function Recover()
     Ready = True
     Refreshing = False
     SyncMaster()
+    SchedulePay()
     Trace("ready count=" + Count() + " controls=" + Controls)
 EndFunction
 
@@ -612,6 +619,8 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         ClearPoint(i)
     ElseIf work
         Workers[i] = who
+        PaidThrough[i] = Utility.GetCurrentGameTime() as Int
+        SchedulePay()
     Else
         Workers[i] = None
     EndIf
@@ -1277,3 +1286,96 @@ EndFunction
 Bool Function CanDispatchWork(Actor who, Int epoch)
     Return WorkScanning && Session == epoch && OnDuty(who) && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
 EndFunction
+
+; The update is in game hours. A long sleep can cross several midnights.
+Function SchedulePay()
+    UnregisterForUpdateGameTime()
+    If !Ready || !Workers || JsonUtil.GetIntValue(WorkSettings, "workIncome", 1) != 1
+        Return
+    EndIf
+    Float now = Utility.GetCurrentGameTime()
+    Float hours = ((now as Int) + 1 - now) * 24.0
+    Bool active = False
+    Int i = 1
+    While i <= 10
+        If Workers[i]
+            active = True
+            If PaidThrough[i] < (now as Int)
+                hours = 0.025
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    If !active
+        Return
+    EndIf
+    If hours < 0.025
+        hours = 0.025
+    EndIf
+    RegisterForSingleUpdateGameTime(hours)
+EndFunction
+
+Function IncomeChanged()
+    If !Ready
+        Return
+    EndIf
+    Int day = Utility.GetCurrentGameTime() as Int
+    Int i = 1
+    While i <= 10
+        PaidThrough[i] = day
+        i += 1
+    EndWhile
+    SchedulePay()
+EndFunction
+
+Event OnUpdateGameTime()
+    If Paying || !Ready
+        Return
+    EndIf
+    If Writing
+        RegisterForSingleUpdateGameTime(0.05)
+        Return
+    EndIf
+    Paying = True
+    Int epoch = Session
+    Int day = Utility.GetCurrentGameTime() as Int
+    Int i = 1
+    Int total = 0
+    MilkQUEST milk = MMEState.Milk()
+    If !milk || !milk.MilkFlag
+        Paying = False
+        RegisterForSingleUpdateGameTime(0.25)
+        Return
+    EndIf
+    Int rate = MMEPatronService.BasePay(False)
+    Int bonus = JsonUtil.GetIntValue(WorkSettings, "patronLevelBonus", 1)
+    Bool enabled = MMEAlertsController.IsExtensionsEnabled() && JsonUtil.GetIntValue(WorkSettings, "workIncome", 1) == 1
+    While i <= 10 && epoch == Session
+        Actor who = Workers[i]
+        If who && PaidThrough[i] < day
+            Int owed = day - PaidThrough[i]
+            Bool valid = enabled && !who.IsDisabled() && Slots[i].GetActorRef() == who && MMEActorAssignment.ValidateRole(who, milk) == ""
+            If valid
+                valid = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
+            EndIf
+            If epoch == Session && Workers[i] == who && PaidThrough[i] < day
+                PaidThrough[i] = day
+                If valid && rate > 0
+                    Int level = StorageUtil.GetFloatValue(who, "MME.MilkMaid.Level", 0.0) as Int
+                    Int gold = MMEPatronService.Earnings(rate, level, bonus) * owed
+                    who.AddItem(Game.GetForm(0xF), gold, True)
+                    total += gold
+                    Trace("midnight actor=" + who + " day=" + day + " days=" + owed + " paid=" + gold)
+                EndIf
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    If Session == epoch
+        If total > 0
+            Debug.Notification(MMEPatronService.DailyReceipt(total))
+        EndIf
+        Paying = False
+        SchedulePay()
+    EndIf
+EndEvent
