@@ -194,3 +194,5 @@ Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global 
 Float Function MilkLeakTime() Global Native
 Int Function BeginMilkLeak(Actor target) Global Native
 Function EndMilkLeak(Actor target, Int token) Global Native
+
+Actor[] Function LoadedPatronWorkers(Actor[] roster) Global Native

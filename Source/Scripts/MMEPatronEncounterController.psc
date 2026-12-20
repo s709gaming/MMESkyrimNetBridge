@@ -20,6 +20,9 @@ Int Serial = 0
 Int Property ExtraSlot Auto
 String ServiceKind = "feed"
 Bool WorkVisit
+Bool QuietRequest
+Int WorkWave
+MMEActorManager Employer
 Int AgreedPay
 Bool Settled
 Int SlotIndex
@@ -31,7 +34,14 @@ Int Function SlotNumber()
     Return 0
 EndFunction
 
+Bool Function WorkActive()
+    Return WorkVisit && Busy()
+EndFunction
+
 Bool Function StillEligible()
+    If WorkVisit && (!Employer || !Employer.OnDuty(Maid))
+        Return False
+    EndIf
     If !MMEPatronOptions.Ready(Maid, ServiceKind, WorkVisit) || !MMEExtensionsAPI.IsMilkMaid(Maid)
         Return False
     EndIf
@@ -136,7 +146,7 @@ Int Function TryPair(Actor source, Actor receiver, Int mode, Int episode, Int se
     If ticket == -1
         Return -1
     ElseIf ticket <= 0
-        If episode > 0
+        If episode > 0 || mode == 3
             Return 0
         EndIf
         Return Reject("pair unavailable", MMELocalization.Text("A patron offer is already in progress."))
@@ -144,7 +154,9 @@ Int Function TryPair(Actor source, Actor receiver, Int mode, Int episode, Int se
     PairTicket = ticket
     TicketEpoch = session
     RequestBusy = True
+    QuietRequest = mode == 3
     Int result = RequestInternal(source, receiver, mode, episode, session)
+    QuietRequest = False
     If PairTicket == ticket && TicketEpoch == session
         If result <= 0
             ReleaseTicket()
@@ -264,6 +276,9 @@ Bool Function MilkRoleForOffer(Actor target, MilkQUEST milk, Form[] elsieRoles, 
         Return True
     EndIf
     If milk.MilkSlave.Find(target) >= 0 || (milk.MilkSlaveFaction != None && target.IsInFaction(milk.MilkSlaveFaction))
+        Return True
+    EndIf
+    If allowInvitedMaid && StorageUtil.GetIntValue(target, "MMEExt.FollowSlot", 0) > 0 && MMEExtensionsAPI.GetFollowerAssignment(target) == "work"
         Return True
     EndIf
     If !allowInvitedMaid && (StorageUtil.HasFloatValue(target, "MME.MilkMaid.Level") || milk.MilkMaid.Find(target) >= 0 || (milk.MilkMaidFaction != None && target.IsInFaction(milk.MilkMaidFaction)))
@@ -429,13 +444,21 @@ EndFunction
 
 Int Function Reject(String reason, String notificationText)
     Trace("skip | " + reason)
-    Debug.Notification(notificationText)
+    If !QuietRequest
+        Debug.Notification(notificationText)
+    EndIf
     Return 0
 EndFunction
 Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int autoClientEpisode = 0, Int autoClientEpoch = 0, Int clickEpoch = -1)
     Float enteredAt = Utility.GetCurrentRealTime()
     Trace("request | source=" + source + " | explicit=" + explicitPatron + " | mode=" + mode)
-    If mode != 0 && mode != 2 && mode != 4
+    MMEActorManager host
+    If mode == 3
+        host = MMEActorManagerAPI.Get()
+        If !host || !host.CanDispatchWork(source, autoClientEpoch)
+            Return 0
+        EndIf
+    ElseIf mode != 0 && mode != 2 && mode != 4
         Trace("skip | unsupported dialogue mode=" + mode)
         Return 0
     EndIf
@@ -486,8 +509,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     If SKSE.GetPluginVersion("Fuz Ro D'oh") < 0
         Trace("skip | authored dialogue requires Fuz Ro D'oh")
-        Debug.Notification(MMELocalization.Text("Patron offers need Fuz Ro D'oh for dialogue."))
-        Return 0
+        Return Reject("Patron offers need Fuz Ro D'oh for dialogue.", MMELocalization.Text("Patron offers need Fuz Ro D'oh for dialogue."))
     EndIf
     MMEDebug feed = FeedingService()
     If feed == None || OfferScene == None || ApproachScene == None || AfterScene == None || MaidAlias == None || PatronAlias == None || ApproachGate == None || DialogVoices == None
@@ -544,13 +566,12 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     If sourceBlock != ""
         Trace("source blocked | actor=" + source + " | reason=" + sourceBlock)
-        Debug.Notification(MMELocalization.Text("This Milk Maid is busy right now."))
-        Return 0
+        Return Reject("This Milk Maid is busy right now.", MMELocalization.Text("This Milk Maid is busy right now."))
     EndIf
-    If feed.BFIsBusy()
+    If selectedService == "feed" && feed.BFIsBusy()
         Return Reject("breastfeeding already in progress", MMELocalization.Text("Another breastfeeding scene is already in progress."))
     EndIf
-    If explicitPatron == None
+    If !QuietRequest && explicitPatron == None
         Debug.Notification(MMEAlertsSkyrimNet.RenderMessage(MMELocalization.Text("{actor} is taking a moment to see who looks thirstiest."), MMEMinorAnimations.GetActorName(source)))
     EndIf
     Actor chosen = explicitPatron
@@ -576,8 +597,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         If explicitPatron && MMELog.IsDiagnosticEnabled()
             Trace("selected patron unavailable | actor=" + chosen + " | distance=" + source.GetDistance(chosen) + " | invited maid allowed=" + invitedMaidAllowed)
         EndIf
-        Debug.Notification(MMELocalization.Text("No thirsty patrons nearby."))
-        Return 0
+        Return Reject("No thirsty patrons nearby.", MMELocalization.Text("No thirsty patrons nearby."))
     EndIf
     ; Named customers were reserved with the Maid before any dialogue.
     If ticket != PairTicket || session != MMEExtensionsNative.GetMovementSlapSession()
@@ -603,7 +623,12 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     Trace("service selected | kind=" + selectedService)
     ServiceKind = selectedService
-    WorkVisit = False
+    WorkVisit = mode == 3
+    Employer = host
+    WorkWave = 0
+    If WorkVisit
+        WorkWave = host.ActiveWave()
+    EndIf
     AgreedPay = price
     Settled = False
     ; A named invitation or player request already mentioned the price.
@@ -1548,6 +1573,10 @@ Function AdvanceEncounter()
         Else
             feedState = feed.GetBreastfeedingRequestState(FeedRequest)
         EndIf
+        If WorkVisit && WorkWave && (feedState == "started" || feedState == "completed")
+            Employer.ConfirmWork(WorkWave)
+            WorkWave = 0
+        EndIf
         If feedState == "completed"
             If AutoEpisode > 0 && !AutoFeedingObserved
                 AutoFeedingObserved = True
@@ -1769,7 +1798,7 @@ Function AdvanceEncounter()
             If Phase != "feeding"
                 Phase = "feeding"
                 Deadline = Utility.GetCurrentRealTime() + 600.0
-                Trace("feeding confirmed")
+                Trace("service confirmed | kind=" + ServiceKind)
                 If AutoEpisode > 0 && !AutoFeedingObserved
                     AutoFeedingObserved = True
                     PublishAutomatic(Maid, AutoEpisode, AutoEpoch, Current, "started", True, "backend confirmed")
@@ -1783,7 +1812,7 @@ Function AdvanceEncounter()
             Phase = "aftermath"
             Deadline = Utility.GetCurrentRealTime() + 8.0
             AfterScene.Start()
-            Trace("aftermath requested | feeding completed")
+            Trace("aftermath requested | kind=" + ServiceKind)
         ElseIf feedState == "aborted" || feedState == "unknown"
             If ServiceKind == "feed"
                 Finish(False, "feeding " + feedState + ": " + feed.GetBreastfeedingRequestFailure(FeedRequest))
@@ -1910,7 +1939,7 @@ Function Finish(Bool success, String reason)
         Phase = "completed"
     Else
         Failure = reason
-        If reason != "save loaded" && reason != "cancelled by caller"
+        If !WorkVisit && reason != "save loaded" && reason != "cancelled by caller"
             If reason == "patron offers disabled"
                 Debug.Notification(MMELocalization.Text("Patron offers are disabled."))
             ElseIf reason == "actors became hostile"

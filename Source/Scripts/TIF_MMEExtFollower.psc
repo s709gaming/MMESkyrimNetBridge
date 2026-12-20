@@ -24,3 +24,13 @@ Function Fragment_Resume(ObjectReference speaker)
     MMEActorManager manager = GetOwningQuest() as MMEActorManager
     manager.ChangeOrder(speaker as Actor, False, manager.Revision, clicked)
 EndFunction
+
+Function Fragment_Work(ObjectReference speaker)
+    Float clicked = Utility.GetCurrentRealTime()
+    MMEActorManager manager = GetOwningQuest() as MMEActorManager
+    manager.Assign(speaker as Actor, True, True, manager.Revision, clicked)
+EndFunction
+
+Function Fragment_Rest(ObjectReference speaker)
+    Fragment_Wait(speaker)
+EndFunction

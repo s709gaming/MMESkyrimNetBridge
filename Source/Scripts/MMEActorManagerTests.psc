@@ -4,7 +4,7 @@ Scriptname MMEActorManagerTests Hidden
 Int[] Function Run() Global
     Int[] checks = new Int[2]
     Actor playerRef = Game.GetPlayer()
-    Check(checks, MMEActorManagerAPI.GetAPIVersion() == 1, "API")
+    Check(checks, MMEActorManagerAPI.GetAPIVersion() >= 2, "API")
     Check(checks, !MMEExtensionsNative.PrepareFollowerTrade(None, True), "trade needs a speaker")
     Check(checks, !MMEExtensionsNative.PrepareFollowerTrade(playerRef, True), "trade rejects player")
     Check(checks, !MMEActorAssignment.Matches(None, None, 1, 1), "empty slot")

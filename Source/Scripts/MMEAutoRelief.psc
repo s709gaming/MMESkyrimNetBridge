@@ -128,7 +128,8 @@ Function RunChoice(Actor target, Int episode) Global
         Clear(target, "choice canceled: " + reason)
         Return
     EndIf
-    If StorageUtil.GetIntValue(target, Root() + "Choice", 0) == 0 || !Available()
+    ; Workers use the shared schedule for patrons. Relief can still use the ordinary route.
+    If StorageUtil.GetIntValue(target, Root() + "Choice", 0) == 0 || !Available() || (StorageUtil.GetIntValue(target, "MMEExt.FollowSlot", 0) && MMEExtensionsAPI.GetFollowerAssignment(target) == "work")
         Fallback(target, episode, "ordinary route selected or patron unavailable")
         Return
     EndIf

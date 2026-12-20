@@ -19,6 +19,13 @@ GlobalVariable[] Gates
 Package[] Expected
 Package[] Sandbox
 ReferenceAlias[] Points
+Actor[] Workers
+Bool WorkScanning
+Float RetryWork
+Float LastWork = -1.0
+Int WorkWave
+Int ConfirmedWave
+String WorkSettings = "/MMEAlerts/Settings"
 String[] Paused
 GlobalVariable DialogueGate
 GlobalVariable MovementGate
@@ -74,6 +81,12 @@ Function Recover()
     EndIf
     Refreshing = True
     Updating = False
+    WorkScanning = False
+    RetryWork = 0.0
+    If !Workers
+        Workers = new Actor[11]
+    EndIf
+    RegisterForModEvent("MMEExt_CheckWork", "CheckWork")
     Ready = False
     Session = epoch
     ResetTiming()
@@ -130,6 +143,9 @@ Function Recover()
         Sandbox[i] = Game.GetFormFromFile(0x831 + i, File) as Package
         If Points[i] && Sandbox[i] && Points[i].GetReference() && Slots[i] && Slots[i].GetActorRef()
             Expected[i] = Sandbox[i]
+            If Workers[i] != Slots[i].GetActorRef()
+                Workers[i] = None
+            EndIf
         Else
             ClearPoint(i)
             Expected[i] = DistancePackage(i, DistanceMode)
@@ -469,7 +485,9 @@ Bool Function Waiting(Int i)
 EndFunction
 
 String Function Assignment(Int i)
-    If Waiting(i)
+    If Working(i)
+        Return "work"
+    ElseIf Waiting(i)
         Return "wait"
     EndIf
     Return "follow"
@@ -478,6 +496,8 @@ EndFunction
 Int Function MovementMode(Int i, Bool allow)
     If !allow
         Return 0
+    ElseIf Working(i)
+        Return 3
     ElseIf Waiting(i)
         Return 2
     EndIf
@@ -485,6 +505,7 @@ Int Function MovementMode(Int i, Bool allow)
 EndFunction
 
 Function ClearPoint(Int i)
+    Workers[i] = None
     If Points[i]
         ObjectReference point = Points[i].GetReference()
         If point
@@ -495,6 +516,10 @@ Function ClearPoint(Int i)
 EndFunction
 
 String Function ChangeOrder(Actor who, Bool stay, Int rev, Float clicked = -1.0)
+    Return Assign(who, stay, False, rev, clicked)
+EndFunction
+
+String Function Assign(Actor who, Bool stay, Bool work, Int rev, Float clicked = -1.0)
     If !Ready || Writing || rev != Revision || !who
         Return "stale"
     ElseIf DialogueActor
@@ -506,14 +531,14 @@ String Function ChangeOrder(Actor who, Bool stay, Int rev, Float clicked = -1.0)
     Float started = Utility.GetCurrentRealTime()
     ResetTiming()
     Int i = SlotOf(who)
-    String result = SetAssignment(i, who, stay, rev, clicked >= 0.0)
+    String result = SetAssignment(i, who, stay, rev, clicked >= 0.0, work)
     Float elapsed = Utility.GetCurrentRealTime() - started
     LastOutcome = result
     LastActor = who.GetFormID()
     LastOrderRevision = Revision
     If clicked >= 0.0
         LastDispatch = started - clicked
-        If result == "waiting" || result == "resumed"
+        If result == "working" || result == "waiting" || result == "resumed"
             DialogueActor = who
             ClickTime = clicked
         Else
@@ -526,13 +551,13 @@ String Function ChangeOrder(Actor who, Bool stay, Int rev, Float clicked = -1.0)
     Return result
 EndFunction
 
-String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogue)
+String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogue, Bool work = False)
     If !i
         Return "not_following"
     ElseIf !Points[i] || !Sandbox[i]
         Alarm(who, "missing wait package or point in slot " + i)
         Return "unavailable"
-    ElseIf stay == Waiting(i)
+    ElseIf stay == Waiting(i) && work == Working(i)
         Return "unchanged"
     ElseIf !MMEAlertsController.IsExtensionsEnabled()
         Return "disabled"
@@ -553,7 +578,9 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         Return "busy_actor"
     EndIf
     Package target = Sandbox[i]
-    If stay
+    ; Switching between rest and work keeps the original marker.
+    Bool placed = stay && !Waiting(i)
+    If placed
         ObjectReference point = who.PlaceAtMe(Game.GetForm(0x3B), 1, True)
         If !point
             Alarm(who, "could not create wait point")
@@ -565,7 +592,7 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
             Alarm(who, "could not bind wait point")
             Return "unavailable"
         EndIf
-    Else
+    ElseIf !stay
         target = DistancePackage(i, DistanceMode)
     EndIf
     ; Placing a marker can span frames. Check ownership again before enabling either package.
@@ -573,7 +600,7 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
     Bool unsafe = MMEFollowerCompatibility.OrderBlock(facts, !dialogue) != ""
     unsafe = unsafe || MMEFollowerCompatibility.Owner(who, facts) != "mme" || MMEAnimationSafety.GetOwner(who) != ""
     If unsafe || !target || ShutdownPending || !Ready || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
-        If stay
+        If placed
             ClearPoint(i)
         EndIf
         Return "stale"
@@ -583,13 +610,19 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
     Revision += 1
     If !stay
         ClearPoint(i)
+    ElseIf work
+        Workers[i] = who
+    Else
+        Workers[i] = None
     EndIf
     If dialogue
         Paused[i] = "dialogue"
     Else
         StartMovement(i, who)
     EndIf
-    If stay
+    If work
+        Return "working"
+    ElseIf stay
         Return "waiting"
     EndIf
     Return "resumed"
@@ -983,7 +1016,7 @@ Function Tick()
         EndIf
         If speaker == DialogueActor
             DialogueActor = None
-            If LastActor == speaker.GetFormID() && (LastOutcome == "following" || LastOutcome == "waiting" || LastOutcome == "resumed")
+            If LastActor == speaker.GetFormID() && (LastOutcome == "following" || LastOutcome == "working" || LastOutcome == "waiting" || LastOutcome == "resumed")
                 LastMenu = Utility.GetCurrentRealTime() - ClickTime
             EndIf
             Int slot = SlotOf(speaker)
@@ -1005,6 +1038,7 @@ Function Tick()
     Float sweepStart = Utility.GetCurrentRealTime()
     Bool active = False
     Bool pausedActor = False
+    Bool onDuty = False
     MilkQUEST milk = MMEState.Milk()
     While i <= 10 && Ready
         Actor who = Slots[i].GetActorRef()
@@ -1012,6 +1046,8 @@ Function Tick()
             active = True
             If Reconcile(i, who, milk)
                 pausedActor = True
+            ElseIf Workers[i] && Owners[i] == "mme"
+                onDuty = True
             EndIf
         EndIf
         i += 1
@@ -1019,6 +1055,13 @@ Function Tick()
     LastSweep = Utility.GetCurrentRealTime() - sweepStart
     If active && LastSweep > 1.0 && LastSweep > Count() * 0.6
         Trace("slow roster check seconds=" + LastSweep)
+    EndIf
+    If onDuty && !WorkScanning && sweepStart >= RetryWork
+        RetryWork = sweepStart + 15.0
+        If WorkDue()
+            WorkScanning = True
+            SendModEvent("MMEExt_CheckWork", Session as String)
+        EndIf
     EndIf
     If TimedActor || DialogueActor || ShutdownPending
         Wake()
@@ -1166,4 +1209,71 @@ String Function Status(Actor who)
         Return "stage=busy"
     EndIf
     Return result
+EndFunction
+
+Bool Function Working(Int i)
+    Return i > 0 && Workers && Workers[i] && Waiting(i)
+EndFunction
+
+Bool Function OnDuty(Actor who)
+    If !Ready || !who || ShutdownPending
+        Return False
+    EndIf
+    Int i = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
+    Return i > 0 && i <= 10 && Workers[i] == who && Owners[i] == "mme" && Slots[i].GetActorRef() == who
+EndFunction
+
+Bool Function WorkDue()
+    Float elapsed = (Utility.GetCurrentGameTime() - LastWork) * 24.0
+    Return (LastWork < 0 || elapsed >= JsonUtil.GetIntValue(WorkSettings, "workCooldown", 4)) && JsonUtil.GetIntValue(WorkSettings, "enablePatronEncounters", 1) == 1
+EndFunction
+
+; One wave owns the cooldown. A failed approach does not spend it.
+Function ConfirmWork(Int wave)
+    If wave == WorkWave && wave != ConfirmedWave
+        ConfirmedWave = wave
+        LastWork = Utility.GetCurrentGameTime()
+        Trace("work confirmed wave=" + wave + " day=" + LastWork)
+    EndIf
+EndFunction
+
+Int Function ActiveWave()
+    Return WorkWave
+EndFunction
+
+Event CheckWork(String eventName, String payload, Float number, Form sender)
+    Int epoch = payload as Int
+    If epoch == Session && WorkScanning
+        RunWork(epoch)
+        If Session == epoch
+            WorkScanning = False
+        EndIf
+    EndIf
+EndEvent
+
+Function RunWork(Int epoch)
+    If !Ready || Writing || !WorkDue() || Utility.IsInMenuMode()
+        Return
+    EndIf
+    Float started = Utility.GetCurrentRealTime()
+    Actor[] candidates = MMEExtensionsNative.LoadedPatronWorkers(Workers)
+    If !candidates.Length || MMEPatronEncounterAPI.WorkPending()
+        Return
+    EndIf
+    Int limit = JsonUtil.GetIntValue(WorkSettings, "workEncounters", 2)
+    Int accepted = 0
+    Int i = 0
+    WorkWave += 1
+    While i < candidates.Length && accepted < limit && accepted < 4 && Session == epoch && Ready && !Writing
+        Actor who = candidates[i]
+        If OnDuty(who) && Gates[SlotOf(who)].GetValueInt() == 3 && MMEPatronEncounterAPI.RequestWorkPatron(who, epoch) > 0
+            accepted += 1
+        EndIf
+        i += 1
+    EndWhile
+    Trace("work wave=" + WorkWave + " loaded=" + candidates.Length + " queued=" + accepted + " seconds=" + (Utility.GetCurrentRealTime() - started))
+EndFunction
+
+Bool Function CanDispatchWork(Actor who, Int epoch)
+    Return WorkScanning && Session == epoch && OnDuty(who) && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
 EndFunction

@@ -67,3 +67,24 @@ Bool Function CancelEncounter(Int requestID) Global
     EndIf
     Return service.Cancel(requestID)
 EndFunction
+
+Bool Function WorkPending() Global
+    Int i = 0
+    While i < MMEPatronEncounterCoordinator.Limit()
+        MMEPatronEncounterController slot = MMEPatronEncounterCoordinator.Slot(i)
+        If slot && slot.WorkActive()
+            Return True
+        EndIf
+        i += 1
+    EndWhile
+    Return False
+EndFunction
+
+Int Function RequestWorkPatron(Actor maid, Int epoch) Global
+    MMEPatronEncounterController service = Get()
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If service && manager && manager.CanDispatchWork(maid, epoch)
+        Return service.DispatchPair(maid, None, 3, 0, epoch)
+    EndIf
+    Return 0
+EndFunction

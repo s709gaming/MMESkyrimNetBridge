@@ -7,9 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 34
+    Return 35
 EndFunction
 
+; Version 35 adds work to the saved follower assignments.
 ; Version 34 adds the saved follower assignment and Wait and Resume orders.
 ; Version 33 adds follower and leak queries, plus follower and fitting events.
 ; Version 32 adds optional Milk Maid Follower status and orders.

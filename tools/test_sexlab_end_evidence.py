@@ -14,8 +14,19 @@ class EndingEvidence(unittest.TestCase):
   for ending,cancelled,expected,reason in [(True,False,True,'SexLab scene ended'),(False,False,False,'SexLab ended without verified ending callback'),(True,True,False,'SexLab scene ended after cancellation')]:
    outcomes=[];traces=[]
    ns=dict(IsGroupSession=lambda:True,PendingSexLabBreastfeedingAnimationThreadID=-1,BFIsBusy=lambda:True,BFBackend='Standard SexLab',BFThread=0,BFEnding=ending,BFCancelled=cancelled,ActiveSexLabSemanticIntent='',ActiveSexLabIntentThreadID=-1,BFTraceSexLabBoundary=lambda *a:traces.append(a),BFTerminal=lambda *a:outcomes.append(a))
+   ns.update(BFRequest=3,BFEpoch=4,MMEExtensionsNative=NS(GetMovementSlapSession=lambda:4),Utility=NS(Wait=lambda t:None))
    exec(translate('OnSexLabBreastfeedingEnd','eventName, threadIDText, numArg, sender',source),ns)
    ns['OnSexLabBreastfeedingEnd']('AnimationEnd','0',0,None)
    self.assertEqual([(expected,reason)],outcomes)
    self.assertEqual([('end received',0)],traces)
+   if not ending:
+    outcomes.clear()
+    ns['Utility'].Wait=lambda t:ns.update(BFEnding=True)
+    ns['OnSexLabBreastfeedingEnd']('AnimationEnd','0',0,None)
+    self.assertEqual([(True,'SexLab scene ended')],outcomes)
+    outcomes.clear()
+    ns.update(BFEnding=False)
+    ns['Utility'].Wait=lambda t:ns.update(BFRequest=4)
+    ns['OnSexLabBreastfeedingEnd']('AnimationEnd','0',0,None)
+    self.assertFalse(outcomes)
 if __name__=='__main__':unittest.main()

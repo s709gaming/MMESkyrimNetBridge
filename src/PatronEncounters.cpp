@@ -39,6 +39,19 @@ namespace MME::Patrons {
             return result;
         }
 
+        // Only invoked when the shared cooldown expires. Keep unloaded workers on payroll.
+        std::vector<RE::Actor*> Workers(RE::StaticFunctionTag*, std::vector<RE::Actor*> roster) {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) return {};
+            std::erase_if(roster, [&](RE::Actor* actor) {
+                return !available(actor, player) || actor == player || actor->GetCurrentScene() ||
+                    actor->GetParentCell() != player->GetParentCell() || Claimed(actor->GetFormID());
+            });
+            thread_local std::mt19937 rng{std::random_device{}()};
+            std::shuffle(roster.begin(), roster.end(), rng);
+            return roster;
+        }
+
         int Facts(RE::StaticFunctionTag*, RE::Actor* first, RE::Actor* second) {
             return pairFacts(first, second, false);
         }
@@ -93,6 +106,7 @@ namespace MME::Patrons {
     void Reset(std::uint32_t session) { pairs.reset(session & 0x7FFFFFFFu); }
 
     void Register(RE::BSScript::IVirtualMachine* vm) {
+        vm->RegisterFunction("LoadedPatronWorkers", "MMEExtensionsNative", Workers);
         vm->RegisterFunction("BalancePatronServices", "MMEExtensionsNative", Balance, true);
         vm->RegisterFunction("DrawPatronService", "MMEExtensionsNative", Draw, true);
         vm->RegisterFunction("PatronShowFacts", "MMEExtensionsNative", ShowFacts);

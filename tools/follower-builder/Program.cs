@@ -143,7 +143,7 @@ void Dialogue(string action, string prompt, string reply) {
     info.Responses.Add(new DialogResponse { Text = reply, ResponseNumber = 1, Emotion = Emotion.Happy, EmotionValue = 30 });
     info.Conditions.Add(Enabled(controls));
     info.Conditions.Add(new ConditionFloat { Data = new IsChildConditionData(), ComparisonValue = 0 });
-    if (action is "Wait" or "Resume") {
+    if (action is "Wait" or "Resume" or "Work" or "Rest") {
         // One reply per slot pairs the speaker with her own movement gate.
         for (int i = 1; i <= count; ++i) {
             var response = i == 1 ? info.DeepCopy() : info.Duplicate(mod.GetNextFormKey());
@@ -152,7 +152,15 @@ void Dialogue(string action, string prompt, string reply) {
                 Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i }, ComparisonValue = 1
             });
             var state = Enabled(gates[i]);
-            state.ComparisonValue = action == "Wait" ? 1 : 2;
+            state.ComparisonValue = action switch { "Wait" => 1, "Resume" => 2, "Rest" => 3, _ => 0 };
+            if (action == "Resume") state.CompareOperator = CompareOperator.GreaterThanOrEqualTo;
+            if (action == "Work") {
+                state.CompareOperator = CompareOperator.GreaterThan;
+                var idle = Enabled(gates[i]);
+                idle.CompareOperator = CompareOperator.LessThan;
+                idle.ComparisonValue = 3;
+                response.Conditions.Add(idle);
+            }
             response.Conditions.Add(state);
             response.Conditions.Add(Member(current, 0));
             response.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
@@ -227,6 +235,7 @@ for (int i = 1; i <= count; ++i) {
     sandbox.Conditions.Add(active);
     var wait = Enabled(gates[i]);
     wait.ComparisonValue = 2;
+    wait.CompareOperator = CompareOperator.GreaterThanOrEqualTo;
     sandbox.Conditions.Add(wait);
     sandbox.Conditions.Add(Member(current, 0));
     sandbox.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
@@ -237,7 +246,9 @@ Dialogue("Wait", "Stay here and give those melons a little rest.", "Finally! The
 Dialogue("Resume", "Come on, let's get those melons moving!", "Lead the way! I'll bring the refreshments!");
 // Append new records to preserve form IDs, then arrange the visible commands.
 Dialogue("Trade", "Let's see what you're carrying besides those two heavy burdens.", "Have a look! Just don't squeeze the merchandise!");
-var commands = new[] { "Invite", "Wait", "Resume", "Trade", "Dismiss" }
+Dialogue("Work", "Work here. Let's put those girls on the payroll!", "I'll stay here and keep the customers thirsty!");
+Dialogue("Rest", "Clock out and rest those girls here.", "Finally! Even a dairy gets a day off.");
+var commands = new[] { "Invite", "Wait", "Resume", "Work", "Rest", "Trade", "Dismiss" }
     .Select(action => mod.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).FormKey).ToArray();
 for (int i = 0; i < commands.Length; ++i)
     opening.LinkTo.Insert(i, new FormLink<IDialogTopicGetter>(commands[i]));
@@ -263,7 +274,7 @@ if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
     || check.EnumerateMajorRecords().Any(x => x.IsDeleted || (x.FormKey.ModKey == mod.ModKey ? x.FormKey.ID > 0xFFF : !overrides.Contains(x.FormKey)))
     || !check.ModHeader.MasterReferences.Select(m => m.Master.FileName.String).ToHashSet().SetEquals(["Skyrim.esm", "MilkModNEW.esp", "MMEAlert.esp"])
     || q.Aliases.Count != 2 * count + 1 || q.VirtualMachineAdapter!.Aliases.Count != count + 1
-    || check.DialogTopics.Count != 6
+    || check.DialogTopics.Count != commands.Length + 1
     || check.DialogTopics.Where(t => added.Contains(t.FormKey)).SelectMany(t => t.Responses).Count(r =>
         !r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData or GetSittingConditionData) &&
         r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1
@@ -278,10 +289,11 @@ for (int i = 1; i <= count; i++) {
         point.Target is not LocationFallback { Type: LocationTargetRadius.LocationType.AliasForReference } alias ||
         alias.Data != count + i || ((ConditionFloat)waitPack.Conditions[1]).ComparisonValue != 2)
         throw new InvalidDataException($"Invalid wait point for slot {i}");
-    foreach (var action in new[] {"Wait", "Resume"}) {
+    foreach (var action in new[] {"Wait", "Resume", "Work", "Rest"}) {
         var replies = check.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).Responses;
         var reply = replies.Single(r => r.Conditions.Any(c => c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == i));
-        if (replies.Count != count || ((ConditionFloat)reply.Conditions[3]).ComparisonValue != (action == "Wait" ? 1 : 2) ||
+        var gateValue = action switch { "Wait" => 1, "Resume" => 2, _ => 3 };
+        if (replies.Count != count || ((ConditionFloat)reply.Conditions[3]).ComparisonValue != gateValue ||
             ((GetGlobalValueConditionData)reply.Conditions[3].Data).Global.Link.FormKey != gates[i].FormKey)
             throw new InvalidDataException($"Wrong {action} dialogue for slot {i}");
     }
