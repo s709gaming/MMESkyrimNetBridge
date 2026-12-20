@@ -689,7 +689,10 @@ Event OnUpdate()
             EndIf
             ActionBusy = False
             Trace("order=" + requestedAction + " actor=" + target + " result=" + outcome + " seconds=" + (Utility.GetCurrentRealTime() - startTime))
-            If StringUtil.Find(outcome, "collected|amount=") == 0 || outcome == "no_payment"
+            If outcome == "following" || outcome == "resumed"
+                ; Both versions of the Follow button use the random mild voice pool.
+                MMEReactionSounds.PlayEffect(MMEReactionSounds.Resolve(target, 0x000854), target)
+            ElseIf StringUtil.Find(outcome, "collected|amount=") == 0 || outcome == "no_payment"
                 Return
             ElseIf outcome == "busy_actor"
                 Debug.Notification(MMELocalization.Text("She's busy. Try again later."))
@@ -697,7 +700,7 @@ Event OnUpdate()
                 Debug.Notification(MMELocalization.Text("Move closer and face her to give orders."))
             ElseIf outcome == "stale"
                 Debug.Notification(MMELocalization.Text("The follower list changed. Check it and try again."))
-            ElseIf outcome != "following" && outcome != "resumed" && outcome != "waiting" && outcome != "working" && outcome != "teleported"
+            ElseIf outcome != "waiting" && outcome != "working" && outcome != "teleported"
                 Debug.Notification(MMELocalization.Text("She couldn't change plans. Try again later."))
             EndIf
             Return

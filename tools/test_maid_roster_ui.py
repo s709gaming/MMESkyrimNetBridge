@@ -24,6 +24,12 @@ class RosterContracts(unittest.TestCase):
   for script in ['MMEMaidRosterUI','MMEMaidRosterPlayerAlias']:
    pex=(CHOICE/f'Scripts/{script}.pex').read_bytes().lower()
    self.assertNotIn(b'sexlabframework',pex);self.assertNotIn(b'skyrimnetapi',pex)
+ def test_follow_button_plays_one_mild_reaction_on_success(self):
+  source=(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
+  result=source.split('outcome = MMEExtensionsAPI.RequestFollowerOrder(',1)[1]
+  cue='MMEReactionSounds.PlayEffect(MMEReactionSounds.Resolve(target, 0x000854), target)'
+  self.assertEqual(source.count(cue),1)
+  self.assertIn(cue,result.split('If outcome == "following" || outcome == "resumed"',1)[1].split('ElseIf',1)[0])
  def test_manifest_pairs(self):
   data=json.loads((CHOICE/'BuildManifest.json').read_text(encoding='utf-8-sig'));self.assertFalse(data['runtimeValidated']);self.assertEqual(len(data['pairs']),2)
   for pair in data['pairs']:
