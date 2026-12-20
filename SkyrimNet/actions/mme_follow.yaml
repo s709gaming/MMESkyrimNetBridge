@@ -1,7 +1,6 @@
 name: MMEFollow
 label: Follow
-description: "When a Milk Maid agrees to accompany the player on their journey."
-customCategory: mmefollowers
+description: "Use when a Milk Maid agrees to join the player on their journey."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMEFollow

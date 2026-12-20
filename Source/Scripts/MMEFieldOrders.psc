@@ -61,7 +61,7 @@ Function Credit(Actor who, Int gold) Global
     EndIf
 EndFunction
 
-; A spoken share is an exact amount. Only an explicit collection takes the whole purse.
+; Recheck the share against current earnings. Only Collect Gold takes the whole purse.
 Int Function Transfer(Actor who, Int amount, Bool share) Global
     If MMEActorAssignment.ValidateRole(who, MMEState.Milk()) != "" || MMEPatronEncounterCoordinator.Reserved(who) || who.IsInCombat() || who.GetCurrentScene() || MMEAnimationSafety.GetOwner(who) != ""
         Return -1

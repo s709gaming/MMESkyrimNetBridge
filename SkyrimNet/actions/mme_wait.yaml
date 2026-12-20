@@ -1,7 +1,6 @@
 name: MMEWait
 label: Wait Here
-description: "When a Milk Maid agrees to wait here for the player."
-customCategory: mmefollowers
+description: "Use when a Milk Maid agrees to stay nearby and relax until the player returns."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMEWait

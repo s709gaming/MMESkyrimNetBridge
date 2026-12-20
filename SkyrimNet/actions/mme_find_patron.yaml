@@ -1,6 +1,6 @@
 name: MMEFindPatron
 label: Find a Patron
-description: "When a Milk Maid decides to seek one nearby paying patron for breastfeeding, a milking show, or sex. Use Work Here for an ongoing job. Skip bottled milk sales and direct offers to the player."
+description: "Use when a Milk Maid decides to seek one paying customer for breastfeeding, a milking show or sex."
 questEditorId: MMEExt_PatronEncounter
 scriptName: MMEPatronEncounterController
 executionFunctionName: MMEFindPatron

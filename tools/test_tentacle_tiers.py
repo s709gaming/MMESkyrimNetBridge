@@ -24,7 +24,7 @@ def translate(name, parameters, source=SOURCE):
             continue
         if text.startswith(('ElseIf ', 'Else')):
             indent -= 1
-        text = re.sub(r'^(Int|Float|Bool|Actor|MilkQUEST|Idle|String)(\[\])? ', '', text)
+        text = re.sub(r'^(Int|Float|Bool|Actor|MilkQUEST|MMEActorManager|Idle|String)(\[\])? ', '', text)
         text = re.sub(r'new (?:Int|Float)\[(\d+)\]', r'[0] * \1', text)
         text = re.sub(r'^(\w+(?:\[\w+\])?) = (\w+) as Int$', r'\1 = int(\2)', text)
         text = text.replace(' as Float', '').replace('&&', ' and ').replace('||', ' or ')

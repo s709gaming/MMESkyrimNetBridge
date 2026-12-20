@@ -1,7 +1,6 @@
 name: MMEShare
 label: Share earnings
-description: "When a Milk Maid agrees to give the player a specific number of septims from her earnings. Skip vague amounts."
-customCategory: mmefollowers
+description: "Use when a Milk Maid agrees to hand over all her earnings to the player."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMEShare
@@ -10,9 +9,6 @@ parameterMapping:
   - type: speaker
     name: maid
     description: "The Milk Maid speaking to the player."
-  - type: dynamic
-    name: amount
-    description: "Agreed number of septims in whole digits, e.g. 5."
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_combat"

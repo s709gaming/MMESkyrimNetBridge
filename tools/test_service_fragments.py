@@ -212,7 +212,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('- type: speaker\n    name: speaker', action)
         self.assertIn('"currentActor", "MME.Prompt.IsMaid"', action)
         self.assertNotIn('MMEExt.Order', action)
-        self.assertNotIn('customCategory: mmefollowers', action)
+        self.assertNotIn('customCategory:', action)
         handler = controller.split('Function MMEFindPatron(Actor speaker)', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('speaker == Game.GetPlayer()', handler)
         self.assertIn('!Enabled()', handler)
@@ -236,7 +236,6 @@ class ServiceTests(unittest.TestCase):
         declared_actions = {entry['file'] for entry in manifest['invocation']['actions']}
         self.assertEqual(declared_actions, {
             'actions/mmearmor.yaml',
-            'actions/mmefollowers.yaml',
             'actions/mmefollow.yaml',
             'actions/mmewait.yaml',
             'actions/mmework.yaml',
@@ -482,6 +481,10 @@ class ServiceTests(unittest.TestCase):
         for key in ('Ready', 'Epoch'):
             self.assertIn(f'papyrus_util("GetIntValue", actorUUID, "MME.Prompt.{key}"', prompt)
         self.assertIn('"MME.Prompt.Enabled", 0) == 1', prompt)
+        # Templates need the player's UUID. The "player" alias only works in action rules.
+        self.assertIn('papyrus_util("GetIntValue", player.UUID, "MMEExt.Orders", 0)', prompt)
+        self.assertIn('papyrus_util("GetIntValue", actorUUID, "MMEExt.Order", 0)', prompt)
+        self.assertIn('papyrus_util("GetIntValue", actorUUID, "MMEExt.Uncollected", 0) > 0', prompt)
         self.assertNotIn('mme_recent_milk_drinker(actorUUID)', prompt)
 
         self.assertGreaterEqual(int(re.search(r'Int Function GetVersion\(\)\s+Return (\d+)', mcm)[1]), 142)

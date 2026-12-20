@@ -12,10 +12,13 @@
 {{ papyrus_util("GetStringValue", actorUUID, "MME.Prompt.Lore", "") }}
 {% endif %}
 {% if is_milkmaid == 1 %}
-{% if papyrus_util("GetIntValue", "player", "MMEExt.Orders", 0) == 1 %}
+{% if player and player.UUID and papyrus_util("GetIntValue", player.UUID, "MMEExt.Orders", 0) == 1 %}
 {% set mme_order = papyrus_util("GetIntValue", actorUUID, "MMEExt.Order", 0) %}
 {% if mme_order > 0 %}
-Milk Maid duty: {% if mme_order == 1 %}following the player{% else if mme_order == 2 %}waiting here{% else %}working here{% endif %}. Use only Milk Maid orders for this duty. Never issue a second follower command.
+Milk Maid duty: {% if mme_order == 1 %}following the player{% else if mme_order == 2 %}waiting here{% else %}working here{% endif %}. Use only the matching MME action for this duty.{% if mme_order > 1 %} Use MMEResume to follow again.{% endif %}
+{% if papyrus_util("GetIntValue", actorUUID, "MMEExt.Uncollected", 0) > 0 %}
+Use MMEShare when handing over all unpaid earnings to the player.
+{% endif %}
 {% endif %}
 {% endif %}
 {% if papyrus_util("GetIntValue", actorUUID, "MME.Prompt.StateEnabled", 0) == 1 %}

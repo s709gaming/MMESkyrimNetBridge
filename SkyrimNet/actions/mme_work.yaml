@@ -1,7 +1,6 @@
 name: MMEWork
 label: Work Here
-description: "When a Milk Maid agrees to stay and serve paying patrons here on an ongoing basis. Use Find a Patron for a single search."
-customCategory: mmefollowers
+description: "Use when a Milk Maid agrees to stay here and regularly solicit paying customers for her services."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMEWork

@@ -1,7 +1,6 @@
 name: MMEDismiss
 label: Dismiss
-description: "When a Milk Maid agrees to leave the group and return to her routine."
-customCategory: mmefollowers
+description: "Use when a Milk Maid agrees to part ways with the player and return to her normal routine."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMEDismiss

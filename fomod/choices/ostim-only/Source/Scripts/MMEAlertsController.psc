@@ -3253,9 +3253,9 @@ Function MMEDismiss(Actor maid)
     EndIf
 EndFunction
 
-Function MMEShare(Actor maid, String amount)
-    Int gold = amount as Int
-    If gold <= 0 || (gold as String) != amount
+Function MMEShare(Actor maid)
+    Int gold = MMEFieldOrders.Earnings(maid)
+    If gold <= 0
         Return
     EndIf
     MMEActorManager manager = MMEActorManagerAPI.Get()

@@ -16,7 +16,7 @@ Read `GetFollowerStamp()` when showing a roster. An empty string means orders ar
 Call `RequestFollowerOrder(actor, order, stamp, amount = 0)` once per confirmed choice.
 Refresh on `stale`. Use `follow`, `resume`, `wait`, `work`, `dismiss`, `trade` or `teleport` for one actor.
 Only `collect_all` accepts None. Both `collect` and `collect_all` take all carried gold from eligible NPC Milk Maids.
-`share` requires an explicit positive amount within `GetMilkMaidEarnings(actor)`. This balance tracks new service and daily pay, capped by carried gold. An invalid actor returns -1.
+The API requires an explicit positive amount for `share`. SkyrimNet supplies the full available balance. `GetMilkMaidEarnings(actor)` tracks unpaid service and daily pay, capped by carried gold. An invalid actor returns -1.
 A successful transfer returns `collected|amount=N` and sends `MMEExtensions_GoldCollected` from each paying actor with the amount as its numeric argument.
 
 ## Follower assignments (API 34)

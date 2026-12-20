@@ -24,7 +24,7 @@ Only active MME followers receive the combat calming ability. They hold position
 
 The dashboard offers Follow or Resume, Work Here, Wait Here, Teleport to Me and Collect Gold. Invitations need a visible NPC within 300 units. Existing followers can take dashboard and SkyrimNet duty orders in the same cell within 2,000 units. Teleport keeps the assignment, so a waiting or working Maid can return to her post. Collect All Gold includes eligible NPC Milk Maids away from the player. Both collection buttons take all carried gold, including personal funds.
 
-SkyrimNet orders apply only to the speaking Milk Maid. A spoken payment requires a specific amount within her tracked earnings. The action checks ownership again before changing duties. Use the original framework for ordinary companion orders.
+SkyrimNet orders apply only to the speaking Milk Maid. Share Earnings transfers all unpaid earnings up to the gold she carries. Collect Gold takes her entire purse. The action checks ownership again before changing duties. Use the original framework for ordinary companion orders.
 
 ## Wait and resume
 

@@ -1,7 +1,6 @@
 name: MMEResume
 label: Resume following
-description: "When a waiting or working Milk Maid agrees to follow the player again."
-customCategory: mmefollowers
+description: "Use when a waiting or working Milk Maid agrees to follow the player again."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMEResume

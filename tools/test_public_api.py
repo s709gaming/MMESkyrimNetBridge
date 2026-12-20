@@ -328,21 +328,30 @@ class FieldOrders(unittest.TestCase):
         env = dict(StorageUtil=NS(GetIntValue=lambda who, key, default: who.earned),
                    Game=NS(GetForm=lambda form: form))
         exec(translate("Earnings", "who", (SCRIPTS / "MMEFieldOrders.psc").read_text()), env)
+        orders = []
+        manager = NS(SpeakOrder=lambda *args: orders.append(args))
+        env.update(MMEFieldOrders=NS(Earnings=env["Earnings"]), MMEActorManagerAPI=NS(Get=lambda: manager))
+        controller = (SCRIPTS / "MMEAlertsController.psc").read_text()
+        exec(translate("MMEShare", "maid", controller), env)
         for earned, carried, available in [(3, 70, 3), (70, 3, 3), (3, 0, 0), (0, 70, 0), (-1, 70, 0)]:
             maid = NS(earned=earned, GetItemCount=lambda coin: carried)
             self.assertEqual(env["Earnings"](maid), available)
+            orders.clear()
+            env["MMEShare"](maid)
+            self.assertEqual(orders, [(maid, "share", available)] if available else [])
 
     def test_speaker_only_duty_actions(self):
         script = (SCRIPTS / "MMEAlertsController.psc").read_text()
         for name in ("Follow", "Wait", "Resume", "Work", "Dismiss", "Share"):
             action = (ROOT / f"SkyrimNet/actions/mme_{name.lower()}.yaml").read_text()
             self.assertIn(f"executionFunctionName: MME{name}", action)
-            self.assertIn(f"Function MME{name}(Actor maid", script)
+            self.assertIn(f"Function MME{name}(Actor maid)", script)
             self.assertIn("type: speaker", action)
             self.assertIn("MME.Prompt.IsMaid", action)
             self.assertIn("MMEExt.Orders", action)
             self.assertIn('"MMEExt.Order"', action)
-            self.assertEqual(action.count("type: dynamic"), int(name == "Share"))
+            self.assertEqual(action.count("- type:"), 1)
+            self.assertNotIn("customCategory:", action)
             self.assertNotIn("sever_", action.lower())
 
 

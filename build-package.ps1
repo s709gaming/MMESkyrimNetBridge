@@ -735,7 +735,6 @@ if (!(Test-Path -LiteralPath $milkmaidPrompt)) {
 # Give Milk contracts fix player/speaker direction before one shared transaction.
 $skyrimNetActions = @(
     (Join-Path $projectRoot "SkyrimNet\actions\mmearmor.yaml"),
-    (Join-Path $projectRoot "SkyrimNet\actions\mmefollowers.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_follow.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_wait.yaml"),
     (Join-Path $projectRoot "SkyrimNet\actions\mme_work.yaml"),
