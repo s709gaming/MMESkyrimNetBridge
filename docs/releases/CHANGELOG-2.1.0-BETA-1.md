@@ -21,6 +21,7 @@ This update introduces Milk Maid followers, prostitution, and new ways to manage
     - ❤️ **Sex:** For patrons who prefer a little more than a drink. Why settle for refreshments when you can have the full course meal?
   - 🔍 **Find a Patron:** Send a Milk Maid to find a nearby paying customer through the Magelight UI. A little door-to-door salesmanship never hurt anyone!
   - 📍 **Work Here:** Assign a Milk Maid to work at her current location through dialogue or the Magelight UI. She'll stay nearby and occasionally approach patrons. Friendly service is now just around the corner. Which corner? That's up to you!
+  - 🤝 **Follower Compatibility:** Milk Maids respect orders from Nether's Follower Framework and SeverActions, resuming their duties when released. Different managers, same pair of assets!
   - 💰 **Service Fees:** Set separate rates for yourself and your Milk Maids, with an adjustable bonus for each Milk Maid level. Experience pays, especially in this profession!
   - 🎯 **Patron Preferences:** Adjust the chances of finding male or female patrons and whether other Milk Maids can become customers. Everyone has their type!
   - ⏳ **Patron Encounters:** Customize how often encounters occur and how many Milk Maids can entertain patrons at once. Let's keep the rush hour manageable!
