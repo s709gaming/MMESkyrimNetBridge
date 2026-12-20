@@ -56,7 +56,7 @@ class Notices(unittest.TestCase):
                 self.assertEqual(self.messages, [])
 
     def test_follower_receipts(self):
-        for stage in ("following", "dismissed", "already_following", "queued", "waiting", "resumed", "unchanged"):
+        for stage in ("following", "dismissed", "already_following", "queued", "waiting", "working", "resumed", "unchanged"):
             self.n.Result("mme_follower", [], "stage="+stage, json.dumps({"stage":stage}))
         self.assertEqual(self.messages, [])
         self.n.Result("mme_follower", [], "stage=following", '{"error":"invalid reply"}')

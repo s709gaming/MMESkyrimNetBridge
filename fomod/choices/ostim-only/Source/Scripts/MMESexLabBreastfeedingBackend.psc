@@ -31,3 +31,18 @@ EndFunction
 Function EndOwnedScene(MilkQUEST milkController, Int threadID) Global
     ; Unavailable in the explicitly selected OStim-only backend.
 EndFunction
+
+Bool Function PatronReady(MilkQUEST milk) Global
+    ; Unavailable in the explicitly selected OStim-only backend.
+    Return False
+EndFunction
+
+Int Function StartPatron(MilkQUEST milk, Actor[] pair, String hookName) Global
+    ; Unavailable in the explicitly selected OStim-only backend.
+    Return -1
+EndFunction
+
+Bool Function OwnsPatron(MilkQUEST milk, Int id, Actor first, Actor second) Global
+    ; Unavailable in the explicitly selected OStim-only backend.
+    Return False
+EndFunction

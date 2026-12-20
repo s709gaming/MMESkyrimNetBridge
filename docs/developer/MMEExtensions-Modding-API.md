@@ -1,7 +1,7 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **34**.
+for other Skyrim mods. The current API version is **35**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
@@ -11,9 +11,9 @@ compatible.
 ## Follower assignments (API 34)
 
 Check `MMEExtensionsAPI.GetAPIVersion() >= 34` before calling
-`GetFollowerAssignment(actor)`. It returns `follow`, `wait`, `none` for a nonmember,
+`GetFollowerAssignment(actor)`. API 35 adds `work`. Other results are `follow`, `wait`, `none` for a nonmember,
 or `unavailable` while the roster is changing or missing. The order survives
-temporary handoffs. Check the movement owner separately. A waiting Maid still
+temporary handoffs. Check the movement owner separately. A waiting or working Maid still
 counts as a follower, and `IsFollowerMovementActive(actor)` returns false.
 
 ## Followers, leaks and fittings (API 33)
@@ -83,7 +83,9 @@ Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, previe
 - GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
 - ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
 
-## Tool catalog (API 28 to 34)
+## Tool catalog (API 28 to 35)
+
+Version 35 adds `work` to `mme_follower`. Use `wait` to stop working in place or `resume` to follow again.
 
 Version 34 adds `wait` and `resume` to `mme_follower`. Read the current assignment and stamp with `mme_follower_status` before ordering.
 
@@ -135,7 +137,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `34` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
+Returns `35` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
 
 ### Actions and actor details in version 27
 

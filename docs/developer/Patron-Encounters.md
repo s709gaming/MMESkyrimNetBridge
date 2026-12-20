@@ -1,8 +1,12 @@
 # Milk Maid patron encounters
 
-## API v2
+## API v3
 
-GetAPIVersion() returns 2. RequestAutoPatronFeed links an automatic request to its relief episode and game session. MMEPatronEncounterAPI.RequestPatronFeed(maid, patron=None, dialogueMode=0) returns a positive encounter token when queued, zero when rejected. Mode 0 starts the normal search or explicit pair. Mode 2 accepts the chosen dialogue pair. Mode 1 is reserved. Explicit targets receive the same authoritative safety/exclusion checks as random targets. State/failure queries and CancelEncounter accept the token. Each worker retains its most recent encounter. Tokens expire on load. Accepted request does not mean consent or confirmed animation.
+`MMEPatronEncounterAPI.RequestPatronService(maid, patron=None)` is the open-ended Find Patron request. The three default chances are 50% breastfeeding, 25% Milk Show and 25% sex. The menu balances them to 100%. Zero disables a service. Only eligible services enter the draw. Direct dialogue, relief and the original feed API still request breastfeeding.
+
+The public state `feeding` covers active service for compatibility. A Milk Show requires confirmed extraction while the patron watches. Intimacy requires an observed pair and the corresponding framework end event. Work Here uses the same four encounter slots and pays through [daily earnings](Milk-Maid-Followers.md#work-here).
+
+GetAPIVersion() returns 3. RequestAutoPatronFeed links an automatic request to its relief episode and game session. MMEPatronEncounterAPI.RequestPatronFeed(maid, patron=None, dialogueMode=0) returns a positive encounter token when queued, zero when rejected. Mode 0 starts the normal search or explicit pair. Mode 2 accepts the chosen dialogue pair. Mode 1 is reserved. Explicit targets receive the same authoritative safety/exclusion checks as random targets. State/failure queries and CancelEncounter accept the token. Each worker retains its most recent encounter. Tokens expire on load. Accepted request does not mean consent or confirmed animation.
 
 States: preparing, approaching, ready_offer, offering, starting, feeding, aftermath, completed, cancelled, unknown. Up to four separate pairs can run together when the animation backend accepts them. Each pair owns its actors, travel packages, scene callbacks and cleanup. The watchdog runs only during an encounter. It checks preparation and scene release every 0.25 seconds and other phases every second. The final spoken line requests an earlier check. Feeding starts on the first check that confirms both actors are ready and the scene has released them. Startup, dialogue, approach and feeding have bounded deadlines. A Skyrim scene guides the Maid to the customer. When the player is the Maid, MME sends the customer to the player instead. The NPC aims for 120 units and can start talking within 200 if either actor can see the other. Direct dialogue keeps its 180-unit limit. On the first check after five seconds, a stranded NPC can move beside their partner if both are still available, reserved and in the same cell. The player stays in place. During the handoff, the gate and both movement holds are released before backend handoff and on every exit. Existing breastfeeding service owns milk changes and backend animation; the encounter controller checks that exact service/request, not SexLab faction assumptions.
 
@@ -12,7 +16,7 @@ For latency, compare the dialogue preview, candidate filtering, pair preparation
 
 The Prostitution page sets player and NPC pay separately. Both start at 50 gold. Each Maid level adds 1% by default, rounded to the nearest septim. Level 100 doubles pay at that rate. Zero pay selects free dialogue. A paying player customer needs 50 gold on hand. Nobody loses gold.
 
-The Maid needs milk and normally at least 50% fullness. Milk Maid customers are excluded by default. Dialogue, Magelight, searches and API requests use these settings. The pair is checked again before feeding. Only a confirmed finish pays the Maid, once per encounter. Ordinary breastfeeding is unchanged.
+Breastfeeding and Milk Shows normally require 50% fullness. Work Here skips the percentage. Feeding still needs milk and a show needs at least one unit. Intimacy has no milk requirement. Milk Maid customers are excluded by default. Dialogue, Magelight, searches and API requests use these settings. The pair is checked again before feeding. Only a confirmed manual visit pays immediately, once per encounter. Ordinary breastfeeding is unchanged.
 
 Set MMEPatronEncounterCoordinator.Limit() to 1–4 to adjust capacity. Keep the four quest identities and ticket numbering stable. A full queue rejects new offers. Enable Papyrus logging to see the selected pair, timing, completion and payout.
 

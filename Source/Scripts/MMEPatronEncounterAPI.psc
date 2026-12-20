@@ -82,8 +82,8 @@ EndFunction
 
 Int Function RequestWorkPatron(Actor maid, Int epoch) Global
     MMEPatronEncounterController service = Get()
-    MMEActorManager manager = MMEActorManagerAPI.Get()
-    If service && manager && manager.CanDispatchWork(maid, epoch)
+    ; The receiving slot validates the live assignment before searching.
+    If service && maid
         Return service.DispatchPair(maid, None, 3, 0, epoch)
     EndIf
     Return 0

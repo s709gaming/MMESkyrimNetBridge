@@ -130,6 +130,8 @@ int main(int argc, char** argv) {
     Json order = follow;
     order["action"] = "wait";
     assert(run("mme_follower",order,{"stage=waiting"},"follower_wait")["stage"] == "waiting");
+    order["action"] = "work";
+    assert(run("mme_follower",order,{"stage=working"},"follower_work")["stage"] == "working");
     order["action"] = "resume";
     assert(run("mme_follower",order,{"stage=resumed"},"follower_resume")["stage"] == "resumed");
     assert(run("mme_follower",follow,{"stage=STALE"},"follower_follow").contains("hint"));

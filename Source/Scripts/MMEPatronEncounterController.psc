@@ -493,6 +493,9 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Return Reject("below minimum fullness", MMELocalization.Text("Not enough milk for a patron yet."))
     EndIf
     Int price = MMEPatronService.BasePay(playerOffer)
+    If mode == 3 && JsonUtil.GetIntValue(Settings, "workIncome", 1) == 0
+        price = 0
+    EndIf
     If playerReceive && !MMEPatronService.PlayerCanBuy(price)
         Return Reject("player lacks gold", MMELocalization.Text("You need 50 gold for a paid visit."))
     EndIf
@@ -613,7 +616,11 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     GlobalVariable serviceLine = Game.GetFormFromFile(0xF90 + SlotIndex, "MME Extensions - Patron Encounters.esp") as GlobalVariable
     If serviceLine
         If selectedService == "sex"
-            serviceLine.SetValue(2.0)
+            If price > 0
+                serviceLine.SetValue(2.0)
+            Else
+                serviceLine.SetValue(3.0)
+            EndIf
         Else
             serviceLine.SetValue((selectedService == "show") as Float)
         EndIf
@@ -1926,6 +1933,9 @@ Function Finish(Bool success, String reason)
         success = True
     EndIf
     Cleaning = True
+    If !success && WorkVisit && WorkWave && Employer
+        Employer.WorkInterrupted(WorkWave, Epoch)
+    EndIf
     Actor automaticSource = Maid
     Int clientEpisode = AutoEpisode
     Int clientEpoch = AutoEpoch

@@ -2030,6 +2030,7 @@ Event OnMMEMilkingStart(Form actorForm, Int animationSpeed, Int milkingType)
         Return
     EndIf
     Actor milkMaid = actorForm as Actor
+    Int started = StorageUtil.GetIntValue(milkMaid, "MME.Source.Active", 0)
     MMEFullnessState.Block(milkMaid, "mme-milking", True)
     ; Dwemer Mode 4 resets MME's animation flag before this authoritative
     ; start event. Reassert its prepared standing event here so its ordering
@@ -2037,6 +2038,10 @@ Event OnMMEMilkingStart(Form actorForm, Int animationSpeed, Int milkingType)
     MMEDwemerArmor.HandleMMEMilkingStart(milkMaid)
     ConfirmOrCancelAutoSelfMilking(milkMaid)
     If !IsNearbyMilkMaid(milkMaid)
+        Return
+    EndIf
+    ; A short, empty stage can finish while the start handlers are still running.
+    If started && StorageUtil.GetIntValue(milkMaid, "MME.Source.Active", 0) != started
         Return
     EndIf
     ; MME can repeat stage events, so only react to the first start for an actor.

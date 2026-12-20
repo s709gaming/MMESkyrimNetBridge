@@ -23,3 +23,6 @@ sslThreadModel Function NewThread(Float TimeOut = 30.0) Native
 sslThreadController Function GetController(Int tid) Native
 sslThreadController Function GetActorController(Actor ActorRef) Native
 Int Function StartSex(Actor[] Positions, sslBaseAnimation[] Anims, Actor Victim = None, ObjectReference CenterOn = None, Bool AllowBed = True, String Hook = "") Native
+
+Actor[] Function SortActors(Actor[] positions, Bool femaleFirst = True) Native
+sslBaseAnimation[] Function PickAnimationsByActors(Actor[] positions, Int limit = 64, Bool aggressive = False) Native

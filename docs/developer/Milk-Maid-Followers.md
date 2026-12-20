@@ -1,6 +1,6 @@
 # Milk Maid Followers
 
-Use **Hey there!** to invite a registered Milk Maid, ask her to wait or resume, trade with her or dismiss her. The optional plugin places these commands above the existing choices. Load it after MMEAlert.esp and check for later overrides of the same greeting.
+Use **Hey there!** to invite a registered Milk Maid, ask her to wait, work or resume following, trade with her or dismiss her. The optional plugin places these commands above the existing choices. Load it after MMEAlert.esp and check for later overrides of the same greeting.
 
 ## Followers menu
 
@@ -26,9 +26,17 @@ Each occupied wait point uses the matching alias 11–20 on the manager. The ali
 holds a marker until resume or dismissal. Distance changes only affect Follow.
 After loading or an activity, the manager selects the package for the saved order.
 
+## Work Here
+
+Work uses the same 512-unit area as Wait. Changing between them keeps the marker. Resume and dismissal clear it. All three assignments share the ten follower slots. An outside movement owner suspends work.
+
+The manager checks loaded workers on its existing roster update. Native code filters and shuffles candidates. The first confirmed service starts the shared cooldown. A rejected approach alone does not spend it. The default is two encounters every four game hours. A new group waits for the last one to finish.
+
+Each working Maid earns one NPC fee with her level bonus per midnight, even when unloaded. The manager stores the day paid through each slot and catches up after sleep or travel. Switching off Daily Milk Maid Earnings stops payment. Work encounters never add a second fee.
+
 ## Trading
 
-Trade opens after the reply and works while following or waiting. Unlock timed armor first. To change her clothes, take the old outfit and give her one replacement in the same trade. MME only fills an empty body slot. It leaves competing outfits to Skyrim.
+Trade opens after the reply and works while following, waiting or working. Unlock timed armor first. To change her clothes, take the old outfit and give her one replacement in the same trade. MME only fills an empty body slot. It leaves competing outfits to Skyrim.
 
 For followers led by MME, `FollowerTrade.cpp` temporarily reveals eligible default clothing. It matches each piece by its inventory ID when the menu closes. The SKSE save records the actor and outfit if the player took a piece. This prevents Skyrim from recreating the set on area changes. Dismissal or a handoff to another framework releases that protection.
 
@@ -47,7 +55,7 @@ NFF, Sever Actions and SkyrimNet are optional. When another framework controls m
 ## MCP
 
 - Read `mme_follower_status` with `{}` for the roster or `{"actor":"0001A66E"}` for one NPC. Check `controls` and `essentialFollowers`. For one follower, compare `protectedByMME` with `essential`. An NPC can be essential for other reasons.
-- Send `mme_follower` the current `stamp`, `confirm` set to true and one `action`. Include `actor` for `follow`, `wait`, `resume`, `dismiss` or `recheck`. Omit it for `dismiss_all`. A queued recheck needs a fresh status read.
+- Send `mme_follower` the current `stamp`, `confirm` set to true and one `action`. Include `actor` for `follow`, `wait`, `work`, `resume`, `dismiss` or `recheck`. Omit it for `dismiss_all`. A queued recheck needs a fresh status read.
 - Refresh the stamp after an order, setting change or reload. If the roster is busy, read it again. Use `mme_mcm` with `general.followerControls` or `general.essentialFollowers` for the switches. Set `general.followDistance` to `Close`, `Normal` or `Far`.
 - Read `assignment` for the saved order. A waiting Maid reports `anchor` and `anchorDistance`. Gate 0 pauses movement, 1 follows and 2 sandboxes.
 - Check `movementOwner` before diagnosing a stalled follower. An external owner normally means `gate=0` and `pause=external`. A reserved NFF slot can also suppress MME movement. With MME in control, compare `expected` and `observed` once the gate opens.

@@ -52,3 +52,5 @@ EndFunction
 Bool Function IsMilking(Actor target) Global
     Return False
 EndFunction
+
+Bool Function WasMilkRemoved(Actor target) Global Native

@@ -1186,7 +1186,10 @@ String Function Status(Actor who)
                 If observed
                     result += "|observed=" + observed.GetFormID() + "|packageActive=" + (Gates[i].GetValueInt() > 0 && observed == Expected[i])
                 EndIf
-                result += "|distance=" + who.GetDistance(Game.GetPlayer())
+                Float distance = who.GetDistance(Game.GetPlayer())
+                If distance < 1000000.0
+                    result += "|distance=" + distance
+                EndIf
             EndIf
         Else
             result += "|movementOwner=" + MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) + "|assignment=none|blocked=" + CanInvite(who)
@@ -1246,6 +1249,14 @@ Function ConfirmWork(Int wave)
     EndIf
 EndFunction
 
+; Give interrupted actors time to return to their markers before another search.
+Function WorkInterrupted(Int wave, Int epoch)
+    If epoch == Session && wave == WorkWave && wave != ConfirmedWave
+        RetryWork = Utility.GetCurrentRealTime() + 30.0
+        Trace("work interrupted wave=" + wave + " retrySeconds=30")
+    EndIf
+EndFunction
+
 Int Function ActiveWave()
     Return WorkWave
 EndFunction
@@ -1275,7 +1286,7 @@ Function RunWork(Int epoch)
     WorkWave += 1
     While i < candidates.Length && accepted < limit && accepted < 4 && Session == epoch && Ready && !Writing
         Actor who = candidates[i]
-        If OnDuty(who) && Gates[SlotOf(who)].GetValueInt() == 3 && MMEPatronEncounterAPI.RequestWorkPatron(who, epoch) > 0
+        If MMEPatronEncounterAPI.RequestWorkPatron(who, epoch) > 0
             accepted += 1
         EndIf
         i += 1
@@ -1284,7 +1295,11 @@ Function RunWork(Int epoch)
 EndFunction
 
 Bool Function CanDispatchWork(Actor who, Int epoch)
-    Return WorkScanning && Session == epoch && OnDuty(who) && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
+    If !WorkScanning || Session != epoch || !OnDuty(who)
+        Return False
+    EndIf
+    Int slot = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
+    Return slot > 0 && slot <= 10 && Gates[slot].GetValueInt() == 3 && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
 EndFunction
 
 ; The update is in game hours. A long sleep can cross several midnights.

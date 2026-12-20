@@ -664,6 +664,16 @@ Event OnSexLabBreastfeedingEnd(String eventName, String threadIDText, Float numA
     EndIf
 
     If BFIsBusy() && BFBackend != "OStim" && BFThread == threadID
+        ; P+ can deliver End before the Ending stack verifies the pair. Never infer success.
+        Int finishing = BFRequest
+        Int attempts = 0
+        While !BFEnding && !BFCancelled && finishing == BFRequest && attempts < 20
+            Utility.Wait(0.1)
+            attempts += 1
+        EndWhile
+        If BFRequest != finishing || BFThread != threadID || !BFIsBusy() || BFEpoch != MMEExtensionsNative.GetMovementSlapSession()
+            Return
+        EndIf
         BFTraceSexLabBoundary("end received", threadID)
         String endReason = "SexLab scene ended"
         If BFCancelled
