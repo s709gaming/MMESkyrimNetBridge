@@ -2,11 +2,37 @@
 
 ## 📝 Summary
 
-This update focuses on bug fixes, consistency, and better performance, with some extra love for male players outfitting their Milk Maids. After all, you don’t need a pair of your own to manage a dairy farm!
+This update introduces Milk Maid followers, prostitution, and new ways to manage your growing dairy empire through Magelight. We've also improved performance, expanded compatibility, and given male players a little extra love when outfitting their Milk Maids. After all, you don’t need a pair of your own to manage a dairy farm!
 
 ## 🌟 Major Features
 
 - 🐄 **Milk Maid Followers:** A simple new follower system lets up to 10 Milk Maids join you on your adventures, even if they aren’t normally followers. Why buy the milk when the whole dairy can come along?
+  - 🛋️ **Wait Here:** Ask your Milk Maids to stay nearby and make themselves comfortable until you return. Even those melons deserve a little downtime!
+  - 👗 **Trading:** Exchange items and manage your Milk Maids' wardrobes, including their default clothing. Apparently, the Emperor isn't the only one getting a new outfit!
+  - 🛡️ **Essential Followers:** Milk Maid followers can be made essential while accompanying you. Enabled by default. Precious cargo should be handled with care!
+  - ⚔️ **Combat Behavior:** Milk Maids stay out of combat and cower during battle. With OAR and Milk Fullness Idles enabled, they'll clutch their precious assets instead. You watch their backs. They've got the front covered!
+  - 👣 **Follow Distance:** Choose how closely your Milk Maids follow you. They'll even catch up if they fall too far behind. Nobody likes crying over lost milk!
+  - 🤝 **Follower Framework Compatibility:** Milk Maids respect movement orders from Nether's Follower Framework and SeverActions. Too many hands on the udders can get confusing!
+
+- 💋 **Milk Maid Prostitution:** Put those lovely assets to work! Milk Maids can now offer their services to paying customers throughout Skyrim. It's time those girls started earning their keep!
+  - 🛎️ **Patron Services:** Customize the chances of each service in the MCM. Set any service to 0% to disable it. There's something on the menu for everyone!
+    - 🥛 **Breastfeeding:** Serve your patrons fresh milk straight from the source. No bottles, no middleman, no complaints!
+    - 👀 **Milk Show:** Give your patrons a private demonstration of the milking process. Look, but don't touch!
+    - ❤️ **Sex:** For patrons who prefer a little more than a drink. Why settle for refreshments when you can have the full course meal?
+  - 🔍 **Find a Patron:** Send a Milk Maid to find a nearby paying customer through the Magelight UI. A little door-to-door salesmanship never hurt anyone!
+  - 📍 **Work Here:** Assign a Milk Maid to work at her current location through dialogue or the Magelight UI. She'll stay nearby and occasionally approach patrons. Friendly service is now just around the corner. Which corner? That's up to you!
+  - 💰 **Service Fees:** Set separate rates for yourself and your Milk Maids, with an adjustable bonus for each Milk Maid level. Experience pays, especially in this profession!
+  - 🎯 **Patron Preferences:** Adjust the chances of finding male or female patrons and whether other Milk Maids can become customers. Everyone has their type!
+  - ⏳ **Patron Encounters:** Customize how often encounters occur and how many Milk Maids can entertain patrons at once. Let's keep the rush hour manageable!
+  - 🪙 **Daily Earnings:** On-duty Milk Maids automatically earn one customer's pay at midnight, even without an encounter. Some of their best work happens off-screen!
+  - 📈 **Milk Market Bonuses:** High demand increases local earnings for all Milk Maids, while a Milk Craze rewards the favored milk type. Both bonuses are configurable and stack. Every town has its tastes, and yesterday it was Breton or bust!
+
+- 🧙 **Magelight UI Management:** Manage your growing dairy empire from the convenience of your Magelight UI. Who needs a steward when you've got a little magic?
+  - 📋 **Milk Maid Roster:** View your Milk Maids alphabetically, along with their current assignments, market regions and applicable earnings bonuses. Finally, a little order in the milk business!
+  - 🧲 **Follower Commands:** Ask your Milk Maids to follow, wait, work or teleport to you. That's what we call animal magnetism!
+  - 🪙 **Collect Gold:** Collect all carried gold from an individual Milk Maid or everyone at once, including their personal savings. What's yours is mine, and what's mine is also mine!
+  - 📖 **Magelight UI Ledger:** Track local demand, active Milk Crazes, remaining days, and working Milk Maids across Skyrim. Keeping the books is easy. Getting the girls to declare their tips is another matter!
+
 - ⚒️ **Armor Fittings for Followers:** Ask a blacksmith, alchemist, or court mage to add or remove fittings on a nearby Milk Maid’s armor. Gentlemen, now you can gift your ladies a little something to keep their cups overflowing!
 
 ## 🔧 Minor Features
@@ -16,8 +42,11 @@ This update focuses on bug fixes, consistency, and better performance, with some
 
 - 💧 **Milk Leak Effect:** The new dropdown under MCM → Body lets you pick one leak effect at a time so they don’t overlap. One set of leaks is plenty!
 
+- 🧠 **SkyrimNet Integration:** Milk Maids can now agree to follow you, wait, work, find a patron or hand over their earnings through conversation. Finally, employees who understand verbal instructions!
+
 ## ✨ Improvements
 
+- 📑 **MCM Organization:** Reorganized settings and improved descriptions throughout the MCM. Finding the right button should be easier than finding a willing patron!
 - 🔐 **SkyrimNet Armor Confirmation:** SkyrimNet now asks before adding or removing fittings on your armor or an ally’s. Now maybe the alchemist won’t slip tentacles under your armor without your consent!
 - 💬 **Faster Conversations:** Vendors and patrons respond quicker with fewer unnecessary checks, less Papyrus and more native code. Honestly, how much thought does an offer of fresh milk really require?
 - ⚡ **Improved Chest Trap Logic:** Chests now decide what to do with you much faster. “90% faster, we swear!” said the same chest that promised it was safe to open.
