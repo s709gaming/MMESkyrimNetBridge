@@ -99,6 +99,29 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 > See [Original MME Fixes & Optimizations](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/docs/Original-MME-Fixes.md) for the full list.
 
+## 🐄 Milk Maid Followers
+
+- 👣 **Follow Me:** Choose **Hey there!** to invite up to 10 Milk Maids on a milky adventure, even if they aren’t normally followers!
+- 🛋️ **Wait Here:** Let your Milk Maids wander nearby and make themselves comfortable until you ask them to follow again. Even those melons deserve a little downtime!
+- 👗 **Trading:** Exchange items and manage your Milk Maids’ wardrobes, including their default clothing.
+- 🛡️ **Essential Followers:** Keep your followers safe with optional Essential protection, enabled by default. Precious cargo should be handled with care!
+- ⚔️ **Combat Behavior:** Milk Maids stay out of combat and cower during battle. With OAR and Milk Fullness Idles enabled, they'll clutch their precious assets instead. You watch their backs. They've got the front covered!
+- 👣 **Follow Distance:** Choose how closely your Milk Maids follow you. They'll even catch up if they fall too far behind!
+- 🤝 **Follower Compatibility:** Milk Maids respect movement orders from Nether's Follower Framework and SeverActions.
+
+## 💋 Milk Maid Prostitution
+
+- 🛎️ **Patron Services:** Customize the chances of each service under **MCM → Prostitution**. Set any service to 0% to disable it!
+  - 🥛 **Breastfeeding:** Serve fresh milk straight from the source!
+  - 👀 **Milk Show:** Give your patrons a private milking demonstration. Look, but don't touch!
+  - ❤️ **Sex:** For customers who prefer the full course meal!
+- 🔍 **Find a Patron:** Send a Milk Maid to find a nearby paying customer through Magelight UI.
+- 📍 **Work Here:** Assign Milk Maids to work at their current location through dialogue or Magelight UI. Friendly service is just around the corner!
+- 💰 **Service Fees:** Customize your rates and earn more with each Milk Maid level.
+- 🎯 **Patron Preferences:** Adjust the chances of finding male or female customers and whether other Milk Maids can become patrons.
+- 🪙 **Daily Earnings:** Working Milk Maids automatically earn one customer's pay at midnight, even without an encounter.
+- 📈 **Milk Market Bonuses:** Earn extra gold during periods of high demand and matching Milk Crazes. Both bonuses stack!
+
 ## 🤖 Skyrim.Net Integration
 
 > [Skyrim.Net](https://github.com/FatelessAI/SkyrimNet-GamePlugin)
@@ -134,30 +157,22 @@ Main requirement: Milk Mod Economy (and its requirements)
 - **[OStimNet](https://www.nexusmods.com/skyrimspecialedition/mods/169603) & [SkyrimNet SexLab](https://github.com/GoodProvider/SkyrimNet_SexLab):** Start and narrate intimate scenes using your favorite framework after successfully flirting with someone.
 - **Delectatio-Ed Dominium:** Let AI NPCs get NAUGHTY! Sexy poses, struggling animations, and dominant roleplay. Get your bondage gear ready!
 
-## 🤖 Magelight UI Integration
+## 🧙 Magelight UI Integration
 
 > [Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303)
 >
 > Open through the MCM or press Numpad Minus (default hotkey).
 
-- See how horny and milky your busty livestock are in one dashboard.
-- Shortcuts to milk, make NPCs drink milk, enable automatic milking, or send a Milk Maid looking for **Thirsty Patrons**.
-- Customize how lewd your Milk Maids behave with editable instructions.
-- Edit lewd in-game messages to your liking.
-
-## 🤖 Your Personal AI Milk Manager
-
-> Requires [SkyLink AI](https://www.nexusmods.com/skyrimspecialedition/mods/175682) or [Skyrim.Net’s built-in MCP server](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/docs/FEATURES.md#mcp-server-claude-editors-custom-ai-tools).
-
-- Let Claude or ChatGPT Desktop check on your Milk Maids, adjust MCM settings and troubleshoot problems while you play!
-- Adjust milk levels, relieve soreness, change breast growth and escape troublesome armor.
-- **“Hey Claude, get me out of this damn milking bra!”**
-
-> 💡 Load your save and tell your AI assistant to read [`MME-MCP-START-HERE.md`](MME-MCP-START-HERE.md) in your MME Extensions folder.
+- 📋 **Milk Maid Roster:** See how horny and milky your busty livestock are, along with their current assignments and market bonuses!
+- 🥛 **Quick Actions:** Milk yourself, give NPCs milk, enable automatic milking, or send a Milk Maid looking for a thirsty patron.
+- 🧲 **Follower Management:** Ask your Milk Maids to follow, wait, work, or teleport directly to you. That's what we call animal magnetism!
+- 💰 **Collect Gold:** Empty an individual Milk Maid's purse or collect everyone's gold at once. Yes, that includes their personal savings!
+- 📖 **Milk Market Ledger:** Track local demand, active Milk Crazes, remaining days, and working Milk Maids across Skyrim. Keeping the books has never been so rewarding!
+- 🧠 **AI Instructions:** Customize how lewd your Milk Maids behave through editable Skyrim.Net instructions.
+- 💬 **Custom Messages:** Rewrite naughty in-game messages to suit your personal tastes!
 
 ## 🥛 Breastfeeding Seduction
 
-- **Thirsty Patrons:** Use this button in [Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303) to send a Milk Maid looking for a random nearby patron. This shortcut requires Magelight UI.
 - **Hey There:** Pick a specific target and make them a flirtatious offer through dialogue.
 - **Spontaneous Offers:** A full Milk Maid who needs relief may offer a thirsty patron a drink on her own.
 
@@ -180,6 +195,14 @@ Main requirement: Milk Mod Economy (and its requirements)
 - Milk Maids react to fullness, milking, restraints, and erotic armor.
 - Sensual moaning and tit-slapping sound effects.
 
+### 🍈 Breast Growth & Weight
+
+> [BodySlide](https://www.nexusmods.com/skyrimspecialedition/mods/201) | [SLIF NG](https://www.nexusmods.com/skyrimspecialedition/mods/192276?tab=description)
+
+- 🍑 BodySlide scaling makes Milk Maids progressively more voluptuous as they level up.
+- 🍈 Optional movement speed and carry-weight penalties reflect the burden of your growing assets.
+- 👏 Customize the delicious sounds of your bouncing assets while walking, running, sprinting and jumping!
+
 ### 🙈 Breast-Covering Animations
 
 > Requires [Open Animation Replacer (OAR)](https://www.nexusmods.com/skyrimspecialedition/mods/92109) 3.2.1 or newer.
@@ -196,7 +219,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 > Find the nipple settings in the **Body** section of the MCM.
 
-## 📦 Trapped Treasure Chests
+## 🪤 Lewd Dungeon Traps
 
 > [Tentacle Armor](https://www.nexusmods.com/skyrimspecialedition/mods/62644?tab=files) | [Devious Dwemer Cuirass](https://www.loverslab.com/files/file/23018-dwarven-devious-cuirass-3ba-seae/) | [Hermaeus Mora Priestess Armor](https://www.nexusmods.com/skyrimspecialedition/mods/49677)
 
@@ -224,14 +247,6 @@ Main requirement: Milk Mod Economy (and its requirements)
 - 🧪 Alchemists and Court Wizards can fit devious tentacles beneath ordinary armor.
 - 👙 Treasure chests can corrupt the chest armor you're wearing with milk-thirsty tentacles or devious Dwemer attachments. Time to see the blacksmith!
 
-## 🍈 Breast Growth & Weight
-
-> [BodySlide](https://www.nexusmods.com/skyrimspecialedition/mods/201) | [SLIF NG](https://www.nexusmods.com/skyrimspecialedition/mods/192276?tab=description)
-
-- 🍑 BodySlide scaling makes Milk Maids progressively more voluptuous as they level up.
-- 🍈 Optional movement speed and carry-weight penalties reflect the burden of your growing assets.
-- 👏 Customize the delicious sounds of your bouncing assets while walking, running, sprinting and jumping!
-
 ## 👙 Armor Stripping
 
 - Growing breasts can burst free of an increasingly inadequate wardrobe!
@@ -258,6 +273,16 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 - Enhances milk effects from Maven Black-Briar, Danica, and other MILFs transformed into busty bimbos by this naughty quest add-on.
 - Skyrim.Net adds AI roleplay and free voiced dialogue through PocketTTS.
+
+## 🤖 Your Personal AI Milk Manager
+
+> Requires [SkyLink AI](https://www.nexusmods.com/skyrimspecialedition/mods/175682) or [Skyrim.Net’s built-in MCP server](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/docs/FEATURES.md#mcp-server-claude-editors-custom-ai-tools).
+
+- Let Claude or ChatGPT Desktop check on your Milk Maids, adjust MCM settings and troubleshoot problems while you play!
+- Adjust milk levels, relieve soreness, change breast growth and escape troublesome armor.
+- **“Hey Claude, get me out of this damn milking bra!”**
+
+> 💡 Load your save and tell your AI assistant to read [`MME-MCP-START-HERE.md`](MME-MCP-START-HERE.md) in your MME Extensions folder.
 
 # ✨ Minor Features
 
