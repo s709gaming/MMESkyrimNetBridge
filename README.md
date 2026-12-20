@@ -1,6 +1,6 @@
 🥛 Milk Mod Economy EXTENSIONS
 
-Release status: 2.0.0\
+Release status: 2.1.0 Beta\
 Main requirement: Milk Mod Economy (and its requirements)
 
 📥 Download:\
@@ -14,24 +14,27 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ## 🍒 Overview
 
-- **What?** MME is an erotic fantasy mod that makes Skyrim delightfully lewd!
-- **Who?** Primarily female characters and connoisseurs of generous feminine curves.
+- **What?** Milk, titties, and enough sexual perversions to make Dibella blush! Enjoy intimate services, lewd dungeon traps, ever-growing curves, and a booming dairy economy. Literally.
+- **Who?** Both men and women! Naturally, the ladies have a couple of rather large advantages.
 - **Customization?** EVERYTHING is optional, adjustable, and tailored to YOUR naughty tastes!
 
 ## 😈 What to Expect
 
-- **🎙️ AI Girlfriends:** Talk naturally to your AI sweethearts through a microphone. Flirt, seduce, and milk them! They'll respond with dialogue and in-game actions, fully aware of MME's mechanics.
+- **🍑 Lewd Corruption:** Become a Milk Maid or turn your favorite ladies into Milk Maids! Enjoy ever-growing milky curves, bouncing titties, embarrassing leaks, and armor bursting at the seams!
 
-*Requires Skyrim.net. Basic setup costs roughly $0.35–$0.50/hour. A private playing area is highly recommended!*
+- **🥛 Got Milk?** Drink it, sell it, or serve it straight from the source! Drinking milk makes your titties grow, gets you horny, and triggers your favorite arousal mod's effects. Must be something in the milk!
 
-- **🍑 Lewd Corruption:** The more you or your followers are milked, the bustier, thiccer, and more outrageously voluptuous you become!
-- **🍈 Erotic Flavor:** As your melons ripen throughout the day, expect:
-  - Perverted thoughts and deliciously naughty temptations.
-  - Bouncy tit-slapping sounds and sensual moans.
-  - Armor popping right off, unable to contain your magnificent proportions!
-  - Milk-laden curves weighing you down, reducing movement speed and carry weight.
-- **🥛 Drinking Milk:** Trigger your favorite arousal mod's effects, including lewd animations and bodily reactions, for men and women!
-- **⛓️ Devious Armor:** Dungeon traps, blacksmiths, alchemists, and court mages can outfit you with wicked milking contraptions beneath your armor. Enjoy secret stimulation and deliciously embarrassing thrills!
+- **💋 Intimate Services:** Offer breastfeeding, private milk shows, or something a little more personal. There's more than one way to milk a customer!
+
+- **🐄 Your Dairy Empire:** Recruit up to 10 Milk Maid followers, dress them up, put them to work, and manage your growing dairy empire through Magelight UI. Time to milk those profits!
+
+- **🪱 Lewd Dungeon Traps:** Encounter thirsty mimics, dungeon worms, magical curses, and the occasional tentacled surprise. Even the treasure chests want a taste of your milk!
+
+- **⛓️ Devious Armor:** Discover living armor, naughty parasites, and Dwemer devices that secretly milk you beneath your clothing. Freshly squeezed, wherever you go!
+
+- **🎙️ AI Sweethearts:** Talk naturally to your favorite NPCs through a microphone. Flirt, seduce, and milk them! They'll respond with dialogue and in-game actions, fully aware of your milky misadventures.
+
+*AI interactions require Skyrim.Net. Budget roughly $0.30–$0.50/hour with affordable models. For easy setup, try [Fateless AI](https://fateless.ai/inference). [One player](https://www.reddit.com/r/skyrimmods/comments/1y70u21/skyrimnet_review_incredibly_engaging_and/) stretched $10 in credits to 30 hours by paying separately for dialogue. A private playing area is highly recommended!*
 
 ## 🆘 Something Gone Tits Up?
 
