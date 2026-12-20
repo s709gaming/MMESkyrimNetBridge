@@ -2,7 +2,7 @@
 
 ## 📝 Summary
 
-This update introduces Milk Maid followers, prostitution, and new ways to manage your growing dairy empire through Magelight. We've also improved performance, expanded compatibility, and given male players a little extra love when outfitting their Milk Maids. After all, you don’t need a pair of your own to manage a dairy farm!
+This beta introduces Milk Maid followers, prostitution, and new ways to manage your growing dairy empire through Magelight. With so many new features and a dedicated QA department consisting entirely of me, a few bugs may have slipped through the cracks! Every feature has received a basic playtest, but those pesky little bugs are surprisingly good at hiding. Bug reports and Papyrus logs are always appreciated! After all, I'd rather be chasing Milk Maids than bugs!
 
 ## 🌟 Major Features
 
