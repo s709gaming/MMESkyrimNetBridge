@@ -202,6 +202,38 @@ for (int slot=0;slot<suffixes.Length;slot++)
   topic.Responses.Insert(0,paid);
  }
 }
+// Keep existing topic IDs and turn callbacks. Each pair chooses its own replies.
+void AddService(int slot, GlobalShort service, int value, string[] lines) {
+ for(int turn=1;turn<=4;turn++) {
+  var topic=mod.DialogTopics.Single(t=>t.EditorID=="MMEExt_PatronLine"+turn+suffixes[slot]);
+  var template=topic.Responses.Last();
+  var variant=new DialogResponses(mod.GetNextFormKey(),SkyrimRelease.SkyrimSE) {
+   Flags=template.Flags!.DeepCopy(), VirtualMachineAdapter=template.VirtualMachineAdapter!.DeepCopy(),
+   PreviousDialog=new FormLinkNullable<IDialogResponsesGetter>()
+  };
+  var text=template.Responses.Single().DeepCopy();
+  text.Text=lines[turn-1];
+  variant.Responses.Add(text);
+  var test=new GetGlobalValueConditionData();
+  test.Global.Link.SetTo(service.FormKey);
+  variant.Conditions.Add(new ConditionFloat{Data=test,ComparisonValue=value,CompareOperator=CompareOperator.EqualTo});
+  topic.Responses.First().PreviousDialog.SetTo(variant.FormKey);
+  topic.Responses.Insert(0,variant);
+ }
+}
+var services=new List<GlobalShort>();
+for(int slot=0;slot<suffixes.Length;slot++) {
+ var service=new GlobalShort(new FormKey(mod.ModKey,(uint)(0xF90+slot)),SkyrimRelease.SkyrimSE)
+ {EditorID="MMEExt_PatronService"+suffixes[slot],Data=0};
+ mod.Globals.Add(service);
+ services.Add(service);
+ AddService(slot, service, 1, new[]{
+  "Actually, could I watch you milk those beauties instead? I do love a good show!",
+  "Keep your hands on your purse, darling. I'll handle the girls!",
+  "Bravo! Do the girls take tips?",
+  "They sure do, darling! Slip it right between them. A lady's got to keep her coin somewhere!"
+ });
+}
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[0]))!);mod.WriteToBinary(args[0]);
 var check=SkyrimMod.CreateFromBinary(args[0],SkyrimRelease.SkyrimSE);
 var masters=check.ModHeader.MasterReferences.Select(x=>x.Master.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);

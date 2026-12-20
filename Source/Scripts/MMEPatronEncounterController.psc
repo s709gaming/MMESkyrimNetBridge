@@ -463,7 +463,10 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Return Reject("dialogue pair no longer in range", MMELocalization.Text("This Milk Maid is unavailable right now."))
     EndIf
     String selectedService = "feed"
-    If !MMEPatronOptions.Ready(source, selectedService, False)
+    If MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode)
+        selectedService = MMEPatronOptions.Choose(source, False)
+    EndIf
+    If selectedService == "" || !MMEPatronOptions.Ready(source, selectedService, False)
         Return Reject("below minimum fullness", MMELocalization.Text("Not enough milk for a patron yet."))
     EndIf
     Int price = MMEPatronService.BasePay(playerOffer)
@@ -494,7 +497,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     Float backendCheckAt = Utility.GetCurrentRealTime()
     String readyBackend = feed.AvailableBFBackend()
     Trace("timing | backend=" + readyBackend + " | seconds=" + (Utility.GetCurrentRealTime() - backendCheckAt))
-    If readyBackend == ""
+    If selectedService == "feed" && readyBackend == ""
         If Game.GetModByName("SexLab.esm") == 255
             Return Reject("SexLab missing and OStim unavailable", MMELocalization.Text("SexLab is not installed and OStim is not ready."))
         EndIf
@@ -582,6 +585,14 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Alarm("missing patron dialogue setting")
         Return 0
     EndIf
+    GlobalVariable serviceLine = Game.GetFormFromFile(0xF90 + SlotIndex, "MME Extensions - Patron Encounters.esp") as GlobalVariable
+    If serviceLine
+        serviceLine.SetValue((selectedService == "show") as Float)
+    ElseIf selectedService != "feed"
+        Alarm("missing patron service dialogue")
+        Return 0
+    EndIf
+    Trace("service selected | kind=" + selectedService)
     ServiceKind = selectedService
     WorkVisit = False
     AgreedPay = price
@@ -1345,6 +1356,72 @@ Function TraceBlockedPair(MMEDebug feed)
     EndIf
 EndFunction
 
+; The original spell owns the Maid. Keep the customer's standing package until it ends.
+Bool ShowStarted
+Bool ShowFinished
+Int ShowSession
+Float ShowStopAt
+Bool Observing
+
+Bool Function BeginShow()
+    If !MMEPatronOptions.CanShow(Maid)
+        Return False
+    EndIf
+    ShowStarted = False
+    ShowFinished = False
+    ShowSession = 0
+    RegisterForModEvent("MilkQuest.StartMilkingMachine", "ShowStart")
+    RegisterForModEvent("MilkQuest.StopMilkingMachine", "ShowStop")
+    Observing = True
+    Patron.SetLookAt(Maid)
+    Return MMESelfMilking.StartExisting(Maid, False, False, True)
+EndFunction
+
+Event ShowStart(Form who, Int speed, Int kind)
+    If Observing && who == Maid && !ShowStarted && Epoch == MMEExtensionsNative.GetMovementSlapSession()
+        ShowSession = StorageUtil.GetIntValue(Maid, "MME.Source.Active", 0)
+        ShowStarted = ShowSession > 0
+        Trace("show started")
+    EndIf
+EndEvent
+
+Event ShowStop(Form who, Int speed, Int kind)
+    If Observing && who == Maid && ShowStarted && Epoch == MMEExtensionsNative.GetMovementSlapSession()
+        ShowStopAt = Utility.GetCurrentRealTime()
+        ShowFinished = True
+    EndIf
+EndEvent
+
+Function StopWatching()
+    If Observing
+        Observing = False
+        UnregisterForModEvent("MilkQuest.StartMilkingMachine")
+        UnregisterForModEvent("MilkQuest.StopMilkingMachine")
+        If Patron
+            Patron.ClearLookAt()
+        EndIf
+    EndIf
+EndFunction
+
+String Function ShowState()
+    If ShowFinished
+        ; The stop event precedes bottle accounting and armor restoration.
+        If MMEMilkingSource.GetLastSession(Maid) != ShowSession
+            If Utility.GetCurrentRealTime() - ShowStopAt < 20.0
+                Return "started"
+            EndIf
+            Return "aborted"
+        EndIf
+        If MMEMilkingSource.WasMilkRemoved(Maid)
+            Return "completed"
+        EndIf
+        Return "aborted"
+    ElseIf ShowStarted
+        Return "started"
+    EndIf
+    Return "starting"
+EndFunction
+
 Function AdvanceEncounter()
     If !Busy()
         Return
@@ -1357,7 +1434,11 @@ Function AdvanceEncounter()
     String feedState = ""
     ; A completed visit earns its fee even if the goodbye is interrupted.
     If Phase == "starting" || Phase == "feeding"
-        feedState = feed.GetBreastfeedingRequestState(FeedRequest)
+        If ServiceKind == "show"
+            feedState = ShowState()
+        Else
+            feedState = feed.GetBreastfeedingRequestState(FeedRequest)
+        EndIf
         If feedState == "completed"
             If AutoEpisode > 0 && !AutoFeedingObserved
                 AutoFeedingObserved = True
@@ -1377,7 +1458,12 @@ Function AdvanceEncounter()
         Finish(False, "patron offers disabled")
         Return
     EndIf
-    Int facts = MMEExtensionsNative.PatronPairFacts(Maid, Patron)
+    Int facts = 0
+    If Observing && !ShowFinished
+        facts = MMEExtensionsNative.PatronShowFacts(Maid, Patron, MMEState.Milk().BeingMilkedPassive)
+    Else
+        facts = MMEExtensionsNative.PatronPairFacts(Maid, Patron)
+    EndIf
     If facts == 0 || facts == 2
         Finish(False, "maid became unavailable")
         Return
@@ -1581,12 +1667,20 @@ Function AdvanceEncounter()
                 EndIf
             EndIf
         ElseIf feedState == "completed"
+            If ServiceKind == "show"
+                StopWatching()
+                ReleasePreparation()
+            EndIf
             Phase = "aftermath"
             Deadline = Utility.GetCurrentRealTime() + 8.0
             AfterScene.Start()
             Trace("aftermath requested | feeding completed")
         ElseIf feedState == "aborted" || feedState == "unknown"
-            Finish(False, "feeding " + feedState + ": " + feed.GetBreastfeedingRequestFailure(FeedRequest))
+            If ServiceKind == "feed"
+                Finish(False, "feeding " + feedState + ": " + feed.GetBreastfeedingRequestFailure(FeedRequest))
+            Else
+                Finish(False, ServiceKind + " ended without confirmed service")
+            EndIf
             Return
         EndIf
     ElseIf Phase == "aftermath"
@@ -1637,7 +1731,11 @@ Function AdvanceEncounter()
             Return
         EndIf
         ReleasePose()
-        ReleasePreparation()
+        If ServiceKind == "show"
+            MMEActorPreparation.Release(Maid, Owner, "Milk Show")
+        Else
+            ReleasePreparation()
+        EndIf
         ReleasePlayerMovement()
         ; Releasing the holds lets another conversation take control.
         If CancelRequested || Epoch != MMEExtensionsNative.GetMovementSlapSession() || Maid.IsInDialogueWithPlayer() || Patron.IsInDialogueWithPlayer()
@@ -1645,6 +1743,15 @@ Function AdvanceEncounter()
             Return
         EndIf
         Phase = "starting"
+        If ServiceKind == "show"
+            Deadline = Utility.GetCurrentRealTime() + 30.0
+            If !BeginShow()
+                Finish(False, "show declined")
+                Return
+            EndIf
+            ScheduleEncounterUpdate()
+            Return
+        EndIf
         FeedRequest = feed.RequestBreastfeeding(Maid, Patron, "PatronEncounter")
         Deadline = Utility.GetCurrentRealTime() + 45.0
         Trace("breastfeeding handoff | request=" + FeedRequest + " | seconds after last line=" + (Utility.GetCurrentRealTime() - LastLineAt))
@@ -1714,6 +1821,7 @@ Function Finish(Bool success, String reason)
     If AfterScene != None && AfterScene.IsPlaying()
         AfterScene.Stop()
     EndIf
+    StopWatching()
     If FeedRequest > 0 && !success
         MMEDebug feed = FeedingService()
         If feed != None

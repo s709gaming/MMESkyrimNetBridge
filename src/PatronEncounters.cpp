@@ -3,16 +3,17 @@
 #include <RE/P/PackUnpackImpl.h>
 #include <RE/N/NativeFunction.h>
 #include <RE/P/PlayerCharacter.h>
+#include <RE/S/SpellItem.h>
 
 namespace MME::Patrons {
     namespace {
         Reservations pairs;
 
-        bool available(RE::Actor* actor, RE::PlayerCharacter* player) {
+        bool available(RE::Actor* actor, RE::PlayerCharacter* player, bool performing = false) {
             if (!actor || actor->IsDeleted() || actor->IsDisabled() || actor->IsDead() ||
                 actor->IsChild() || !actor->Is3DLoaded() || actor->IsInCombat() || actor->IsOnMount()) return false;
             auto* state = actor->AsActorState();
-            if (!state || state->IsUnconscious() || state->GetLifeState() == RE::ACTOR_LIFE_STATE::kDying ||
+            if (!state || (!performing && state->IsUnconscious()) || state->GetLifeState() == RE::ACTOR_LIFE_STATE::kDying ||
                 state->GetSitSleepState() >= RE::SIT_SLEEP_STATE::kWantToSleep) return false;
             if (actor == player) return true;
             auto* npc = RE::TESForm::LookupByID<RE::BGSKeyword>(0x13794);
@@ -21,10 +22,10 @@ namespace MME::Patrons {
         }
 
         // A single game-thread read. Papyrus decides which conditions matter at this stage.
-        int Facts(RE::StaticFunctionTag*, RE::Actor* first, RE::Actor* second) {
+        int pairFacts(RE::Actor* first, RE::Actor* second, bool performing) {
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (!player || !first) return 0;
-            if (!available(first, player)) return 2;
+            if (!available(first, player, performing)) return 2;
             if (!second) return 1;
             if (first == second || !available(second, player)) return 4;
             int result = 1;
@@ -34,6 +35,15 @@ namespace MME::Patrons {
             if (first->GetCurrentScene() || second->GetCurrentScene()) result |= 64;
             if (first->GetParentCell() != second->GetParentCell()) result |= 128;
             return result;
+        }
+
+        int Facts(RE::StaticFunctionTag*, RE::Actor* first, RE::Actor* second) {
+            return pairFacts(first, second, false);
+        }
+
+        // MilkQUEST sets the performing NPC unconscious during its own standing animation.
+        int ShowFacts(RE::StaticFunctionTag*, RE::Actor* maid, RE::Actor* observer, RE::SpellItem* active) {
+            return pairFacts(maid, observer, maid && active && maid->HasSpell(active));
         }
 
         std::vector<float> Travel(RE::StaticFunctionTag*, RE::Actor* maid, RE::Actor* patron, bool patronOnly) {
@@ -64,6 +74,7 @@ namespace MME::Patrons {
     void Reset(std::uint32_t session) { pairs.reset(session & 0x7FFFFFFFu); }
 
     void Register(RE::BSScript::IVirtualMachine* vm) {
+        vm->RegisterFunction("PatronShowFacts", "MMEExtensionsNative", ShowFacts);
         vm->RegisterFunction("PatronPairFacts", "MMEExtensionsNative", Facts);
         vm->RegisterFunction("PatronTravelFacts", "MMEExtensionsNative", Travel);
         vm->RegisterFunction("ReservePatronPair", "MMEExtensionsNative", Reserve);

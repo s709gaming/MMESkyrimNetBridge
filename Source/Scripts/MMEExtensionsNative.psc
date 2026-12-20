@@ -62,6 +62,7 @@ Int Function GetArousalFrameworkKind(Quest frameworkQuest) Global Native
 Actor[] Function GetNearbyActors(Float radius) Global Native
 
 ; 1 ready, 2/4 unavailable, 8 hostile, 16/32 sitting, 64 in scene, 128 different cells.
+Int Function PatronShowFacts(Actor maid, Actor observer, Spell active) Global Native
 Int Function PatronPairFacts(Actor firstActor, Actor secondActor = None) Global Native
 ; Distance and visibility within talking range. Empty if either actor left.
 Float[] Function PatronTravelFacts(Actor maid, Actor customer, Bool customerViewOnly = False) Global Native
