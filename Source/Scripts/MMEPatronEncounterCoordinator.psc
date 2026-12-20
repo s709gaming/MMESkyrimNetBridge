@@ -23,23 +23,11 @@ MMEPatronEncounterController Function Slot(Int index) Global
 EndFunction
 
 Bool Function PatronReserved(Actor target) Global
-    If !target
-        Return False
-    EndIf
-    Int i = 0
-    Int count = Limit()
-    While i < count
-        MMEPatronEncounterController worker = Slot(i)
-        If worker && worker.HasActor(target)
-            Return True
-        EndIf
-        i += 1
-    EndWhile
-    Return False
+    Return target && MMEExtensionsNative.PatronReserved(target, 0, True)
 EndFunction
 
 Bool Function Reserved(Actor target) Global
-    Return PatronReserved(target) || MMEGroupShoutController.WorkerForActor(target) != None
+    Return target && MMEExtensionsNative.PatronReserved(target)
 EndFunction
 
 MMEPatronEncounterController Function Available() Global

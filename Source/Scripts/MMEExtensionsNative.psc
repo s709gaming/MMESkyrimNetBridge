@@ -60,6 +60,17 @@ Int Function GetArousalFrameworkKind(Quest frameworkQuest) Global Native
 
 ; Returns the player followed by living, loaded actors in the same cell and radius.
 Actor[] Function GetNearbyActors(Float radius) Global Native
+
+; 1 ready, 2/4 unavailable, 8 hostile, 16/32 sitting, 64 in scene, 128 different cells.
+Int Function PatronPairFacts(Actor firstActor, Actor secondActor = None) Global Native
+; Distance and visibility within talking range. Empty if either actor left.
+Float[] Function PatronTravelFacts(Actor maid, Actor customer, Bool customerViewOnly = False) Global Native
+; Positive ticket, zero for a busy actor, -1 for a busy slot, -2 for invalid input.
+Int Function ReservePatronPair(Int slot, Actor maid, Actor customer, Int epoch) Global Native
+Bool Function SelectPatron(Int ticket, Actor maid, Actor customer, Int epoch) Global Native
+Bool Function PatronReserved(Actor target, Int exceptTicket = 0, Bool patronsOnly = False) Global Native
+Bool Function ReleasePatronPair(Int ticket, Int epoch) Global Native
+
 ; Nearby customers, closest to the Maid first. Recheck the chosen pair before starting.
 Actor[] Function GetPatronCandidates(Actor maid, Actor excluded, Faction excludedMaids) Global Native
 ; Artisan services also reach nearby actors across outdoor cell boundaries.

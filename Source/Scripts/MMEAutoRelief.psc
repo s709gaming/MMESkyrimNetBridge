@@ -13,6 +13,9 @@ Bool Function Current(Actor target, Int episode) Global
     Return target != None && Phase(target) > 0 && StorageUtil.GetIntValue(target, Root() + "Episode", 0) == episode && StorageUtil.GetIntValue(target, Root() + "Epoch", -1) == MMEExtensionsNative.GetMovementSlapSession()
 EndFunction
 Function Trace(Actor target, String detail) Global
+    If !MMELog.IsDiagnosticEnabled()
+        Return
+    EndIf
     MMELog.MasterDiagnostic("[MME Auto Relief] actor=" + target + " | episode=" + StorageUtil.GetIntValue(target, Root() + "Episode", 0) + " | epoch=" + StorageUtil.GetIntValue(target, Root() + "Epoch", -1) + " | phase=" + Phase(target) + " | " + detail)
 EndFunction
 Function Alarm(Actor target, String reason) Global

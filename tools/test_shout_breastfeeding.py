@@ -25,6 +25,19 @@ class Tests(unittest.TestCase):
   globals_=', '.join(k for k in self.ns if k.startswith('BF'))
   for name,args in [('BFIsBusy',''),('ReportToolScene',''),('BFTerminal','completed, reason'),('GetBreastfeedingRequestState','requestID'),('GetBreastfeedingRequestBackend','requestID'),('GetBreastfeedingRequestFailure','requestID'),('CancelBreastfeedingRequest','requestID'),('BFWatchdog','')]:
    py=translate(name,args,source).splitlines();py.insert(1,'    global '+globals_);exec('\n'.join(py),self.ns)
+ def test_one_watchdog_update_for_shared_or_standalone_request(self):
+  code=translate('HandleWatchdogUpdate','',D.replace('MME_MilkingDone; OStim','MME_MilkingDone, OStim'))
+  exec(code.replace('def HandleWatchdogUpdate():','def HandleWatchdogUpdate():\n    global ActiveEndGraceUntil, ActiveMMEStarted, ActiveMMECompleted'),self.ns)
+  self.ns.update(ActiveSession=True,ActiveLaunching=False,ActiveStartupConfirmed=True,ActiveMMEStarted=False,
+   ActiveSessionID=123,ActiveThreadID=1,ActiveMilkSource=self.actor,ActiveDrinker=self.actor,
+   ActiveOwnsThread=True,StillOwnsThread=lambda:True,StartupIdentityMatches=lambda *args:True,
+   BFState='started',BFCaller='PatronEncounter',ActiveEndGraceUntil=0)
+  self.ns['HandleWatchdogUpdate']()
+  self.assertEqual([True],self.ticks)
+  self.ticks.clear()
+  self.ns.update(ActiveSession=False,BFBackend='SexLab')
+  self.ns['HandleWatchdogUpdate']()
+  self.assertEqual([True],self.ticks)
  def test_duplicate_terminal_is_at_most_once(self):
   self.ns['BFTerminal'](True,'done');self.ns['BFTerminal'](True,'duplicate')
   self.assertEqual('completed',self.ns['BFState']);self.assertEqual(1,len(self.events))

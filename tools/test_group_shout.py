@@ -17,7 +17,7 @@ class Actor:
  def IsSneaking(self):return False
 class Worker:
  def __init__(self,slot):
-  self.Slot=slot;self.SourceActor=None;self.DrinkerActor=None;self.RequestID=0;self.Highlighted=False;self.LeadSource=False;self.LeadDrinker=False;self.state='unknown';self.reject=False;self.calls=[];self.PreparationHeld=False;self.PreparationReady=False;self.PreparationFailed=False;self.PreparationDeadline=0.;self.LeadUntil=0.
+  self.PairTicket=0;self.Slot=slot;self.SourceActor=None;self.DrinkerActor=None;self.RequestID=0;self.Highlighted=False;self.LeadSource=False;self.LeadDrinker=False;self.state='unknown';self.reject=False;self.calls=[];self.PreparationHeld=False;self.PreparationReady=False;self.PreparationFailed=False;self.PreparationDeadline=0.;self.LeadUntil=0.
  def ObserveFeederTorso(self):pass
  def RestoreFeederTorso(self):pass
  def ShowSelectedPair(self):pass
@@ -42,7 +42,7 @@ class Tests(unittest.TestCase):
   self.ns=dict(Sequence=0,CastID=0,Epoch=-1,Phase=0,Count=0,NextLaunch=0,ReadyAt=0.,LaunchAt=0.,Building=False,Updating=False,LeadIn=True,SummaryWritten=False,Started=0,Failed=0,
    Game=NS(GetPlayer=lambda:self.player,GetFormFromFile=lambda *a:NS(AvailableBFBackend=lambda:'OStim')),
    Utility=NS(CreateIntArray=lambda n:[0]*n,GetCurrentRealTime=lambda:self.now,RandomInt=lambda a,b:random.Random(b).randint(a,b)),
-   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:self.epoch,GetShoutActors=lambda radius,angle:list(self.candidates)),
+   MMEExtensionsNative=NS(ReservePatronPair=lambda slot,a,b,e:slot+1,ReleasePatronPair=lambda t,e:True,GetMovementSlapSession=lambda:self.epoch,GetShoutActors=lambda radius,angle:list(self.candidates)),
    MMEThoughts=NS(ResolveActorName=lambda a:str(id(a))),
    MMEShoutBreastfeedingBridge=NS(NarrateConfirmedPairs=lambda cast,pairs:self.narrations.append((cast,pairs)),Safe=lambda a:a is not None and a.available,IsEnabled=lambda:self.enabled,IsSourceEligible=lambda actor,*a:actor.sex==1,Alarm=lambda *a:self.alarms.append(a)),
    Debug=NS(SendAnimationEvent=lambda *a:None),
@@ -83,6 +83,20 @@ class Tests(unittest.TestCase):
    self.setup(n=0);rng=random.Random(seed);self.ns['Utility'].RandomInt=rng.randint
    self.candidates=[self.player]+[Actor(1) for i in range(5)]+[Actor(0) for i in range(5)]
    self.ns['Cast'](3);self.assertEqual(4,self.ns['Count'])
+ def test_single_target_checks_each_actor_once_and_waits_for_readiness(self):
+  self.setup()
+  npc=Actor()
+  seen=[]
+  check=self.ns['SelectionBlockReason']
+  self.ns['SelectionBlockReason']=lambda actor:seen.append(actor) or check(actor)
+  self.ns['Eligible']=lambda actor:actor is not None and actor.available
+  self.ns['Cast'](1,npc)
+  self.assertEqual(seen,[npc,self.player])
+  self.assertTrue(npc.held)
+  self.assertFalse(self.workers[0].PreparationReady)
+  self.tick(.25)
+  self.assertTrue(self.workers[0].PreparationReady)
+  self.assertFalse(self.workers[0].calls)
  def test_low_targets_only_player_and_selected_actor(self):
   self.setup();npc=Actor();self.ns['Cast'](1,npc)
   self.assertEqual(1,self.ns['Count']);self.assertEqual((npc,self.player),(self.workers[0].SourceActor,self.workers[0].DrinkerActor))

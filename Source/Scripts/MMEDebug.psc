@@ -2754,7 +2754,8 @@ Function BFWatchdog()
             BFTerminal(False, "startup or scene-end confirmation timed out")
         EndIf
     EndIf
-    If BFIsBusy()
+    ; The active OStim session schedules its own next check.
+    If BFIsBusy() && !ActiveSession
         RequestWatchdog()
     EndIf
 EndFunction

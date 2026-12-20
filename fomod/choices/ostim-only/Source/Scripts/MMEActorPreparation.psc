@@ -26,7 +26,11 @@ Int Function Begin(Actor target, String owner, Bool aggressive = False, Bool sta
     If target == None || owner == ""
         Return 0
     EndIf
-    String blocked = BlockReason(target, aggressive)
+    ; Interruptions need a safety check before cancelling an existing activity.
+    String blocked = ""
+    If aggressive
+        blocked = BlockReason(target, True)
+    EndIf
     If blocked != "" || StorageUtil.GetStringValue(target, OwnerKey(), "") != ""
         MMELog.MasterDiagnostic("[MME Actor Preparation] blocked | actor=" + target + " | owner=" + owner + " | reason=" + blocked)
         Return 0
@@ -43,13 +47,20 @@ Int Function Begin(Actor target, String owner, Bool aggressive = False, Bool sta
     EndIf
     ; Cancel known short drink/give animations through their actual owner. Their
     ; delayed completion now sees lost ownership and cannot reset the new scene.
-    String basicOwner = MMEAnimationSafety.GetOwner(target)
-    If aggressive && MMEAnimationSafety.IsBasicActivityOwner(basicOwner)
-        MMEMinorAnimations.Cancel(target, basicOwner, "Ordinary activity takeover", False)
+    If aggressive
+        String basicOwner = MMEAnimationSafety.GetOwner(target)
+        If MMEAnimationSafety.IsBasicActivityOwner(basicOwner)
+            MMEMinorAnimations.Cancel(target, basicOwner, "Ordinary activity takeover", False)
+        EndIf
     EndIf
     blocked = BlockReason(target, aggressive)
     If blocked != ""
-        Release(target, owner, blocked)
+        MMELog.MasterDiagnostic("[MME Actor Preparation] declined | actor=" + target + " | owner=" + owner + " | reason=" + blocked)
+        ; No movement package was installed yet.
+        If StorageUtil.GetStringValue(target, OwnerKey(), "") == owner
+            StorageUtil.UnsetStringValue(target, OwnerKey())
+            StorageUtil.FormListRemove(None, ActorsKey(), target, True)
+        EndIf
         Return 0
     EndIf
     If !MMEAnimationSafety.TryAcquire(target, owner)
@@ -71,7 +82,9 @@ Int Function Begin(Actor target, String owner, Bool aggressive = False, Bool sta
         Release(target, owner, "native request rejected")
         Return 0
     EndIf
-    MMELog.MasterDiagnostic("[MME Actor Preparation] requested | actor=" + MMEMinorAnimations.GetActorName(target) + " " + target + " | owner=" + owner + " | aggressive=" + aggressive + " | sit=" + target.GetSitState() + " | request=" + request)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Actor Preparation] requested | actor=" + MMEMinorAnimations.GetActorName(target) + " " + target + " | owner=" + owner + " | aggressive=" + aggressive + " | sit=" + target.GetSitState() + " | request=" + request)
+    EndIf
     Return request
 EndFunction
 ; 0 waiting, 1 ready, negative blocked/cancelled. No independent polling timer.
@@ -258,11 +271,18 @@ Bool Function BeginPatronTravel(Actor target, String owner, Package travel) Glob
 EndFunction
 
 Int Function BeginSocial(Actor target, String owner, Bool preferStanding = False) Global
-    If SocialContextBlock(target) != ""
+    String reason = SocialContextBlock(target)
+    If reason != ""
+        MMELog.MasterDiagnostic("[MME Actor Preparation] social request declined | actor=" + target + " | owner=" + owner + " | reason=" + reason)
         Return 0
     EndIf
     ; Only furniture and known short activities need interruption.
-    ; Begin checks framework safety on both sides of the reservation.
     Bool interrupt = target.GetSitState() != 0 || MMEAnimationSafety.IsBasicActivityOwner(MMEAnimationSafety.GetOwner(target))
-    Return Begin(target, owner, interrupt, preferStanding && !interrupt)
+    Int request = Begin(target, owner, interrupt, preferStanding && !interrupt)
+    ; A patron may sit down while we check. Try the seated path once, with all guards.
+    If request == 0 && preferStanding && !interrupt && target.GetSitState() != 0 && SocialContextBlock(target) == ""
+        MMELog.MasterDiagnostic("[MME Actor Preparation] sat during reservation | actor=" + target + " | owner=" + owner)
+        Return Begin(target, owner, True)
+    EndIf
+    Return request
 EndFunction

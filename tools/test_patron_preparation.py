@@ -4,7 +4,12 @@ from types import SimpleNamespace as NS
 import unittest,re
 from test_tentacle_tiers import translate
 SOURCE=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronEncounterController.psc').read_text()
+def travel(maid, patron, customer_only=False):
+ if maid.GetParentCell()!=patron.GetParentCell():return []
+ d=maid.GetDistance(patron)
+ return [d, d<=200 and (patron.HasLOS(maid) or (not customer_only and maid.HasLOS(patron)))]
 class Actor:
+ def HasLOS(self,other):return False
  sit=0
  def GetParentCell(self):return 1
  def GetCurrentScene(self):return None
@@ -30,7 +35,7 @@ class PatronPayment(unittest.TestCase):
 class PatronPreview(unittest.TestCase):
  def setUp(self):
   source=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronDialogue.psc').read_text()
-  source=re.sub(r'\b(?:GlobalVariable|Quest|Form|ReferenceAlias|MMEPatronEncounterController) (\w+) =',r'Actor \1 =',source)
+  source=re.sub(r'\b(?:Cell|GlobalVariable|Quest|Form|ReferenceAlias|MMEPatronEncounterController) (\w+) =',r'Actor \1 =',source)
   source=re.sub(r' as (GlobalVariable|Quest|ReferenceAlias|MMEPatronEncounterController)\b','',source)
   source=re.sub(r'(?m)^ +encounter.Trace\(.*\)$','',source)
   self.flags={};self.slots={};self.checked=[];self.roles=[]
@@ -99,7 +104,17 @@ class PatronPreparation(unittest.TestCase):
    Finish=finish,BeginApproach=approach,FeedingService=lambda:None,QueueApproachRetry=lambda *args:False,GetTravelScene=lambda:None,GetReplyScene=lambda:None,
    Utility=NS(GetCurrentRealTime=lambda:self.now),Alarm=lambda reason:self.result.append(('alarm',reason)),
    TraceHandoffWait=lambda detail:None,RegisterForSingleUpdate=lambda seconds:self.result.append(('tick',seconds)))
-  source=SOURCE.replace('Scene sourceScene','Actor sourceScene').replace('Scene customerScene','Actor customerScene').replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
+  def facts(a,b):
+   if not self.ns['Safe'](a):return 2
+   if not self.ns['Safe'](b):return 4
+   return (1 | (8 if a.IsHostileToActor(b) or b.IsHostileToActor(a) else 0)
+     | (16 if a.GetSitState() else 0) | (32 if b.GetSitState() else 0)
+     | (64 if a.GetCurrentScene() or b.GetCurrentScene() else 0)
+     | (128 if a.GetParentCell()!=b.GetParentCell() else 0))
+  self.ns.update(PairTicket=12,Math=NS(LogicalAnd=int.__and__))
+  self.ns['MMEExtensionsNative'].PatronPairFacts=facts
+  self.ns['MMEExtensionsNative'].PatronTravelFacts=travel
+  source=SOURCE.replace('Trace("completion confirmed before cancellation")','RecordLateCancel()').replace('Scene sourceScene','Actor sourceScene').replace('Scene customerScene','Actor customerScene').replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
   exec(translate('Busy','',source),self.ns)
   exec(translate('ScheduleEncounterUpdate','',source),self.ns)
   for name,fields in [('OnUpdate','UpdatingEncounter'),('AdvanceEncounter','Phase, Deadline, FeedRequest')]:
@@ -133,7 +148,8 @@ class PatronPreparation(unittest.TestCase):
   target=Actor()
   target.GetCurrentScene=lambda:None
   target.IsInDialogueWithPlayer=lambda:False
-  self.ns.update(MilkRoleForOffer=lambda *a:False,MMEPatronEncounterCoordinator=NS(Reserved=lambda a:a in taken))
+  self.ns.update(MilkRoleForOffer=lambda *a:False)
+  self.ns["MMEExtensionsNative"].PatronReserved=lambda actor,own:actor in taken
   exec(translate('PatronAvailable','target,source,distance,milk,elsieRoles,allowInvitedMaid',SOURCE),self.ns)
   available=lambda d:self.ns['PatronAvailable'](target,Actor(),d,None,[],False)
   self.assertTrue(available(100))
@@ -204,7 +220,8 @@ class PatronPreparation(unittest.TestCase):
    UI=NS(IsMenuOpen=lambda name:flags["menu"]),Enabled=lambda:flags["enabled"],
    Game=NS(IsMovementControlsEnabled=lambda:flags["movement"]),Safe=lambda who:flags["safe"],
    MMEExtensionsAPI=NS(IsMilkMaid=lambda who:flags["maid"]),
-   MMEPatronEncounterCoordinator=NS(Reserved=lambda who:flags["reserved"]))
+   PairTicket=22)
+  ns["MMEExtensionsNative"].PatronReserved=lambda who,ticket:flags["reserved"]
   exec(translate("DialogueRange","",SOURCE),ns)
   ns["DialogueRange"]=lambda limit=ns["DialogueRange"]():Distance(limit)
   exec(translate("ClickReleaseBlock","source,receiver,clickEpoch",SOURCE),ns)
@@ -387,6 +404,35 @@ class PatronPreparation(unittest.TestCase):
   self.now=11;self.ns['OnUpdate']();self.assertEqual([('finish',False,'phase timeout')],self.result)
  def test_disabled_encounter_cleans_before_preparation(self):
   self.ns['Enabled']=lambda:False;self.ns['OnUpdate']();self.assertEqual([('finish',False,'patron offers disabled')],self.result)
+ def test_completed_fee_survives_late_cancel_and_only_one_backend_read(self):
+  reads=[]
+  self.ns.update(Phase='feeding',FeedRequest=401,CancelRequested=True,RecordLateCancel=lambda:None,
+   FeedingService=lambda:NS(GetBreastfeedingRequestState=lambda t:reads.append(t) or 'completed'),
+   CompleteService=lambda:self.result.append(('pay',)))
+  self.ns['OnUpdate']()
+  self.assertEqual([401],reads)
+  self.assertEqual([('pay',),('finish',False,'cancelled by caller')],self.result)
+ def test_interrupted_service_does_not_pay(self):
+  self.ns.update(Phase='starting',FeedRequest=301,CancelRequested=True,
+   FeedingService=lambda:NS(GetBreastfeedingRequestState=lambda t:'started'),
+   CompleteService=lambda:self.fail('paid before completion'))
+  self.ns['OnUpdate']()
+  self.assertEqual([('finish',False,'cancelled by caller')],self.result)
+ def test_claim_requires_current_owner_and_last_moment_availability(self):
+  calls=[]
+  maid=self.ns['Maid']
+  maid.GetDistance=lambda a:50
+  patron=self.ns['Patron']
+  self.ns.update(PatronAvailable=lambda *args:True)
+  self.ns['MMEExtensionsNative'].SelectPatron=lambda *a:calls.append(a) or len(calls)>1
+  exec(translate('ClaimCustomer','ticket,session,chosen,source,milk,roles,allowMaids',SOURCE),self.ns)
+  claim=lambda t,a:self.ns['ClaimCustomer'](t,1,a,maid,None,[],False)
+  self.assertFalse(claim(12,None))
+  self.assertFalse(claim(11,patron))
+  self.assertFalse(claim(12,patron))
+  replacement=Actor()
+  self.assertTrue(claim(12,replacement))
+  self.assertEqual([(12,maid,patron,1),(12,maid,replacement,1)],calls)
  def test_queued_cancellation_cleans_before_preparation(self):
   self.ns['CancelRequested']=True
   self.ns['OnUpdate']()
@@ -470,7 +516,7 @@ class PatronPreparation(unittest.TestCase):
   patron.GetAngleZ=lambda:0
   maid.MoveTo=lambda *args:self.result.append(('move',args))
   self.ns.update(Phase='approaching',Game=NS(GetPlayer=lambda:None),MMEAnimationSafety=NS(Owns=lambda a,o:True),
-   Math=NS(Sin=math.sin,Cos=math.cos),DialoguePairInRange=lambda a,b:True,
+   Math=NS(Sin=math.sin,Cos=math.cos,LogicalAnd=int.__and__),DialoguePairInRange=lambda a,b:True,
    Trace=lambda text:None,BeginOffer=lambda:self.ns.update(Phase='ready_offer',Deadline=15))
   self.now=10
   self.ns['OnUpdate']()
@@ -509,7 +555,7 @@ class PatronPreparation(unittest.TestCase):
   runners=[]
   maid=NS(GetParentCell=lambda:1,GetDistance=lambda a:distance,HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False)
   patron=NS(GetParentCell=lambda:1,HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False,SetDontMove=lambda hold:None,EvaluatePackage=lambda:None)
-  ns=dict(StartTravelTiming=lambda actor,package:runners.append(actor),Maid=maid,Patron=patron,Owner='test',NPCTravel=None,PlayerTravel=None,RequestedAt=0,PlayerSource=player,PlayerReceives=False,DirectDialogue=False,
+  ns=dict(MMEExtensionsNative=NS(PatronTravelFacts=travel),StartTravelTiming=lambda actor,package:runners.append(actor),Maid=maid,Patron=patron,Owner='test',NPCTravel=None,PlayerTravel=None,RequestedAt=0,PlayerSource=player,PlayerReceives=False,DirectDialogue=False,
    Game=NS(GetFormFromFile=lambda *a:'run'),MMEActorPreparation=NS(ReleaseFrameworkHold=lambda *a:True,BeginPatronTravel=lambda *a:calls.append("run") or True),MMEAnimationSafety=NS(Owns=lambda *a:True),
    StorageUtil=NS(SetStringValue=lambda *a:None),Utility=NS(GetCurrentRealTime=lambda:0),Trace=lambda *a:None,
    BeginOffer=lambda:calls.append('offer'),ApproachGate=NS(SetValue=lambda x:None),ApproachScene=NS(Start=lambda:calls.append('travel')))

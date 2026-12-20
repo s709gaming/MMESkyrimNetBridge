@@ -52,6 +52,11 @@ String Function GetInvalidReason(Actor candidate, Bool allowPlayer = True, Bool 
     If requireNearby && Game.GetPlayer().GetDistance(candidate) > 2000.0
         Return "actor is no longer nearby"
     EndIf
+    Return MilkBlockReason(candidate, requireFull)
+EndFunction
+
+; The caller already checked the actor and distance.
+String Function MilkBlockReason(Actor candidate, Bool requireFull) Global
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If milkController == None
         Return "MME controller unavailable"

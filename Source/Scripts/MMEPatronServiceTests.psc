@@ -3,6 +3,9 @@ Scriptname MMEPatronServiceTests Hidden
 ; Check both sides of each limit without changing inventory or settings.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    ; A busy player is valid here. Zero means the native checker did not answer.
+    Int facts = MMEExtensionsNative.PatronPairFacts(Game.GetPlayer())
+    Check(checks, facts == 1 || facts == 2, "native actor check")
     Check(checks, MMEPatronService.Earnings(50, 0, 1) == 50, "starting pay")
     Check(checks, MMEPatronService.Earnings(50, 25, 1) == 63, "rounding")
     Check(checks, MMEPatronService.Earnings(50, 100, 1) == 100, "double pay")

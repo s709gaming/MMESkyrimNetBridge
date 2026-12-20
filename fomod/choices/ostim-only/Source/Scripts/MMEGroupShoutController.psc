@@ -108,7 +108,7 @@ String Function SelectionBlockReason(Actor target)
     If baseInfo == None || baseInfo.GetSex() < 0 || baseInfo.GetSex() > 1
         Return "unsupported actor sex"
     EndIf
-    If WorkerForActor(target) != None || MMEPatronEncounterCoordinator.PatronReserved(target)
+    If MMEPatronEncounterCoordinator.Reserved(target)
         Return "already reserved"
     EndIf
     MMEDebug main = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug
@@ -220,7 +220,8 @@ Function Cast(Int tier, Actor target = None)
     If main == None || main.AvailableBFBackend() == ""
         MMELog.MasterDiagnostic("[MME Group Shout] skipped | no compatible enabled backend")
     ElseIf tier == 1
-        If Eligible(target) && Eligible(Game.GetPlayer())
+        ; Reserve checks both actors. The next update handles readiness for this one pair.
+        If target && target != Game.GetPlayer()
             Actor source = target
             Actor drinker = Game.GetPlayer()
             If drinker.IsSneaking()
@@ -279,6 +280,8 @@ Function Cast(Int tier, Actor target = None)
                             If roles[j] == 1 + selectionPass
                                 paired = Reserve(source, drinker)
                                 If paired
+                                    ; Start each pair while the remaining partners are selected.
+                                    PreparePair(Worker(Count - 1), Utility.GetCurrentRealTime())
                                     roles[i] = 0
                                     roles[j] = 0
                                 EndIf
@@ -322,6 +325,11 @@ Bool Function Reserve(Actor source, Actor drinker)
         MMELog.MasterDiagnostic("[MME Group Shout] reservation skipped | cast=" + CastID + " | source=" + source + " | reason=" + sourceReason + " | drinker=" + drinker + " | reason=" + drinkerReason)
         Return False
     EndIf
+    Int ticket = MMEExtensionsNative.ReservePatronPair(4 + Count, source, drinker, Epoch)
+    If ticket <= 0
+        Return False
+    EndIf
+    item.PairTicket = ticket
     item.ConfigureSessionSlot(Count + 1)
     item.SourceActor = source
     item.DrinkerActor = drinker
@@ -337,7 +345,6 @@ Bool Function Reserve(Actor source, Actor drinker)
     Count += 1
     item.ShowSelectedPair()
     HoldPreparation(item)
-    PreparePair(item, Utility.GetCurrentRealTime())
     MMELog.MasterDiagnostic("[MME Group Shout] reserved | cast=" + CastID + " | slot=" + item.Slot + " | source=" + source + " | drinker=" + drinker)
     Return True
 EndFunction
@@ -526,6 +533,10 @@ Function ClearWorker(MMEBreastfeedingSession item)
     item.SourceActor = None
     item.DrinkerActor = None
     item.RequestID = 0
+    If item.PairTicket > 0
+        MMEExtensionsNative.ReleasePatronPair(item.PairTicket, item.Epoch)
+        item.PairTicket = 0
+    EndIf
 EndFunction
 
 Function Recover()

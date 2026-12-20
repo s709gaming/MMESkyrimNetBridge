@@ -214,7 +214,8 @@ EndFunction'''
             recover = script.split('Function Recover()',1)[1].split('EndFunction',1)[0]
             self.assertLess(recover.index('RecoveredSession = -1'), recover.index('ClearWorker(item)'))
             self.assertLess(recover.index('ClearWorker(item)'), recover.index('RecoveredSession = session'))
-            self.assertIn('If WorkerForActor(target) != None',script)
+            self.assertIn('If MMEPatronEncounterCoordinator.Reserved(target)',script)
+            self.assertIn('ReservePatronPair(4 + Count, source, drinker, Epoch)',script)
             self.assertEqual(script.count('.IdleForPrompts()'),1)
 
     def test_quiet_watchdogs_clear_once_and_rearm(self):

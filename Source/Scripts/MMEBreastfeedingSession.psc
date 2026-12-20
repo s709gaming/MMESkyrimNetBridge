@@ -5,6 +5,7 @@ Int Property Slot Auto
 Actor Property SourceActor Auto Hidden
 Actor Property DrinkerActor Auto Hidden
 Int Property CastID Auto Hidden
+Int Property PairTicket Auto Hidden
 Int Property RequestID Auto Hidden
 Int Property Epoch Auto Hidden
 Bool Property LeadSource Auto Hidden

@@ -6,7 +6,7 @@ GetAPIVersion() returns 2. RequestAutoPatronFeed links an automatic request to i
 
 States: preparing, approaching, ready_offer, offering, starting, feeding, aftermath, completed, cancelled, unknown. Up to four separate pairs can run together when the animation backend accepts them. Each pair owns its actors, travel packages, scene callbacks and cleanup. The watchdog runs only during an encounter. It checks preparation and scene release every 0.25 seconds and other phases every second. The final spoken line requests an earlier check. Feeding starts on the first check that confirms both actors are ready and the scene has released them. Startup, dialogue, approach and feeding have bounded deadlines. A Skyrim scene guides the Maid to the customer. When the player is the Maid, MME sends the customer to the player instead. The NPC aims for 120 units and can start talking within 200 if either actor can see the other. Direct dialogue keeps its 180-unit limit. On the first check after five seconds, a stranded NPC can move beside their partner if both are still available, reserved and in the same cell. The player stays in place. During the handoff, the gate and both movement holds are released before backend handoff and on every exit. Existing breastfeeding service owns milk changes and backend animation; the encounter controller checks that exact service/request, not SexLab faction assumptions.
 
-For latency, compare the dialogue preview, candidate filtering, pair preparation and seconds from the final line to the feeding request. A request can precede animation startup. Routine footprints use MMELog.MasterDiagnostic and [MME Patron Encounter]. Genuine missing bindings, wrong dialogue speakers and stalled phases use deduplicated alarms. Unavailable actors/no patron/insufficient milk are normal skips.
+For latency, compare the dialogue preview, candidate filtering, pair preparation and seconds from the final line to the feeding request. A request can precede animation startup. Turn on master Papyrus logging to follow [MME Patron Encounter]. Genuine missing bindings, wrong dialogue speakers and stalled phases use deduplicated alarms. Unavailable actors/no patron/insufficient milk are normal skips.
 
 ## Pay and eligibility
 
@@ -15,6 +15,14 @@ The Prostitution page sets player and NPC pay separately. Both start at 50 gold.
 The Maid needs milk and normally at least 50% fullness. Milk Maid customers are excluded by default. Dialogue, Magelight, searches and API requests use these settings. The pair is checked again before feeding. Only a confirmed finish pays the Maid, once per encounter. Ordinary breastfeeding is unchanged.
 
 Set MMEPatronEncounterCoordinator.Limit() to 1–4 to adjust capacity. Keep the four quest identities and ticket numbering stable. A full queue rejects new offers. Enable Papyrus logging to see the selected pair, timing, completion and payout.
+
+## Shared reservations
+
+Use the matching MMEExtensions DLL and scripts. The DLL keeps four patron slots and five group shout slots. Both services claim their actors together. A search reserves the Maid first and tries one more customer if another request got there first. Only the current ticket can change customers or release its pair. Loading a save clears the table.
+
+The DLL checks the pair together and checks sight only at talking distance. Papyrus still checks scene ownership, milk and eligibility. A completed service pays even if the goodbye is interrupted. An interrupted feeding earns nothing.
+
+For timing, compare selection, preparation, travel and arrival to first line separately. Check the request ID for payment and cleanup. A missing pose event alone doesn't tell you whether the pose played.
 
 ## Ordinary activities
 

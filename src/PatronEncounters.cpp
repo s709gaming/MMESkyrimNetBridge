@@ -1,0 +1,74 @@
+#include "../include/PatronEncounters.h"
+#include <SKSE/SKSE.h>
+#include <RE/P/PackUnpackImpl.h>
+#include <RE/N/NativeFunction.h>
+#include <RE/P/PlayerCharacter.h>
+
+namespace MME::Patrons {
+    namespace {
+        Reservations pairs;
+
+        bool available(RE::Actor* actor, RE::PlayerCharacter* player) {
+            if (!actor || actor->IsDeleted() || actor->IsDisabled() || actor->IsDead() ||
+                actor->IsChild() || !actor->Is3DLoaded() || actor->IsInCombat() || actor->IsOnMount()) return false;
+            auto* state = actor->AsActorState();
+            if (!state || state->IsUnconscious() || state->GetLifeState() == RE::ACTOR_LIFE_STATE::kDying ||
+                state->GetSitSleepState() >= RE::SIT_SLEEP_STATE::kWantToSleep) return false;
+            if (actor == player) return true;
+            auto* npc = RE::TESForm::LookupByID<RE::BGSKeyword>(0x13794);
+            return npc && actor->HasKeyword(npc) &&
+                (actor->GetPosition() - player->GetPosition()).SqrLength() <= 2000.f * 2000.f;
+        }
+
+        // A single game-thread read. Papyrus decides which conditions matter at this stage.
+        int Facts(RE::StaticFunctionTag*, RE::Actor* first, RE::Actor* second) {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !first) return 0;
+            if (!available(first, player)) return 2;
+            if (!second) return 1;
+            if (first == second || !available(second, player)) return 4;
+            int result = 1;
+            if (first->IsHostileToActor(second) || second->IsHostileToActor(first)) result |= 8;
+            if (first->AsActorState()->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal) result |= 16;
+            if (second->AsActorState()->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal) result |= 32;
+            if (first->GetCurrentScene() || second->GetCurrentScene()) result |= 64;
+            if (first->GetParentCell() != second->GetParentCell()) result |= 128;
+            return result;
+        }
+
+        std::vector<float> Travel(RE::StaticFunctionTag*, RE::Actor* maid, RE::Actor* patron, bool patronOnly) {
+            if (!maid || !patron || !maid->Is3DLoaded() || !patron->Is3DLoaded() ||
+                maid->GetParentCell() != patron->GetParentCell()) return {};
+            const auto distance = (maid->GetPosition() - patron->GetPosition()).Length();
+            bool unused = false;
+            const bool seen = distance <= 200.f && (patron->HasLineOfSight(maid, unused) ||
+                (!patronOnly && maid->HasLineOfSight(patron, unused)));
+            return {distance, seen ? 1.f : 0.f};
+        }
+
+        int Reserve(RE::StaticFunctionTag*, int slot, RE::Actor* maid, RE::Actor* customer, int epoch) {
+            return pairs.reserve(slot, maid ? maid->GetFormID() : 0, customer ? customer->GetFormID() : 0, epoch);
+        }
+        bool Select(RE::StaticFunctionTag*, int ticket, RE::Actor* maid, RE::Actor* customer, int epoch) {
+            return maid && customer && pairs.select(ticket, maid->GetFormID(), customer->GetFormID(), epoch);
+        }
+        bool Reserved(RE::StaticFunctionTag*, RE::Actor* actor, int except, bool patronsOnly) {
+            return actor && pairs.reserved(actor->GetFormID(), except, patronsOnly);
+        }
+        bool Release(RE::StaticFunctionTag*, int ticket, int epoch) {
+            return pairs.release(ticket, epoch);
+        }
+    }
+
+    bool Claimed(std::uint32_t id) { return pairs.reserved(id, 0, false); }
+    void Reset(std::uint32_t session) { pairs.reset(session & 0x7FFFFFFFu); }
+
+    void Register(RE::BSScript::IVirtualMachine* vm) {
+        vm->RegisterFunction("PatronPairFacts", "MMEExtensionsNative", Facts);
+        vm->RegisterFunction("PatronTravelFacts", "MMEExtensionsNative", Travel);
+        vm->RegisterFunction("ReservePatronPair", "MMEExtensionsNative", Reserve);
+        vm->RegisterFunction("SelectPatron", "MMEExtensionsNative", Select);
+        vm->RegisterFunction("PatronReserved", "MMEExtensionsNative", Reserved);
+        vm->RegisterFunction("ReleasePatronPair", "MMEExtensionsNative", Release, true);
+    }
+}

@@ -7,6 +7,7 @@
 #include "../include/ArmorEventGate.h"
 #include "../include/MimicSafety.h"
 #include "../include/ActorPreparation.h"
+#include "../include/PatronEncounters.h"
 #include "../include/ShoutTargeting.h"
 #include "../include/MilkFullnessNative.h"
 #include "../include/MovementSoundPlayback.h"
@@ -653,7 +654,7 @@ namespace
         return result;
     }
 
-    // Rank once per search. Papyrus checks sight, reservations and mod-specific rules.
+    // Rank unclaimed actors once. Selection rechecks ownership before committing.
     std::vector<RE::Actor*> GetPatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded, RE::TESFaction* excludedMaids)
     {
         if (!maid) return {};
@@ -661,7 +662,7 @@ namespace
         const auto origin = maid->GetPosition();
         auto* player = RE::PlayerCharacter::GetSingleton();
         std::erase_if(nearby, [&](RE::Actor* actor) {
-            if (actor == maid || actor == excluded || actor == player ||
+            if (actor == maid || actor == excluded || actor == player || MME::Patrons::Claimed(actor->GetFormID()) ||
                 (actor->GetPosition() - origin).SqrLength() > 1500.0f * 1500.0f) return true;
             const auto* state = actor->AsActorState();
             return !state || actor->IsDisabled() || actor->IsDeleted() || actor->IsChild() ||
@@ -1224,6 +1225,7 @@ namespace
     bool RegisterPapyrus(RE::BSScript::IVirtualMachine* vm)
     {
         MME::ActorPreparation::Register(vm);
+        MME::Patrons::Register(vm);
         MME::LockProtection::Register(vm);
         MME::DwemerAttachments::Register(vm);
         MME::FittingReply::Register(vm);
@@ -1675,6 +1677,7 @@ namespace
             MME::FittingReply::Reset();
             MME::FollowerTrade::Reset();
             gMovementSlapSession.fetch_add(1);
+            MME::Patrons::Reset(gMovementSlapSession.load());
             gMilkLeakGate.Reset(gMovementSlapSession.load());
             gNearbyScanGate.Reset(gMovementSlapSession.load());
             gPromptRefreshGate.Reset(gMovementSlapSession.load());

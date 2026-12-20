@@ -64,7 +64,7 @@ Function RefreshCandidates()
     EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     MMEPatronEncounterController available = MMEPatronEncounterCoordinator.Available()
-    If !milk || !available || !available.CanQueueDialogue() || !encounter.Safe(patron) || MMEPatronEncounterCoordinator.Reserved(patron)
+    If !milk || !available || !encounter.Safe(patron) || MMEPatronEncounterCoordinator.Reserved(patron)
         Return
     EndIf
     Actor playerActor = Game.GetPlayer()
@@ -82,13 +82,14 @@ Function RefreshCandidates()
             offerMilk.SetValue(1 + ((playerPay > 0) as Int))
         EndIf
     EndIf
+    Cell room = patron.GetParentCell()
     Actor[] roster = milk.MilkMaid
     Int index = 0
     Bool checkedRole = False
     While index < roster.Length && VisibleSlots < 4 && generation == MenuGeneration
         Actor candidate = roster[index]
         index += 1
-        If candidate && candidate != patron && candidate != playerActor && candidate.Is3DLoaded() && candidate.GetParentCell() == patron.GetParentCell() && candidate.GetDistance(patron) <= 1500.0
+        If candidate && candidate != patron && candidate != playerActor && candidate.Is3DLoaded() && candidate.GetParentCell() == room && candidate.GetDistance(patron) <= 1500.0
             ; Resolve optional roles only when a nearby Maid could be offered.
             If !checkedRole
                 If encounter.MilkRoleForOffer(patron, milk, encounter.GetElsiePatronExclusions(), allowMaids)
@@ -134,7 +135,7 @@ Function QueuePair(Actor maid, Actor patron)
         Return
     EndIf
     MMEPatronEncounterController available = MMEPatronEncounterCoordinator.Available()
-    If QueuedMaid != None || available == None || !available.CanQueueDialogue()
+    If QueuedMaid != None || available == None
         encounter.Trace("dialogue bus | rejected | encounter busy | source=" + maid + " | patron=" + patron)
         Debug.Notification(MMELocalization.Text("A patron offer is already in progress."))
         Return

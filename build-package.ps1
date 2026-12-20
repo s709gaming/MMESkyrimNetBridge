@@ -16,6 +16,7 @@ if ($LASTEXITCODE) { throw "Mimic alert regression failed" }
 & python -B (Join-Path $PSScriptRoot 'tools/test_maintenance22.py')
 if ($LASTEXITCODE) { throw 'Maintenance regressions failed' }
 & (Join-Path $PSScriptRoot 'tools/Test-PromptRefreshGate.ps1')
+& (Join-Path $PSScriptRoot 'tools/Test-PatronReservations.ps1')
 & python -B (Join-Path $PSScriptRoot "tools/test_soreness_cleanup.py")
 if ($LASTEXITCODE) { throw "Soreness overlay cleanup regression failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_patron_preparation.py")

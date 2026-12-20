@@ -45,7 +45,7 @@ class Preparation(unittest.TestCase):
    n=len(self.calls)+1;self.calls.append((a,aggressive));self.pending[n]=0;return n
   def cancel(a,o,*args):self.cancelled.append(o);release(a,o)
   self.ns=dict(Alarm=lambda *a:self.alarms.append(a),StorageUtil=self.store,Quest=NS(GetQuest=lambda *a:None),Game=NS(GetPlayer=lambda:None,GetFormFromFile=lambda *a:'hold'),
-   MMELog=NS(MasterDiagnostic=lambda *a:None),MMEShoutBreastfeedingBridge=NS(Alarm=lambda *a:self.alarms.append(a)),
+   MMELog=NS(IsDiagnosticEnabled=lambda:False,MasterDiagnostic=lambda *a:None),MMEShoutBreastfeedingBridge=NS(Alarm=lambda *a:self.alarms.append(a)),
    MMEAnimationSafety=NS(GetPreparationBlockReason=lambda a,m,g:block(a,g),GetOwnedPreparationBlockReason=lambda a,m,o:block(a,True,o),GetOwner=lambda a:self.owners.get(a,''),IsBasicActivityOwner=lambda o:o.startswith('DrinkAnimation.'),TryAcquire=acquire,Release=release),
    ActorUtil=NS(AddPackageOverride=lambda a,*x:setattr(a,'package',True),RemovePackageOverride=lambda a,*x:setattr(a,'package',False)),
    MMEExtensionsNative=NS(BeginActorPreparation=begin,GetActorPreparationState=lambda n:self.pending.get(n,-1),ForgetActorPreparation=lambda n:self.pending.pop(n,None)),
@@ -98,16 +98,47 @@ class Preparation(unittest.TestCase):
    return original(*args)
   self.ns['BlockReason']=count
   return calls
- def test_social_checks_once_per_side_of_claim_and_once_on_readiness(self):
+ def test_standing_pair_checks_once_before_hold_and_once_on_readiness(self):
   a=self.actor
   checks=self.count_checks()
   n=self.ns['BeginSocial'](a,'social',True)
-  self.assertEqual(len(checks),2)
+  self.assertEqual(len(checks),1)
   self.assertEqual(1,self.ns['CheckReadiness'](a,'social',n,True))
-  self.assertEqual(len(checks),3)
+  self.assertEqual(len(checks),2)
   a.dialogue=True
   self.assertLess(self.ns['CheckReadiness'](a,'social',n,True),0)
-  self.assertEqual(len(checks),3)
+  self.assertEqual(len(checks),2)
+ def test_sitting_during_reservation_retries_once_with_guards(self):
+  a=self.actor
+  check=self.ns['BlockReason']
+  checks=[]
+  def sit(actor,aggressive,owner=''):
+   checks.append(aggressive)
+   actor.sit=2
+   return check(actor,aggressive,owner)
+  self.ns['BlockReason']=sit
+  self.assertGreater(self.ns['BeginSocial'](a,'social',True),0)
+  self.assertEqual([False,True,True],checks)
+  self.assertEqual([(a,True)],self.calls)
+ def test_no_seated_retry_after_another_scene_takes_over(self):
+  def sit(actor,aggressive,owner=''):
+   actor.sit=2
+   actor.scene=object()
+   return 'sitting'
+  self.ns['BlockReason']=sit
+  self.assertEqual(0,self.ns['BeginSocial'](self.actor,'social',True))
+  self.assertFalse(self.calls or self.store.actors or self.owners)
+ def test_interrupt_still_checks_before_and_after(self):
+  self.actor.sit=3
+  checks=self.count_checks()
+  self.assertGreater(self.ns['BeginSocial'](self.actor,'social',True),0)
+  self.assertEqual(len(checks),2)
+ def test_blocked_standing_actor_keeps_existing_movement(self):
+  self.actor.block='external'
+  self.assertEqual(self.ns['BeginSocial'](self.actor,'social',True),0)
+  self.assertFalse(self.store.actors)
+  self.assertFalse(self.owners)
+  self.assertEqual(self.actor.evaluated,0)
  def test_pending_social_request_still_checks_other_frameworks(self):
   a=self.actor;a.sit=2
   n=self.ns['BeginSocial'](a,'social',True)
