@@ -18,6 +18,8 @@ FormList Property DialogVoices Auto
 Int Serial = 0
 ; Each pair owns its dialogue, payment and animation request.
 Int Property ExtraSlot Auto
+String ServiceKind = "feed"
+Bool WorkVisit
 Int AgreedPay
 Bool Settled
 Int SlotIndex
@@ -30,7 +32,7 @@ Int Function SlotNumber()
 EndFunction
 
 Bool Function StillEligible()
-    If !MMEPatronService.Ready(Maid, MMEPatronService.Minimum()) || !MMEExtensionsAPI.IsMilkMaid(Maid)
+    If !MMEPatronOptions.Ready(Maid, ServiceKind, WorkVisit) || !MMEExtensionsAPI.IsMilkMaid(Maid)
         Return False
     EndIf
     If !MMEPatronService.AllowMaidCustomers() && MMEExtensionsAPI.IsMilkMaid(Patron)
@@ -44,10 +46,10 @@ Function CompleteService()
         Return
     EndIf
     Settled = True
-    If AgreedPay > 0
+    If MMEPatronOptions.PayNow(AgreedPay, WorkVisit)
         MMEPatronService.Pay(Maid, AgreedPay, Current)
     Else
-        Trace("complimentary service completed")
+        Trace("no immediate payment")
     EndIf
     ; Player requests have a shorter introduction. Both routes resume on turn three.
     ExpectedTurn = 3
@@ -460,7 +462,8 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     If mode == 2 && (explicitPatron == None || source == explicitPatron || source.GetParentCell() != explicitPatron.GetParentCell() || ((playerOffer || playerReceive) && !DialoguePairInRange(source, explicitPatron)))
         Return Reject("dialogue pair no longer in range", MMELocalization.Text("This Milk Maid is unavailable right now."))
     EndIf
-    If !MMEPatronService.Ready(source, MMEPatronService.Minimum())
+    String selectedService = "feed"
+    If !MMEPatronOptions.Ready(source, selectedService, False)
         Return Reject("below minimum fullness", MMELocalization.Text("Not enough milk for a patron yet."))
     EndIf
     Int price = MMEPatronService.BasePay(playerOffer)
@@ -579,6 +582,8 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Alarm("missing patron dialogue setting")
         Return 0
     EndIf
+    ServiceKind = selectedService
+    WorkVisit = False
     AgreedPay = price
     Settled = False
     ; A named invitation or player request already mentioned the price.
@@ -1736,6 +1741,8 @@ Function Finish(Bool success, String reason)
     Trace("cleanup | success=" + success + " | reason=" + reason)
     Maid = None
     Settled = False
+    ServiceKind = "feed"
+    WorkVisit = False
     AgreedPay = 0
     PlayerSource = False
     PlayerReceives = False

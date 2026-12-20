@@ -20,13 +20,13 @@ class PatronPayment(unittest.TestCase):
  def test_payment_belongs_to_one_completed_pair(self):
   paid=[]
   def worker(maid,token,price):
-   ns=dict(Settled=False,Maid=maid,Current=token,AgreedPay=price,Record=lambda msg:None,
+   ns=dict(Settled=False,WorkVisit=maid=='work',MMEPatronOptions=NS(PayNow=lambda fee,work:fee>0 and not work),Maid=maid,Current=token,AgreedPay=price,Record=lambda msg:None,
            MMEPatronService=NS(Pay=lambda *args:paid.append(args)))
    code=translate('CompleteService','',SOURCE.replace('Trace(', 'Record('))
    exec(code.replace('def CompleteService():','def CompleteService():\n    global Settled, ExpectedTurn, ActiveTurn'),ns)
    return ns
   first,second,free=worker('one',4,50),worker('two',5,100),worker('three',6,0)
-  for pair in (first,second,first,free,second,free):
+  for pair in (first,second,first,free,second,free,worker('work',7,50)):
    pair['CompleteService']()
    self.assertTrue(pair['Settled'])
    self.assertEqual(pair['ExpectedTurn'],3)

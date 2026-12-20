@@ -3,6 +3,9 @@ Scriptname MMEPatronServiceTests Hidden
 ; Check both sides of each limit without changing inventory or settings.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    Check(checks, MMEPatronOptions.CanChoose(False, 0, 0), "Find Patron")
+    Check(checks, !MMEPatronOptions.CanChoose(False, 2, 0) && !MMEPatronOptions.CanChoose(False, 0, 1), "promised feed")
+    Check(checks, !MMEPatronOptions.PayNow(50, True) && MMEPatronOptions.PayNow(50, False), "deferred pay")
     ; A busy player is valid here. Zero means the native checker did not answer.
     Int facts = MMEExtensionsNative.PatronPairFacts(Game.GetPlayer())
     Check(checks, facts == 1 || facts == 2, "native actor check")

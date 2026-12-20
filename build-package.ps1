@@ -160,7 +160,7 @@ $quickStartSourceDir = Join-Path $projectRoot "fomod\choices\recommended-quickst
 $scriptNames += "MMEChestEventPool", "MMETrapChance", "MMEAutoRelief"
 $scriptNames += "MMEMimicAlerts", "MMEMimicAlertTests", "MMETrapTargetTests", "MMEMimicPlacement", "MMEDungeonSurprise", "MMEOSHITMimics", "MMETrapEscape"
 $scriptNames += "MMETrapMilking", "MMEExhaustion"
-$scriptNames += "MMEPatronService", "MMEPatronServiceTests", "MMEPatronEncounterAPI", "MMEPatronEncounterController", "MMEPatronDialogue", "MMEPatronEncounterCoordinator", "MMEPatronFeedingSession", "MMEPatronEncounterLine", "MMEPatronEncounterPlayerAlias", "TIF_MMEExtPatronInvite"
+$scriptNames += "MMEPatronOptions", "MMEPatronService", "MMEPatronServiceTests", "MMEPatronEncounterAPI", "MMEPatronEncounterController", "MMEPatronDialogue", "MMEPatronEncounterCoordinator", "MMEPatronFeedingSession", "MMEPatronEncounterLine", "MMEPatronEncounterPlayerAlias", "TIF_MMEExtPatronInvite"
 $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrapEquipment"
 
 $scriptNames += "MMEItemAttachments", "MMEArmorTrapPool", "MMEChestAttachmentTrap"
