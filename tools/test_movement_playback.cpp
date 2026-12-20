@@ -40,6 +40,14 @@ int main()
     assert(!HasMotion(10, 0, 0));
     assert(!HasMotion(10, 0, 1)); // stale sampling baseline
     assert(!HasMotion(NAN, 0, .05));
+    MotionSample motion;
+    assert(!motion.Update(0, 0, 1.0, false));
+    assert(motion.Update(4, 0, 1.05, true));
+    assert(motion.Update(4, 0, 1.05, false)); // poll immediately after the footstep
+    assert(!motion.Update(4, 0, 1.10, false)); // actually stopped
+    assert(motion.Update(4, 3, 1.15, false));
+    assert(motion.Update(4, 3, 1.15, true)); // footstep after the poll
+    assert(!motion.Update(4, 3, 1.20, false));
     assert(WantsSound(true, true, true, true, 10, 0, 11));
     assert(!WantsSound(true, true, true, false, 10, 10, 11)); // stale direction bits
     assert(!WantsSound(true, true, false, true, 10, 10, 11)); // externally pushed actor
@@ -63,5 +71,14 @@ int main()
     assert(Route(6, true, false, false) == 7);
     assert(Route(6, true, true, false) == 8);
     assert(Route(6, true, true, true) == 6);
+    for (int base : {0, 2, 6}) {
+        const auto run = Route(base, true, false, false);
+        const auto sprint = Route(base, true, true, false);
+        assert(CheckWalk(base, run, base, false));
+        assert(!CheckWalk(base, run, sprint, false));
+        assert(!CheckWalk(base, run, base, true));
+        assert(!CheckWalk(base, base, run, false));
+        assert(!CheckWalk(base, -1, base, false));
+    }
     std::cout << "PASS: native movement lifecycle and all 16 pace/family combinations\n";
 }

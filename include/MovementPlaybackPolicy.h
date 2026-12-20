@@ -52,6 +52,25 @@ namespace MME::MovementPlayback
         // Reject numerical drift and teleports; retain very slow sneak movement.
         return std::isfinite(speed2) && speed2 >= 1.0 && speed2 < 4000000.0;
     }
+    // Skyrim can report a single walking frame as a run becomes a sprint.
+    inline bool CheckWalk(int base, int previous, int next, bool sneaking)
+    {
+        return !sneaking && next == base && previous == Route(base, true, false, false);
+    }
+    struct MotionSample
+    {
+        float x = 0, y = 0;
+        double time = 0;
+
+        bool Update(float nextX, float nextY, double now, bool step)
+        {
+            // A footstep and a poll can share a frame. Only polls advance the baseline.
+            if (step) return true;
+            const bool moved = time > 0 && HasMotion(nextX - x, nextY - y, now - time);
+            *this = { nextX, nextY, now };
+            return moved;
+        }
+    };
     inline bool WantsSound(bool allowed, bool polling, bool direction, bool displacement,
                            double now, double footstep, double lease)
     {

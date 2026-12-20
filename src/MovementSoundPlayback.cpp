@@ -62,9 +62,10 @@ namespace MME::MovementPlayback
             RE::BSSoundHandle sound;
             Landing landing;
             bool HasLanding() const { return choices.size() > LandingIndex && choices[LandingIndex] != 0; }
-            RE::NiPoint3 position{};
-            double sampled = 0, footstep = -1e20, lease = 0, nextPoll = 0;
+            MotionSample motion{};
+            double footstep = -1e20, lease = 0, nextPoll = 0;
             int base = 0, choice = -1, route = -1;
+            bool checkingWalk = false;
             bool polling = true, trace = false, playing = false, alarm = false, stepPending = false;
         };
         struct State
@@ -113,6 +114,7 @@ namespace MME::MovementPlayback
             Trace(id, slot, reason);
             slot.sound = RE::BSSoundHandle{};
             slot.playing = false;
+            slot.checkingWalk = false;
             slot.choice = -1;
         }
         bool Allowed(RE::Actor* actor)
@@ -168,7 +170,7 @@ namespace MME::MovementPlayback
             if (!actor || now >= Expiry(slot.lease, slot.HasLanding()) || !Allowed(actor.get())) {
                 slot.landing = {};
                 Stop(id, slot, "stop: lifecycle/eligibility");
-                slot.sampled = 0;
+                slot.motion = {};
                 slot.footstep = -1e20;
                 return;
             }
@@ -188,7 +190,7 @@ namespace MME::MovementPlayback
             }
             if (air || now < slot.landing.quietUntil || now >= slot.lease) {
                 Stop(id, slot, now >= slot.lease ? "stop: permission expired" : "stop: airborne or landing");
-                slot.sampled = 0;
+                slot.motion = {};
                 slot.footstep = -1e20;
                 return;
             }
@@ -199,16 +201,22 @@ namespace MME::MovementPlayback
             const auto& flags = state->actorState1;
             const bool direction = flags.movingForward || flags.movingBack || flags.movingLeft || flags.movingRight;
             auto position = actor->GetPosition();
-            const bool motion = slot.sampled > 0 && HasMotion(position.x - slot.position.x,
-                position.y - slot.position.y, now - slot.sampled);
-            slot.position = position;
-            slot.sampled = now;
+            const bool motion = slot.motion.Update(position.x, position.y, now, step);
             if (step && direction) slot.footstep = now;
-            if (!WantsSound(true, slot.polling, direction, motion || (step && direction), now, slot.footstep, slot.lease)) {
+            if (!WantsSound(true, slot.polling, direction, motion, now, slot.footstep, slot.lease)) {
                 Stop(id, slot, "stop: stationary/step expired");
                 return;
             }
-            const int route = Route(slot.base, state->IsRunning(), state->IsSprinting(), state->IsSneaking());
+            // The raw run flag stays set when a light stick tilt makes the player walk.
+            const int route = Route(slot.base, actor->IsRunning(), state->IsSprinting(), state->IsSneaking());
+            if (slot.polling && slot.playing && CheckWalk(slot.base, slot.route, route, state->IsSneaking())) {
+                if (step) return; // Only a poll can confirm a new frame.
+                if (!slot.checkingWalk) {
+                    slot.checkingWalk = true;
+                    return;
+                }
+            }
+            slot.checkingWalk = false;
             if (route < 0 || static_cast<std::size_t>(route) >= slot.choices.size()) {
                 if (!slot.alarm) { slot.alarm = true; Alarm(id, "invalid movement route/configuration"); }
                 Stop(id, slot, "stop: invalid route"); return;
@@ -277,10 +285,9 @@ namespace MME::MovementPlayback
                         } else {
                             if ((slot.polling || slot.HasLanding()) && current >= slot.nextPoll) {
                                 Reconcile(it->first, slot, current, false);
-                                // Only check at frame speed while the player is in the air.
-                                slot.nextPoll = current + (slot.landing.airborne ? 0.008 : 0.05);
+                                slot.nextPoll = current + (slot.landing.airborne || slot.checkingWalk ? 0.008 : 0.05);
                             }
-                            else if (slot.playing && current >= slot.footstep + FootstepHold)
+                            else if (!slot.polling && slot.playing && current >= slot.footstep + FootstepHold)
                                 Stop(it->first, slot, "stop: step timeout");
                             ++it;
                         }
@@ -383,7 +390,7 @@ namespace MME::MovementPlayback
             auto& slot = state.actors[id];
             if (slot.polling != polling) {
                 Stop(id, slot, "stop: polling mode changed");
-                slot.sampled = 0;
+                slot.motion = {};
                 slot.footstep = -1e20;
             }
             if (trace && !state.catalogReported) {
@@ -434,7 +441,7 @@ namespace MME::MovementPlayback
         auto& data = Data(); std::scoped_lock lock(data.mutex);
         for (auto& [id, slot] : data.actors) {
             slot.landing = {};
-            Stop(id, slot, "stop: menu/lifecycle event"); slot.sampled = 0; slot.footstep = -1e20;
+            Stop(id, slot, "stop: menu/lifecycle event"); slot.motion = {}; slot.footstep = -1e20;
         }
     }
     void Reset()

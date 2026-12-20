@@ -126,6 +126,10 @@ class MovementRoutes(unittest.TestCase):
   native=(ROOT/'src/MovementSoundPlayback.cpp').read_text()
   self.assertIn('count != 6 && count != 9',native)
   self.assertIn('LookupSound(choice)',native)
+ def test_analog_walk_uses_actor_gait(self):
+  native=(ROOT/'src/MovementSoundPlayback.cpp').read_text()
+  self.assertIn('Route(slot.base, actor->IsRunning(),',native)
+  self.assertNotIn('state->IsRunning()',native)
  def test_selections_defaults_none_and_corruption(self):
   for route in range(9):
    self.assertEqual(self.ns['Selection'](route),[3,6,1,5,4,2,10,11,12][route])
