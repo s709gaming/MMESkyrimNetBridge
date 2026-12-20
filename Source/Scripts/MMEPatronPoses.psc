@@ -1,6 +1,7 @@
 Scriptname MMEPatronPoses Hidden
 
-; Poses 1-6 open an offer. Special follow-ups use 6-14, sharing Spankme1.
+; Every offer opens facing the customer (1-5). Feeding and milk play use a different
+; one of those five. Only a sex follow-up can use poses 6-14, including Spankme1.
 Int Function Pick(Bool special, Int previous, Int roll) Global
     Int first = 1
     If special
@@ -14,7 +15,7 @@ Int Function Pick(Bool special, Int previous, Int roll) Global
 EndFunction
 
 Int Function Draw(Bool special, Int previous) Global
-    Int upper = 5
+    Int upper = 4
     If special
         upper = 8
     EndIf

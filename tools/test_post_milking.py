@@ -129,6 +129,7 @@ class Integration(unittest.TestCase):
   ns={'StorageUtil':store,'StateKey':'capacity','IsMMEMilkMaid':lambda actor:True,
       'MME_Storage':NS(getMilkMaximum=lambda actor:10,getMilkCurrent=lambda actor:levels[actor]),
       'MMEPostMilking':NS(RecordFull=lambda actor:events.append(actor))}
+  exec(translate('RecordCapacity','candidate,currentState',controller),ns)
   exec(translate('ReadCapacityCrossing','candidate',controller),ns)
   exec(translate('UpdateCapacityState','candidate',controller),ns)
   levels[a]=10;self.assertEqual(ns['UpdateCapacityState'](a),0);self.assertEqual(events,[])
@@ -144,7 +145,7 @@ class Integration(unittest.TestCase):
   done=controller.split('Event OnMMEMilkingDone(',1)[1].split('EndEvent',1)[0]
   self.assertIn('"MME.Source.LastMethod", 0) != 5',done)
   self.assertIn('Return ReadCapacityCrossing(candidate)',controller.split('Int Function UpdateCapacityState(',1)[1].split('EndFunction',1)[0])
-  crossing=controller.split('Int Function ReadCapacityCrossing(',1)[1].split('EndFunction',1)[0]
+  crossing=controller.split('Int Function RecordCapacity(',1)[1].split('EndFunction',1)[0]
   self.assertIn('previousState < 2 && currentState == 2\n        MMEPostMilking.RecordFull(candidate)',crossing)
   dwemer=(R/'Source/Scripts/MMEDwemerArmor.psc').read_text()
   self.assertNotIn('NarrateDwemerSuitEvent(candidate, narrationArmor, "milkingEnd")',dwemer)

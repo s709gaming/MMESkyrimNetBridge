@@ -67,6 +67,10 @@ Function ValidateConfiguration() Global
 EndFunction
 
 Function ProcessNearbyDwemerArmor() Global
+    ProcessRoom(MMEExtensionsNative.GetNearbyActors(2000.0))
+EndFunction
+
+Function ProcessRoom(Actor[] nearbyActors) Global
     If StorageUtil.GetIntValue(None, GetGlobalBusyKey(), 0) == 1
         Report("production cycle skipped | another Dwemer sequence is active")
         Return
@@ -79,7 +83,6 @@ Function ProcessNearbyDwemerArmor() Global
 
     ; One native scan per MME production cycle replaces a separate polling loop.
     ; The native order is player first, then loaded actors in the same cell.
-    Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(2000.0)
     Report("completion scan | nearby actor count=" + nearbyActors.Length)
     Int index = 0
     While index < nearbyActors.Length

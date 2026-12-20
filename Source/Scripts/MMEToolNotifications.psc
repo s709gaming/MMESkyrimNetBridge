@@ -8,7 +8,7 @@ Scriptname MMEToolNotifications Hidden
 ; MCP could not start breastfeeding. Danica is busy.
 
 Bool Function IsWrite(String tool) Global
-    Return tool == "mme_follower" || tool == "mme_leak_trigger" || tool == "mme_armor_conversion" || tool == "mme_armor_service" || tool == "mme_milk_transaction" || tool == "mme_set_setting" || tool == "mme_adjust_maid" || tool == "mme_recover" || tool == "mme_chest" || tool == "mme_request_action" || tool == "mme_settings_apply" || tool == "mme_scene_start" || tool == "mme_scene_cancel" || tool == "mme_bug_report" || tool == "mme_regression"
+    Return tool == "mme_set_milk_craze" || tool == "mme_follower" || tool == "mme_leak_trigger" || tool == "mme_armor_conversion" || tool == "mme_armor_service" || tool == "mme_milk_transaction" || tool == "mme_set_setting" || tool == "mme_adjust_maid" || tool == "mme_recover" || tool == "mme_chest" || tool == "mme_request_action" || tool == "mme_settings_apply" || tool == "mme_scene_start" || tool == "mme_scene_cancel" || tool == "mme_bug_report" || tool == "mme_regression"
 EndFunction
 
 Bool Function Enabled() Global
@@ -196,11 +196,11 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
     If (tool == "mme_request_action" || tool == "mme_scene_start" || tool == "mme_scene_cancel") && StringUtil.Find(reply, "|requestId=") >= 0
         Return
     EndIf
-    ; Follower orders return a stage. Successful orders stay quiet.
+    ; The order itself already shows a receipt.
     If tool == "mme_follower"
         If StringUtil.Find(answer, "\"error\":") >= 0
             Rejected(tool)
-        ElseIf reply == "stage=trading" || reply == "stage=teleported" || StringUtil.Find(reply, "stage=collected|amount=") == 0 || reply == "stage=following" || reply == "stage=dismissed" || reply == "stage=queued" || reply == "stage=working" || reply == "stage=waiting" || reply == "stage=resumed" || reply == "stage=unchanged" || reply == "stage=already_following"
+        ElseIf reply == "stage=no_payment" || reply == "stage=trading" || reply == "stage=teleported" || StringUtil.Find(reply, "stage=collected|amount=") == 0 || reply == "stage=following" || reply == "stage=dismissed" || reply == "stage=queued" || reply == "stage=working" || reply == "stage=waiting" || reply == "stage=resumed" || reply == "stage=unchanged" || reply == "stage=already_following"
             Return
         ElseIf reply == "stage=stale"
             Show(MMELocalization.Text("The follower list changed. Check it and try again."))
@@ -224,6 +224,8 @@ Function Result(String tool, String[] calls, String reply, String answer) Global
         ArmorResult(None, False)
     ElseIf StringUtil.Find(answer, "\"error\":") >= 0
         Rejected(tool)
+    ElseIf tool == "mme_set_milk_craze" && StringUtil.Find(answer, "\"stage\":\"updated\"") >= 0
+        Show(MMELocalization.Text("MCP updated the milk market."), True)
     ElseIf tool == "mme_bug_report" && StringUtil.Find(answer, "\"saved\":true") >= 0
         Show(MMELocalization.Text("MCP saved the bug report."), True)
     ElseIf tool == "mme_regression" && StringUtil.Find(answer, "\"stage\":\"passed\"") >= 0

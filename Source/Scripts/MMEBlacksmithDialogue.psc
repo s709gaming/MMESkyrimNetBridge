@@ -251,6 +251,7 @@ Function Reject(String reason, Bool notifyPlayer = True)
 EndFunction
 
 Function Fragment_AskWearer(ObjectReference akSpeakerRef)
+    akSpeakerRef.SendModEvent("MMEExtensions_FittingPreview")
     MMELog.MasterDiagnostic("[MME Fittings] asking vendor=" + akSpeakerRef)
 EndFunction
 

@@ -38,10 +38,15 @@ Float Function SnapshotLifetime() Global
 EndFunction
 
 Function RefreshForScan(Actor target, Int epoch, MilkQUEST milk, Float lifetime) Global
+    PublishSample(target, epoch, milk, lifetime, MMEAlertsController.IsExtensionsEnabled() && MMEArmorScript.IsValidMilkMaid(target, milk) && target.Is3DLoaded())
+EndFunction
+
+; The room scan uses the same sample for idle animations and threshold reactions.
+Int Function PublishSample(Actor target, Int epoch, MilkQUEST milk, Float lifetime, Bool eligible) Global
     Float current = -1.0
     Float maximum = -1.0
     Bool safe = False
-    If MMEAlertsController.IsExtensionsEnabled() && MMEArmorScript.IsValidMilkMaid(target, milk) && target.Is3DLoaded()
+    If eligible
         If !StorageUtil.HasFloatValue(target, "MME.MilkMaid.MilkMaximum")
             MME_Storage.getMilkMaximum(target)
         EndIf
@@ -53,7 +58,7 @@ Function RefreshForScan(Actor target, Int epoch, MilkQUEST milk, Float lifetime)
                 MMELog.Alarm("[MME Fullness] snapshot rejected | actor=" + target + " | invalid milk/capacity=" + current + "/" + maximum)
                 StorageUtil.SetIntValue(target, "MME.Fullness.InvalidAlarm", 1)
             EndIf
-        Else
+        ElseIf StorageUtil.HasIntValue(target, "MME.Fullness.InvalidAlarm")
             StorageUtil.UnsetIntValue(target, "MME.Fullness.InvalidAlarm")
         EndIf
     EndIf
@@ -76,21 +81,49 @@ Function RefreshForScan(Actor target, Int epoch, MilkQUEST milk, Float lifetime)
             ModEvent.Send(eventHandle)
         EndIf
     EndIf
+    If maximum <= 0.0
+        Return -1
+    ElseIf current >= maximum
+        Return 2
+    ElseIf current >= maximum * 0.5
+        Return 1
+    EndIf
+    Return 0
 EndFunction
 
 Function Observe(Actor[] nearby) Global
+    SampleRoom(nearby, False)
+EndFunction
+
+Int[] Function SampleRoom(Actor[] nearby, Bool reactions) Global
     Configure()
     ; All entries belong to one snapshot. A load invalidates the whole batch.
     Int epoch = MMEExtensionsNative.GetFullnessEpoch()
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     Float lifetime = SnapshotLifetime()
+    Faction maids = None
+    If milk
+        maids = milk.MilkMaidFaction
+    EndIf
+    Bool enabled = milk != None && MMEAlertsController.IsExtensionsEnabled()
+    Int[] facts = MMEExtensionsNative.RoomMaidFacts(nearby, maids)
     Int i = 0
     While i < nearby.Length
-        If nearby[i] != None
-            RefreshForScan(nearby[i], epoch, milk, lifetime)
+        Actor target = nearby[i]
+        If target
+            Bool registered = enabled && facts[i] >= 0 && StorageUtil.HasFloatValue(target, "MME.MilkMaid.Level")
+            Bool eligible = registered || (enabled && facts[i] == 1)
+            Int sample = PublishSample(target, epoch, milk, lifetime, eligible)
+            ; Faction membership alone gives an idle, never a threshold reaction.
+            If reactions && registered
+                facts[i] = sample
+            Else
+                facts[i] = -1
+            EndIf
         EndIf
         i += 1
     EndWhile
+    Return facts
 EndFunction
 
 Function RefreshNearby() Global

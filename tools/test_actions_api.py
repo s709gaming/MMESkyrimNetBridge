@@ -93,7 +93,7 @@ class RequestChecks(unittest.TestCase):
         self.locks = {"MME.Actions.Lock"}
         self.callbacks = {}
         env = self.env = dict(
-            Parent=SimpleNamespace(OnGameReload=lambda: None), Self=self, Tickets=Tickets, actionEpoch=0,
+            ClearPosePreview=lambda:None, MMEPatronService=SimpleNamespace(UpgradeMinimum=lambda:None), Parent=SimpleNamespace(OnGameReload=lambda: None), Self=self, Tickets=Tickets, actionEpoch=0,
             RegisterForModEvent=self.callbacks.__setitem__,
             UnregisterForModEvent=lambda name: self.callbacks.pop(name, None),
             StorageUtil=SimpleNamespace(UnsetIntValue=lambda owner, key: self.locks.discard(key),

@@ -24,7 +24,11 @@ class PapyrusRunner(unittest.TestCase):
             with self.subTest(script=script.stem):
                 self.assertIn(f'"{script.stem}"', scripts)
                 if script.stem != "MMERegressionTests":
-                    self.assertRegex(RUNNER, rf"(?m)^[^;\n]*\b{script.stem}\.(RunSuite|Run|Check)\(")
+                    caller = RUNNER
+                    if script.stem == "MMEPatronPoseTests":
+                        self.assertIn("MMEPatronServiceTests.Run()", RUNNER)
+                        caller = (SOURCE / "MMEPatronServiceTests.psc").read_text()
+                    self.assertRegex(caller, rf"(?m)^[^;\n]*\b{script.stem}\.(RunSuite|Run|Check)\(")
 
     def test_each_failure_counts_and_quick_start_is_required(self):
         source = RUNNER.replace("MMEPatronEncounterController encounter", "Actor encounter")

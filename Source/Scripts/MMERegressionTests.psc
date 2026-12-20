@@ -115,13 +115,16 @@ Int[] Function RunVendorRescueSuite() Global
         result[1] = result[1] + 1
         MMELog.MasterDiagnostic("[MME Regression] fitting topics failed")
     EndIf
-    Float[] distances = new Float[4]
-    distances[1] = 10.0
-    distances[2] = 20.0
-    distances[3] = 30.0
-    If MMEVendorRecipients.Rank(distances, 5.0) != 1 || MMEVendorRecipients.Rank(distances, 20.0) != 3 || MMEVendorRecipients.Rank(distances, 40.0) != 4
+    Actor[] sampleRoster = new Actor[2]
+    sampleRoster[0] = Game.GetPlayer()
+    Actor[] sortedWearers = MMEExtensionsNative.NearbyWearers(sampleRoster[0], sampleRoster)
+    Int[] facts = MMEExtensionsNative.RoomMaidFacts(sampleRoster, None)
+    Form[] wornPreview
+    Int[] fittingPreview
+    Actor[] emptyMenu = MMEVendorRecipients.FilterWearers(sampleRoster[0], None, 1, 1, sortedWearers, False, wornPreview, fittingPreview)
+    If MMEExtensionsNative.NearbyServiceActor(None, None) || emptyMenu.Length != 1 || sortedWearers.Length != 0 || facts.Length != 2 || facts[1] != -1
         result[1] = result[1] + 1
-        MMELog.MasterDiagnostic("[MME Regression] nearest three failed")
+        MMELog.MasterDiagnostic("[MME Regression] wearer list or room facts failed")
     EndIf
     result[0] = result[0] + 2
     If MMEVendorRecipients.Question(7) == "" || MMEVendorRecipients.Question(8) == "" || MMEVendorRecipients.Question(7) == MMEVendorRecipients.Question(8)

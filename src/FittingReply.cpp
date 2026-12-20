@@ -1,4 +1,6 @@
 #include "../include/FittingReply.h"
+#include <algorithm>
+#include <unordered_set>
 
 #include <SKSE/SKSE.h>
 #include <RE/Skyrim.h>
@@ -46,6 +48,28 @@ namespace MME::FittingReply
             if (seconds < 0) quietUntil = {};
             if (seconds > 0 && seconds <= 15) quietUntil = now + std::chrono::seconds(seconds);
             return now < quietUntil;
+        }
+
+        // Only rank the supplied roster. The final fitting still checks the chosen garment.
+        std::vector<RE::Actor*> Wearers(RE::StaticFunctionTag*, RE::Actor* vendor, std::vector<RE::Actor*> roster)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!vendor || !player) return {};
+            std::unordered_set<RE::Actor*> seen{player};
+            std::vector<std::pair<float, RE::Actor*>> ordered;
+            for (auto* actor : roster) {
+                if (!actor || !seen.insert(actor).second || !actor->Is3DLoaded() ||
+                    actor->IsDead() || actor->IsDisabled() || actor->IsInCombat()) continue;
+                const auto distance = (actor->GetPosition() - player->GetPosition()).SqrLength();
+                if (distance <= 4000000.f && (actor->GetPosition() - vendor->GetPosition()).SqrLength() <= 4000000.f)
+                    ordered.emplace_back(distance, actor);
+            }
+            std::stable_sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) {
+                return a.first < b.first;
+            });
+            std::vector<RE::Actor*> result;
+            for (const auto& entry : ordered) result.push_back(entry.second);
+            return result;
         }
 
         constexpr unsigned TopicID(unsigned index)
@@ -125,6 +149,7 @@ namespace MME::FittingReply
 
     void Register(RE::BSScript::IVirtualMachine* vm)
     {
+        vm->RegisterFunction("NearbyWearers", "MMEExtensionsNative", Wearers);
         vm->RegisterFunction("FittingWindow", "MMEExtensionsNative", Window);
         vm->RegisterFunction("PrepareFittingReply", "MMEExtensionsNative", Prepare);
         vm->RegisterFunction("FittingReplyUnread", "MMEExtensionsNative", Unread);

@@ -29,7 +29,7 @@ function Assert-Contract([bool]$condition, [string]$message) {
 
 Assert-Contract ($registry -match 'Return "dwemer_forms"' -and $registry -match 'Return "dwemer_names"' -and $registry -match 'Return "Dwemer Armor"') "registry defines independent class-4 keys and label"
 Assert-Contract ($registry -match 'While armorClass <= 4') "registry audit and lookup include class 4"
-Assert-Contract ($controller -match 'RegisterForModEvent\("MME_MilkCycleComplete", "OnMMEMilkCycleComplete"\)' -and $controller -match 'MMEDwemerArmor\.ProcessNearbyDwemerArmor\(\)') "Dwemer system is driven by MME production completion"
+Assert-Contract ($controller -match 'RegisterForModEvent\("MME_MilkCycleComplete", "OnMMEMilkCycleComplete"\)' -and $controller -match 'MMEDwemerArmor\.ProcessRoom\(room\)') "Dwemer system is driven by MME production completion"
 Assert-Contract ($dwemer -match 'MME_Storage\.getMilkMaximum\(candidate\)' -and $dwemer -match 'maximumMilk \* 0\.90') "threshold uses MME maximum at exactly 90 percent"
 Assert-Contract ($dwemer -match 'milkController\.MilkingToContainer\(candidate, 0, 4, 0, milkDestination\)') "core transaction uses MME external Mode 4"
 Assert-Contract ($dwemer -match 'MME_MilkBarrel_Default' -and $dwemer -match 'MME_MilkBarrel_Override' -and $dwemer -match 'milkDestination = candidate') "collection honors configured destinations with wearer inventory fallback"

@@ -103,6 +103,21 @@ class Publishing(unittest.TestCase):
   scan(2,[b,c],[])
   self.enabled=1
   scan(3,[b,c],[b,c])
+ def test_crowded_room_staggers_routine_checks_but_reacts_immediately(self):
+  party=ActorSnapshot([self.player,object(),object(),object()])
+  def refresh(actor):
+   self.hits.append(actor)
+   self.store.SetIntValue(actor,'MME.Prompt.Ready',1)
+  self.ns['RefreshCurrent']=refresh
+  for now,expected in [(100,list(party)),(105,[]),(115,[party[3]]),(120,[party[2]]),(125,[party[1]]),(130,[party[0]])]:
+   self.now=now
+   self.hits.clear()
+   self.ns['ObserveFrom'](party,'capacity')
+   self.assertEqual(self.hits,expected)
+  self.ns['Invalidate'](party[1])
+  self.hits.clear()
+  self.ns['ObserveFrom'](party,'scheduled')
+  self.assertEqual(self.hits,[party[1]])
  def test_batch_reads_config_once_and_skips_disabled_actors(self):
   actors=[self.player,object()]
   seen=[];reads=[]

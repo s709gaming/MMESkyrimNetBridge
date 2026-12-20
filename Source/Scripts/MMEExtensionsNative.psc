@@ -120,6 +120,12 @@ String Function GetMaidBodyFailureReason(Actor target, Int token) Global Native
 ; Individual artisan Dwemer attachments. Inventory access is queued to the game thread.
 ; A ticket belongs to one outfit and expires on load.
 Int Function AskArmorService(Actor wearer, Armor item, String question, String yes, String no) Global Native
+; Loaded roster members in distance order, excluding the player and duplicates.
+Bool Function NearbyServiceActor(Actor who, ActorBase leveledBase) Global Native
+Actor[] Function NearbyWearers(Actor vendor, Actor[] roster) Global Native
+; Per actor: -1 unavailable, 0 check stored level, 1 Maid faction.
+Int[] Function RoomMaidFacts(Actor[] actors, Faction maidFaction) Global Native
+Bool Function PlayCollectionSound() Global Native
 ; Recipient buttons use 10 plus the button index. Cancel is first.
 Int Function ChooseWearer(String prompt, String[] labels) Global Native
 ; Zero checks fitting priority. A positive duration reserves it, negative releases it.

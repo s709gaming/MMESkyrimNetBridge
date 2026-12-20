@@ -227,37 +227,40 @@ Bool Function MaidArrived(Actor vendor, Int[] choices) Global
 EndFunction
 
 ; Slot zero belongs to the player. Keep the nearest Maids on the first page.
-Int Function Rank(Float[] distances, Float distance) Global
-    Int i = 1
-    While i < distances.Length && distances[i] <= distance
-        i += 1
-    EndWhile
-    Return i
+Actor[] Function Candidates(Actor vendor, MilkQUEST milk, Int kind, Int wanted) Global
+    Actor[] roster = MMEExtensionsNative.NearbyWearers(vendor, milk.MilkMaid)
+    Form[] worn
+    Int[] services
+    Return FilterWearers(vendor, milk, kind, wanted, roster, False, worn, services)
 EndFunction
 
-Actor[] Function Candidates(Actor vendor, MilkQUEST milk, Int kind, Int wanted) Global
-    Actor[] roster = milk.MilkMaid
-    Actor[] people = PapyrusUtil.ActorArray(roster.Length + 1)
-    Float[] distances = Utility.CreateFloatArray(people.Length, 99999.0)
-    Actor player = Game.GetPlayer()
-    If Ready(player, kind) && Eligible(player, vendor, milk) && MMEItemAttachments.ServiceState(player, kind) == wanted
-        people[0] = player
+Actor[] Function FilterWearers(Actor vendor, MilkQUEST milk, Int kind, Int wanted, Actor[] roster, Bool warm, Form[] worn, Int[] services) Global
+    Int count = 0
+    If roster
+        count = roster.Length
     EndIf
+    Actor[] people = PapyrusUtil.ActorArray(count + 1)
+    Int next = 1
     Int i = 0
-    While i < roster.Length
-        Actor who = roster[i]
-        If who && who != player && people.Find(who) < 0 && who.Is3DLoaded() && Ready(who, kind) && Eligible(who, vendor, milk)
-            Float distance = player.GetDistance(who)
-            Int slot = Rank(distances, distance)
-            If slot < people.Length && MMEItemAttachments.ServiceState(who, kind) == wanted
-                Int j = people.Length - 1
-                While j > slot
-                    people[j] = people[j - 1]
-                    distances[j] = distances[j - 1]
-                    j -= 1
-                EndWhile
-                people[slot] = who
-                distances[slot] = distance
+    Actor who = Game.GetPlayer()
+    While i <= count
+        If i > 0
+            who = roster[i - 1]
+        EndIf
+        If who && Ready(who, kind)
+            Bool matches = False
+            If warm && who.GetWornForm(0x4) == worn[i]
+                matches = (wanted == 1 && services[i] == 1) || (wanted == 2 && services[i] == -kind)
+            ElseIf Eligible(who, vendor, milk)
+                matches = MMEItemAttachments.ServiceState(who, kind) == wanted
+            EndIf
+            If matches
+                If i == 0
+                    people[0] = who
+                Else
+                    people[next] = who
+                    next += 1
+                EndIf
             EndIf
         EndIf
         i += 1
@@ -285,6 +288,13 @@ Int Function Ask(String prompt, String[] labels) Global
 EndFunction
 
 Function Choose(Actor vendor, Int kind, Bool adding) Global
+    Actor[] roster
+    Form[] worn
+    Int[] services
+    ChoosePrepared(vendor, kind, adding, False, roster, worn, services)
+EndFunction
+
+Function ChoosePrepared(Actor vendor, Int kind, Bool adding, Bool warm, Actor[] roster, Form[] worn, Int[] services) Global
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If !milk || !Trades(vendor, kind) || !MMEVendorServices.Nearby(vendor)
         Changed()
@@ -296,7 +306,12 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
     EndIf
     Int route = (kind - 1) * 2 + wanted
     Float started = Utility.GetCurrentRealTime()
-    Actor[] people = Candidates(vendor, milk, kind, wanted)
+    Actor[] people
+    If warm
+        people = FilterWearers(vendor, milk, kind, wanted, roster, True, worn, services)
+    Else
+        people = Candidates(vendor, milk, kind, wanted)
+    EndIf
     Int first = 0
     If !people[0]
         first = 1
@@ -376,6 +391,9 @@ Function Choose(Actor vendor, Int kind, Bool adding) Global
         Changed()
         Return
     EndIf
+EndFunction
+
+Function Confirm(Actor vendor, Actor who, Int kind, Bool adding) Global
     String request = "add:"
     If !adding
         request = "remove:"
@@ -456,6 +474,23 @@ Function Speak(Actor vendor, Actor wearer, Int route) Global
         StorageUtil.SetIntValue(vendor, "MME.Fittings.NextDwemer", (!alternate) as Int)
     EndIf
     MMELog.MasterDiagnostic("[MME Fittings] speaker=" + vendor + " wearer=" + wearer + " topic=" + response + " ticket=" + ticket)
+    If ticket > 0
+        QueueRetry(vendor, response, ticket)
+    EndIf
+EndFunction
+
+; Check for missed dialogue separately so the outfit needn't wait on a busy speaker.
+Function QueueRetry(Actor vendor, Topic response, Int ticket) Global
+    Int handle = ModEvent.Create("MMEExtensions_FittingRetry")
+    If handle
+        ModEvent.PushForm(handle, vendor)
+        ModEvent.PushForm(handle, response)
+        ModEvent.PushInt(handle, ticket)
+        ModEvent.Send(handle)
+    EndIf
+EndFunction
+
+Function Retry(Actor vendor, Topic response, Int ticket) Global
     Utility.Wait(0.25)
     ; Busy speakers can ignore Say. Retry the line once without repeating the service.
     If ticket > 0 && MMEExtensionsNative.FittingReplyUnread(ticket)

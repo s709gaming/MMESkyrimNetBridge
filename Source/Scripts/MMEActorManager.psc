@@ -580,6 +580,7 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     If result == "working" || result == "waiting" || result == "resumed"
         PublishOrder(i, who, Owners[i])
         who.SendModEvent("MMEExtensions_AssignmentChanged", Assignment(i), i)
+        MMEOrderFeedback.Report(who, result)
     EndIf
     Trace("assignment actor=" + who + " slot=" + i + " result=" + result + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
     Wake()
@@ -657,7 +658,7 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         ClearPoint(i)
     ElseIf work
         Workers[i] = who
-        WorkMarket(i)
+        ; Resolve the marker's market when wages first fall due.
         PaidThrough[i] = Utility.GetCurrentGameTime() as Int
         SchedulePay()
     Else
@@ -795,6 +796,7 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool dialogue = False, F
     ElseIf result == "dismissed"
         NotifyDismissed(who, "order", slot)
     EndIf
+    MMEOrderFeedback.Report(who, result)
     Trace("order actor=" + who + " result=" + result + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
     If ShutdownPending || result == "following"
         Wake()
@@ -1623,19 +1625,24 @@ String Function Command(Actor who, String actionName, Int rev, Int amount = 0)
         Collecting = True
         Int index = 1
         Int total = 0
-        While index < milk.MilkMaid.Length && Controls && Ready && rev == Revision
-            Actor member = milk.MilkMaid[index]
+        Int skipped = 0
+        Actor[] roster = milk.MilkMaid
+        While index < roster.Length && Controls && Ready && rev == Revision
+            Actor member = roster[index]
             If member
                 Int taken = MMEFieldOrders.Transfer(member, 0, False)
                 If taken > 0
                     total += taken
+                ElseIf taken < 0
+                    skipped += 1
                 EndIf
             EndIf
             index += 1
         EndWhile
         Collecting = False
         Revision += 1
-        Trace("collect all gold=" + total)
+        Trace("collect all gold=" + total + " skipped=" + skipped)
+        MMEOrderFeedback.Receipt(None, total, skipped)
         Return "collected|amount=" + total
     EndIf
     If actionName == "collect" || actionName == "share"
@@ -1648,10 +1655,12 @@ String Function Command(Actor who, String actionName, Int rev, Int amount = 0)
         If paid < 0
             Return "busy_actor"
         ElseIf paid == 0
+            MMEOrderFeedback.Receipt(who, 0)
             Return "no_payment"
         EndIf
         Revision += 1
         Trace("payment actor=" + who + " action=" + actionName + " gold=" + paid)
+        MMEOrderFeedback.Receipt(who, paid)
         Return "collected|amount=" + paid
     ElseIf MMEActorAssignment.ValidateRole(who, milk) != ""
         Return "invalid_actor"
@@ -1680,6 +1689,7 @@ String Function Command(Actor who, String actionName, Int rev, Int amount = 0)
             Return "travel_failed"
         EndIf
         Trace("summoned actor=" + who)
+        MMEOrderFeedback.Report(who, "teleported")
         Return "teleported"
     ElseIf actionName == "follow" || actionName == "dismiss"
         Return Order(who, actionName == "dismiss", rev)
@@ -1690,15 +1700,18 @@ EndFunction
 ; Speak for this actor only. A later handoff must never issue a second order.
 Function SpeakOrder(Actor who, String actionName, Int gold = 0)
     If !who || who == Game.GetPlayer() || !who.Is3DLoaded() || who.GetDistance(Game.GetPlayer()) > 2000.0 || who.IsInCombat() || Game.GetPlayer().IsInCombat()
+        MMEOrderFeedback.Report(None, "blocked")
         Return
     EndIf
     If who == LastSpeaker && Utility.GetCurrentRealTime() - VoiceAt < 4.0
         Return
     EndIf
     If !Controls || !Ready || Writing || (actionName != "follow" && FollowerSlot(who) <= 0)
+        MMEOrderFeedback.Report(None, "blocked")
         Return
     EndIf
     If MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) != "mme"
+        MMEOrderFeedback.Report(None, "blocked")
         Return
     EndIf
     LastSpeaker = who
@@ -1707,6 +1720,7 @@ Function SpeakOrder(Actor who, String actionName, Int gold = 0)
     If actionName == "follow"
         ; Speaking confirms proximity even when the player turns away during the reply.
         If MMEFollowerCompatibility.Block(MMEExtensionsNative.FollowerFacts(who, True), True) != ""
+            MMEOrderFeedback.Report(None, "blocked")
             Return
         EndIf
         result = Order(who, False, Revision, True, Utility.GetCurrentRealTime())
@@ -1724,6 +1738,9 @@ Function SpeakOrder(Actor who, String actionName, Int gold = 0)
         story = " left the player's Milk Maid group."
     ElseIf result == "collected|amount=" + gold
         story = " gave the player " + gold + " septims from her earnings."
+    EndIf
+    If story == "" && result != "no_payment" && result != "following" && result != "resumed"
+        MMEOrderFeedback.Report(None, "blocked")
     EndIf
     Trace("voice actor=" + who + " order=" + actionName + " result=" + result)
     If story != "" && MMEAlertsSkyrimNet.IsAvailable()

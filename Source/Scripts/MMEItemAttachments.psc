@@ -146,15 +146,21 @@ EndFunction
 
 
 Int Function ServiceState(Actor wearer, Int armorClass) Global
+    If armorClass < 1
+        Return 0
+    EndIf
     Return ResolveServiceState(wearer, armorClass, False)
 EndFunction
 
 Int Function ServicePreviewState(Actor wearer, Int armorClass) Global
+    If armorClass < 1
+        Return 0
+    EndIf
     Return ResolveServiceState(wearer, armorClass, True)
 EndFunction
 
 Int Function ResolveServiceState(Actor wearer, Int armorClass, Bool preview) Global
-    If wearer == None || armorClass < 1 || armorClass > 4 || !MMEAlertsController.IsExtensionsEnabled()
+    If wearer == None || armorClass < 0 || armorClass > 4 || !MMEAlertsController.IsExtensionsEnabled()
         Return 0
     EndIf
     Armor item = wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
@@ -176,16 +182,17 @@ Int Function ResolveServiceState(Actor wearer, Int armorClass, Bool preview) Glo
     Else
         current = GetClass(wearer, item)
     EndIf
-    If current == armorClass
+    ; A zero request in the shared question checks all services together.
+    If armorClass == 0 && current > 0
+        Return -current
+    EndIf
+    If current == armorClass && current > 0
         Return 2
     ElseIf current > 0
         Return 3
     EndIf
-    Actor protectionContext = wearer
-    If preview
-        protectionContext = None
-    EndIf
-    If MMEArmorScript.GetMMEArmorProtectionReason(milkController, item, "instance-service", protectionContext) != ""
+    ; We just ruled out an individual fitting. Check the garment itself only.
+    If MMEArmorScript.GetMMEArmorProtectionReason(milkController, item, "instance-service", None) != ""
         Return 3
     EndIf
     Return 1
@@ -253,6 +260,8 @@ Bool Function FitWithVendor(Actor wearer, Armor item, Int armorClass, Bool addin
         MMELog.MasterDiagnostic("[MME Vendor Timing] fitting committed | route=" + route + " seconds=" + (Utility.GetCurrentRealTime() - started))
         MMEExtensionsNative.FittingWindow(7)
         MMEVendorRecipients.Speak(vendor, wearer, route)
+        MMEVendorRecipients.Confirm(vendor, wearer, armorClass, adding)
+        MMELog.MasterDiagnostic("[MME Vendor Timing] confirmation shown | route=" + route + " seconds=" + (Utility.GetCurrentRealTime() - started))
     EndIf
     If adding && Identity(wearer, item) == identity
         MMECustomArmorRegistry.ApplyEquipEffects(wearer, item, False)
@@ -339,16 +348,22 @@ Function ReportMigration() Global
     EndIf
 EndFunction
 
-Function Reconcile(Actor wearer) Global
+Function Reconcile(Actor wearer, MilkQUEST milkController = None) Global
     If wearer == None || wearer.IsDead()
         Return
     EndIf
     Armor item = wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
-    Int armorClass = GetClass(wearer, item)
-    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    If milkController == None || milkController.MilkForSprigganPassive == None || !MMEArmorScript.IsMMEMilkMaid(wearer, milkController)
+    ; A cold cache must settle before changing a Maid's passive.
+    If !milkController
+        milkController = MMEState.Milk()
+    EndIf
+    If !milkController || !milkController.MilkForSprigganPassive || !MMEArmorScript.IsMMEMilkMaid(wearer, milkController)
+        If GetClassFast(wearer, item) > 0 && MMEExtensionsNative.DwemerLabelNeedsUpdate(wearer, item)
+            GetClass(wearer, item)
+        EndIf
         Return
     EndIf
+    Int armorClass = GetClass(wearer, item)
     If armorClass == 2 || armorClass == 3
         If !wearer.HasSpell(milkController.MilkForSprigganPassive)
             wearer.AddSpell(milkController.MilkForSprigganPassive, False)

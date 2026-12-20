@@ -221,6 +221,7 @@ Function RefreshFullnessFlavors() Global
 EndFunction
 
 Function Initialize() Global
+    StorageUtil.SetIntValue(None, "MME.Prompt.RoomSession", MMEExtensionsNative.GetMovementSlapSession())
     StorageUtil.FormListClear(None, "MME.Prompt.Retry")
     StorageUtil.UnsetFloatValue(None, "MME.Prompt.RetryDeadline")
     StorageUtil.AdjustIntValue(None, "MME.Prompt.Epoch", 1)
@@ -261,13 +262,19 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
         Actor previous = StorageUtil.FormListGet(None, "MME.Prompt.Observed", old) as Actor
         If previous == None || !enabled || nearby.Find(previous) < 0
             StorageUtil.FormListRemove(None, "MME.Prompt.Observed", previous, True)
+            If previous
+                StorageUtil.UnsetFloatValue(previous, "MME.Prompt.LastSweep")
+            EndIf
             Invalidate(previous, "left observed area")
         EndIf
     EndWhile
     If !enabled
         Return
     EndIf
-    Bool sweep = caller == "initialize" || caller == "direct" || SweepDue(started, StorageUtil.GetFloatValue(None, "MME.Prompt.LastSweep", -1.0))
+    ; Spread routine checks across existing scans in crowded rooms.
+    Bool spread = nearby.Length > 3
+    Bool force = caller == "initialize" || caller == "direct"
+    Bool sweep = force || (!spread && SweepDue(started, StorageUtil.GetFloatValue(None, "MME.Prompt.LastSweep", -1.0)))
     If sweep
         StorageUtil.SetFloatValue(None, "MME.Prompt.LastSweep", started)
     EndIf
@@ -280,7 +287,16 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
             If arrived
                 StorageUtil.FormListAdd(None, "MME.Prompt.Observed", target, False)
             EndIf
-            If sweep || arrived || StorageUtil.GetIntValue(target, "MME.Prompt.Ready", 0) != 1
+            Bool due = sweep || arrived || StorageUtil.GetIntValue(target, "MME.Prompt.Ready", 0) != 1
+            If spread && !due
+                due = SweepDue(started, StorageUtil.GetFloatValue(target, "MME.Prompt.LastSweep", -1.0))
+            EndIf
+            If due
+                Float stamp = started
+                If spread && (arrived || force)
+                    stamp -= (index % 4) * 5.0
+                EndIf
+                StorageUtil.SetFloatValue(target, "MME.Prompt.LastSweep", stamp)
                 RefreshCurrent(target)
                 refreshed += 1
             EndIf
@@ -385,7 +401,8 @@ Function RefreshOwned(Actor target) Global
     String role = MMEAlertsSkyrimNet.BreastfeedingPromptRole(target)
     String guidance = MMEAlertsSkyrimNet.GuidanceForRole(target, role)
     Bool diagnostic = MMELog.IsDiagnosticEnabled()
-    String status = WriteActorState(target, diagnostic, milk, maid)
+    ; Only public callers need JSON. Diagnostics compare the same visible fields directly.
+    String status = WriteActorState(target, False, milk, maid)
     If requestEpoch != StorageUtil.GetIntValue(None, "MME.Prompt.Epoch", 0) || requestVersion != StorageUtil.GetIntValue(target, "MME.Prompt.Version", 0)
         MMELog.MasterDiagnostic("[MME Actor Prompt] stale refresh discarded | actor=" + target + " | version=" + requestVersion + " | epoch=" + requestEpoch + " | newer snapshot preserved")
         Return
@@ -411,7 +428,7 @@ Function RefreshOwned(Actor target) Global
     If !diagnostic
         Return
     EndIf
-    String signature = (maid as String) + "|" + role + "|" + lore + "|" + status
+    String signature = (maid as String) + "|" + role + "|" + lore + "|" + status + "|" + StorageUtil.GetStringValue(target, "MME.Prompt.Armor", "") + "|" + StorageUtil.GetStringValue(target, "MME.Prompt.Leak", "")
     If StorageUtil.GetStringValue(target, "MME.Prompt.Published", "") != signature
         StorageUtil.SetStringValue(target, "MME.Prompt.Published", signature)
         MMELog.MasterDiagnostic("[MME Actor Prompt] direct snapshot published | actor=" + target + " | maid=" + maid + " | role=" + role)

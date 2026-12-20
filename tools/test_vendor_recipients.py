@@ -68,15 +68,13 @@ class VendorRecipients(unittest.TestCase):
                         expected = 4 + sum(needed)
                     self.assertEqual(ns["Merge"](ns["Merge"](player, first), second), expected)
 
-    def test_nearest_three(self):
-        ns = {}
-        exec(translate("Rank", "distances,distance", SOURCE), ns)
-        distances = [0, 99999, 99999, 99999]
-        for distance in (40, 25, 60, 85, 30, 10):
-            distances.insert(ns["Rank"](distances, distance), distance)
-            distances.pop()
-        self.assertEqual(distances, [0, 10, 25, 30])
-        self.assertEqual(ns["Rank"](distances, 25), 3)
+    def test_nearest_first_without_duplicate_wearers(self):
+        native = (ROOT / "src/FittingReply.cpp").read_text().split(" Wearers(", 1)[1]
+        self.assertIn("std::stable_sort", native)
+        self.assertIn("seen{player}", native)
+        self.assertIn("!seen.insert(actor).second", native)
+        self.assertIn("MMEExtensionsNative.NearbyWearers", SOURCE)
+        self.assertIn("who.GetWornForm(0x4) == worn[i]", SOURCE)
 
     def test_greeting_publishes_one_speakers_choices_before_parent(self):
         controller = (ROOT / "Source/Scripts/MMEAlertsController.psc").read_text()
@@ -122,6 +120,8 @@ class VendorRecipients(unittest.TestCase):
         state = {}
         ns["StorageUtil"] = NS(GetIntValue=lambda a,k,d:state.get(k,d), SetIntValue=lambda a,k,v:state.update({k:v}))
         source = source.replace("(!alternate) as Int", "int(not alternate)")
+        exec(translate("Retry", "vendor,response,ticket", source), ns)
+        ns["QueueRetry"] = ns["Retry"]
         exec(translate("Speak", "vendor,wearer,route", source), ns)
         for route, topic in enumerate((0xFB3, 0xFB9, 0xFBF, 0xFC5, 0xFCB, 0xFD1, 0xF82, 0xF88), 1):
             for wearer, offset, name in ((player, 0, ""), (vendor, 2, ""), (maid, 4, "Hulda")):

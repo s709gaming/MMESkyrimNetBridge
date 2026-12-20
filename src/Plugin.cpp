@@ -1,4 +1,7 @@
 #include "../include/ToolBridge.h"
+#include <RE/B/BSAudioManager.h>
+#include <RE/B/BGSSoundDescriptorForm.h>
+#include <RE/T/TESObjectMISC.h>
 #include "../include/FittingReply.h"
 #include "../include/FollowerTrade.h"
 #include "../include/MilkFXTriggers.h"
@@ -606,7 +609,7 @@ namespace
         return actor->IsDead() || actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kDying;
     }
 
-    // Keep Papyrus' leveled base for race checks. Only the nearby arousal scan uses this filter.
+    // Keep Papyrus' leveled base for race checks. Arousal and vendor checks both exclude combatants.
     bool IsArousalCandidate(RE::StaticFunctionTag*, RE::Actor* actor, RE::TESNPC* base)
     {
         if (!actor || !base || actor->IsDead() || actor->IsDisabled() || actor->IsChild() ||
@@ -617,6 +620,39 @@ namespace
         auto* race = base->GetRace();
         auto* npc = RE::TESForm::LookupByID<RE::BGSKeyword>(0x013794);  // Skyrim.esm ActorTypeNPC
         return state && !state->IsUnconscious() && race && npc && race->HasKeyword(npc);
+    }
+
+    // Allow neighboring outdoor cells on the same street, never two interiors.
+    bool NearbyServiceActor(RE::StaticFunctionTag* tag, RE::Actor* actor, RE::TESNPC* base)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !IsArousalCandidate(tag, actor, base) || IsDeadOrDying(actor)) return false;
+        const auto* race = actor->GetRace();
+        if (!race || race->GetFormID() == 0x10760A || actor->IsHostileToActor(player)) return false;
+        const auto* cell = actor->GetParentCell();
+        const auto* here = player->GetParentCell();
+        if (!cell || !here || (cell != here && (cell->IsInteriorCell() || here->IsInteriorCell() ||
+            !player->GetWorldspace() || player->GetWorldspace() != actor->GetWorldspace()))) return false;
+        return (actor->GetPosition() - player->GetPosition()).SqrLength() <= 4000000.f;
+    }
+
+    // Keep the order of the room snapshot. Papyrus also checks MME's stored level.
+    std::vector<std::int32_t> RoomMaidFacts(RE::StaticFunctionTag*, std::vector<RE::Actor*> actors, RE::TESFaction* faction)
+    {
+        std::vector<std::int32_t> result;
+        result.reserve(actors.size());
+        for (auto* actor : actors) {
+            const bool ready = actor && actor->Is3DLoaded() && !actor->IsDisabled() && !IsDeadOrDying(actor);
+            result.push_back(ready ? (faction && actor->IsInFaction(faction) ? 1 : 0) : -1);
+        }
+        return result;
+    }
+
+    bool PlayCollectionSound(RE::StaticFunctionTag*)
+    {
+        auto* coin = RE::TESForm::LookupByID<RE::TESObjectMISC>(0xF);
+        auto* audio = RE::BSAudioManager::GetSingleton();
+        return coin && coin->pickupSound && audio && audio->Play(coin->pickupSound);
     }
 
     template <bool service = false>
@@ -1272,6 +1308,9 @@ namespace
         // Renaming either side is an API break for existing compiled scripts.
         vm->RegisterFunction("PatronPool", "MMEExtensionsNative", PatronPool);
         vm->RegisterFunction("GetPatronCandidates", "MMEExtensionsNative", GetPatronCandidates);
+        vm->RegisterFunction("NearbyServiceActor", "MMEExtensionsNative", NearbyServiceActor);
+        vm->RegisterFunction("RoomMaidFacts", "MMEExtensionsNative", RoomMaidFacts);
+        vm->RegisterFunction("PlayCollectionSound", "MMEExtensionsNative", PlayCollectionSound);
         vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors<false>);
         vm->RegisterFunction("GetNearbyServiceActors", "MMEExtensionsNative", GetNearbyActors<true>);
         vm->RegisterFunction("GetShoutActors", "MMEExtensionsNative", GetShoutActors);

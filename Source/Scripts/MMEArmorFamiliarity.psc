@@ -11,11 +11,11 @@ Function Trace(Actor target, String reason) Global
 EndFunction
 
 ; Startup/observation only. Never call this from an incoming equip handler.
-Function Seed(Actor target) Global
+Function Seed(Actor target, MilkQUEST milk = None) Global
     If target == None
         Return
     EndIf
-    MMEItemAttachments.Reconcile(target)
+    MMEItemAttachments.Reconcile(target, milk)
     If StorageUtil.GetFormValue(target, "MME.ArmorFamiliarity.Last") != None
         Return
     EndIf
@@ -34,11 +34,12 @@ EndFunction
 Function Observe(Actor[] actors) Global
     ; Keep the player even when the nearby list is empty.
     Actor player = Game.GetPlayer()
-    Seed(player)
+    MilkQUEST milk = MMEState.Milk()
+    Seed(player, milk)
     Int index = 0
     While index < actors.Length
         If actors[index] != player
-            Seed(actors[index])
+            Seed(actors[index], milk)
         EndIf
         index += 1
     EndWhile

@@ -123,7 +123,7 @@ Bool Function ProcessScan(Actor[] scannedActors, Bool background) Global
         If IsValidCandidate(candidate)
             eligibleCount += 1
             Int session = MMEExtensionsNative.GetMovementSlapSession()
-            If provider == None || providerSession != session
+            If providerSession != session
                 provider = MMEArousalBridge.ResolveFramework(candidate)
                 providerSession = session
             EndIf

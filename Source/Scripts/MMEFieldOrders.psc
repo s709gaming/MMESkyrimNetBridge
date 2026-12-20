@@ -75,8 +75,15 @@ Int Function Transfer(Actor who, Int amount, Bool share) Global
     If amount <= 0 || amount > carried || (share && amount > balance)
         Return 0
     EndIf
-    who.RemoveItem(coin, amount, True, Game.GetPlayer())
+    Actor playerRef = Game.GetPlayer()
+    Int before = playerRef.GetItemCount(coin)
+    who.RemoveItem(coin, amount, True, playerRef)
     Int paid = carried - who.GetItemCount(coin)
+    Int received = playerRef.GetItemCount(coin) - before
+    If received < paid
+        MMELog.MasterDiagnostic("[MME Orders] transfer mismatch | actor=" + who + " sent=" + paid + " received=" + received)
+        paid = received
+    EndIf
     If paid <= 0
         Return 0
     EndIf

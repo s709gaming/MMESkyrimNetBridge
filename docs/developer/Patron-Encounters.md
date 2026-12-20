@@ -36,8 +36,8 @@ Random Patron Poses is on by default under Prostitution. MCP uses
 `prostitution.randomPatronPoses`. Install Elsie's animations and generate
 behaviors for the custom poses. Missing files fall back to Skyrim idles.
 
-Each offer draws from six openers. Feeding and milk play use the same pool
-for the second pose. Sex uses nine special follow-ups. Neither repeats the
+Each offer draws from five forward-facing openers. Feeding and milk play use the same pool
+for the second pose. Only sex uses the nine special follow-ups, including Spankme1. Neither repeats the
 opener. Turn the setting off for HandsBehindPose followed by AintIHot.
 
 With master logging on, match the encounter ID across `poses`, `pose facing`

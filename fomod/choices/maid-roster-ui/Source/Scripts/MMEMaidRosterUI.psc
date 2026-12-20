@@ -689,10 +689,8 @@ Event OnUpdate()
             EndIf
             ActionBusy = False
             Trace("order=" + requestedAction + " actor=" + target + " result=" + outcome + " seconds=" + (Utility.GetCurrentRealTime() - startTime))
-            If StringUtil.Find(outcome, "collected|amount=") == 0
-                Debug.Notification(MMELocalization.Text("Gold collected") + ": " + StringUtil.Substring(outcome, 17))
-            ElseIf outcome == "no_payment"
-                Debug.Notification(MMELocalization.Text("Gold collected") + ": 0")
+            If StringUtil.Find(outcome, "collected|amount=") == 0 || outcome == "no_payment"
+                Return
             ElseIf outcome == "busy_actor"
                 Debug.Notification(MMELocalization.Text("She's busy. Try again later."))
             ElseIf outcome == "too_far" || outcome == "different_cell" || outcome == "no_sight"
@@ -707,6 +705,7 @@ Event OnUpdate()
         MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
         If !Enabled() || Utility.IsInMenuMode() || Magelight.IsUIModeActive() || milkController == None || target.IsDeleted() || target.IsChild() || !target.Is3DLoaded() || target.IsDead() || target.IsDisabled() || target.IsInCombat() || Game.GetPlayer().GetDistance(target) > 2000.0 || milkController.MilkMaid.Length == 0 || milkController.MilkMaid.Find(target) < 0
             ActionBusy = False
+            MMEOrderFeedback.Report(None, "blocked")
             Trace("action skipped | actor=" + target + " | eligibility changed or menu owns focus")
             Return
         EndIf
@@ -722,6 +721,7 @@ Event OnUpdate()
                 RegisterForSingleUpdate(12.0)
             ElseIf !accepted
                 ConfirmActor = None
+                MMEOrderFeedback.Report(None, "blocked")
             EndIf
             Trace("self dispatch only | actor=" + target + " | accepted=" + accepted)
         ElseIf target == Game.GetPlayer()
@@ -731,12 +731,16 @@ Event OnUpdate()
             accepted = MMEExtensionsAPI.GiveAvailableMilk(Game.GetPlayer(), target)
             Trace("give result | actor=" + target + " | success=" + accepted)
         EndIf
+        If !accepted && (requestedAction == "drink" || requestedAction == "give")
+            MMEOrderFeedback.Report(None, "blocked")
+        EndIf
         ActionBusy = False
         Trace("action cleanup | actor=" + target)
     ElseIf ConfirmActor != None && Utility.GetCurrentRealTime() >= ConfirmDeadline
         Trace("self start not confirmed within request window | actor=" + ConfirmActor)
         ConfirmActor = None
         ConfirmDeadline = 0.0
+        MMEOrderFeedback.Report(None, "blocked")
     EndIf
 EndEvent
 
@@ -746,6 +750,7 @@ Event OnManualMilkingStart(Form actorForm, Int animationSpeed, Int milkingType)
         RunningActor = ConfirmActor
         ConfirmActor = None
         ConfirmDeadline = 0.0
+        MMEOrderFeedback.Report(RunningActor, "self")
     EndIf
 EndEvent
 

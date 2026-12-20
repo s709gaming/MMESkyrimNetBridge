@@ -146,6 +146,8 @@ Function InitializeController(Bool reportStatus = False)
     EndIf
     RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
     RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
+    RegisterForModEvent("MMEExtensions_FittingPreview", "OnFittingPreview")
+    RegisterForModEvent("MMEExtensions_FittingRetry", "OnFittingRetry")
     RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
     MMEMovementSounds.MigrateFullRoutes()
     MMEExhaustion.Recover()
@@ -575,6 +577,8 @@ Function DisableController()
     ClearFittings()
     UnregisterForMenu("Dialogue Menu")
     UnregisterForModEvent("MMEExtensions_FittingChoice")
+    UnregisterForModEvent("MMEExtensions_FittingPreview")
+    UnregisterForModEvent("MMEExtensions_FittingRetry")
     UnregisterForModEvent("MMEExtensions_ArmorEquipped")
     UnregisterForModEvent("MMEExtensions_ArmorUnequipped")
     UnregisterForModEvent("MMEExtensions_InnPalaceEntered")
@@ -1629,6 +1633,61 @@ Event OnRoomReaction(Form subject, Int tier, Int arousal, Int count, Int session
 EndEvent
 
 ; A picker needs the vendor who offered the service, even after dialogue closes.
+Actor previewVendor
+Actor[] previewRoster
+Form[] previewOutfits
+Int[] previewServices
+Float previewUntil
+Int previewSession
+Int previewRequest
+
+Event OnFittingRetry(Form speaker, Form response, Int ticket)
+    If speaker && response
+        MMEVendorRecipients.Retry(speaker as Actor, response as Topic, ticket)
+    EndIf
+EndEvent
+
+; Use the spoken question to check outfits. The final choice always rechecks the exact item.
+Event OnFittingPreview(String eventName, String strArg, Float numArg, Form sender)
+    previewRequest += 1
+    Int request = previewRequest
+    previewVendor = None
+    Actor vendor = sender as Actor
+    MilkQUEST milk = MMEState.Milk()
+    If !vendor || !milk
+        Return
+    EndIf
+    Float started = Utility.GetCurrentRealTime()
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Actor[] roster = MMEExtensionsNative.NearbyWearers(vendor, milk.MilkMaid)
+    If !roster
+        Return
+    EndIf
+    Form[] worn = Utility.CreateFormArray(roster.Length + 1)
+    Int[] services = Utility.CreateIntArray(roster.Length + 1)
+    Actor who = Game.GetPlayer()
+    Int i = 0
+    While i <= roster.Length && request == previewRequest
+        If i > 0
+            who = roster[i - 1]
+        EndIf
+        worn[i] = who.GetWornForm(0x4)
+        If worn[i] && MMEVendorRecipients.Eligible(who, vendor, milk)
+            services[i] = MMEItemAttachments.ResolveServiceState(who, 0, False)
+        EndIf
+        i += 1
+    EndWhile
+    If request == previewRequest
+        previewRoster = roster
+        previewOutfits = worn
+        previewServices = services
+        previewUntil = started + 6.0
+        previewSession = session
+        previewVendor = vendor
+        MMELog.MasterDiagnostic("[MME Vendor Timing] prepared | maids=" + roster.Length + " seconds=" + (Utility.GetCurrentRealTime() - started))
+    EndIf
+EndEvent
+
 Event OnFittingChoice(String eventName, String requestType, Float trade, Form sender)
     Actor vendor = sender as Actor
     If !vendor || trade < 1 || trade > 4 || (requestType != "add" && requestType != "remove")
@@ -1646,7 +1705,24 @@ Event OnFittingChoice(String eventName, String requestType, Float trade, Form se
     EndIf
     ; Cover the gap between the spoken question and the wearer menu.
     MMEExtensionsNative.FittingWindow(5)
-    MMEVendorRecipients.Choose(vendor, trade as Int, requestType == "add")
+    previewRequest += 1
+    Bool warm = previewVendor == vendor && previewSession == MMEExtensionsNative.GetMovementSlapSession() && Utility.GetCurrentRealTime() <= previewUntil
+    Actor[] roster = previewRoster
+    Form[] worn = previewOutfits
+    Int[] services = previewServices
+    previewVendor = None
+    Actor[] emptyActors
+    Form[] emptyOutfits
+    Int[] emptyServices
+    previewRoster = emptyActors
+    previewOutfits = emptyOutfits
+    previewServices = emptyServices
+    MMELog.MasterDiagnostic("[MME Vendor Timing] prepared list used=" + warm)
+    If warm
+        MMEVendorRecipients.ChoosePrepared(vendor, trade as Int, requestType == "add", True, roster, worn, services)
+    Else
+        MMEVendorRecipients.Choose(vendor, trade as Int, requestType == "add")
+    EndIf
 EndEvent
 
 Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm, Form sender)
@@ -1876,9 +1952,8 @@ EndEvent
 
 ; Receives low-cost lifecycle signals from the optional CommonLibSSE-NG DLL.
 Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form sender)
-    If IsExtensionsEnabled()
-        MMEArmorFamiliarity.Observe(MMEExtensionsNative.GetNearbyActors(2000.0))
-    EndIf
+    ; RefreshCapacity below already observes outfits in the shared room scan.
+    NextOutfitRecheck = 0.0
     If reason == "load"
         ; Existing saves do not reliably rerun quest/effect initialization.
         RegisterLeakEvents()
@@ -1922,6 +1997,8 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         MMEMaidBodyScaling.ReconcileAll("save loaded", True)
         RegisterForModEvent("MMEExtensions_SorenessFeedback", "OnSorenessFeedback")
         RegisterForModEvent("MMEExtensions_FittingChoice", "OnFittingChoice")
+        RegisterForModEvent("MMEExtensions_FittingPreview", "OnFittingPreview")
+        RegisterForModEvent("MMEExtensions_FittingRetry", "OnFittingRetry")
         RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
         MMEMovementSounds.MigrateFullRoutes()
         MMETimedArmorLock.RecoverAfterLoad()
@@ -2094,7 +2171,8 @@ EndEvent
 
 ; After milk production, check nearby Dwemer devices once. MME sends no wearer. The fourth argument identifies the sender.
 Event OnMMEMilkCycleComplete(String eventName, String strArg, Float numArg, Form sender)
-    MMEFullnessState.RefreshNearby()
+    Actor[] room = MMEExtensionsNative.GetNearbyActors(2000.0)
+    MMEFullnessState.Observe(room)
     MMEMilkingDiagnostics.Trace("completion event received | sender=" + sender)
     If !IsExtensionsEnabled()
         MMEMilkingDiagnostics.Trace("completion ignored | Extensions disabled")
@@ -2104,7 +2182,7 @@ Event OnMMEMilkCycleComplete(String eventName, String strArg, Float numArg, Form
     MMEMaidBodyScaling.ReconcileAll("MME milk cycle completed")
     MMEBodyEffects.Reconcile("MME milk cycle completed")
     MMEMilkingEquipmentRefit.Reconcile("MME milk cycle completed")
-    MMEDwemerArmor.ProcessNearbyDwemerArmor()
+    MMEDwemerArmor.ProcessRoom(room)
 EndEvent
 
 ; Clears per-actor session state and emits one nearby end reaction at most.
@@ -2810,7 +2888,14 @@ Int Function ReadCapacityCrossing(Actor candidate)
     ElseIf current >= maximum * 0.5
         currentState = 1
     EndIf
+    Return RecordCapacity(candidate, currentState)
+EndFunction
+
+Int Function RecordCapacity(Actor candidate, Int currentState)
     Int previousState = StorageUtil.GetIntValue(candidate, StateKey, -1)
+    If previousState == currentState
+        Return 0
+    EndIf
     StorageUtil.SetIntValue(candidate, StateKey, currentState)
     If previousState < 0
         Return 0
@@ -2841,7 +2926,10 @@ Int Function HandleCapacityCrossing(Actor candidate, Bool processLocalReactions)
     If candidate == None || !candidate.Is3DLoaded() || !IsMMEMilkMaid(candidate)
         Return 0
     EndIf
-    Int crossing = ReadCapacityCrossing(candidate)
+    Return ReactToCapacity(candidate, ReadCapacityCrossing(candidate), processLocalReactions)
+EndFunction
+
+Int Function ReactToCapacity(Actor candidate, Int crossing, Bool processLocalReactions)
     If crossing == 0
         Return 0
     EndIf
@@ -2902,7 +2990,6 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     String caller = "scheduled"
     If processReactions
         caller = "capacity"
-        MMEFullnessState.Observe(nearbyActors)
         CheckCapacityCrossings(nearbyActors)
     EndIf
     If measure
@@ -2915,7 +3002,13 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
         MMELog.MasterDiagnostic("[MME Nearby] seconds | armor=" + (afterArmor - scanTime) + " | capacity=" + (afterCapacity - afterArmor) + " | arousal=" + (Utility.GetCurrentRealTime() - afterCapacity))
     EndIf
     ; Prompt maintenance can take several seconds in a crowd. Finish gameplay first.
-    MMEActorPromptState.ObserveFrom(nearbyActors, caller)
+    ; Load recovery builds a fresh room below. Skip a redundant early timer only once.
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    If StorageUtil.GetIntValue(None, "MME.Prompt.RoomSession", -1) != session
+        StorageUtil.SetIntValue(None, "MME.Prompt.RoomSession", session)
+    Else
+        MMEActorPromptState.ObserveFrom(nearbyActors, caller)
+    EndIf
 EndFunction
 
 Function CheckCapacityCrossings(Actor[] nearbyActors)
@@ -2923,6 +3016,7 @@ Function CheckCapacityCrossings(Actor[] nearbyActors)
         MMELog.Diagnostic("[MME Extensions Native Scan] scanner returned no actors; capacity scan skipped")
         Return
     EndIf
+    Int[] samples = MMEFullnessState.SampleRoom(nearbyActors, True)
     ; The first full crossing wins over a half crossing. Only the first 128 count for sound.
     Int crossings = 0
     Actor soundActor = None
@@ -2933,7 +3027,15 @@ Function CheckCapacityCrossings(Actor[] nearbyActors)
     Int i = 0
     While i < nearbyActors.Length
         Actor candidate = nearbyActors[i]
-        Int crossing = HandleCapacityCrossing(candidate, True)
+        Int crossing = 0
+        If samples[i] >= 0
+            crossing = RecordCapacity(candidate, samples[i])
+            If crossing && candidate.Is3DLoaded() && IsMMEMilkMaid(candidate)
+                crossing = ReactToCapacity(candidate, crossing, True)
+            Else
+                crossing = 0
+            EndIf
+        EndIf
         If crossing != 0
             crossings += 1
             If crossings <= 128 && crossing > soundKind
@@ -3256,6 +3358,7 @@ EndFunction
 Function MMEShare(Actor maid)
     Int gold = MMEFieldOrders.Earnings(maid)
     If gold <= 0
+        MMEOrderFeedback.Receipt(maid, 0)
         Return
     EndIf
     MMEActorManager manager = MMEActorManagerAPI.Get()

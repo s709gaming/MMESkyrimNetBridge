@@ -1392,7 +1392,7 @@ Bool Function StopPatronGesture()
     UnregisterForAnimationEvent(Patron, "IdleLaugh")
     Float elapsed = Utility.GetCurrentRealTime() - PatronGestureAt
     If !PatronGestureConfirmed
-        Trace("pose start event not observed | event=IdleLaugh | actor=" + Patron + " | turn=1 | elapsed=" + elapsed)
+        Trace("pose start unconfirmed (optional event) | event=IdleLaugh | actor=" + Patron + " | turn=1 | elapsed=" + elapsed)
     EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String blocked = MMEAnimationSafety.GetResetBlockReason(Patron, milk, Owner)
@@ -1410,7 +1410,7 @@ Bool Function StopOfferPose()
     EndIf
     Float elapsed = Utility.GetCurrentRealTime() - PoseRequestedAt
     If !PoseStartConfirmed
-        Trace("pose start event not observed | event=" + PoseEvent + " | turn=" + PoseTurn + " | elapsed=" + elapsed)
+        Trace("pose start unconfirmed (optional event) | event=" + PoseEvent + " | turn=" + PoseTurn + " | elapsed=" + elapsed)
     EndIf
     If PoseEvent != ""
         UnregisterForAnimationEvent(Maid, PoseEvent)

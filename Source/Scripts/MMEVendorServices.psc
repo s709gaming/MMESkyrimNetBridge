@@ -1,13 +1,8 @@
 Scriptname MMEVendorServices Hidden
 
 Bool Function Nearby(Actor who) Global
-    Actor player = Game.GetPlayer()
-    ; IsEligibleActor already checks age, health, race and loaded state.
-    If !MMEForcedMilkDrink.IsEligibleActor(who) || who.IsInCombat() || MMEForcedMilkDrink.RejectMannequin(who, True) || who.IsHostileToActor(player)
-        Return False
-    EndIf
-    ; Two people on the same street can stand in different outdoor cells.
-    Return (who.GetParentCell() == player.GetParentCell() || (player.GetWorldSpace() && who.GetWorldSpace() == player.GetWorldSpace())) && player.GetDistance(who) <= 2000
+    ; Keep the leveled race check even for actors whose appearance was changed.
+    Return who && MMEExtensionsNative.NearbyServiceActor(who, who.GetLeveledActorBase())
 EndFunction
 
 Int Function Kind(String fitting) Global

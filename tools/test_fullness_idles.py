@@ -85,6 +85,8 @@ class FullnessAddon(unittest.TestCase):
    actor=NS(Is3DLoaded=lambda:True)
    ns={'Quest':NS(GetQuest=lambda name:object()),'MilkQUEST':lambda x:x,'MMEExtensionsNative':NS(GetFullnessEpoch=lambda:5,PublishFullnessState=lambda *args:calls.append(args) or -2),'MMEAlertsController':NS(IsExtensionsEnabled=lambda:True),'MMEArmorScript':NS(IsValidMilkMaid=lambda *args:maid),'StorageUtil':NS(HasFloatValue=lambda *a:True,GetFloatValue=lambda a,k,d:reads.append(k) or (current if k.endswith('MilkCount') else maximum),UnsetIntValue=lambda *a:None),'MMEAnimationSafety':NS(GetStartBlockReason=lambda *a:''),'JsonUtil':NS(GetFloatValue=lambda *a:15.),'Alarm':lambda:alarms.append(True)}
    exec(translate('SnapshotLifetime','',source),ns)
+   ns['StorageUtil'].HasIntValue=lambda *a:False
+   exec(translate('PublishSample','target,epoch,milk,lifetime,eligible',source),ns)
    exec(translate('RefreshForScan','target,epoch,milk,lifetime',source),ns)
    exec(translate('Refresh','target',source),ns);ns['Refresh'](actor)
    self.assertEqual(reads!=[],maid)
@@ -94,18 +96,23 @@ class FullnessAddon(unittest.TestCase):
  def test_one_snapshot_per_room_including_sparse_lists(self):
   script=(ROOT/'Source/Scripts/MMEFullnessState.psc').read_text()
   calls=[]; reads=[]
-  ns=dict(Configure=lambda:None, MMEExtensionsNative=NS(GetFullnessEpoch=lambda:reads.append('epoch') or 5),
-          Quest=NS(GetQuest=lambda _:reads.append('quest') or 'milk'),
-          SnapshotLifetime=lambda:reads.append('ttl') or 35, RefreshForScan=lambda *args:calls.append(args))
-  exec(translate('Observe','nearby',script),ns)
-  ns['Observe'](['a',None,'b'])
+  milk=NS(MilkMaidFaction='maids')
+  ns=dict(Configure=lambda:None, MMEExtensionsNative=NS(GetFullnessEpoch=lambda:reads.append('epoch') or 5,
+          RoomMaidFacts=lambda actors,f:[1,-1,0,0,-1]),
+          Quest=NS(GetQuest=lambda _:reads.append('quest') or milk),
+          MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),
+          StorageUtil=NS(HasFloatValue=lambda actor,key:actor in ('b','dead')),
+          SnapshotLifetime=lambda:reads.append('ttl') or 35, PublishSample=lambda *args:calls.append(args) or 2)
+  script=script.replace('Faction maids =','maids =').replace('Int[] facts =','facts =')
+  exec(translate('SampleRoom','nearby,reactions',script),ns)
+  self.assertEqual(ns['SampleRoom'](['a',None,'b','visitor','dead'],True),[-1,-1,2,-1,-1])
   self.assertEqual(reads,['epoch','quest','ttl'])
-  self.assertEqual(calls,[('a',5,'milk',35),('b',5,'milk',35)])
+  self.assertEqual(calls,[(a,5,milk,35,valid) for a,valid in [('a',True),('b',True),('visitor',False),('dead',False)]])
  def test_cache_hooks_and_api_do_not_depend_on_sound_toggle(self):
   source=(ROOT/'Source/Scripts/MMEFullnessState.psc').read_text()
   self.assertNotIn('enableMovement',source)
   controller=(ROOT/'Source/Scripts/MMEAlertsController.psc').read_text()
-  self.assertIn('MMEFullnessState.Observe(nearbyActors)',controller)
+  self.assertIn('MMEFullnessState.SampleRoom(nearbyActors, True)',controller)
   debug=(ROOT/'Source/Scripts/MMEDebug.psc').read_text()
   for actor in ['BFSource','BFDrinker']:
    self.assertIn('MMEFullnessState.Block('+actor+', "bf:" + BFRequest, True)',debug)

@@ -55,7 +55,7 @@ int main(int argc,char** argv){
   });
   auto parsed=env.parse(source);
   auto reset=[&](int id){actor={{"id",id},{"milk",0.0},{"max",8.0},{"context",{{"enabled",true},{"milkEnabled",true},{"armorEnabled",true},{"name","NPC "+std::to_string(id)},{"armor","Wearing living armor."},{"leak","No tracked milk-leak effect is active."}}}};};
-  auto render=[&](){return env.render(parsed,{{"actorUUID",actor["id"]},{"render_mode","full"}});};
+  auto render=[&](){return env.render(parsed,{{"actorUUID",actor["id"]},{"player",{{"UUID","player"}}},{"render_mode","full"}});};
   auto has=[](const std::string&s,const std::string&t){if(s.find(t)==std::string::npos)throw std::runtime_error("missing: "+t+"\n"+s);};
   auto lacks=[](const std::string&s,const std::string&t){if(s.find(t)!=std::string::npos)throw std::runtime_error("unexpected: "+t);};
   lacks(env.render(parsed,{{"render_mode","full"}}),"## Milk Maid Status");
@@ -74,7 +74,8 @@ int main(int argc,char** argv){
   actorEpoch=1;lacks(render(),"## Milk Maid Status");actorEpoch=2;
   globalEnabled=false;lacks(render(),"## Milk Maid Status");globalEnabled=true;
   maid=false;recent=true;has(render(),"Milk Maid lore.");lacks(render(),"## Milk Maid Status");recent=false;lacks(render(),"Milk Maid lore.");maid=true;
-  for (auto state : {"following the player", "waiting here", "working here"}) {
+  lacks(env.render(parsed,{{"actorUUID",actor["id"]},{"render_mode","full"}}),"Milk Maid duty:");
+  for (auto state : {"following the player", "waiting here", "Working here"}) {
    ++order;has(render(),std::string("Milk Maid duty: ")+state);
   }
   controls=false;lacks(render(),"Milk Maid duty:");controls=true;

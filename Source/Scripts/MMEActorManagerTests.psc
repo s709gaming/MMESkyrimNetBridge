@@ -3,6 +3,8 @@ Scriptname MMEActorManagerTests Hidden
 ; No changes to the current roster or any actor.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    Check(checks, MMEOrderFeedback.Line("working") != "" && MMEOrderFeedback.Line("unknown") == "", "only confirmed orders have receipts")
+    Check(checks, MMEOrderFeedback.Line("paid") != MMEOrderFeedback.Line("empty"), "gold and empty receipts differ")
     Actor playerRef = Game.GetPlayer()
     Actor[] pool = new Actor[2]
     pool[1] = playerRef

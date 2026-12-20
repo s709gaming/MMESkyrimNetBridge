@@ -35,7 +35,8 @@ def draws(action, expected):
         results.append(action())
     assert set(results) == expected
 
-ordinary = set(range(1, 7))
+ordinary = set(range(1, 6))
+assert not any(ns["Backward"](pose) for pose in ordinary)
 draws(ns["Opening"], ordinary)
 for previous in ordinary:
     for service in ("feed", "show", "sex"):

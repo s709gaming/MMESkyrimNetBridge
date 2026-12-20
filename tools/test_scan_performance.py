@@ -28,10 +28,12 @@ class Performance(unittest.TestCase):
     EndWhile
     Return soundActor, soundKind, halfFullNarrationActor, fullNarrationActor
 EndFunction'''
-            env = {'Game': NS(GetPlayer=lambda:None), 'HandleCapacityCrossing': lambda actor, enabled: actor[1]}
-            exec(translate('Scan', 'nearbyActors', 'Function Scan()\n'+loop), env)
+            env = {'Game': NS(GetPlayer=lambda:None),  "samples": [], "RecordCapacity":lambda actor,s:s, "ReactToCapacity":lambda a,s,b:s, "IsMMEMilkMaid":lambda a:True}
+            loop = loop.replace("candidate.Is3DLoaded()", "True")
+            exec(translate('Scan' , 'nearbyActors', 'Function Scan()\n'+loop), env)
             def compare(values):
                 actors = list(enumerate(values))
+                env["samples"] = values
                 events = [a for a in actors if a[1]]
                 winner = max(events[:128], key=lambda a:a[1], default=None)
                 first = [next((a for a in events if a[1] == tier), None) for tier in (1, 2)]
@@ -48,8 +50,8 @@ EndFunction'''
     def test_player_seeded_once_even_if_scan_is_empty(self):
         for script, method in [('ArmorFamiliarity','Seed'), ('ItemAttachments','Reconcile')]:
             calls = []
-            env = {'Game':NS(GetPlayer=lambda:1), method:calls.append}
-            exec(translate('Observe','actors',source(script).replace(' as Bool','')), env)
+            env = {'Game':NS(GetPlayer=lambda:1), "MMEState":NS(Milk=lambda:1), method:lambda actor,*args:calls.append(actor)}
+            exec(translate('Observe','actors',source(script).replace(' as Bool','').replace('MilkQUEST milk =', 'milk =')), env)
             for actors in ([],[1,2,3],[2,3]):
                 calls.clear()
                 env['Observe'](actors)

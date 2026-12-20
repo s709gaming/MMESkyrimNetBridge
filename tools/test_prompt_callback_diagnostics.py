@@ -94,7 +94,7 @@ class Contracts(unittest.TestCase):
    self.assertTrue(due('lookup','player coat fitted'))
  def test_diagnostics_stay_out_of_routine_work(self):
   publish=STATE.split('Function RefreshOwned(',1)[1].split('EndFunction',1)[0]
-  self.assertLess(publish.index('Bool diagnostic = MMELog.IsDiagnosticEnabled()'),publish.index('WriteActorState(target, diagnostic, milk, maid)'))
+  self.assertLess(publish.index('Bool diagnostic = MMELog.IsDiagnosticEnabled()'),publish.index('WriteActorState(target, False, milk, maid)'))
   gate=publish.index('If !diagnostic')
   self.assertLess(publish.index('"MME.Prompt.Ready", 1'),gate)
   self.assertLess(gate,publish.index('String signature ='))

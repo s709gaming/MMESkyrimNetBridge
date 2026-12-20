@@ -55,8 +55,12 @@ class Notices(unittest.TestCase):
                 self.n.Result(name, [], "status", "{}")
                 self.assertEqual(self.messages, [])
 
+    def test_market_write_receipt(self):
+        self.n.Result("mme_set_milk_craze", [], "", '{"stage":"updated"}')
+        self.assertEqual(len(self.messages), 1)
+
     def test_follower_receipts(self):
-        for stage in ("following", "dismissed", "already_following", "queued", "waiting", "working", "resumed", "unchanged"):
+        for stage in ("following", "dismissed", "already_following", "queued", "no_payment", "waiting", "working", "resumed", "unchanged"):
             self.n.Result("mme_follower", [], "stage="+stage, json.dumps({"stage":stage}))
         self.assertEqual(self.messages, [])
         self.n.Result("mme_follower", [], "stage=following", '{"error":"invalid reply"}')

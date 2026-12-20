@@ -231,7 +231,7 @@ class Followers(unittest.TestCase):
             self.assertFalse(env["Writing"])
             events.append((name, value, slot))
         npc.SendModEvent = receive
-        env.update(MMEExtensionsNative=NS(ReleaseFollowerOutfit=lambda actor: None),
+        env.update(MMEOrderFeedback=NS(Report=lambda *args:None), MMEExtensionsNative=NS(ReleaseFollowerOutfit=lambda actor: None),
                    ShutdownPending=False, Controls=True, Utility=NS(GetCurrentRealTime=lambda: 1.0),
                    ResetTiming=lambda: None, Wake=lambda: None, CanInvite=lambda *args: "",
                    Bind=lambda *args: "stale", ReleaseSlot=lambda *args: "release_failed")
@@ -330,7 +330,7 @@ class FieldOrders(unittest.TestCase):
         exec(translate("Earnings", "who", (SCRIPTS / "MMEFieldOrders.psc").read_text()), env)
         orders = []
         manager = NS(SpeakOrder=lambda *args: orders.append(args))
-        env.update(MMEFieldOrders=NS(Earnings=env["Earnings"]), MMEActorManagerAPI=NS(Get=lambda: manager))
+        env.update(MMEOrderFeedback=NS(Receipt=lambda *args:None), MMEFieldOrders=NS(Earnings=env["Earnings"]), MMEActorManagerAPI=NS(Get=lambda: manager))
         controller = (SCRIPTS / "MMEAlertsController.psc").read_text()
         exec(translate("MMEShare", "maid", controller), env)
         for earned, carried, available in [(3, 70, 3), (70, 3, 3), (3, 0, 0), (0, 70, 0), (-1, 70, 0)]:
