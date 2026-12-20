@@ -689,8 +689,8 @@ Event OnUpdate()
             EndIf
             ActionBusy = False
             Trace("order=" + requestedAction + " actor=" + target + " result=" + outcome + " seconds=" + (Utility.GetCurrentRealTime() - startTime))
-            If outcome == "following" || outcome == "resumed"
-                ; Both versions of the Follow button use the random mild voice pool.
+            If outcome == "teleported"
+                ; Play a random mild moan when the Milk Maid arrives.
                 MMEReactionSounds.PlayEffect(MMEReactionSounds.Resolve(target, 0x000854), target)
             ElseIf StringUtil.Find(outcome, "collected|amount=") == 0 || outcome == "no_payment"
                 Return
@@ -700,7 +700,7 @@ Event OnUpdate()
                 Debug.Notification(MMELocalization.Text("Move closer and face her to give orders."))
             ElseIf outcome == "stale"
                 Debug.Notification(MMELocalization.Text("The follower list changed. Check it and try again."))
-            ElseIf outcome != "waiting" && outcome != "working" && outcome != "teleported"
+            ElseIf outcome != "following" && outcome != "resumed" && outcome != "waiting" && outcome != "working"
                 Debug.Notification(MMELocalization.Text("She couldn't change plans. Try again later."))
             EndIf
             Return
