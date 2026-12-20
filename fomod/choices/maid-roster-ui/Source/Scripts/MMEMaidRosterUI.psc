@@ -404,6 +404,9 @@ String Function ReplaceText(String value, String needle, String replacement)
 EndFunction
 
 String Function Escape(String value)
+    If value == ""
+        Return ""
+    EndIf
     ; Escape chunks rather than intern every character as a case-insensitive string.
     value = ReplaceText(value, "\\", "\\\\")
     value = ReplaceText(value, "\"", "\\\"")
@@ -482,10 +485,19 @@ Function RefreshRoster()
             Form[] seen = Utility.CreateFormArray(maids.Length)
             Bool allowIntimacy = JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronSex", 25) > 0
             Int patronMinimum = MMEPatronService.Minimum()
+            Actor playerRef = Game.GetPlayer()
+            Quest arousalProvider
+            If arousalReadable
+                arousalProvider = MMEArousalBridge.ResolveFramework(playerRef)
+            EndIf
             Int scanIndex = 0
             While scanIndex < maids.Length
                 Actor candidate = maids[scanIndex]
-                If candidate != None && !candidate.IsDeleted() && !candidate.IsChild() && seen.Find(candidate) < 0
+                Int facts = 0
+                If candidate && seen.Find(candidate) < 0
+                    facts = MMEExtensionsNative.RosterFacts(candidate)
+                EndIf
+                If facts
                     seen[rowCount] = candidate
                     nextActors[rowCount] = candidate
                     String actorName = candidate.GetDisplayName()
@@ -528,37 +540,51 @@ Function RefreshRoster()
                         rows += ","
                     EndIf
                     String actorStatus = ""
-                    If !candidate.Is3DLoaded()
+                    Bool inactive = Math.LogicalAnd(facts, 2) != 0
+                    Bool unloaded = Math.LogicalAnd(facts, 4) != 0
+                    If unloaded
                         actorStatus = "Last stored values"
-                    ElseIf candidate.IsDead() || candidate.IsDisabled()
+                    ElseIf inactive
                         actorStatus = "Unavailable"
                     EndIf
-                    ; Numeric flags avoid Papyrus case-insensitive string interning of true/false.
                     String playerJson = "0"
-                    If candidate == Game.GetPlayer()
+                    If candidate == playerRef
                         playerJson = "1"
                     EndIf
                     String availableJson = "0"
                     String blocked = ""
-                    If candidate.IsDead() || candidate.IsDisabled()
+                    If inactive
                         blocked = "inactive"
-                    ElseIf !candidate.Is3DLoaded() || Game.GetPlayer().GetDistance(candidate) > 2000.0
+                    ElseIf unloaded || Math.LogicalAnd(facts, 32)
                         blocked = "far"
-                    ElseIf candidate.IsInCombat()
+                    ElseIf Math.LogicalAnd(facts, 8)
                         blocked = "combat"
                     Else
                         availableJson = "1"
                     EndIf
                     Bool canOfferMilk = (allowIntimacy && playerJson == "0") || MMEPatronService.MeetsMinimum(currentMilk, capacityMilk, patronMinimum)
-                    String selfReason = MMEExtensionsAPI.GetSelfMilkBlockReason(candidate)
+                    ; Skip scene checks for unavailable or empty Maids. Clicks check again.
+                    String selfReason = ""
+                    If blocked == ""
+                        If currentMilk <= 0.0
+                            selfReason = "no milk available"
+                        Else
+                            selfReason = MMEExtensionsAPI.GetSelfMilkBlockReason(candidate)
+                        EndIf
+                    EndIf
                     Int milkingMode = MMEOriginalSettings.GetMilkingMode(candidate)
-                    String modeReason = MMEOriginalSettings.MilkingModeBlockReason(candidate)
+                    String modeReason = ""
+                    If inactive
+                        modeReason = "actor unavailable"
+                    ElseIf milkingMode < 0 || milkingMode > 2
+                        modeReason = "original MME mode is invalid"
+                    EndIf
                     String arousalJson = ""
                     If arousalReadable
                         ; A read-only snapshot; never apply exposure, reactions or animations.
                         Int arousalValue = -1
-                        If !candidate.IsDead() && !candidate.IsDisabled()
-                            arousalValue = MMEArousalBridge.GetCurrentArousal(candidate)
+                        If !inactive
+                            arousalValue = MMEArousalBridge.ReadArousal(candidate, arousalProvider)
                         EndIf
                         If arousalValue >= 0 && arousalValue <= 100
                             arousalJson = ",\"arousal\":" + (arousalValue as String)
@@ -571,11 +597,7 @@ Function RefreshRoster()
                     Bool nearby = False
                     If orderStamp != "" && playerJson == "0"
                         order = MMEExtensionsAPI.GetFollowerOrderState(candidate)
-                        Actor p = Game.GetPlayer()
-                        nearby = availableJson == "1" && p.GetParentCell() == candidate.GetParentCell()
-                        If nearby && order == "none"
-                            nearby = p.GetDistance(candidate) <= 300.0 && p.HasLOS(candidate)
-                        EndIf
+                        nearby = availableJson == "1" && !Math.LogicalAnd(facts, 16)
                     EndIf
                     Int market = -1
                     If order == "work" && manager
@@ -690,14 +712,17 @@ Event OnUpdate()
             ActionBusy = False
             Trace("order=" + requestedAction + " actor=" + target + " result=" + outcome + " seconds=" + (Utility.GetCurrentRealTime() - startTime))
             If outcome == "teleported"
-                ; Play a random mild moan when the Milk Maid arrives.
-                MMEReactionSounds.PlayEffect(MMEReactionSounds.Resolve(target, 0x000854), target)
+                MMEReactionSounds.PlayPresentationHighMoan(target, "Teleport")
             ElseIf StringUtil.Find(outcome, "collected|amount=") == 0 || outcome == "no_payment"
                 Return
+            ElseIf outcome == "full"
+                Debug.Notification(MMELocalization.Text("Your group is full. Let someone go first."))
+            ElseIf outcome == "external" || outcome == "tdf"
+                Debug.Notification(MMELocalization.Text("She already has another assignment."))
             ElseIf outcome == "busy_actor"
                 Debug.Notification(MMELocalization.Text("She's busy. Try again later."))
             ElseIf outcome == "too_far" || outcome == "different_cell" || outcome == "no_sight"
-                Debug.Notification(MMELocalization.Text("Move closer and face her to give orders."))
+                Debug.Notification(MMELocalization.Text("Move closer and stay in the same area to give orders."))
             ElseIf outcome == "stale"
                 Debug.Notification(MMELocalization.Text("The follower list changed. Check it and try again."))
             ElseIf outcome != "following" && outcome != "resumed" && outcome != "waiting" && outcome != "working"

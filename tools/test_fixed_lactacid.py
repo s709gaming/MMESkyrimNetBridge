@@ -7,6 +7,7 @@ from localization_contract import papyrus_code
 import math
 import re
 import unittest
+from unittest.mock import Mock
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,8 @@ def execute(text, values):
             continue
         elif line.lower().startswith("return "):
             return evaluate(line[7:], values)
+        elif line.startswith("StorageUtil.AdjustFloatValue("):
+            evaluate(line, values)
         elif re.match(r"(?:Failure|MMEFixedLactacid.TraceCycle)\(", line):
             continue  # Logging side effects are checked by contracts below.
         else:
@@ -72,6 +75,33 @@ def cycle(total, fuel, hours, elapsed=None, percent=50, target="player"):
 
 
 class FixedLactacidTests(unittest.TestCase):
+    def test_armor_only_spends_a_delivered_dose(self):
+        variants = ["ostim-only", "estrus-unified/standard", "estrus-unified/ostim-only"]
+        sources = [QUEST] + [(ROOT / "fomod/choices" / v / "Source/Scripts/MilkQUEST.psc").read_text()
+                             for v in variants]
+        key = "MME.MilkMaid.MilkingContainerLactacid"
+        for source in sources:
+            body = source.split('GetIntValue(akActor,"MME.MilkMaid.MilkingMode") == 2', 1)[1]
+            body = body.split('if MilkCnt >= MilkMax * 0.75', 1)[0]
+            for fuel, milk, stored, accepted, spent in [
+                (1, 0, 2, True, False), (0, 2, 2, True, False), (0, 1, .5, True, False),
+                (0, 1, 1, False, False), (0, 1, 1, True, True), (0, 0, 3, True, True)
+            ]:
+                with self.subTest(fuel=fuel, milk=milk, stored=stored, accepted=accepted):
+                    storage, maid, log = Mock(), Mock(), Mock()
+                    storage.GetFloatValue.return_value = stored
+                    maid.changeLactacidCurrent.return_value = accepted
+                    log.IsDiagnosticEnabled.return_value = False
+                    execute(body, dict(akActor="maid", LactacidCnt=fuel, MilkCnt=milk,
+                                       MME_Storage=maid, StorageUtil=storage, MMELog=log, Plugin_SlSW=False))
+                    if spent:
+                        maid.changeLactacidCurrent.assert_called_once_with("maid", 1)
+                        storage.AdjustFloatValue.assert_called_once_with("maid", key, -1)
+                    else:
+                        storage.AdjustFloatValue.assert_not_called()
+                        if accepted:
+                            maid.changeLactacidCurrent.assert_not_called()
+
     def test_player_and_npc(self):
         for target in ("player", "npc"):
             self.assertAlmostEqual(cycle(0.4, 2, 1, target=target)[0], 0.6)

@@ -107,3 +107,8 @@ Function MilkEcoSaturationEvent() Native
 Function MilkEcoDemandEvent() Native
 
 Int Function CurrentDemand(Int market) Native
+Int Function LocalMarket(Location marketLocation) Native
+Int Function CrazeDays(Int market) Native
+Int Function MarketCode(Int market, Int divisor = 0) Native
+Int[] Function MarketSnapshot() Native
+String Function ChangeCraze(Int market, String operation, Int kind, Int days) Native

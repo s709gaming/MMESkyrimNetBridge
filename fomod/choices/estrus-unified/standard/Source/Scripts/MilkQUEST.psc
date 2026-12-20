@@ -833,15 +833,18 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			endif
 		elseif IsMilkingArmor
 			if StorageUtil.GetIntValue(akActor,"MME.MilkMaid.MilkingMode") == 2
-				if StorageUtil.GetFloatValue(akActor,"MME.MilkMaid.MilkingContainerLactacid") > 0
-					if LactacidCnt < 1 && MilkCnt <= 1
-						MME_Storage.changeLactacidCurrent(akActor, 1)
-					endif
-					StorageUtil.AdjustFloatValue(akActor,"MME.MilkMaid.MilkingContainerLactacid", -1)
-					if Plugin_SlSW && akActor == PlayerREF && !DisableSkoomaLactacid
-						akActor.equipitem(Game.GetFormFromFile(0x57A7A, "Skyrim.esm"),false,true)
-					endif
-				endif
+                ; Spend one full dose only when the armor can deliver it.
+                If LactacidCnt < 1 && MilkCnt <= 1 && StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkingContainerLactacid") >= 1
+                    If MME_Storage.changeLactacidCurrent(akActor, 1)
+                        StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkingContainerLactacid", -1)
+                        If Plugin_SlSW && akActor == PlayerREF && !DisableSkoomaLactacid
+                            akActor.EquipItem(Game.GetFormFromFile(0x57A7A, "Skyrim.esm"), False, True)
+                        EndIf
+                        If MMELog.IsDiagnosticEnabled()
+                            MMELog.MasterDiagnostic("[MME Core] armor delivered one Lactacid dose | actor=" + akActor)
+                        EndIf
+                    EndIf
+                EndIf
 				if MilkCnt >= MilkMax * 0.75 && akActor.IsNearPlayer() && !SexLab.IsActorActive(akActor)
 					MilkSelf.cast(akActor)
 				endif

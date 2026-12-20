@@ -2,6 +2,7 @@
 from pathlib import Path
 from types import SimpleNamespace as NS
 import unittest
+from unittest.mock import Mock
 
 from build_mcm_catalog import controls, generate, inventory, LINKED
 from test_tentacle_tiers import Memory, translate
@@ -139,6 +140,39 @@ class Followers(unittest.TestCase):
             args = "" if fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider") else "target"
             exec(translate(fn, args, api.replace("MMEActorManager manager =", "manager =")), env)
         return NS(**env)
+
+    def test_first_duty_claims_once_and_only_announces_success(self):
+        source = (SCRIPTS / "MMEActorManager.psc").read_text()
+        code = translate("AssignOrder", "who, stay, work, rev, clicked, rosterOrder", source)
+        code = code.replace("rosterOrder):", "rosterOrder):\n    global Writing, DialogueActor")
+        for outcome in ("working", "waiting", "stale", "unavailable"):
+            with self.subTest(outcome=outcome):
+                who = Mock()
+                calls = Mock()
+                env = dict(Ready=True, Writing=False, Revision=1, DialogueActor=None, Controls=True,
+                           Utility=NS(GetCurrentRealTime=lambda: 1), ResetTiming=calls.reset,
+                           SlotOf=lambda actor: 0 if actor else 2, CanInvite=lambda actor: "",
+                           ClaimSlot=Mock(return_value=""), ApplyDuty=Mock(return_value=outcome),
+                           StorageUtil=calls.storage, ReleaseSlot=calls.release, PublishOrder=calls.publish,
+                           Owners=["", "", "mme"], Assignment=lambda i: outcome, Wake=calls.wake,
+                           MMEOrderFeedback=calls.feedback)
+                exec(code, env)
+                work = outcome == "working"
+                self.assertEqual(env["AssignOrder"](who, True, work, 1, -1, True), outcome)
+                self.assertFalse(env["Writing"])
+                env["ClaimSlot"].assert_called_once_with(who, 1, False, 2)
+                env["ApplyDuty"].assert_called_once_with(2, who, True, 1, False, work, True)
+                if outcome in ("working", "waiting"):
+                    calls.storage.SetIntValue.assert_called_once_with(who, "MMEExt.FollowSlot", 2)
+                    calls.publish.assert_called_once_with(2, who, "mme")
+                    calls.feedback.Report.assert_called_once_with(who, outcome)
+                    who.SendModEvent.assert_any_call("MMEExtensions_FollowerJoined", "mme", 2)
+                    calls.release.assert_not_called()
+                else:
+                    calls.release.assert_called_once_with(2, who, "rollback")
+                    calls.publish.assert_not_called()
+                    calls.feedback.Report.assert_not_called()
+                    who.SendModEvent.assert_not_called()
 
     def test_wait_is_independent_of_pause_and_follow_distance(self):
         api = self.public_api()

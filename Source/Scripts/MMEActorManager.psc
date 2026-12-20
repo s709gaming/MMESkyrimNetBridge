@@ -484,21 +484,27 @@ String Function CanInvite(Actor who, Bool dialogue = False)
     If reason != ""
         Return reason
     EndIf
-    Actor playerRef = Game.GetPlayer()
     Keyword npc = Game.GetFormFromFile(0x13794, "Skyrim.esm") as Keyword
     If !npc || !who.HasKeyword(npc)
         Return "invalid_actor"
     ElseIf !who.Is3DLoaded()
         Return "unloaded"
-    ElseIf !dialogue && !playerRef.HasLOS(who)
-        Return "no_sight"
     ElseIf SlotOf(who) > 0
         Return "already_following"
     EndIf
-    reason = MMEFollowerCompatibility.Block(MMEExtensionsNative.FollowerFacts(who, True), !dialogue)
+    Int facts = OrderFacts(who, !dialogue)
+    reason = DutyBlock(who, facts, !dialogue)
     If reason != ""
         Return reason
-    ElseIf MMEArmorScript.HasDeviousHeavyBondage(who) || MMEFollowerCompatibility.PauseReason(who, milk) != ""
+    ElseIf !dialogue && MMEFollowerCompatibility.Owner(who, facts) != "mme"
+        Return "external"
+    ElseIf MMEArmorScript.HasDeviousHeavyBondage(who)
+        Trace("invite blocked actor=" + who + " reason=restraints")
+        Return "busy_actor"
+    EndIf
+    reason = MMEFollowerCompatibility.PauseReason(who, milk)
+    If reason != ""
+        Trace("invite blocked actor=" + who + " reason=" + reason)
         Return "busy_actor"
     ElseIf SlotOf(None) == 0
         Return "full"
@@ -562,7 +568,27 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     Float started = Utility.GetCurrentRealTime()
     ResetTiming()
     Int i = SlotOf(who)
-    String result = SetAssignment(i, who, stay, rev, clicked >= 0.0, work, rosterOrder)
+    ; A first Wait or Work order reserves a slot without starting Follow.
+    Bool joining = !i && stay && rosterOrder
+    String result = ""
+    If joining
+        result = CanInvite(who)
+        If result == ""
+            i = SlotOf(None)
+            result = ClaimSlot(who, rev, False, i)
+        EndIf
+        If result == ""
+            ; ClaimSlot just checked the Maid and movement owner. Keep Follow off.
+            result = ApplyDuty(i, who, True, rev, False, work, True)
+            If result == "waiting" || result == "working"
+                StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
+            Else
+                ReleaseSlot(i, who, "rollback")
+            EndIf
+        EndIf
+    Else
+        result = SetAssignment(i, who, stay, rev, clicked >= 0.0, work, rosterOrder)
+    EndIf
     Float elapsed = Utility.GetCurrentRealTime() - started
     LastOutcome = result
     LastActor = who.GetFormID()
@@ -579,6 +605,9 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     Writing = False
     If result == "working" || result == "waiting" || result == "resumed"
         PublishOrder(i, who, Owners[i])
+        If joining
+            who.SendModEvent("MMEExtensions_FollowerJoined", Owners[i], i)
+        EndIf
         who.SendModEvent("MMEExtensions_AssignmentChanged", Assignment(i), i)
         MMEOrderFeedback.Report(who, result)
     EndIf
@@ -596,12 +625,30 @@ Int Function OrderFacts(Actor who, Bool rosterOrder)
     Return facts
 EndFunction
 
+; Ordinary furniture can be left. Keep sleep, scenes and unsafe movement blocked.
+String Function DutyBlock(Actor who, Int facts, Bool remote)
+    String reason = MMEFollowerCompatibility.OrderBlock(facts, remote)
+    If reason == "busy_actor" && MMELog.IsDiagnosticEnabled()
+        String detail = "actor unavailable"
+        If who.IsInCombat()
+            detail = "combat"
+        ElseIf who.GetSleepState()
+            detail = "sleep"
+        ElseIf who.GetCurrentScene()
+            detail = "scene"
+        ElseIf who.IsOnMount()
+            detail = "mounted"
+        ElseIf who.IsHostileToActor(Game.GetPlayer())
+            detail = "hostile"
+        EndIf
+        Trace("order blocked actor=" + who + " reason=" + detail + " facts=" + facts)
+    EndIf
+    Return reason
+EndFunction
+
 String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogue, Bool work = False, Bool rosterOrder = False)
     If !i
         Return "not_following"
-    ElseIf !Points[i] || !Sandbox[i]
-        Alarm(who, "missing wait package or point in slot " + i)
-        Return "unavailable"
     ElseIf !MMEAlertsController.IsExtensionsEnabled()
         Return "disabled"
     EndIf
@@ -613,15 +660,27 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         Return "unchanged"
     EndIf
     MilkQUEST milk = MMEState.Milk()
-    String blocked = MMEFollowerCompatibility.OrderBlock(facts, !dialogue)
+    String blocked = DutyBlock(who, facts, !dialogue)
     If blocked != ""
         Return blocked
     ElseIf MMEActorAssignment.ValidateRole(who, milk) != ""
         Return "busy_actor"
     EndIf
     ; Dialogue keeps movement off. Reconcile checks scenes and animations after the reply.
-    If !dialogue && MMEFollowerCompatibility.PauseReason(who, milk) != ""
-        Return "busy_actor"
+    If !dialogue
+        blocked = MMEFollowerCompatibility.PauseReason(who, milk)
+        If blocked != ""
+            Trace("assignment blocked actor=" + who + " reason=" + blocked)
+            Return "busy_actor"
+        EndIf
+    EndIf
+    Return ApplyDuty(i, who, stay, rev, dialogue, work, rosterOrder)
+EndFunction
+
+String Function ApplyDuty(Int i, Actor who, Bool stay, Int rev, Bool dialogue, Bool work, Bool rosterOrder)
+    If !Points[i] || !Sandbox[i]
+        Alarm(who, "missing wait package or point in slot " + i)
+        Return "unavailable"
     EndIf
     Package target = Sandbox[i]
     ; Switching between rest and work keeps the original marker.
@@ -642,10 +701,11 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         target = DistancePackage(i, DistanceMode)
     EndIf
     ; Placing a marker can span frames. Check ownership again before enabling either package.
-    facts = OrderFacts(who, rosterOrder)
-    Bool unsafe = MMEFollowerCompatibility.OrderBlock(facts, !dialogue) != ""
+    Int facts = OrderFacts(who, rosterOrder)
+    Bool unsafe = DutyBlock(who, facts, !dialogue) != "" || MMEPatronEncounterCoordinator.Reserved(who)
     unsafe = unsafe || MMEFollowerCompatibility.Owner(who, facts) != "mme" || MMEAnimationSafety.GetOwner(who) != ""
-    If unsafe || !target || ShutdownPending || !Ready || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
+    unsafe = unsafe || StorageUtil.GetStringValue(who, "MMEExtensions.ActorPreparation.Owner", "") != ""
+    If unsafe || !target || ShutdownPending || !Ready || !Controls || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
         If placed
             ClearPoint(i)
         EndIf
@@ -804,13 +864,13 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool dialogue = False, F
     Return result
 EndFunction
 
-String Function Bind(Actor who, Int rev, Float started, Bool dialogue, Int i)
+String Function ClaimSlot(Actor who, Int rev, Bool dialogue, Int i)
     If i == 0
         Return "full"
     EndIf
     ; Scene checks take several frames. Confirm the actor is still eligible.
-    Int facts = MMEExtensionsNative.FollowerFacts(who, True)
-    String blocked = MMEFollowerCompatibility.Block(facts, !dialogue)
+    Int facts = OrderFacts(who, !dialogue)
+    String blocked = DutyBlock(who, facts, !dialogue)
     If blocked != ""
         Return blocked
     EndIf
@@ -829,10 +889,28 @@ String Function Bind(Actor who, Int rev, Float started, Bool dialogue, Int i)
         ReleaseSlot(i, who, "rollback")
         Return "protection_failed"
     EndIf
+    facts = OrderFacts(who, !dialogue)
+    blocked = DutyBlock(who, facts, !dialogue)
+    If blocked != ""
+        ReleaseSlot(i, who, "rollback")
+        Return blocked
+    EndIf
+    Owners[i] = MMEFollowerCompatibility.Owner(who, facts)
+    If !dialogue && Owners[i] != "mme"
+        ReleaseSlot(i, who, "rollback")
+        Return "external"
+    EndIf
+    Return ""
+EndFunction
+
+String Function Bind(Actor who, Int rev, Float started, Bool dialogue, Int i)
+    String blocked = ClaimSlot(who, rev, dialogue, i)
+    If blocked != ""
+        Return blocked
+    EndIf
     StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
     Revision += 1
     Paused[i] = ""
-    Owners[i] = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False))
     LastBind = Utility.GetCurrentRealTime() - started
     PublishOrder(i, who, Owners[i])
     Trace("joined actor=" + who + " slot=" + i + " owner=" + Owners[i] + " seconds=" + LastBind)
@@ -902,7 +980,7 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
     Owners[i] = ""
     If !who.IsDeleted()
         StorageUtil.UnsetIntValue(who, "MMEExt.Order")
-    StorageUtil.UnsetIntValue(who, "MMEExt.FollowSlot")
+        StorageUtil.UnsetIntValue(who, "MMEExt.FollowSlot")
         If who.Is3DLoaded() && !who.IsDead() && !who.IsDisabled() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == "" && who.GetCurrentPackage() == releasedPackage
             who.EvaluatePackage()
         EndIf
@@ -1706,7 +1784,8 @@ Function SpeakOrder(Actor who, String actionName, Int gold = 0)
     If who == LastSpeaker && Utility.GetCurrentRealTime() - VoiceAt < 4.0
         Return
     EndIf
-    If !Controls || !Ready || Writing || (actionName != "follow" && FollowerSlot(who) <= 0)
+    Bool canJoin = actionName == "follow" || actionName == "wait" || actionName == "work"
+    If !Controls || !Ready || Writing || (!canJoin && FollowerSlot(who) <= 0)
         MMEOrderFeedback.Report(None, "blocked")
         Return
     EndIf
@@ -1719,7 +1798,7 @@ Function SpeakOrder(Actor who, String actionName, Int gold = 0)
     String result
     If actionName == "follow"
         ; Speaking confirms proximity even when the player turns away during the reply.
-        If MMEFollowerCompatibility.Block(MMEExtensionsNative.FollowerFacts(who, True), True) != ""
+        If DutyBlock(who, OrderFacts(who, True), True) != ""
             MMEOrderFeedback.Report(None, "blocked")
             Return
         EndIf

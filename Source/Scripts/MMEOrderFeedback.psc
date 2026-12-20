@@ -1,6 +1,19 @@
 Scriptname MMEOrderFeedback Hidden
 
 ; Shared by dialogue, voice and the roster. Only the owner of a completed order reports it.
+String Function Arrival(Int choice) Global
+    If choice == 1
+        Return MMELocalization.Text("{actor} materializes with a magnificent double bounce!")
+    ElseIf choice == 2
+        Return MMELocalization.Text("{actor} arrives in a flash. Her breasts arrive a moment later!")
+    ElseIf choice == 3
+        Return MMELocalization.Text("{actor} pops into existence with a rather generous aftershock!")
+    ElseIf choice == 4
+        Return MMELocalization.Text("{actor} materializes in a flash of magic and a flurry of bouncing assets!")
+    EndIf
+    Return MMELocalization.Text("{actor} defies space and time. Gravity, however, remains undefeated!")
+EndFunction
+
 String Function Line(String result) Global
     If result == "following"
         Return MMELocalization.Text("{actor} is following. Mind the bouncing cargo!")
@@ -13,7 +26,7 @@ String Function Line(String result) Global
     ElseIf result == "dismissed"
         Return MMELocalization.Text("{actor} is off duty. Give those jugs a rest!")
     ElseIf result == "teleported"
-        Return MMELocalization.Text("{actor} has arrived. Express dairy delivery!")
+        Return Arrival(Utility.RandomInt(1, 5))
     ElseIf result == "self"
         Return MMELocalization.Text("{actor} is milking. All hands on deck!")
     ElseIf result == "blocked"
@@ -42,6 +55,9 @@ Function Report(Actor who, String result, Int gold = 0, Int skipped = 0) Global
     String messageText = MMENarrationText.Render(lineText, "actor", actorName, "gold", gold as String, "skip", skipped as String)
     If StringUtil.GetLength(messageText) > 88
         messageText = MMENarrationText.Render(lineText, "actor", StringUtil.Substring(actorName, 0, 16) + "...", "gold", gold as String, "skip", skipped as String)
+    EndIf
+    If StringUtil.GetLength(messageText) > 88
+        messageText = StringUtil.Substring(messageText, 0, 85) + "..."
     EndIf
     Debug.Notification(messageText)
     MMELog.MasterDiagnostic("[MME Orders] result=" + result + " actor=" + who + " gold=" + gold + " skipped=" + skipped)

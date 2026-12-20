@@ -29,8 +29,8 @@ eligibilityRules:
         expectedValue: 1
       - decoratorName: "papyrus_util"
         arguments: ["GetIntValue", "currentActor", "MMEExt.Order"]
-        comparisonOperator: ">"
-        expectedValue: 0
+        comparisonOperator: "!="
+        expectedValue: -1
       - decoratorName: "papyrus_util"
         arguments: ["GetIntValue", "currentActor", "MMEExt.Order"]
         comparisonOperator: "!="

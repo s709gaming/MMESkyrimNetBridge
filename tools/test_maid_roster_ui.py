@@ -24,10 +24,10 @@ class RosterContracts(unittest.TestCase):
   for script in ['MMEMaidRosterUI','MMEMaidRosterPlayerAlias']:
    pex=(CHOICE/f'Scripts/{script}.pex').read_bytes().lower()
    self.assertNotIn(b'sexlabframework',pex);self.assertNotIn(b'skyrimnetapi',pex)
- def test_only_successful_teleport_plays_one_mild_reaction(self):
+ def test_only_successful_teleport_plays_one_high_reaction(self):
   source=(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
   result=source.split('outcome = MMEExtensionsAPI.RequestFollowerOrder(',1)[1]
-  cue='MMEReactionSounds.PlayEffect(MMEReactionSounds.Resolve(target, 0x000854), target)'
+  cue='MMEReactionSounds.PlayPresentationHighMoan(target, "Teleport")'
   self.assertEqual(source.count(cue),1)
   self.assertIn(cue,result.split('If outcome == "teleported"\n',1)[1].split('ElseIf',1)[0])
   self.assertIn('ElseIf outcome != "following" && outcome != "resumed"',result)
@@ -47,8 +47,12 @@ class RosterContracts(unittest.TestCase):
   self.assertIn('If !MMEArousalBridge.IsAvailable()',support)
   self.assertIn('readerQuest != None || readerFaction != None',support)
   scan=source.split('String arousalJson = ""',1)[1].split('rows +=',1)[0]
-  self.assertIn('If arousalReadable',scan);self.assertIn('!candidate.IsDead() && !candidate.IsDisabled()',scan)
-  self.assertEqual(source.count('MMEArousalBridge.GetCurrentArousal(candidate)'),1)
+  self.assertIn('If arousalReadable',scan);self.assertIn('If !inactive',scan)
+  self.assertIn('Bool inactive = Math.LogicalAnd(facts, 2) != 0',(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text())
+  self.assertIn('if (actor->IsDead() || actor->IsDisabled()) facts |= 2;', (ROOT/'src/Plugin.cpp').read_text())
+  self.assertEqual(source.count('MMEArousalBridge.ResolveFramework('),1)
+  self.assertLess(source.index('MMEArousalBridge.ResolveFramework('),source.index('While scanIndex'))
+  self.assertEqual(scan.count('MMEArousalBridge.ReadArousal(candidate, arousalProvider)'),1)
   self.assertIn('arousalKnown += 1',scan);self.assertIn('arousalUnknown += 1',scan)
   self.assertNotRegex(source,r'UpdateActorExposure|ApplyArousal|slaFrameworkScr|OSLArousedNative')
   pex=(CHOICE/'Scripts/MMEMaidRosterUI.pex').read_bytes().lower()

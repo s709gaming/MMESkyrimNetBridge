@@ -12,6 +12,15 @@ const handlers={},calls=[];const document={getElementById:id=>elements[id],creat
 const window={requestEditorClose:()=>{},confirm:()=>true,mmeLoreRequest:s=>calls.push(['lore',s]),mmeRosterAction:s=>calls.push(['action',s]),mmeRosterRefresh:s=>calls.push(['refresh',s]),mmeRosterClose:s=>calls.push(['close',s]),mmeRosterError:s=>calls.push(['error',s])};
 const html=fs.readFileSync(process.argv[2],'utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];vm.runInNewContext(script,{window,document,Number,Math,JSON,Error});
 
+for (const [order,expected] of Object.entries({
+ None:[false,false,false,false,false], Follow:[true,false,false,false,false],
+ Wait:[false,false,true,false,false], Work:[false,true,false,false,false],
+ External:[true,true,true,true,false]
+})) {
+ window.setRoster({session:'2',rows:[{player:0,name:'Hulda',available:1,nearby:1,token:'2:0',order}]});
+ const buttons=elements.rows.children[0].children[2].children[1].children;
+ assert.deepEqual(buttons.map(x=>x.firstChild.disabled),expected,order);
+}
 window.setRoster({session:'3',rows:[{player:0,name:'Hulda',available:1,nearby:0,token:'3:0',order:'Wait'}]});
 const far=elements.rows.children[0].children[2].children[1].children;
 assert.deepEqual(far.map(x=>x.firstChild.disabled),[true,true,true,false,false]);

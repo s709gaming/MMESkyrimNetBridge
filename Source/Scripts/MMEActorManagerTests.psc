@@ -5,6 +5,11 @@ Int[] Function Run() Global
     Int[] checks = new Int[2]
     Check(checks, MMEOrderFeedback.Line("working") != "" && MMEOrderFeedback.Line("unknown") == "", "only confirmed orders have receipts")
     Check(checks, MMEOrderFeedback.Line("paid") != MMEOrderFeedback.Line("empty"), "gold and empty receipts differ")
+    Int choice = 1
+    While choice <= 5
+        Check(checks, StringUtil.Find(MMEOrderFeedback.Arrival(choice), "{actor}") >= 0, "teleport names the arriving Maid")
+        choice += 1
+    EndWhile
     Actor playerRef = Game.GetPlayer()
     Actor[] pool = new Actor[2]
     pool[1] = playerRef

@@ -179,6 +179,20 @@ namespace
         return facts;
     }
 
+    // One read per dashboard row. Orders still recheck the actor when clicked.
+    std::int32_t RosterFacts(RE::StaticFunctionTag*, RE::Actor* actor)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !actor || actor->IsDeleted() || actor->IsChild()) return 0;
+        int facts = 1;
+        if (actor->IsDead() || actor->IsDisabled()) facts |= 2;
+        if (!actor->Is3DLoaded()) facts |= 4;
+        if (actor->IsInCombat()) facts |= 8;
+        if (actor->GetParentCell() != player->GetParentCell()) facts |= 16;
+        if (actor->GetPosition().GetDistance(player->GetPosition()) > 2000.0F) facts |= 32;
+        return facts;
+    }
+
     // Use the same unpaused millisecond clock as Papyrus Wait. A long pause
     // cannot free an actor while their particle system is frozen.
     float MilkLeakTime(RE::StaticFunctionTag*)
@@ -1345,6 +1359,7 @@ namespace
         vm->RegisterFunction("InspectFeeding", "MMEExtensionsNative", MME::Feeding::Inspect);
         // A session check only reads the atomic counter. It doesn't need the game thread.
         vm->RegisterFunction("MilkFXTriggers", "MMEExtensionsNative", MilkFXTriggers);
+        vm->RegisterFunction("RosterFacts", "MMEExtensionsNative", RosterFacts);
         vm->RegisterFunction("FollowerFacts", "MMEExtensionsNative", FollowerFacts);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);
         vm->RegisterFunction("MilkLeakTime", "MMEExtensionsNative", MilkLeakTime);

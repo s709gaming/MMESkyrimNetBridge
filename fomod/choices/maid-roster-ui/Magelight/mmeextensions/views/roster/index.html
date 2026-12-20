@@ -149,10 +149,9 @@ window.setRoster=function(payload){
      else if(kind.startsWith('mode_'))reason=modeReason||'Check the milking mode in MME.';
      else if(icons[kind]&&order==='external')reason='Another follower mod controls her orders.';
      else if(order===kind)reason=({follow:'Already following you.',work:'Already working here.',wait:'Already waiting here.'})[kind]||reason;
-     else if((kind==='work'||kind==='wait')&&order==='none')reason='Ask her to follow you first.';
      else if(maid.blocked==='combat')reason='Wait until combat ends.';
      else if(maid.blocked==='inactive')reason='This Milk Maid is no longer active.';
-     else if(icons[kind]&&maid.nearby===0)reason='Move closer and face her to give orders.';
+     else if(icons[kind]&&maid.nearby===0)reason='Move closer and stay in the same area to give orders.';
      else if(!available)reason='Move closer to this Milk Maid and refresh.';
      else if(kind==='patron'&&maid.canOfferMilk===0)reason='She needs more milk for the enabled services.';
      else if(kind==='self'&&maid.selfReason)reason=maid.selfReason;
@@ -174,8 +173,8 @@ window.setRoster=function(payload){
     const near=available&&maid.nearby!==0;
     const resume=member&&duty!=='follow';
     actionButton(resume?'Resume following':'Follow',resume?'resume':'follow',external||duty==='follow'||!near,'Follow the player as a Milk Maid.');
-    actionButton('Work Here','work',!member||!near||duty==='work','Stay here and find patrons.');
-    actionButton('Wait Here','wait',!member||!near||duty==='wait','Wait nearby until called back.');
+    actionButton('Work Here','work',external||!near||duty==='work','Stay here and find patrons. No need to follow first.');
+    actionButton('Wait Here','wait',external||!near||duty==='wait','Wait here. No need to follow first.');
     actionButton('Teleport to Me','teleport',external,'Bring her to you without changing her assignment.');
     actionButton('Collect Gold','collect',false,'Take all the gold she carries.');
    }
