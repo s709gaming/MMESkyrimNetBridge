@@ -1,9 +1,9 @@
 Scriptname MMEPatronEncounterAPI Hidden
 
-; Version 2. Authored dialogue only. External mode 1 is reserved and rejected.
+; Version 3. Authored dialogue only. External mode 1 is reserved and rejected.
 ; Positive token means queued, not consent or confirmed feeding. Tokens expire on load.
 Int Function GetAPIVersion() Global
-    Return 2
+    Return 3
 EndFunction
 
 MMEPatronEncounterController Function Get() Global
@@ -26,7 +26,16 @@ Int Function RequestPatronFeed(Actor maid, Actor patron = None, Int dialogueMode
     Return service.Dispatch(maid, patron, dialogueMode)
 EndFunction
 
- ; Automatic origin is additive: existing button/dialogue signatures stay unchanged.
+; Only an open-ended invitation may change services. RequestPatronFeed always promises a feed.
+Int Function RequestPatronService(Actor maid, Actor patron = None) Global
+    MMEPatronEncounterController service = Get()
+    If !service || !maid || maid == Game.GetPlayer()
+        Return 0
+    EndIf
+    Return service.DispatchPair(maid, patron, 4, 0, MMEExtensionsNative.GetMovementSlapSession())
+EndFunction
+
+; Automatic origin is additive: existing button/dialogue signatures stay unchanged.
 Int Function RequestAutoPatronFeed(Actor maid, Int episode, Int epoch) Global
     MMEPatronEncounterController service = Get()
     If service == None || maid == None || maid == Game.GetPlayer() || episode <= 0 || epoch != MMEExtensionsNative.GetMovementSlapSession()

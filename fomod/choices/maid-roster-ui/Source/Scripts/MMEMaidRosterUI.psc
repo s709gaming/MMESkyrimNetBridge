@@ -468,6 +468,7 @@ Function RefreshRoster()
         If maids.Length > 0
             nextActors = Utility.CreateFormArray(maids.Length)
             Form[] seen = Utility.CreateFormArray(maids.Length)
+            Bool allowIntimacy = JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronSex", 25) > 0
             Int patronMinimum = MMEPatronService.Minimum()
             Int scanIndex = 0
             While scanIndex < maids.Length
@@ -529,7 +530,7 @@ Function RefreshRoster()
                     If candidate.Is3DLoaded() && !candidate.IsDead() && !candidate.IsDisabled() && !candidate.IsInCombat() && Game.GetPlayer().GetDistance(candidate) <= 2000.0
                         availableJson = "1"
                     EndIf
-                    Bool canOfferMilk = MMEPatronService.MeetsMinimum(currentMilk, capacityMilk, patronMinimum)
+                    Bool canOfferMilk = (allowIntimacy && playerJson == "0") || MMEPatronService.MeetsMinimum(currentMilk, capacityMilk, patronMinimum)
                     String selfReason = MMEExtensionsAPI.GetSelfMilkBlockReason(candidate)
                     Int milkingMode = MMEOriginalSettings.GetMilkingMode(candidate)
                     String modeReason = MMEOriginalSettings.MilkingModeBlockReason(candidate)
@@ -638,7 +639,7 @@ Event OnUpdate()
         EndIf
         Bool accepted = False
         If requestedAction == "patron"
-            accepted = target != Game.GetPlayer() && MMEPatronEncounterAPI.RequestPatronFeed(target) > 0
+            accepted = target != Game.GetPlayer() && MMEPatronEncounterAPI.RequestPatronService(target) > 0
             Trace("patron dispatch | actor=" + target + " | accepted=" + accepted)
         ElseIf requestedAction == "self"
             ConfirmActor = target

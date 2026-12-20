@@ -745,6 +745,10 @@ Function DrawProstitution()
         flags = OPTION_FLAG_DISABLED
     EndIf
     AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%", flags)
+    AddHeaderOption(MMELocalization.Text("Patron Services"))
+    AddSliderOptionST("SetPatronFeed", MMELocalization.Text("Breastfeeding"), JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50), "{0}%")
+    AddSliderOptionST("SetPatronShow", MMELocalization.Text("Milk Show"), JsonUtil.GetIntValue(SettingsFile, "patronShow", 25), "{0}%")
+    AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex"), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
     If MMEActorManagerAPI.Get()
         SetCursorPosition(1)
         DrawFollowers()
@@ -846,6 +850,66 @@ State SetPatronRequireFullness
     EndEvent
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Wait until a Milk Maid has enough milk to offer her services."))
+    EndEvent
+EndState
+
+State SetPatronFeed
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50))
+        SetSliderDialogDefaultValue(50)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.patronFeed", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.patronFeed", "set", "50", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on."))
+    EndEvent
+EndState
+
+State SetPatronShow
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronShow", 25))
+        SetSliderDialogDefaultValue(25)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.patronShow", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.patronShow", "set", "25", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on."))
+    EndEvent
+EndState
+
+State SetPatronSex
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronSex", 25))
+        SetSliderDialogDefaultValue(25)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.patronSex", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.patronSex", "set", "25", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on."))
     EndEvent
 EndState
 

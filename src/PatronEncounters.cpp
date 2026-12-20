@@ -1,4 +1,6 @@
 #include "../include/PatronEncounters.h"
+#include "../include/PatronChoices.h"
+#include <random>
 #include <SKSE/SKSE.h>
 #include <RE/P/PackUnpackImpl.h>
 #include <RE/N/NativeFunction.h>
@@ -56,6 +58,23 @@ namespace MME::Patrons {
             return {distance, seen ? 1.f : 0.f};
         }
 
+        std::vector<int> Balance(RE::StaticFunctionTag*, int feed, int show, int sex, int field, int value) {
+            const auto w = balance({std::clamp(feed, 0, 100), std::clamp(show, 0, 100), std::clamp(sex, 0, 100)}, field, value);
+            return {w.begin(), w.end()};
+        }
+
+        int Draw(RE::StaticFunctionTag*, int feed, int show, int sex, int enabled) {
+            Weights w{feed, show, sex};
+            int total = 0;
+            for (int i = 0; i < 3; ++i) {
+                w[i] = std::clamp(w[i], 0, 100);
+                if (enabled & (1 << i)) total += w[i];
+            }
+            if (!total) return 0;
+            thread_local std::mt19937 rng{std::random_device{}()};
+            return choose(w, enabled, std::uniform_int_distribution<int>{0, total - 1}(rng));
+        }
+
         int Reserve(RE::StaticFunctionTag*, int slot, RE::Actor* maid, RE::Actor* customer, int epoch) {
             return pairs.reserve(slot, maid ? maid->GetFormID() : 0, customer ? customer->GetFormID() : 0, epoch);
         }
@@ -74,6 +93,8 @@ namespace MME::Patrons {
     void Reset(std::uint32_t session) { pairs.reset(session & 0x7FFFFFFFu); }
 
     void Register(RE::BSScript::IVirtualMachine* vm) {
+        vm->RegisterFunction("BalancePatronServices", "MMEExtensionsNative", Balance, true);
+        vm->RegisterFunction("DrawPatronService", "MMEExtensionsNative", Draw, true);
         vm->RegisterFunction("PatronShowFacts", "MMEExtensionsNative", ShowFacts);
         vm->RegisterFunction("PatronPairFacts", "MMEExtensionsNative", Facts);
         vm->RegisterFunction("PatronTravelFacts", "MMEExtensionsNative", Travel);

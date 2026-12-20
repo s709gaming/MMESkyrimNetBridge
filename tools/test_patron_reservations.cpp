@@ -1,10 +1,28 @@
 #include "../include/PatronEncounters.h"
+#include "../include/PatronChoices.h"
 #include <array>
 #include <barrier>
 #include <cassert>
 #include <thread>
 
 int main() {
+    using namespace MME::Patrons;
+    for (int a = 0; a <= 100; ++a) {
+        for (int b = 0; b <= 100 - a; ++b) {
+            Weights w{a, b, 100 - a - b};
+            for (int field=0; field<3; ++field) {
+                for (int x=0; x<=100; ++x) {
+                    const auto out = balance(w,field,x);
+                    assert(out[0]+out[1]+out[2]==100);
+                    assert(out[field]==(w[field]==100 ? 100 : x));
+                    for (int i=0; i<3; ++i)
+                        assert(out[i]>=0 && (w[i] || field==i || out[i]==0));
+                }
+            }
+        }
+    }
+    static_assert(choose({50,25,25},7,49)==1 && choose({50,25,25},7,50)==2);
+    static_assert(choose({50,25,25},4,0)==3 && choose({0,0,100},3,0)==0);
     MME::Patrons::Reservations table;
     table.reset(1);
     std::array<int, 4> tickets{};

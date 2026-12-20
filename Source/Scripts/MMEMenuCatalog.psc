@@ -83,7 +83,9 @@ EndFunction
 
 ; Leave saved preferences alone if a write fails. Special controls own their own refresh.
 Bool Function SavePreference(String file, String field, Bool decimal, Int number) Global
-    If field == "sorenessRadius"
+    If field == "patronFeed" || field == "patronShow" || field == "patronSex"
+        Return MMEPatronOptions.SetWeight(file, field, number)
+    ElseIf field == "sorenessRadius"
         Return MMENippleSoreness.SetRadius(number)
     ElseIf field == "sorenessNippleLength"
         Return MMENippleSoreness.SetLengthEnabled(number == 1)
@@ -300,6 +302,9 @@ String Function Request(String settingKey, String operation, String value, Strin
             EndIf
             Return "save_failed"
         EndIf
+        If field == "patronFeed" || field == "patronShow" || field == "patronSex"
+            value = JsonUtil.GetIntValue(file, field) as String
+        EndIf
         If StorageUtil.GetIntValue(None, failedSave, 0) != 0
             StorageUtil.UnsetIntValue(None, failedSave)
         EndIf
@@ -323,7 +328,7 @@ EndFunction
 
 ; Generated from the menu by tools/build_mcm_catalog.py.
 String Function SliderChoices(String field) Global
-    If field == "reactionSoundVolume" || field == "milkSpeedMediumPenalty" || field == "milkSpeedHighPenalty" || field == "armorStripHeavyPercent" || field == "armorStripLightPercent" || field == "armorStripClothingPercent" || field == "postMilkingNarrationChance" || field == "milkFullNarrationChance"
+    If field == "reactionSoundVolume" || field == "milkSpeedMediumPenalty" || field == "milkSpeedHighPenalty" || field == "armorStripHeavyPercent" || field == "armorStripLightPercent" || field == "armorStripClothingPercent" || field == "postMilkingNarrationChance" || field == "milkFullNarrationChance" || field == "patronFeed" || field == "patronShow" || field == "patronSex"
         Return "range|0|100|1|%"
     ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronMinFullness"
         Return "range|0|100|5|%"
@@ -486,7 +491,7 @@ String Function Page(String section) Global
         Return entries
     ElseIf section == "prostitution"
         String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronRequireFullness~switch~1~Require Minimum Milk Fullness"
-        entries += "|patronMinFullness~int_slider~50~Minimum Milk Fullness"
+        entries += "|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronFeed~int_slider~50~Breastfeeding|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex"
         Return entries
     EndIf
     Return "unknown_key"

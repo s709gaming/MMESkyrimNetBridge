@@ -79,6 +79,9 @@ Int AutoEpoch = 0
 Bool AutoFeedingObserved = False
 
 Int Function Dispatch(Actor source, Actor receiver, Int mode)
+    If mode != 0 && mode != 2
+        Return 0
+    EndIf
     Return DispatchPair(source, receiver, mode, 0, MMEExtensionsNative.GetMovementSlapSession())
 EndFunction
 
@@ -432,7 +435,7 @@ EndFunction
 Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int autoClientEpisode = 0, Int autoClientEpoch = 0, Int clickEpoch = -1)
     Float enteredAt = Utility.GetCurrentRealTime()
     Trace("request | source=" + source + " | explicit=" + explicitPatron + " | mode=" + mode)
-    If mode != 0 && mode != 2
+    If mode != 0 && mode != 2 && mode != 4
         Trace("skip | unsupported dialogue mode=" + mode)
         Return 0
     EndIf
@@ -463,10 +466,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Return Reject("dialogue pair no longer in range", MMELocalization.Text("This Milk Maid is unavailable right now."))
     EndIf
     String selectedService = "feed"
-    If MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode)
-        selectedService = MMEPatronOptions.Choose(source, False)
-    EndIf
-    If selectedService == "" || !MMEPatronOptions.Ready(source, selectedService, False)
+    If !MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode) && !MMEPatronOptions.Ready(source, selectedService, False)
         Return Reject("below minimum fullness", MMELocalization.Text("Not enough milk for a patron yet."))
     EndIf
     Int price = MMEPatronService.BasePay(playerOffer)
@@ -497,7 +497,12 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     Float backendCheckAt = Utility.GetCurrentRealTime()
     String readyBackend = feed.AvailableBFBackend()
     Trace("timing | backend=" + readyBackend + " | seconds=" + (Utility.GetCurrentRealTime() - backendCheckAt))
-    If selectedService == "feed" && readyBackend == ""
+    If MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode)
+        selectedService = MMEPatronOptions.Choose(source, mode == 3, readyBackend)
+        If selectedService == ""
+            Return Reject("no eligible service", MMELocalization.Text("No patron service is available right now."))
+        EndIf
+    ElseIf readyBackend == ""
         If Game.GetModByName("SexLab.esm") == 255
             Return Reject("SexLab missing and OStim unavailable", MMELocalization.Text("SexLab is not installed and OStim is not ready."))
         EndIf

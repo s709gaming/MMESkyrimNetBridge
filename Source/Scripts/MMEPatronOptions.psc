@@ -2,7 +2,7 @@ Scriptname MMEPatronOptions Hidden
 
 ; Direct invitations and relief promise a feed. Only Find Patron and Work Here draw a service.
 Bool Function CanChoose(Bool playerMaid, Int mode, Int relief) Global
-    Return !playerMaid && mode == 0 && relief == 0
+    Return !playerMaid && (mode == 4 || mode == 3) && relief == 0
 EndFunction
 
 Bool Function Ready(Actor maid, String kind, Bool working) Global
@@ -36,15 +36,56 @@ Bool Function CanShow(Actor maid) Global
     Return armorType != 2 && armorType != 3 && armorType != 4
 EndFunction
 
-String Function Choose(Actor maid, Bool working) Global
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronSex", 0) == 100
+String Function Choose(Actor maid, Bool working, String backend) Global
+    String file = "/MMEAlerts/Settings"
+    Int feed = JsonUtil.GetIntValue(file, "patronFeed", 50)
+    Int show = JsonUtil.GetIntValue(file, "patronShow", 25)
+    Int sex = JsonUtil.GetIntValue(file, "patronSex", 25)
+    Int mask = 0
+    If (feed > 0 || show > 0) && Ready(maid, "feed", working)
+        If feed > 0 && backend != ""
+            mask = 1
+        EndIf
+        If show > 0 && CanShow(maid)
+            mask += 2
+        EndIf
+    EndIf
+    If sex > 0 && (backend == "OStim" || MMESexLabBreastfeedingBackend.PatronReady(MMEState.Milk()))
+        mask += 4
+    EndIf
+    Int draw = MMEExtensionsNative.DrawPatronService(feed, show, sex, mask)
+    If draw == 1
+        Return "feed"
+    ElseIf draw == 2
+        Return "show"
+    ElseIf draw == 3
         Return "sex"
     EndIf
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronShow", 0) == 100
-        If !CanShow(maid)
-            Return ""
-        EndIf
-        Return "show"
+    Return ""
+EndFunction
+
+Bool Function SetWeight(String file, String field, Int number) Global
+    Int feed = JsonUtil.GetIntValue(file, "patronFeed", 50)
+    Int show = JsonUtil.GetIntValue(file, "patronShow", 25)
+    Int sex = JsonUtil.GetIntValue(file, "patronSex", 25)
+    Int index = 0
+    If field == "patronShow"
+        index = 1
+    ElseIf field == "patronSex"
+        index = 2
     EndIf
-    Return "feed"
+    Int[] weights = MMEExtensionsNative.BalancePatronServices(feed, show, sex, index, number)
+    If weights.Length != 3
+        Return False
+    EndIf
+    JsonUtil.SetIntValue(file, "patronFeed", weights[0])
+    JsonUtil.SetIntValue(file, "patronShow", weights[1])
+    JsonUtil.SetIntValue(file, "patronSex", weights[2])
+    If JsonUtil.Save(file, False)
+        Return True
+    EndIf
+    JsonUtil.SetIntValue(file, "patronFeed", feed)
+    JsonUtil.SetIntValue(file, "patronShow", show)
+    JsonUtil.SetIntValue(file, "patronSex", sex)
+    Return False
 EndFunction

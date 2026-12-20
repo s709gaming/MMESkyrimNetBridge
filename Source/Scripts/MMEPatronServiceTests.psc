@@ -3,7 +3,7 @@ Scriptname MMEPatronServiceTests Hidden
 ; Check both sides of each limit without changing inventory or settings.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
-    Check(checks, MMEPatronOptions.CanChoose(False, 0, 0), "Find Patron")
+    Check(checks, MMEPatronOptions.CanChoose(False, 3, 0) && !MMEPatronOptions.CanChoose(True, 3, 0), "Work Here")
     Check(checks, !MMEPatronOptions.CanChoose(False, 2, 0) && !MMEPatronOptions.CanChoose(False, 0, 1), "promised feed")
     Check(checks, !MMEPatronOptions.PayNow(50, True) && MMEPatronOptions.PayNow(50, False), "deferred pay")
     ; A busy player is valid here. Zero means the native checker did not answer.
@@ -21,6 +21,11 @@ Int[] Function Run() Global
     Check(checks, !MMEPatronService.MeetsMinimum(1.0, 0.0, 50), "missing capacity")
     Check(checks, MMEPatronService.MeetsMinimum(0.1, 10.0, 0), "minimum off")
     Check(checks, MMEPatronService.CanBuy(0, 0) && !MMEPatronService.CanBuy(50, 49) && MMEPatronService.CanBuy(1000, 50), "customer gold")
+    Check(checks, !MMEPatronOptions.CanChoose(False, 0, 0) && !MMEPatronOptions.CanChoose(False, 2, 0), "explicit feed")
+    Check(checks, MMEPatronOptions.CanChoose(False, 4, 0) && !MMEPatronOptions.CanChoose(False, 4, 1), "find patron")
+    Int[] adjusted = MMEExtensionsNative.BalancePatronServices(50, 25, 25, 0, 0)
+    Check(checks, adjusted.Length == 3 && adjusted[0] == 0 && adjusted[1] == 50 && adjusted[2] == 50, "balanced services")
+    Check(checks, MMEExtensionsNative.DrawPatronService(50, 0, 50, 2) == 0 && MMEExtensionsNative.DrawPatronService(50, 0, 50, 6) == 3, "eligible services")
     String shortName = MMEPatronService.Receipt(False, "Jenassa", 75)
     Check(checks, StringUtil.Find(shortName, "Jenassa") >= 0 && StringUtil.Find(shortName, "75") >= 0, "actor and pay")
     String receipt = MMEPatronService.Receipt(False, "A very long name that would otherwise overflow the entire notification area", 6000)

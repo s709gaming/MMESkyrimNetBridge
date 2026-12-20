@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 330 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 333 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -334,6 +334,9 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Exclude Milk Maid Patrons<br>`prostitution.patronExcludeMaids` | Only customers who are not Milk Maids can ask for a drink. This includes you. | On | Off / On | Shared |
 | Require Minimum Milk Fullness<br>`prostitution.patronRequireFullness` | Wait until a Milk Maid has enough milk to offer her services. | On | Off / On | Shared |
 | Minimum Milk Fullness<br>`prostitution.patronMinFullness` | How full a Milk Maid must be to serve a patron. She always needs some milk. | 50 | 0–100 %, step 5 | Shared |
+| Breastfeeding<br>`prostitution.patronFeed` | Chance a Milk Maid will feed a patron. Set to 0% to turn off. Other chances adjust to total 100%. | 50 | 0–100 %, step 1 | Shared |
+| Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will milk herself for a patron. Set to 0% to turn off. Other chances adjust to total 100%. | 25 | 0–100 %, step 1 | Shared |
+| Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. Set to 0% to turn off. Other chances adjust to total 100%. | 25 | 0–100 %, step 1 | Shared |
 
 ## Original MME
 

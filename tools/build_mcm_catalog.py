@@ -49,7 +49,7 @@ def inventory(menu):
 
 # New controls start read-only. Review their save and refresh handlers before adding a name.
 REVIEWED = set("""
-patronPlayerPay patronNPCPay patronLevelBonus patronExcludeMaids patronRequireFullness patronMinFullness
+patronPlayerPay patronNPCPay patronLevelBonus patronExcludeMaids patronRequireFullness patronMinFullness patronFeed patronShow patronSex
 enableOStimBreastfeeding enableMCPNotifications enablePatronEncounters maidRosterUiEnabled enableReactionSounds
 reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
 enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance
@@ -129,7 +129,9 @@ def slider(menu, line, field, number, default):
 
         handler, accept = branch("Open"), branch("Accept")
     setter = f'JsonUtil.Set{number}Value(SettingsFile, "{field}", value'
-    if field in ("landingVolume", "milkLeakThreshold"):
+    if field in ("patronFeed", "patronShow", "patronSex"):
+        assert f'MMEMenuCatalog.Request("prostitution.{field}", "set"' in accept
+    elif field in ("landingVolume", "milkLeakThreshold"):
         assert f'MMEMenuCatalog.Request("body.{field}", "set"' in accept
     elif setter not in accept and field not in {
             "autoSelfMilkingPatronChance", "trapMilkFullnessBonusPercent",
