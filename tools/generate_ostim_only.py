@@ -218,7 +218,7 @@ EndEvent
     s = skip(s, 'IsAvailable', 'False')
     variants['MMEElsieBreastfeeding'] = s
     s = read('MMESexLabBreastfeedingBackend')
-    for name, result in [('GetBackendName','"OStim-only (legacy route disabled)"'), ('IsAvailable','False'), ('StartBreastfeeding','-1'), ('IsBreastfeedingThread','False'), ('EndOwnedScene',None)]:
+    for name, result in [('GetBackendName','"OStim-only (legacy route disabled)"'), ('IsAvailable','False'), ('StartBreastfeeding','-1'), ('IsBreastfeedingThread','False'), ('EndOwnedScene',None), ('PatronReady','False'), ('StartPatron','-1'), ('OwnsPatron','False')]:
         s = skip(s, name, result, {'sslThreadController':'Form'})
     variants['MMESexLabBreastfeedingBackend'] = s
 

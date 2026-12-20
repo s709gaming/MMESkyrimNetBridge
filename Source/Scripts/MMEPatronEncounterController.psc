@@ -587,7 +587,11 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     GlobalVariable serviceLine = Game.GetFormFromFile(0xF90 + SlotIndex, "MME Extensions - Patron Encounters.esp") as GlobalVariable
     If serviceLine
-        serviceLine.SetValue((selectedService == "show") as Float)
+        If selectedService == "sex"
+            serviceLine.SetValue(2.0)
+        Else
+            serviceLine.SetValue((selectedService == "show") as Float)
+        EndIf
     ElseIf selectedService != "feed"
         Alarm("missing patron service dialogue")
         Return 0
@@ -1422,6 +1426,104 @@ String Function ShowState()
     Return "starting"
 EndFunction
 
+; A thread number can be reused. Confirm its two participants before accepting an end or stopping it.
+Int VisitThread = -1
+Bool VisitOStim
+Bool VisitSeen
+Bool VisitEnded
+String VisitHook
+Float VisitStart
+Float VisitLost
+
+Bool Function OwnsVisit()
+    If VisitThread < 0
+        Return False
+    EndIf
+    If VisitOStim
+        Return MMEOStimIntegration.OwnsManualThreadForActors(VisitThread, Maid, Patron)
+    EndIf
+    Return MMESexLabBreastfeedingBackend.OwnsPatron(MMEState.Milk(), VisitThread, Maid, Patron)
+EndFunction
+
+Bool Function BeginVisit()
+    Actor[] pair = new Actor[2]
+    pair[0] = Maid
+    pair[1] = Patron
+    VisitHook = "MMEPatron" + Current
+    VisitOStim = MMEExtensionsAPI.IsOStimBreastfeedingAvailable()
+    VisitSeen = False
+    VisitEnded = False
+    VisitThread = -1
+    VisitLost = 0.0
+    VisitStart = Utility.GetCurrentRealTime()
+    If VisitOStim
+        RegisterForModEvent("ostim_thread_end", "OnVisitEnd")
+        VisitThread = MMEOStimIntegration.StartPatron(pair, VisitHook)
+    Else
+        RegisterForModEvent("AnimationEnd_" + VisitHook, "OnVisitEnd")
+        VisitThread = MMESexLabBreastfeedingBackend.StartPatron(MMEState.Milk(), pair, VisitHook)
+    EndIf
+    Trace("intimacy request | OStim=" + VisitOStim + " | thread=" + VisitThread)
+    Return VisitThread >= 0
+EndFunction
+
+Event OnVisitEnd(String eventName, String payload, Float number, Form sender)
+    If VisitThread < 0 || ServiceKind != "sex" || Epoch != MMEExtensionsNative.GetMovementSlapSession()
+        Return
+    EndIf
+    If VisitOStim
+        If eventName != "ostim_thread_end" || (number as Int) != VisitThread || MMEOStimIntegration.EndForOtherPair(payload, VisitThread, Maid, Patron, False)
+            Return
+        EndIf
+    ElseIf eventName != "AnimationEnd_" + VisitHook || (payload as Int) != VisitThread
+        Return
+    EndIf
+    VisitEnded = True
+    Trace("intimacy end | thread=" + VisitThread + " | observed=" + VisitSeen)
+EndEvent
+
+String Function VisitState()
+    If VisitEnded
+        If VisitSeen
+            Return "completed"
+        EndIf
+        Return "aborted"
+    EndIf
+    If OwnsVisit()
+        VisitSeen = True
+        Return "started"
+    EndIf
+    If VisitSeen || Utility.GetCurrentRealTime() - VisitStart > 15.0
+        ; The end callback can arrive one frame after the framework drops its actors.
+        If VisitLost == 0.0
+            VisitLost = Utility.GetCurrentRealTime()
+        ElseIf Utility.GetCurrentRealTime() - VisitLost > 3.0
+            Return "aborted"
+        EndIf
+    EndIf
+    Return "starting"
+EndFunction
+
+Function CloseVisit(Bool cancelThread)
+    If VisitHook == ""
+        Return
+    EndIf
+    If VisitOStim
+        UnregisterForModEvent("ostim_thread_end")
+    Else
+        UnregisterForModEvent("AnimationEnd_" + VisitHook)
+    EndIf
+    If cancelThread && !VisitEnded && OwnsVisit()
+        If VisitOStim
+            MMEOStimIntegration.StopThread(VisitThread)
+        Else
+            MMESexLabBreastfeedingBackend.EndOwnedScene(MMEState.Milk(), VisitThread)
+        EndIf
+    EndIf
+    VisitHook = ""
+    VisitThread = -1
+EndFunction
+
 Function AdvanceEncounter()
     If !Busy()
         Return
@@ -1436,6 +1538,8 @@ Function AdvanceEncounter()
     If Phase == "starting" || Phase == "feeding"
         If ServiceKind == "show"
             feedState = ShowState()
+        ElseIf ServiceKind == "sex"
+            feedState = VisitState()
         Else
             feedState = feed.GetBreastfeedingRequestState(FeedRequest)
         EndIf
@@ -1752,6 +1856,15 @@ Function AdvanceEncounter()
             ScheduleEncounterUpdate()
             Return
         EndIf
+        If ServiceKind == "sex"
+            Deadline = Utility.GetCurrentRealTime() + 45.0
+            If !BeginVisit()
+                Finish(False, "intimacy request declined")
+                Return
+            EndIf
+            ScheduleEncounterUpdate()
+            Return
+        EndIf
         FeedRequest = feed.RequestBreastfeeding(Maid, Patron, "PatronEncounter")
         Deadline = Utility.GetCurrentRealTime() + 45.0
         Trace("breastfeeding handoff | request=" + FeedRequest + " | seconds after last line=" + (Utility.GetCurrentRealTime() - LastLineAt))
@@ -1822,6 +1935,7 @@ Function Finish(Bool success, String reason)
         AfterScene.Stop()
     EndIf
     StopWatching()
+    CloseVisit(!success && Epoch == MMEExtensionsNative.GetMovementSlapSession())
     If FeedRequest > 0 && !success
         MMEDebug feed = FeedingService()
         If feed != None

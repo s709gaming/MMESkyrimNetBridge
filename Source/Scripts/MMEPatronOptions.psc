@@ -37,6 +37,9 @@ Bool Function CanShow(Actor maid) Global
 EndFunction
 
 String Function Choose(Actor maid, Bool working) Global
+    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronSex", 0) == 100
+        Return "sex"
+    EndIf
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronShow", 0) == 100
         If !CanShow(maid)
             Return ""

@@ -110,3 +110,30 @@ Function EndOwnedScene(MilkQUEST milkController, Int threadID) Global
         thread.StopAnimation()
     EndIf
 EndFunction
+
+Bool Function PatronReady(MilkQUEST milk) Global
+    Return milk && milk.SexLab
+EndFunction
+
+Int Function StartPatron(MilkQUEST milk, Actor[] pair, String hookName) Global
+    If !PatronReady(milk) || !MMELockProtection.EnsurePair(pair[0], pair[1]) || !MMEOStimIntegration.ValidatePairForCommit(pair)
+        Return -1
+    EndIf
+    SexLabThread thread = milk.SexLab.StartScene(pair, "-Aggressive,-Forced", None, None, 1, hookName)
+    If thread
+        Return thread.GetThreadID()
+    EndIf
+    Return -1
+EndFunction
+
+Bool Function OwnsPatron(MilkQUEST milk, Int id, Actor first, Actor second) Global
+    If id < 0 || !PatronReady(milk)
+        Return False
+    EndIf
+    SexLabThread thread = milk.SexLab.GetThread(id)
+    If !thread
+        Return False
+    EndIf
+    Actor[] pair = thread.GetPositions()
+    Return pair.Length == 2 && pair.Find(first) >= 0 && pair.Find(second) >= 0
+EndFunction

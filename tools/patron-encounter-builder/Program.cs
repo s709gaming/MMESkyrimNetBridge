@@ -234,6 +234,13 @@ for(int slot=0;slot<suffixes.Length;slot++) {
   "They sure do, darling! Slip it right between them. A lady's got to keep her coin somewhere!"
  });
 }
+for(int slot=0;slot<suffixes.Length;slot++)
+ AddService(slot, services[slot], 2, new[]{
+  "Tempting, but how about a full-course meal? You look absolutely delicious!",
+  "For a few septims, my whole body's on the menu, darling! These girls are just the appetizers!",
+  "I've never been so full and still wanted seconds!",
+  "Careful, darling! Seconds cost extra!"
+ });
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[0]))!);mod.WriteToBinary(args[0]);
 var check=SkyrimMod.CreateFromBinary(args[0],SkyrimRelease.SkyrimSE);
 var masters=check.ModHeader.MasterReferences.Select(x=>x.Master.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);

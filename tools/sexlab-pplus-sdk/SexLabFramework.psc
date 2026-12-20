@@ -9,3 +9,7 @@ EndFunction
 sslThreadModel Function NewThread(Float TimeOut = 5.0)
     Return None
 EndFunction
+
+SexLabThread Function StartScene(Actor[] people, String tags, Actor sub = None, ObjectReference center = None, Int furniture = 1, String hookName = "")
+    Return None
+EndFunction

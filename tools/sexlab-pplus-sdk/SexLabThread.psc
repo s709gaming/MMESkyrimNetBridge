@@ -11,3 +11,7 @@ EndFunction
 
 Function SetCustomStrip(Actor akActor, Int aiSlots, Bool abWeapon, Bool abApplyNow)
 EndFunction
+
+Actor[] Function GetPositions()
+    Return None
+EndFunction

@@ -254,3 +254,27 @@ EndFunction
 Function Report(Bool showNotification, String reportText) Global
     MMELog.Diagnostic("[MME Extensions OStim] " + reportText)
 EndFunction
+
+; Let OStim choose from installed compatible scenes, excluding aggressive tags.
+Int Function StartPatron(Actor[] pair, String label) Global
+    If !IsSupportedVersion() || !ValidatePairForCommit(pair, False, True, label) || !MMELockProtection.EnsurePair(pair[0], pair[1])
+        Return -1
+    EndIf
+    ; Match OAIUtils action names. "intercourse" in the builder example is not a library action.
+    pair = OActor.SortActors(pair)
+    String pose = OLibrary.GetRandomSceneSuperloadCSV(pair, SceneTagBlacklist = "aggressive,forced,noncon", AnyActionType = "analsex,vaginalsex,tribbing")
+    If pose == ""
+        MMELog.MasterDiagnostic("[MME Patron] no compatible OStim scene")
+        Return -1
+    EndIf
+    Int builder = OThreadBuilder.Create(pair)
+    If builder < 0
+        Return -1
+    EndIf
+    OThreadBuilder.SetStartingAnimation(builder, pose)
+    OThreadBuilder.SetMetadataCSV(builder, label)
+    OThreadBuilder.NoAutoMode(builder)
+    OThreadBuilder.SetDuration(builder, 35.0)
+    MMELog.MasterDiagnostic("[MME Patron] OStim selection | scene=" + pose + " | request=" + label)
+    Return OThreadBuilder.Start(builder)
+EndFunction

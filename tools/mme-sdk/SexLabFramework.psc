@@ -35,3 +35,10 @@ EndFunction
 sslBaseVoice Function PickVoice(Actor ActorRef)
     Return None
 EndFunction
+
+Actor[] Function SortActors(Actor[] positions, Bool femaleFirst = True)
+    Return positions
+EndFunction
+sslBaseAnimation[] Function PickAnimationsByActors(Actor[] positions, Int limit = 64, Bool aggressive = False)
+    Return None
+EndFunction
