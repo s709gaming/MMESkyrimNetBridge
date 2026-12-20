@@ -94,6 +94,7 @@ window.editorSessionChanged=function(session){
  if(session===state.session)return;
  if(state.pending){clearTimeout(state.pending.timer);state.pending.reject(Error('Game/UI session changed; reload before saving.'));state.pending=null;}
  for(const job of state.queue)job.reject(Error('Session changed.'));state.queue=[];
+ selectTab(mainTab);applySplit();
  state.session=session;state.uncertain=!!state.revision;updateFooter();
  if(!el('lore-panel').hidden && state.uncertain){
   rpc('catalog').then(reply=>{if(reply.revision===state.revision){state.uncertain=false;updateFooter();status('Your saved text is unchanged. Unsaved edits are kept.');}else status('Saved text changed. Copy drafts before Reload Saved.');}).catch(error=>status(error.message));
@@ -288,16 +289,87 @@ el('editor-import').addEventListener('click',()=>{
 function capture(operation){rpc(operation).then(reply=>{const ids=Object.keys(reply.changes).filter(id=>state.catalog.some(m=>m.id===id&&visible(m)));ask('Prepare '+ids.length+' text edits? Your existing personal edits are kept. Nothing changes until you click Save Changes.',()=>{for(const id of ids)if(!state.drafts.has(id))state.drafts.set(id,reply.changes[id]);renderList();},{title:operation==='capture'?'Recover JSON File Edits?':'Recover Older-Version Edits?',cancel:'Cancel',accept:'Prepare Edits'});}).catch(error=>status(error.message));}
 el('editor-capture').addEventListener('click',()=>capture('capture'));el('editor-legacy').addEventListener('click',()=>capture('legacy'));
 
-function showTab(editor){
- el('roster-tab').setAttribute('aria-selected',String(!editor));el('lore-tab').setAttribute('aria-selected',String(editor));
- el('roster-panel').hidden=editor;el('lore-panel').hidden=!editor;el('refresh').hidden=editor;el('collect-all').hidden=editor||el('collect-all').disabled;
+const marketNames=['Khajiit Caravans','Dawnstar','Falkreath','Markarth','Orc Strongholds','Riften','Solitude','Whiterun','Windhelm','Solstheim'];
+const milkNames=['None','Altmer','Argonian','Bosmer','Breton','Dunmer','Imperial','Khajiit','Nord','Orc','Redguard'];
+const demandLabels=['Saturated','Low','Reduced','Normal','High'];
+function displayName(name){
+ const locale=window.MMELocale;
+ return locale&&locale.strings&&locale.strings[name]||name;
+}
+function marketInfo(data,index){
+ const code=data.markets&&data.markets[index];
+ if(!Number.isInteger(code)||code<0)return null;
+ return {days:Math.floor(code/1000),kind:Math.floor(code%1000/10),band:code%10};
+}
+window.marketDetails=function(data,maid){
+ const duty=({follow:'Following',wait:'Waiting',work:'Working'})[(maid.order||'').toLowerCase()];
+ const info=marketInfo(data,maid.market);
+ const parts=duty?[displayName(duty)]:[];
+ if(info){
+  parts.push(displayName(marketNames[maid.market]));
+  const bonus=(info.band===4?data.highBonus:0)+(info.days&&info.kind===maid.kind?data.crazeBonus:0);
+  if(bonus)parts.push('+'+bonus+'%');
+ }
+ return parts.join(' · ');
+};
+window.marketPreview=function(payload){
+ const data=typeof payload==='string'?JSON.parse(payload):payload;
+ if(String(data.session)===state.session)window.renderMarkets(data);
+};
+window.renderMarkets=function(data){
+ const body=el('market-rows'),summary=el('market-summary'),rules=el('market-rules');
+ body.textContent='';rules.textContent='';
+ if(!data.markets||data.markets.length!==10){summary.textContent='Enable the milk economy in MME to see markets.';return;}
+ const local=data.localMarket;
+ summary.textContent='No local market here.';
+ const workers=Array(10).fill(0);
+ for(const maid of data.rows||[])if((maid.order||'').toLowerCase()==='work'&&maid.market>=0)workers[maid.market]++;
+ const entries=Array.from(marketNames.entries());
+ entries.sort((a,b)=>displayName(a[1]).localeCompare(displayName(b[1])));
+ for(const [id,name] of entries){
+  const info=marketInfo(data,id);if(!info)continue;
+  const row=document.createElement('tr'),milk=info.days?milkNames[info.kind]:'—';
+  if(local===id){
+   row.className='local';
+   summary.textContent=displayName(name)+'   /   '+displayName('Demand')+' · ';
+   const demand=document.createElement('span');demand.className='demand-'+info.band;demand.textContent=displayName(demandLabels[info.band]);
+   summary.appendChild(demand);
+   const craze=document.createElement('span');craze.textContent='   /   '+(info.days?displayName('Milk Craze')+' · '+displayName(milk):displayName('No active craze'));
+   summary.appendChild(craze);
+  }
+  [name,demandLabels[info.band],milk,info.days||'—',data.rows?workers[id]:'…'].forEach((value,column)=>{
+   const td=document.createElement('td');td.textContent=String(value);
+   if(column===1)td.className='demand-'+info.band;
+   if(column===2&&info.days)td.className='active';
+   row.appendChild(td);
+  });
+  body.appendChild(row);
+ }
+ rules.textContent=displayName('High Demand')+' · +'+data.highBonus+'% '+displayName('for all milk types.')+'   '+displayName('Milk Craze')+' · +'+data.crazeBonus+'% '+displayName('for the favored milk type. Both bonuses can apply.');
+};
+let mainTab='roster';
+try{const saved=window.localStorage.getItem('mme-dashboard-tab');if(['roster','market','lore'].includes(saved))mainTab=saved;}catch(error){}
+function selectTab(tab){
+ mainTab=tab;
+ for(const id of ['roster','market','lore']){
+  el(id+'-tab').setAttribute('aria-selected',String(id===tab));
+  el(id+'-panel').hidden=id!==tab;
+ }
+ el('refresh').hidden=tab==='lore';
+ el('collect-all').hidden=tab!=='roster'||el('collect-all').disabled;
+}
+function showTab(tab){
+ selectTab(tab);
+ try{window.localStorage.setItem('mme-dashboard-tab',tab);}catch(error){}
+ const editor=tab==='lore'&&!!state.session;
  if(editor&&(!state.catalog.length||(state.uncertain&&!dirtyCount())))loadCatalog(false);
  else if(editor&&state.uncertain){
   status('Checking saved text; your edits are kept…');
   rpc('catalog').then(reply=>{if(reply.revision===state.revision){state.uncertain=false;status('Your saved text is unchanged. Your edits are ready to save.');updateFooter();}else status('Saved text changed while the window was closed. Drafts kept; copy them before Reload Saved.');}).catch(error=>status(error.message));
  }
 }
-el('roster-tab').addEventListener('click',()=>showTab(false));el('lore-tab').addEventListener('click',()=>{showTab(true);applySplit();});
+for(const id of ['roster','market','lore'])el(id+'-tab').addEventListener('click',()=>{showTab(id);applySplit();});
+selectTab(mainTab);
 window.requestEditorClose=function(){
  const close=()=>{if(typeof window.mmeRosterClose==='function')window.mmeRosterClose(state.session);};
  if(dirtyCount()||state.pending)ask('Leave with unsaved entries or a pending operation? Save before exiting Skyrim. Drafts remain in this page until it reloads.',close);else close();

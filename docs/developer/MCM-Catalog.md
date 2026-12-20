@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 337 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 338 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -41,7 +41,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Enable Inn and Palace Drinking<br>`drinking.enableInnPalaceMilkDrinking` | After you enter an inn or other enabled venue, one eligible NPC drinks HearthFires milk after a random delay. | On | Off / On | Shared |
 | Guild and Tavern Locations<br>`drinking.enableGuildTavernMilkDrinking` | Include Jorrvaskr, the Ragged Flagon and the Drunken Huntsman, which vanilla does not classify as inns. Default on. | On | Off / On | Shared |
 | Jarl Residences<br>`drinking.enableJarlResidenceMilkDrinking` | Include the nine vanilla jarl residences without treating Castle Dour as a palace. Default on. | On | Off / On | Shared |
-| Town Milk Drink<br>`drinking.enableTownMilkDrink` | On entering a major-city location, including its interiors, roll for one delayed normal-milk drink. Shares the inn and palace timer and cooldown. Default on. | On | Off / On | Shared |
+| Town Milk Drinking<br>`drinking.enableTownMilkDrink` | On entering a major-city location, including its interiors, roll for one delayed normal-milk drink. Shares the inn and palace timer and cooldown. Default on. | On | Off / On | Shared |
 | Town Drink Chance<br>`drinking.townMilkDrinkChance` | Chance of scheduling a drink when you enter a major city. A failed roll skips the cooldown. Default 25%. | 25 | 0–100 %, step 5 | Shared |
 | Favor Unique Town NPCs<br>`drinking.enableTownUniqueNPCPreference` | Prefer named NPCs for town drinks. If none qualify, other NPCs such as guards can drink instead. | On | Off / On | Shared |
 | Unique NPC Preference<br>`drinking.townUniqueNPCPreferenceChance` | Chance to choose an eligible unique NPC when both unique and generic town candidates are nearby. Default 75%, range 0-100% in 5% steps. | 75 | 0–100 %, step 5 | Shared |
@@ -77,9 +77,9 @@ Defaults are starting values. Add-ons and other settings can change availability
 | NPC Milk-Drink Animation<br>`drinking.enableNPCDrinkAnimation` | Play MME's original Lactacid/New Milk Maid reaction animation after a Milk Maid drinks through dialogue. | Off | Off / On | Shared |
 | NPC Milk-Drink Animation Duration<br>`drinking.npcDrinkAnimationDuration` | Set how long the NPC Milk-Drink Animation plays before the actor returns to idle. | 3.0 | 0–10 seconds, step 1 | Shared |
 | Allow Adult Women<br>`drinking.enableNonMilkmaidFemaleDrinking` | Allow eligible adult female non-Milk Maids to receive milk through Give Milk. | On | Off / On | Shared |
-| Women Arousal Per Drink<br>`drinking.nonMilkmaidFemaleArousal` | Optional SexLab Aroused exposure added after an adult female non-Milk Maid successfully drinks. Zero disables it. | 20.0 | 0–100 points, step 1 | Shared |
+| Women’s Arousal per Drink<br>`drinking.nonMilkmaidFemaleArousal` | Optional SexLab Aroused exposure added after an adult female non-Milk Maid successfully drinks. Zero disables it. | 20.0 | 0–100 points, step 1 | Shared |
 | Allow Adult Men<br>`drinking.enableNonMilkmaidMaleDrinking` | Allow eligible adult male non-Milk Maids to receive milk through Give Milk. | On | Off / On | Shared |
-| Men Arousal Per Drink<br>`drinking.nonMilkmaidMaleArousal` | Optional SexLab Aroused exposure added after an adult male non-Milk Maid successfully drinks. Zero disables it. | 20.0 | 0–100 points, step 1 | Shared |
+| Men’s Arousal per Drink<br>`drinking.nonMilkmaidMaleArousal` | Optional SexLab Aroused exposure added after an adult male non-Milk Maid successfully drinks. Zero disables it. | 20.0 | 0–100 points, step 1 | Shared |
 | Flavor Notifications<br>`drinking.enableNonMilkmaidDrinkNotifications` | Show local flavor text after a non-Milk Maid drinks. This does not call SkyrimNet. | On | Off / On | Shared |
 | Enable Breastfeeding Shout<br>`drinking.enableShoutBreastfeeding` | Use the shout to begin normal MME breastfeeding, with a bounded scene and normal MME sounds. Turning this off prevents shout requests. Default on. Requires the breastfeeding shout and MME Extensions. | On | Off / On | Shared |
 | Learn Shout by Drinking Milk<br>`drinking.enableShoutBreastfeedingLearning` | Learn the Breastfeeding Shout after drinking MME milk or Hearthfire milk. Works for male and female players, including non-Milk-Maids. Lactacid does not count. Default on. | On | Off / On | Shared |
@@ -294,7 +294,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Track Full Capacity<br>`skyrimnet.enableSkyrimNetFullEvents` | Record when a Milk Maid becomes full and starts leaking. She must drop below full before it counts again. | On | Off / On | Shared |
 | Track Milk Drinks<br>`skyrimnet.enableSkyrimNetMilkDrinks` | Send recognized player milk drinks to SkyrimNet. | On | Off / On | Shared |
 | Track Milking Start / Completion<br>`skyrimnet.enableSkyrimNetMilkingEvents` | Send nearby Milk Maid milking start and end events to SkyrimNet. | On | Off / On | Shared |
-| Track New Milkmaids<br>`skyrimnet.enableSkyrimNetMilkmaidCreated` | Record confirmed new Milk Maids in SkyrimNet event history. | On | Off / On | Shared |
+| Track New Milk Maids<br>`skyrimnet.enableSkyrimNetMilkmaidCreated` | Record confirmed new Milk Maids in SkyrimNet event history. | On | Off / On | Shared |
 | Milk Status in Actor Prompts<br>`skyrimnet.enableSkyrimNetMilkStatuses` | Include current milk amounts, fullness and confirmed leaking in each Milk Maid's SkyrimNet prompt. Current state takes precedence over older memories. | On | Off / On | Shared |
 | Armor Status in Actor Prompts<br>`skyrimnet.enableNearbyMilkArmorStatus` | Include the currently worn living, parasite, milking or Dwemer body armor in each Milk Maid actor prompt. Dwemer attachments are described separately from full suits. | On | Off / On | Shared |
 | Player Milk Armor Equip Narration<br>`skyrimnet.enablePlayerMilkArmorEquipNarration` | Directly narrate supported Player Milk Armor equips through SkyrimNet. | On | Off / On | Shared |
@@ -305,7 +305,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Allow Paired Milking Action<br>`skyrimnet.enablePairedMilkingAction` | Allow SkyrimNet to start a milk-sharing scene with the selected source and the player. | On | Off / On | Shared |
 | Allow Give-and-Drink Actions<br>`skyrimnet.enableGiveMilkAction` | Let SkyrimNet arrange a milk drink. You can give milk to the speaker, who can give milk to you or another NPC. | On | Off / On | Shared |
 | Allow Create Milk Maid Action<br>`skyrimnet.enableCreateMilkMaidAction` | Let SkyrimNet turn a selected adult woman into a Milk Maid using Lactacid. MME checks her eligibility and available slots again before starting. | On | Off / On | Shared |
-| Milkmaid Giver Spends Milk<br>`skyrimnet.enableActorDrinkMilkRemoval` | Milk Maids spend one stored milk per jug and get it back if the handoff fails. Other givers and empty maids get a free jug. | On | Off / On | Shared |
+| Milk Maid Giver Spends Milk<br>`skyrimnet.enableActorDrinkMilkRemoval` | Milk Maids spend one stored milk per jug and get it back if the handoff fails. Other givers and empty maids get a free jug. | On | Off / On | Shared |
 | Breastfeeding Action Cooldown<br>`skyrimnet.breastfeedingActionCooldown` | Prevent SkyrimNet from starting another breastfeeding action for this many real-time seconds. Dialogue breastfeeding remains available. | 45.0 | 5–300 seconds, step 5 | Shared |
 | Give Milk Action Cooldown<br>`skyrimnet.giveMilkActionCooldown` | Prevent SkyrimNet from starting another Give Milk action for this many real-time seconds. Normal Give Milk dialogue remains available. | 0.0 | 0–300 seconds, step 5 | Shared |
 | Narrate Milking Completion<br>`skyrimnet.enablePostMilkingNarration` | Let Milk Maids comment on how they were milked. You can still record the event with speech off. | On | Off / On | Shared |
@@ -331,9 +331,10 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Player Pay<br>`prostitution.patronPlayerPay` | Gold you earn after serving a patron. Set to zero to offer milk for free. | 50 | 0–1000 gold, step 50 | Shared |
 | NPC Pay<br>`prostitution.patronNPCPay` | Gold each Milk Maid keeps after serving a patron. Set to zero for free visits. | 50 | 0–1000 gold, step 50 | Shared |
 | Milk Maid Level Bonus<br>`prostitution.patronLevelBonus` | Extra pay per Milk Maid level. At 1%, level 100 earns double. | 1 | 0–5 %, step 1 | Shared |
+| High Demand Bonus<br>`prostitution.patronDemandBonus` | Extra pay for all Milk Maids when local demand is High. Set to 0% to turn it off. | 25 | 0–100 %, step 5 | Shared |
+| Milk Craze Bonus<br>`prostitution.patronCrazeBonus` | Extra pay when the market favors her milk type. Stacks with High Demand. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
 | Exclude Milk Maid Patrons<br>`prostitution.patronExcludeMaids` | Only customers who are not Milk Maids can ask for a drink. This includes you. | On | Off / On | Shared |
-| Require Minimum Milk Fullness<br>`prostitution.patronRequireFullness` | Require enough milk for breastfeeding and Milk Shows. Work Here ignores this percentage. | On | Off / On | Shared |
-| Minimum Milk Fullness<br>`prostitution.patronMinFullness` | Minimum fullness for breastfeeding and Milk Shows outside Work Here. | 50 | 0–100 %, step 5 | Shared |
+| Minimum Milk Fullness<br>`prostitution.patronMinFullness` | Minimum for breastfeeding and Milk Shows. At 0% any milk is enough. Work Here ignores this limit. | 50 | 0–100 %, step 5 | Shared |
 | Male Patron Chance<br>`prostitution.patronMaleChance` | Chance to prefer a man for Find a Patron and Work Here. Other patrons can fill in, except at 0% (women only) or 100% (men only). | 75 | 0–100 %, step 5 | Shared |
 | Breastfeeding<br>`prostitution.patronFeed` | Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on. | 50 | 0–100 %, step 1 | Shared |
 | Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |

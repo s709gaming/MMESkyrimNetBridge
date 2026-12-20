@@ -12,10 +12,18 @@ Bool Function AllowMaidCustomers() Global
     Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronExcludeMaids", 1) == 0
 EndFunction
 
-Int Function Minimum() Global
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronRequireFullness", 1) == 0
-        Return 0
+Function UpgradeMinimum() Global
+    String file = "/MMEAlerts/Settings"
+    If JsonUtil.HasIntValue(file, "patronRequireFullness")
+        If JsonUtil.GetIntValue(file, "patronRequireFullness", 1) == 0
+            JsonUtil.SetIntValue(file, "patronMinFullness", 0)
+        EndIf
+        JsonUtil.UnsetIntValue(file, "patronRequireFullness")
+        JsonUtil.Save(file, False)
     EndIf
+EndFunction
+
+Int Function Minimum() Global
     Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronMinFullness", 50)
 EndFunction
 
@@ -68,18 +76,18 @@ String Function Receipt(Bool playerMaid, String actorName, Int gold) Global
     Return line
 EndFunction
 
-Function Pay(Actor maid, Int base, Int token) Global
+Function Pay(Actor maid, Int base, Int token, Int marketBonus = 0) Global
     If !maid || base <= 0
         Return
     EndIf
     Int level = StorageUtil.GetFloatValue(maid, "MME.MilkMaid.Level", 0.0) as Int
     Int bonus = JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronLevelBonus", 1)
-    Int gold = Earnings(base, level, bonus)
+    Int gold = MMEMilkCraze.Adjust(Earnings(base, level, bonus), marketBonus)
     MMEFieldOrders.Credit(maid, gold)
     maid.AddItem(Game.GetForm(0xF), gold, True)
     Debug.Notification(Receipt(maid == Game.GetPlayer(), maid.GetDisplayName(), gold))
     If MMELog.IsDiagnosticEnabled()
-        MMELog.MasterDiagnostic("[MME Patron] paid | id=" + token + " | maid=" + maid + " | base=" + base + " | level=" + level + " | bonus=" + bonus + " | gold=" + gold)
+        MMELog.MasterDiagnostic("[MME Patron] paid | id=" + token + " | maid=" + maid + " | base=" + base + " | level=" + level + " | bonus=" + bonus + " | market=" + marketBonus + " | gold=" + gold)
     EndIf
 EndFunction
 

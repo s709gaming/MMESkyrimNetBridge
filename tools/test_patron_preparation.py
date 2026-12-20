@@ -80,7 +80,7 @@ class PatronPayment(unittest.TestCase):
  def test_payment_belongs_to_one_completed_pair(self):
   paid=[]
   def worker(maid,token,price):
-   ns=dict(Settled=False,WorkVisit=maid=='work',MMEPatronOptions=NS(PayNow=lambda fee,work:fee>0 and not work),Maid=maid,Current=token,AgreedPay=price,Record=lambda msg:None,
+   ns=dict(Settled=False,WorkVisit=maid=='work',MMEPatronOptions=NS(PayNow=lambda fee,work:fee>0 and not work),Maid=maid,Current=token,AgreedPay=price,AgreedBonus=token*5,Record=lambda msg:None,
            MMEPatronService=NS(Pay=lambda *args:paid.append(args)))
    code=translate('CompleteService','',SOURCE.replace('Trace(', 'Record('))
    exec(code.replace('def CompleteService():','def CompleteService():\n    global Settled, ExpectedTurn, ActiveTurn'),ns)
@@ -90,7 +90,7 @@ class PatronPayment(unittest.TestCase):
    pair['CompleteService']()
    self.assertTrue(pair['Settled'])
    self.assertEqual(pair['ExpectedTurn'],3)
-  self.assertEqual(paid,[('one',50,4),('two',100,5)])
+  self.assertEqual(paid,[('one',50,4,20),('two',100,5,25)])
 
 class PatronPreview(unittest.TestCase):
  def setUp(self):

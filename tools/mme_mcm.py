@@ -823,6 +823,25 @@ def build_server(server):
         return await support("mme_leak_trigger", trigger=trigger, value=value, confirm=confirm)
 
     @mcp.tool(annotations=READ)
+    async def mme_milk_craze(
+        market: Annotated[str | None, Field(description="Market name or ID. Omit for all ten markets.")] = None,
+        actor: Annotated[str, Field(description="Player or an actor reference ID for the bonus calculation.")] = "player",
+    ) -> dict[str, Any]:
+        """Read market demand, favored milk and daily updates left. Omit market for all ten and the actor's local bonus."""
+        return await support("mme_milk_craze", market=market, actor=actor)
+
+    @mcp.tool(annotations=ACTION)
+    async def mme_set_milk_craze(
+        action: Annotated[Literal["set", "extend", "clear"], Field(description="Start or replace, extend, or clear one craze.")],
+        market: Annotated[str, Field(description="Market name or ID from mme_milk_craze.")],
+        confirm: Confirm,
+        milk: Annotated[str | None, Field(description="Favored milk type from milkTypes. Only for set.")] = None,
+        days: Annotated[int | None, Field(ge=1, le=30, description="Whole daily updates, 1 to 30 total. Required for extend.")] = None,
+    ) -> dict[str, Any]:
+        """Use names from mme_milk_craze. Set requires milk (default 6 days). Extend requires days. Clear takes neither."""
+        return await support("mme_set_milk_craze", action=action, market=market, milk=milk, days=days, confirm=confirm)
+
+    @mcp.tool(annotations=READ)
     async def mme_milk_market() -> dict[str, Any]:
         """Compare Sell All prices and demand in ten markets for the player's bottled milk. No sale."""
         return await support("mme_milk_market")

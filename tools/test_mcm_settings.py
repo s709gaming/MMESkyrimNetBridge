@@ -17,7 +17,7 @@ class MenuSettings(unittest.TestCase):
         for path, data in outputs().items():
             self.assertEqual(path.read_text(encoding="utf8"), data, path.name)
         rows = settings()
-        self.assertEqual(len(rows), 337)
+        self.assertEqual(len(rows), 338)
         self.assertTrue(all(all(row) for row in rows))
         self.assertEqual([row[1] for row in rows if row[5] == "Read only"], ["general.enableMMEExtensions"])
         self.assertEqual(sum(row[-1] == "This save" for row in rows), 62)
@@ -74,7 +74,7 @@ class MenuSettings(unittest.TestCase):
 
         # Exercise the catalog, support and job routes without calling the game.
         code = script("MMEMCMSettings").split('    ElseIf operation == "bug_report"', 1)[0] + "    EndIf\nEndFunction"
-        code = code.replace("MMEAlertsMCM ", "")
+        code = code.replace("MMEAlertsMCM ", "").replace("MilkECON ", "").replace("String[] parts", "parts").replace(" as Int", "")
         jobs = []
         host = NS(QueueSettings=lambda *args: jobs.append(args) or "queued", SettingsResult=lambda ticket: ticket)
         env = dict(MMEExtensionsAPI=NS(GetToolCatalog=lambda: "catalog", RunTool=lambda name, args: (name, args)),

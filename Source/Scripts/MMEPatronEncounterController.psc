@@ -24,6 +24,7 @@ Bool QuietRequest
 Int WorkWave
 MMEActorManager Employer
 Int AgreedPay
+Int AgreedBonus
 Bool Settled
 Int SlotIndex
 
@@ -57,7 +58,7 @@ Function CompleteService()
     EndIf
     Settled = True
     If MMEPatronOptions.PayNow(AgreedPay, WorkVisit)
-        MMEPatronService.Pay(Maid, AgreedPay, Current)
+        MMEPatronService.Pay(Maid, AgreedPay, Current, AgreedBonus)
     Else
         Trace("no immediate payment")
     EndIf
@@ -673,6 +674,10 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         WorkWave = host.ActiveWave()
     EndIf
     AgreedPay = price
+    AgreedBonus = 0
+    If price > 0 && !WorkVisit
+        AgreedBonus = MMEMilkCraze.Quote(source)
+    EndIf
     Settled = False
     ; A named invitation or player request already mentioned the price.
     Int wording = 0

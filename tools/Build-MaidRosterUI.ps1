@@ -6,7 +6,7 @@ $compiler = Join-Path $GamePath 'Papyrus Compiler\PapyrusCompiler.exe'
 $flags = Join-Path $GamePath 'Data\Source\Scripts\TESV_Papyrus_Flags.flg'
 & dotnet run --project (Join-Path $root 'tools\maid-roster-builder') -- (Join-Path $root 'MMEAlert.esp') (Join-Path $choice 'MME Extensions - Maid Roster.esp')
 if ($LASTEXITCODE) { throw 'Roster quest build/round-trip checks failed' }
-$imports = @((Join-Path $choice 'Source\Scripts'),(Join-Path $root 'tools\maid-roster-sdk'),(Join-Path $root 'tools\magelight-sdk'),(Join-Path $root 'Source\Scripts'),(Join-Path $GamePath 'Data\Scripts\Source'),(Join-Path $GamePath 'Data\Source\Scripts')) -join ';'
+$imports = @((Join-Path $choice 'Source\Scripts'),(Join-Path $root 'tools\magelight-sdk'),(Join-Path $root 'Source\Scripts'),(Join-Path $root 'tools\skyui-sdk'),(Join-Path $root 'tools\mme-sdk'),(Join-Path $root 'tools\ostim-sdk'),(Join-Path $root 'tools\omania-sdk'),(Join-Path $root 'tools\arousal-sdk'),(Join-Path $root 'tools\skyrimnet-sdk'),(Join-Path $GamePath 'Data\Scripts\Source'),(Join-Path $GamePath 'Data\Source\Scripts')) -join ';'
 New-Item -ItemType Directory -Force (Join-Path $choice 'Scripts') | Out-Null
 # As with the other backend builders, assemble into fresh output so repeated
 # package builds cannot reopen a PEX still held by the assembler/file scanner.

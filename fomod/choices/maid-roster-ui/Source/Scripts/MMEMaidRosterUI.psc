@@ -447,6 +447,15 @@ Function RefreshRoster()
     Int requestGeneration = Generation
     Int requestView = ViewId
     String rows = ""
+    Float refreshStarted = Utility.GetCurrentRealTime()
+    MilkECON economy = MMEMilkCraze.Economy()
+    String markets = MarketData(economy)
+    ; Show prices immediately while worker counts and actor details load.
+    If markets != "" && requestGeneration == Generation && requestView == ViewId
+        Magelight.Call(requestView, "marketPreview", "{" + markets + "\"session\":\"" + requestGeneration + "\"}")
+        Trace("markets ready | seconds=" + (Utility.GetCurrentRealTime() - refreshStarted))
+    EndIf
+    MMEActorManager manager = MMEActorManagerAPI.Get()
     String orderStamp = MMEExtensionsAPI.GetFollowerStamp()
     Int nextRevision = SnapshotRevision + 1
     Form[] nextActors
@@ -530,7 +539,14 @@ Function RefreshRoster()
                         playerJson = "1"
                     EndIf
                     String availableJson = "0"
-                    If candidate.Is3DLoaded() && !candidate.IsDead() && !candidate.IsDisabled() && !candidate.IsInCombat() && Game.GetPlayer().GetDistance(candidate) <= 2000.0
+                    String blocked = ""
+                    If candidate.IsDead() || candidate.IsDisabled()
+                        blocked = "inactive"
+                    ElseIf !candidate.Is3DLoaded() || Game.GetPlayer().GetDistance(candidate) > 2000.0
+                        blocked = "far"
+                    ElseIf candidate.IsInCombat()
+                        blocked = "combat"
+                    Else
                         availableJson = "1"
                     EndIf
                     Bool canOfferMilk = (allowIntimacy && playerJson == "0") || MMEPatronService.MeetsMinimum(currentMilk, capacityMilk, patronMinimum)
@@ -561,7 +577,14 @@ Function RefreshRoster()
                             nearby = p.GetDistance(candidate) <= 300.0 && p.HasLOS(candidate)
                         EndIf
                     EndIf
-                    rows += "{\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"nearby\":" + (nearby as Int) + ",\"order\":\"" + order + "\",\"status\":\"" + actorStatus + "\"}"
+                    Int market = -1
+                    If order == "work" && manager
+                        market = manager.WorkMarket(manager.FollowerSlot(candidate))
+                    ElseIf economy
+                        market = MMEMilkCraze.Market(economy, candidate.GetCurrentLocation())
+                    EndIf
+                    String details = "\"market\":" + market + ",\"kind\":" + MMEMilkCraze.MilkKind(economy, candidate) + ",\"blocked\":\"" + blocked + "\","
+                    rows += "{" + details + "\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"nearby\":" + (nearby as Int) + ",\"order\":\"" + order + "\",\"status\":\"" + actorStatus + "\"}"
                     rowCount += 1
                 Else
                     skipped += 1
@@ -574,9 +597,9 @@ Function RefreshRoster()
         SnapshotActors = nextActors
         SnapshotStamp = orderStamp
         SnapshotRevision = nextRevision
-        String payload = "{\"session\":\"" + (Generation as String) + "\",\"message\":\"" + Escape(statusMessage) + "\",\"arousalAvailable\":" + arousalAvailableJson + ",\"rows\":[" + rows + "]}"
+        String payload = "{" + markets + "\"session\":\"" + (Generation as String) + "\",\"message\":\"" + Escape(statusMessage) + "\",\"arousalAvailable\":" + arousalAvailableJson + ",\"rows\":[" + rows + "]}"
         Magelight.Call(ViewId, "setRoster", payload)
-        Trace("refresh complete | rows=" + rowCount + " | skipped=" + skipped + " | view=" + ViewId + " | lactacid known=" + lactacidKnown + " | lactacid unknown=" + lactacidUnknown + " | arousal reader=" + arousalAvailableJson + " | arousal known=" + arousalKnown + " | arousal unknown=" + arousalUnknown)
+        Trace("refresh complete | rows=" + rowCount + " | seconds=" + (Utility.GetCurrentRealTime() - refreshStarted) + " | skipped=" + skipped + " | view=" + ViewId + " | lactacid known=" + lactacidKnown + " | lactacid unknown=" + lactacidUnknown + " | arousal reader=" + arousalAvailableJson + " | arousal known=" + arousalKnown + " | arousal unknown=" + arousalUnknown)
     Else
         Trace("refresh discarded | closed or session changed")
     EndIf
@@ -756,4 +779,24 @@ Function UnbindViewHotkey()
     If ViewId > 0 && BoundKey > 0 && SKSE.GetPluginVersion("Magelight") >= 0
         Magelight.BindHotkey(ViewId, BoundKey, 0)
     EndIf
+EndFunction
+
+; One snapshot per refresh. The dashboard never requests a sale quote.
+String Function MarketData(MilkECON economy)
+    If !economy
+        Return ""
+    EndIf
+    Int[] codes = economy.MarketSnapshot()
+    If codes.Length != 10
+        Return ""
+    EndIf
+    String data = "\"markets\":[" + codes[0]
+    Int i = 1
+    While i < 10
+        data += "," + codes[i]
+        i += 1
+    EndWhile
+    data += "],\"localMarket\":" + MMEMilkCraze.Market(economy, Game.GetPlayer().GetCurrentLocation())
+    data += ",\"highBonus\":" + JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronDemandBonus", 25)
+    Return data + ",\"crazeBonus\":" + JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronCrazeBonus", 50) + ","
 EndFunction

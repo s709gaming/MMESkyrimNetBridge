@@ -54,7 +54,16 @@ int main(int argc, char** argv) {
         }
         if (t["confirm"] == true) reject(name,"{}");
     }
-    assert(names.size() == 31 && catalog["api"] == 36 && names.contains("mme_mcm"));
+    auto market = run("mme_milk_craze", {{"market","Whiterun"}}, {"stage=checked|m7=6084"}, "market_status");
+    assert(market["markets"][0]["milk"] == "Nord" && market["markets"][0]["demand"] == "High");
+    auto marketChange = run("mme_set_milk_craze", {{"market","Markarth"},{"action","set"},{"milk","Orc"},{"days",4},{"confirm",true}},
+        {"stage=checked|m3=4093"}, "market_change");
+    assert(marketChange["markets"][0]["days"] == 4 && marketChange["markets"][0]["milk"] == "Orc");
+    reject("mme_set_milk_craze", R"({"market":"7","action":"clear"})");
+    reject("mme_set_milk_craze", R"({"market":"7","action":"extend","days":1.5,"confirm":true})");
+    reject("mme_set_milk_craze", R"({"market":"unknown","action":"clear","confirm":true})");
+    reject("mme_set_milk_craze", R"({"market":"7","action":"set","milk":"None","confirm":true})");
+    assert(names.size() == 33 && catalog["api"] == 37 && names.contains("mme_mcm"));
     for (auto old : {"mme_list_settings","mme_get_setting","mme_set_setting","mme_settings_preview","mme_settings_apply","mme_settings_result"})
         assert(names.insert(old).second);
     std::ofstream("catalog.json") << catalog.dump(2);
@@ -255,7 +264,7 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 337);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 338);
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
     for (auto menuAction : {"get","set","apply","preview","result"})
@@ -278,5 +287,5 @@ int main(int argc, char** argv) {
     run("mme_mcm",{{"action","apply"},{"mode","undo"},{"confirm",true}},{"stage=queued|ticket=g2.4"},"apply_group");
     run("mme_mcm",{{"action","result"},{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
     assert(exercised==names);
-    std::cout << "PASS: 31 tools and six legacy commands, validation, confirmations and reply checks\n";
+    std::cout << "PASS: 33 tools and six legacy commands, validation, confirmations and reply checks\n";
 }

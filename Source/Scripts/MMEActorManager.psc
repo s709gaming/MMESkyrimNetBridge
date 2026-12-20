@@ -657,6 +657,7 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
         ClearPoint(i)
     ElseIf work
         Workers[i] = who
+        WorkMarket(i)
         PaidThrough[i] = Utility.GetCurrentGameTime() as Int
         SchedulePay()
     Else
@@ -1414,7 +1415,44 @@ Function SchedulePay()
     RegisterForSingleUpdateGameTime(hours)
 EndFunction
 
+Bool Function WorkPayDue(Int today)
+    If !Workers || !PaidThrough
+        Return False
+    EndIf
+    Int i = 1
+    While i <= 10
+        If Workers[i] && PaidThrough[i] < today
+            Return True
+        EndIf
+        i += 1
+    EndWhile
+    Return False
+EndFunction
+
+; Use the assigned marker even when the worker is temporarily away.
+Int Function WorkMarket(Int i)
+    If i > 0 && i <= 10 && Workers && Workers[i] && Points[i]
+        ObjectReference point = Points[i].GetReference()
+        If point
+            Int saved = StorageUtil.GetIntValue(point, "MMEExt.WorkMarket", -2)
+            If saved != -2
+                Return saved
+            EndIf
+            MilkECON economy = MMEMilkCraze.Economy()
+            If economy
+                Int index = MMEMilkCraze.Market(economy, point.GetCurrentLocation())
+                If index >= 0
+                    StorageUtil.SetIntValue(point, "MMEExt.WorkMarket", index)
+                EndIf
+                Return index
+            EndIf
+        EndIf
+    EndIf
+    Return -1
+EndFunction
+
 Function IncomeChanged()
+    MMEMilkCraze.ClearDays()
     If !Ready
         Return
     EndIf
@@ -1461,7 +1499,8 @@ Event OnUpdateGameTime()
                 PaidThrough[i] = day
                 If valid && rate > 0
                     Int level = StorageUtil.GetFloatValue(who, "MME.MilkMaid.Level", 0.0) as Int
-                    Int gold = MMEPatronService.Earnings(rate, level, bonus) * owed
+                    Int base = MMEPatronService.Earnings(rate, level, bonus)
+                    Int gold = MMEMilkCraze.WorkerPay(who, WorkMarket(i), base, day - owed, day)
                     MMEFieldOrders.Credit(who, gold)
                     who.AddItem(Game.GetForm(0xF), gold, True)
                     total += gold
@@ -1472,6 +1511,7 @@ Event OnUpdateGameTime()
         i += 1
     EndWhile
     If Session == epoch
+        MMEMilkCraze.ClearDays()
         If total > 0
             Debug.Notification(MMEPatronService.DailyReceipt(total))
         EndIf

@@ -17,6 +17,8 @@ String[] Property MarketNames Auto
 String[] Property MilkNames Auto
 Int Function CurrentDemand(Int market)
 EndFunction
+Int Function LocalMarket(Location marketLocation)
+EndFunction
 Int Function GetMarketIndexFromLocation(Location marketLocation)
 EndFunction
 Int Function GetRaceIndexFromMilk(Potion Milk)
@@ -24,4 +26,15 @@ EndFunction
 Int Function CalculateBaseTrade(Potion finalPotion, Int finalQty)
 EndFunction
 Function SellMilkDialogue(Int marketIndex, Int baseTrade, Int milkTax, Int upkeep, Actor akActor)
+EndFunction
+
+Int Function GetRaceIndexFromRace(Race maidRace)
+EndFunction
+Int Function CrazeDays(Int market)
+EndFunction
+Int Function MarketCode(Int market, Int divisor = 0)
+EndFunction
+Int[] Function MarketSnapshot()
+EndFunction
+String Function ChangeCraze(Int market, String operation, Int kind, Int days)
 EndFunction

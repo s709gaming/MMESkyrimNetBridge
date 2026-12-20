@@ -119,6 +119,19 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return MMELeakTools.Status(MMEActions.Resolve(settingKey))
     ElseIf operation == "leak_trigger" && origin == "Tool"
         Return MMESupport.Dispatch(settingKey, operation, value)
+    ElseIf operation == "market_status" && origin == "Tool"
+        Return MMEMilkCraze.Report(MMEActions.Resolve(settingKey), value as Int)
+    ElseIf operation == "market_change" && origin == "Tool"
+        MilkECON economy = MMEMilkCraze.Economy()
+        String[] parts = StringUtil.Split(value, ",")
+        If !economy || parts.Length != 3
+            Return "not_ready"
+        EndIf
+        String result = economy.ChangeCraze(settingKey as Int, parts[0], parts[1] as Int, parts[2] as Int)
+        If result != "ok"
+            Return result
+        EndIf
+        Return MMEMilkCraze.Report(Game.GetPlayer(), settingKey as Int)
     ElseIf operation == "milk_market"
         MMEAlertsMCM marketHost = MMEActions.Host()
         If marketHost == None

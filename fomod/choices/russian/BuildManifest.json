@@ -17,7 +17,7 @@
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Injection.json": "cccfb4165d2a20687441ce382a6c9b2dbc0ff7938f952c81953dd0a404f0714a",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/Active.json": "9d055f8583f68a9d8817c1fc7ddfeb3975b68eea3dfc4cfee0807476919b0aad",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/ru.catalog.json": "7a0e9aa744f0c3c896d3c2cad8087bea9257d03c20ade039ec2315d5d55147e6",
-    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/ru.json": "75394ad9f8bac9d9c3616d03e2a28c34214bcee162c40582db292a99e1585a90",
+    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/ru.json": "96fe66454f26c9b4e6431e80d42efe42cad50ebd284221d586de0031c1692232",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/MilkCravings.json": "d875b6c92d1b1d96658edf093adbab940fcc8d3b51ae8148d8c4b51948b5d2c2",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/ActorStatus.json": "070140459bf8fa0d721a92dcb2ed86b466173a40786b4c95fd75ef2102cecd9f",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/Armor.json": "7ce8b2e86ee3313e20b98bd93e9f5b36604e06ced2a505341070783b81594bdb",
@@ -42,7 +42,7 @@
     "elsie/MME Extensions - Elsie LaVache Fix.esp": "11e6b1880d6a70644c121ef25f2065d801c62c171cdfb11e8e2fe5c14e76e679",
     "followers/MME Extensions - Followers.esp": "d3e78499a89a377d09691e6918e7077b3a10a89b57241513d9a4d2eedd6c08df",
     "leaks/MME Extensions - Milk Leaks.esp": "a1ed0f896a5fd5d27e2eedb5b163b7226dd3a21b7a9df1cde303c4c8355aa12a",
-    "roster/Magelight/mmeextensions/views/roster/locale.js": "72f155d939bec9f5c62a27a76cbb75c94897ea2fce7e08d3170ad643a938d2fc",
+    "roster/Magelight/mmeextensions/views/roster/locale.js": "e04f096e3ea45e3b236d1b1f7e0c1c5e24fcdf3b40e91c2c1c3395a7e866e65b",
     "roster/MME Extensions - Maid Roster.esp": "9711212f3b7ed55fb77369d73d522a870d0bc5d690deb98848000a8e9fc4bd65"
   }
 }

@@ -298,6 +298,7 @@ Float[] actionTimes
 
 Event OnGameReload()
     Parent.OnGameReload()
+    MMEPatronService.UpgradeMinimum()
     ; Set up a new game here. The player alias handles every saved game load.
     If actionEpoch <= 0
         ResetActionRequests()
@@ -305,6 +306,7 @@ Event OnGameReload()
 EndEvent
 
 Function ResetActionRequests()
+    ClearPosePreview()
     StorageUtil.UnsetIntValue(Self, "MME.Tools.Queue")
     saleToken = 0
     saleStatus = ""
@@ -738,18 +740,15 @@ Function DrawProstitution()
     AddSliderOptionST("SetPatronPlayerPay", MMELocalization.Text("Player Pay"), JsonUtil.GetIntValue(SettingsFile, "patronPlayerPay", 50), "{0} gold")
     AddSliderOptionST("SetPatronNPCPay", MMELocalization.Text("NPC Pay"), JsonUtil.GetIntValue(SettingsFile, "patronNPCPay", 50), "{0} gold")
     AddSliderOptionST("SetPatronLevelBonus", MMELocalization.Text("Milk Maid Level Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronLevelBonus", 1), "{0}%")
+    AddSliderOptionST("SetPatronDemandBonus", MMELocalization.Text("High Demand Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronDemandBonus", 25), "{0}%")
+    AddSliderOptionST("SetPatronCrazeBonus", MMELocalization.Text("Milk Craze Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronCrazeBonus", 50), "{0}%")
     AddToggleOptionST("SetPatronExcludeMaids", MMELocalization.Text("Exclude Milk Maid Patrons"), JsonUtil.GetIntValue(SettingsFile, "patronExcludeMaids", 1) == 1)
-    AddToggleOptionST("SetPatronRequireFullness", MMELocalization.Text("Require Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronRequireFullness", 1) == 1)
-    Int flags = OPTION_FLAG_NONE
-    If JsonUtil.GetIntValue(SettingsFile, "patronRequireFullness", 1) == 0
-        flags = OPTION_FLAG_DISABLED
-    EndIf
-    AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%", flags)
-    AddHeaderOption(MMELocalization.Text("Patron Services"))
+    AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%")
     AddSliderOptionST("SetPatronMaleChance", MMELocalization.Text("Male Patron Chance"), JsonUtil.GetIntValue(SettingsFile, "patronMaleChance", 75), "{0}%")
+    AddHeaderOption(MMELocalization.Text("Patron Services"))
     AddSliderOptionST("SetPatronFeed", MMELocalization.Text("Breastfeeding"), JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50), "{0}%")
     AddSliderOptionST("SetPatronShow", MMELocalization.Text("Milk Show"), JsonUtil.GetIntValue(SettingsFile, "patronShow", 25), "{0}%")
-    AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex"), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
+    AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex "), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
     If MMEActorManagerAPI.Get()
         SetCursorPosition(1)
         DrawFollowers()
@@ -896,22 +895,6 @@ State SetPatronExcludeMaids
     EndEvent
 EndState
 
-State SetPatronRequireFullness
-    Event OnSelectST()
-        JsonUtil.SetIntValue(SettingsFile, "patronRequireFullness", 1 - JsonUtil.GetIntValue(SettingsFile, "patronRequireFullness", 1))
-        JsonUtil.Save(SettingsFile, False)
-        ForcePageReset()
-    EndEvent
-    Event OnDefaultST()
-        JsonUtil.SetIntValue(SettingsFile, "patronRequireFullness", 1)
-        JsonUtil.Save(SettingsFile, False)
-        ForcePageReset()
-    EndEvent
-    Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Require enough milk for breastfeeding and Milk Shows. Work Here ignores this percentage."))
-    EndEvent
-EndState
-
 State SetPatronMaleChance
     Event OnSliderOpenST()
         SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronMaleChance", 75))
@@ -992,6 +975,50 @@ State SetPatronSex
     EndEvent
 EndState
 
+State SetPatronDemandBonus
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronDemandBonus", 25))
+        SetSliderDialogDefaultValue(25.0)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        JsonUtil.SetIntValue(SettingsFile, "patronDemandBonus", value as Int)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValueST(value, "{0}%")
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronDemandBonus", 25)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Extra pay for all Milk Maids when local demand is High. Set to 0% to turn it off."))
+    EndEvent
+EndState
+
+State SetPatronCrazeBonus
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronCrazeBonus", 50))
+        SetSliderDialogDefaultValue(50.0)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        JsonUtil.SetIntValue(SettingsFile, "patronCrazeBonus", value as Int)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValueST(value, "{0}%")
+    EndEvent
+    Event OnDefaultST()
+        JsonUtil.SetIntValue(SettingsFile, "patronCrazeBonus", 50)
+        JsonUtil.Save(SettingsFile, False)
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Extra pay when the market favors her milk type. Stacks with High Demand. Set to 0% to turn it off."))
+    EndEvent
+EndState
+
 State SetPatronMinFullness
     Event OnSliderOpenST()
         SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50))
@@ -1010,14 +1037,14 @@ State SetPatronMinFullness
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Minimum fullness for breastfeeding and Milk Shows outside Work Here."))
+        SetInfoText(MMELocalization.Text("Minimum for breastfeeding and Milk Shows. At 0% any milk is enough. Work Here ignores this limit."))
     EndEvent
 EndState
 
 Function DrawFollowers()
     MMEActorManager manager = MMEActorManagerAPI.Get()
     If !manager || !manager.Ready
-        AddHeaderOption(MMELocalization.Text("Milk Maid Followers unavailable"))
+        AddHeaderOption(MMELocalization.Text("Milk Maid Followers Unavailable"))
         Return
     EndIf
     followerRevision = manager.Revision
@@ -1031,10 +1058,8 @@ Function DrawFollowers()
     EndIf
     followerDismiss = AddTextOption(MMELocalization.Text("Dismiss All Milk Maid Followers"), count + " / 10", flags)
     AddHeaderOption(MMELocalization.Text("Milk Maid Followers"))
-    followerRows = new Int[11]
     Int i = 1
     While i <= 10
-        followerRows[i] = -1
         Actor member = manager.Occupant(i)
         If member
             String label = MMELocalization.Text("Dismiss")
@@ -1091,18 +1116,18 @@ EndFunction
 
 Function SetPageNames()
     Pages = new String[11]
-    Pages[10] = MMELocalization.Text("Prostitution")
     Pages[0] = MMELocalization.Text("General")
-    Pages[1] = MMELocalization.Text("Milk Drinking")
+    Pages[1] = MMELocalization.Text("Prostitution")
+    Pages[2] = MMELocalization.Text("Milk Drinking")
     ; Runtime spelling preserves SkyUI capitalization despite Papyrus interning.
-    Pages[2] = MMELocalization.Text("Body ")
-    Pages[3] = MMELocalization.Text("Arousal ")
-    Pages[4] = MMELocalization.Text("Armor & Stripping")
-    Pages[5] = MMELocalization.Text("Armor Effects")
-    Pages[6] = MMELocalization.Text("Armor Reactions")
-    Pages[7] = MMELocalization.Text("Traps & Curses")
-    Pages[8] = MMELocalization.Text("SkyrimNet")
-    Pages[9] = MMELocalization.Text("Troubleshoot")
+    Pages[3] = MMELocalization.Text("Body ")
+    Pages[4] = MMELocalization.Text("Arousal ")
+    Pages[5] = MMELocalization.Text("Armor & Stripping")
+    Pages[6] = MMELocalization.Text("Armor Effects")
+    Pages[7] = MMELocalization.Text("Armor Reactions")
+    Pages[8] = MMELocalization.Text("Traps & Curses")
+    Pages[9] = MMELocalization.Text("SkyrimNet")
+    Pages[10] = MMELocalization.Text("Troubleshoot")
 EndFunction
 
 ; Creates the MCM pages and initializes controllers on first registration.
@@ -1134,6 +1159,9 @@ String Function PromptSettings()
 EndFunction
 
 Event OnConfigOpen()
+    ; Migrations run once per visit, before SkyUI builds the first page.
+    EnsureDefaults()
+    NormalizeArousalThresholdSettings()
     promptSettingsAtOpen = PromptSettings()
     MMELocalization.Initialize()
     ModName = "MME Extensions"
@@ -1163,6 +1191,7 @@ EndFunction
 
 ; Seeds new settings and runs one-time migrations without overriding later choices.
 Function EnsureDefaults()
+    MMEPatronService.UpgradeMinimum()
     MMEOriginalSettings.EnsurePreferredMilkDefault()
     MMEPostMilking.EnsureDefaults()
     MMEFixedLactacid.EnsureDefaults()
@@ -2277,13 +2306,17 @@ Function MigrateArmorReactionSettings()
     JsonUtil.SetIntValue(SettingsFile, "enableNPCLivingParasiteEquipAnimation", 1)
 EndFunction
 
-; Renders the selected SkyUI page from persisted JContainers settings.
+; SkyUI may request a page before OnConfigOpen upgrades an older save.
 Event OnPageReset(String page)
+    If Pages.Length != 11
+        SetPageNames()
+    EndIf
     followerDistance = -1
     followerEssential = -1
     followerSwitch = -1
     followerDismiss = -1
-    followerRows = None
+    ; Assigning None to an array can invalidate later array allocations in this event.
+    followerRows = Utility.CreateIntArray(11, -1)
     installedBackendOption = -1
     rosterOpenOption = -1
     patronEncounterOption = -1
@@ -2346,26 +2379,15 @@ Event OnPageReset(String page)
     forcedMilkMaidNarrationOption = -1
     ; Rebuild option IDs on every page render; SkyUI IDs are ephemeral and must
     ; never be persisted. Runtime values are always reread from JsonUtil.
-    EnsureDefaults()
-    NormalizeArousalThresholdSettings()
     milkFullnessIdlesOption = -1
     movementPollingOption = -1
     movementSlapOption = -1
     movementNPCOption = -1
     movementNPCVolumeOption = -1
     movementSlapVolumeOption = -1
-    movementSoundMenus = new Int[9]
-    movementSoundVolumes = new Int[9]
-    movementGroupMenus = new Int[3]
-    movementGroupMenus[0] = -1
-    movementGroupMenus[1] = -1
-    movementGroupMenus[2] = -1
-    Int movementReset = 0
-    While movementReset < 9
-        movementSoundMenus[movementReset] = -1
-        movementSoundVolumes[movementReset] = -1
-        movementReset += 1
-    EndWhile
+    movementSoundMenus = Utility.CreateIntArray(9, -1)
+    movementSoundVolumes = Utility.CreateIntArray(9, -1)
+    movementGroupMenus = Utility.CreateIntArray(3, -1)
     movementFlopThresholdOption = -1
     movementSneakVolumeOption = -1
     movementSlapNotificationsOption = -1
@@ -2540,14 +2562,8 @@ Event OnPageReset(String page)
     boundMilkMaidThoughtSoundsOption = -1
     boundMilkDrinkReactionOption = -1
     boundMilkDrinkReactionChanceOption = -1
-    tentacleChanceOptions = new Int[4]
-    tentacleDurationOptions = new Int[4]
-    Int tentacleIndex = 0
-    While tentacleIndex < 4
-        tentacleChanceOptions[tentacleIndex] = -1
-        tentacleDurationOptions[tentacleIndex] = -1
-        tentacleIndex += 1
-    EndWhile
+    tentacleChanceOptions = Utility.CreateIntArray(4, -1)
+    tentacleDurationOptions = Utility.CreateIntArray(4, -1)
     armorInjectionOption = -1
     armorInjectionIntervalOption = -1
     armorInjectionVariationOption = -1
@@ -2580,25 +2596,25 @@ Event OnPageReset(String page)
     diagnosticSexLabStatusOption = -1
     diagnosticGateStatusOption = -1
     SetCursorFillMode(TOP_TO_BOTTOM)
-    If Pages.Length > 10 && page == Pages[10]
+    If page == Pages[1] || page == "Prostitution"
         DrawProstitution()
-    ElseIf page == Pages[2] || page == "Body"
+    ElseIf page == Pages[3] || page == "Body"
         DrawBodyPage()
-    ElseIf page == Pages[7] || page == "Traps & Curses" || page == "Misc"
+    ElseIf page == Pages[8] || page == "Traps & Curses" || page == "Misc"
         DrawTrapsPage()
-    ElseIf page == Pages[1] || page == "Milk Drinking"
+    ElseIf page == Pages[2] || page == "Milk Drinking"
         DrawMilkDrinkingPage()
-    ElseIf page == Pages[3] || page == "Arousal"
+    ElseIf page == Pages[4] || page == "Arousal"
         DrawArousalPage()
-    ElseIf page == Pages[4] || page == "Armor & Stripping" || page == "Armor"
+    ElseIf page == Pages[5] || page == "Armor & Stripping" || page == "Armor"
         DrawArmorPage()
-    ElseIf page == Pages[8] || page == "Skyrim.Net"
+    ElseIf page == Pages[9] || page == "Skyrim.Net"
         DrawSkyrimNetPage()
-    ElseIf page == Pages[6] || page == "Armor Reactions" || page == "Milk Armor Thoughts"
+    ElseIf page == Pages[7] || page == "Armor Reactions" || page == "Milk Armor Thoughts"
         DrawArmorThoughtsPage()
-    ElseIf page == Pages[5] || page == "Armor Effects"
+    ElseIf page == Pages[6] || page == "Armor Effects"
         DrawArmorEffectsPage()
-    ElseIf page == Pages[9] || page == "Troubleshoot"
+    ElseIf page == Pages[10] || page == "Troubleshoot"
         DrawTroubleshootPage()
     Else
         DrawGeneralPage()
@@ -5729,8 +5745,6 @@ Function DrawBodyPage()
     movementPositions[6] = 100
     movementPositions[7] = 104
     movementPositions[8] = 108
-    movementSoundMenus = new Int[9]
-    movementSoundVolumes = new Int[9]
     Int movementRoute = 0
     Int movementRow = 0
     While movementRow < 9
@@ -6037,7 +6051,7 @@ Function DrawTrapsPage()
             AddSliderOptionST("MimicChance", MMELocalization.Text("Mimic Surprise Chance"), JsonUtil.GetIntValue(SettingsFile, "dungeonMimicChance", 50), "{0}%")
         EndIf
     AddToggleOptionST("mimicVolunteer", MMELocalization.Text("Milk Maids Investigate Revealed Mimics"), JsonUtil.GetIntValue(SettingsFile, "mimicVolunteer", 1) == 1, TrapSettingFlags("enableTrapAllies"))
-        AddTextOptionST("RestoreMimicChests", MMELocalization.Text("Restore Mimic Chests"), MMELocalization.Text("Run"))
+        AddTextOptionST("RestoreMimicChests", MMELocalization.Text("Restore Mimic Chests"), MMELocalization.Text("RUN "))
         DrawTrapEffects(2)
     ElseIf trapSection == 1
         AddToggleOptionST("HiddenArmor", MMELocalization.Text("Enable Armor Attachment Traps"), JsonUtil.GetIntValue(SettingsFile, "enableHiddenArmorTraps", 1) == 1)
@@ -6158,7 +6172,7 @@ Int Function TrapSettingFlags(String settingName, String parentSetting = "")
 EndFunction
 
 Int Function TrapMixIndex(Int option)
-    If CurrentPage == Pages[7] && trapMixOptions.Length == 5
+    If CurrentPage == Pages[8] && trapMixOptions.Length == 5
         Return trapMixOptions.Find(option)
     EndIf
     Return -1
@@ -6176,7 +6190,7 @@ Function DrawMilkDrinkingPage()
     EndIf
     guildTavernMilkDrinkingOption = AddToggleOption(MMELocalization.Text("Guild and Tavern Locations"), JsonUtil.GetIntValue(SettingsFile, "enableGuildTavernMilkDrinking", 1) == 1, innPalaceFlags)
     jarlResidenceMilkDrinkingOption = AddToggleOption(MMELocalization.Text("Jarl Residences"), JsonUtil.GetIntValue(SettingsFile, "enableJarlResidenceMilkDrinking", 1) == 1, innPalaceFlags)
-    townMilkDrinkOption = AddToggleOption(MMELocalization.Text("Town Milk Drink"), JsonUtil.GetIntValue(SettingsFile, "enableTownMilkDrink", 1) == 1)
+    townMilkDrinkOption = AddToggleOption(MMELocalization.Text("Town Milk Drinking"), JsonUtil.GetIntValue(SettingsFile, "enableTownMilkDrink", 1) == 1)
     Int townDrinkFlags = OPTION_FLAG_NONE
     If JsonUtil.GetIntValue(SettingsFile, "enableTownMilkDrink", 1) != 1
         townDrinkFlags = OPTION_FLAG_DISABLED
@@ -6264,11 +6278,11 @@ Function DrawMilkDrinkingPage()
     npcDrinkNotificationsOption = AddToggleOption(MMELocalization.Text("NPC Drink Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNotifications", 1) == 1)
     npcDrinkAnimationOption = AddToggleOption(MMELocalization.Text("NPC Milk-Drink Animation"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkAnimation", 0) == 1)
     npcDrinkAnimationDurationOption = AddSliderOption(MMELocalization.Text("NPC Milk-Drink Animation Duration"), JsonUtil.GetFloatValue(SettingsFile, "npcDrinkAnimationDuration", 3.0), MMELocalization.Text("{0} seconds"))
-    AddHeaderOption(MMELocalization.Text("Non-Milkmaid Drinking"))
+    AddHeaderOption(MMELocalization.Text("Drinking for Other NPCs"))
     nonMilkmaidFemaleDrinkingOption = AddToggleOption(MMELocalization.Text("Allow Adult Women"), JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidFemaleDrinking", 1) == 1)
-    nonMilkmaidFemaleArousalOption = AddSliderOption(MMELocalization.Text("Women Arousal Per Drink"), JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", 20.0), "+{0}")
+    nonMilkmaidFemaleArousalOption = AddSliderOption(MMELocalization.Text("Women’s Arousal per Drink"), JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", 20.0), "+{0}")
     nonMilkmaidMaleDrinkingOption = AddToggleOption(MMELocalization.Text("Allow Adult Men"), JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidMaleDrinking", 1) == 1)
-    nonMilkmaidMaleArousalOption = AddSliderOption(MMELocalization.Text("Men Arousal Per Drink"), JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", 20.0), "+{0}")
+    nonMilkmaidMaleArousalOption = AddSliderOption(MMELocalization.Text("Men’s Arousal per Drink"), JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", 20.0), "+{0}")
     nonMilkmaidDrinkNotificationsOption = AddToggleOption(MMELocalization.Text("Flavor Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidDrinkNotifications", 1) == 1)
 EndFunction
 
@@ -6378,7 +6392,7 @@ Function DrawSkyrimNetPage()
     fullHistoryOption = AddToggleOption(MMELocalization.Text("Track Full Capacity"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetFullEvents", 1) == 1)
     skyrimNetMilkDrinksOption = AddToggleOption(MMELocalization.Text("Track Milk Drinks"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkDrinks", 1) == 1)
     skyrimNetMilkingEventsOption = AddToggleOption(MMELocalization.Text("Track Milking Start / Completion"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkingEvents", 1) == 1)
-    skyrimNetMilkmaidCreatedOption = AddToggleOption(MMELocalization.Text("Track New Milkmaids"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkmaidCreated", 1) == 1)
+    skyrimNetMilkmaidCreatedOption = AddToggleOption(MMELocalization.Text("Track New Milk Maids"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkmaidCreated", 1) == 1)
     skyrimNetMilkStatusesOption = AddToggleOption(MMELocalization.Text("Milk Status in Actor Prompts"), JsonUtil.GetIntValue(SettingsFile, "enableSkyrimNetMilkStatuses", 1) == 1)
     ; Legacy interval field/handlers retained for save compatibility; no active control.
     AddHeaderOption(MMELocalization.Text("Milk Armor"))
@@ -6400,7 +6414,7 @@ Function DrawSkyrimNetPage()
     pairedMilkingActionOption = AddToggleOption(MMELocalization.Text("Allow Paired Milking Action"), JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingAction", 1) == 1)
     giveMilkActionOption = AddToggleOption(MMELocalization.Text("Allow Give-and-Drink Actions"), JsonUtil.GetIntValue(SettingsFile, "enableGiveMilkAction", 1) == 1)
     createMilkMaidActionOption = AddToggleOption(MMELocalization.Text("Allow Create Milk Maid Action"), JsonUtil.GetIntValue(SettingsFile, "enableCreateMilkMaidAction", 1) == 1)
-    actorDrinkMilkRemovalOption = AddToggleOption(MMELocalization.Text("Milkmaid Giver Spends Milk"), JsonUtil.GetIntValue(SettingsFile, "enableActorDrinkMilkRemoval", 1) == 1)
+    actorDrinkMilkRemovalOption = AddToggleOption(MMELocalization.Text("Milk Maid Giver Spends Milk"), JsonUtil.GetIntValue(SettingsFile, "enableActorDrinkMilkRemoval", 1) == 1)
     Int breastfeedingCooldownFlags = OPTION_FLAG_NONE
     If JsonUtil.GetIntValue(SettingsFile, "enablePairedMilkingAction", 1) != 1
         breastfeedingCooldownFlags = OPTION_FLAG_DISABLED
@@ -6523,17 +6537,23 @@ Function DrawArmorEffectsPage()
     AddHeaderOption(MMELocalization.Text("Living / Parasite Tease Intensity"))
     SetCursorPosition(25)
     AddHeaderOption(MMELocalization.Text("Living / Parasite Animation Durations"))
-    String[] tierLabels = new String[4]
-    tierLabels[0] = MMELocalization.Text("Low")
-    tierLabels[1] = MMELocalization.Text("Medium")
-    tierLabels[2] = MMELocalization.Text("High")
-    tierLabels[3] = MMELocalization.Text("Extreme")
+    ; Full labels keep Papyrus from borrowing lower-case tier names.
+    String[] chanceLabels = new String[4]
+    String[] durationLabels = new String[4]
+    chanceLabels[0] = MMELocalization.Text("Low Tease Chance")
+    durationLabels[0] = MMELocalization.Text("Low Animation Duration")
+    chanceLabels[1] = MMELocalization.Text("Medium Tease Chance")
+    durationLabels[1] = MMELocalization.Text("Medium Animation Duration")
+    chanceLabels[2] = MMELocalization.Text("High Tease Chance")
+    durationLabels[2] = MMELocalization.Text("High Animation Duration")
+    chanceLabels[3] = MMELocalization.Text("Extreme Tease Chance")
+    durationLabels[3] = MMELocalization.Text("Extreme Animation Duration")
     Int tierIndex = 0
     While tierIndex < 4
         SetCursorPosition(26 + tierIndex * 2)
-        tentacleChanceOptions[tierIndex] = AddSliderOption(tierLabels[tierIndex] + MMELocalization.Text(" Tease Chance"), JsonUtil.GetIntValue(SettingsFile, MMETentacleTiers.ChanceKey(tierIndex + 1), MMETentacleTiers.DefaultChance(tierIndex + 1)), "{0}%")
+        tentacleChanceOptions[tierIndex] = AddSliderOption(chanceLabels[tierIndex], JsonUtil.GetIntValue(SettingsFile, MMETentacleTiers.ChanceKey(tierIndex + 1), MMETentacleTiers.DefaultChance(tierIndex + 1)), "{0}%")
         SetCursorPosition(27 + tierIndex * 2)
-        tentacleDurationOptions[tierIndex] = AddSliderOption(tierLabels[tierIndex] + MMELocalization.Text(" Animation Duration"), MMETentacleTiers.Duration(tierIndex + 1), MMELocalization.Text("{1} seconds"))
+        tentacleDurationOptions[tierIndex] = AddSliderOption(durationLabels[tierIndex], MMETentacleTiers.Duration(tierIndex + 1), MMELocalization.Text("{1} seconds"))
         tierIndex += 1
     EndWhile
 EndFunction
@@ -6549,8 +6569,8 @@ Function DrawTroubleshootPage()
     createBugReportOption = AddTextOption(MMELocalization.Text("Create Bug Report"), MMELocalization.Text("EXPORT"))
     AddHeaderOption(MMELocalization.Text("Narration"))
     narrationReloadOption = AddTextOption(MMELocalization.Text("Reload Narration JSON"), MMELocalization.Text("RELOAD"))
-    AddHeaderOption(MMELocalization.Text("Recovery"))
-    flushSpecialArmorOption = AddTextOption(MMELocalization.Text("Flush Special Armor"), MMELocalization.Text("RUN"))
+    AddHeaderOption(MMELocalization.Text("Recovery "))
+    flushSpecialArmorOption = AddTextOption(MMELocalization.Text("Flush Special Armor"), MMELocalization.Text("RUN "))
     Int timedArmorReleaseFlags = OPTION_FLAG_DISABLED
     If MMETimedArmorLock.IsLocked(Game.GetPlayer())
         timedArmorReleaseFlags = OPTION_FLAG_NONE
@@ -6558,8 +6578,10 @@ Function DrawTroubleshootPage()
     timedArmorReleaseOption = AddTextOption(MMELocalization.Text("Release Player Armor"), MMELocalization.Text("RELEASE"), timedArmorReleaseFlags)
     timedNPCArmorReleaseOption = AddTextOption(MMELocalization.Text("Release Nearby NPC Armor"), MMELocalization.Text("RELEASE"))
     If MMEDevQuickStart.Enabled()
+        SetCursorPosition(1)
         AddHeaderOption(MMELocalization.Text("Development"))
-        regressionOption = AddTextOption(MMELocalization.Text("Run Regression Tests"), MMELocalization.Text("Run"))
+        DrawPosePreview()
+        regressionOption = AddTextOption(MMELocalization.Text("Run Regression Tests"), MMELocalization.Text("RUN "))
     EndIf
 EndFunction
 
@@ -6795,6 +6817,10 @@ State LeakThreshold
 EndState
 
 Event OnConfigClose()
+    If previewQueued && MMEDevQuickStart.Enabled()
+        RegisterForModEvent("MME_TestElsiePoses", "OnPosePreview")
+        SendModEvent("MME_TestElsiePoses", PreviewOwner)
+    EndIf
     ; Only changes to actor descriptions need a new nearby scan.
     If promptSettingsAtOpen != PromptSettings()
         MMEActorPromptState.Initialize()
@@ -7738,3 +7764,99 @@ State preferMoraInRegion
         SetToggleOptionValueST(True)
     EndEvent
 EndState
+
+String Property PreviewOwner = "" Auto Hidden
+Bool Property PreviewStop Auto Hidden
+Bool Property PreviewFirstPerson Auto Hidden
+Bool previewQueued
+
+Function DrawPosePreview()
+    String label = MMELocalization.Text("START")
+    Int flags = OPTION_FLAG_NONE
+    If PreviewOwner != ""
+        label = MMELocalization.Text("STOP")
+    ElseIf !MMEPosePreview.Available()
+        label = MMELocalization.Text("Unavailable")
+        flags = OPTION_FLAG_DISABLED
+    EndIf
+    AddTextOptionST("TestElsiePoses", MMELocalization.Text("Preview Elsie Poses"), label, flags)
+EndFunction
+
+State TestElsiePoses
+    Event OnHighlightST()
+        If !MMEPosePreview.Available()
+            SetInfoText(MMELocalization.Text("Elsie animations not installed. Enable the poses and generate behaviors."))
+        Else
+            SetInfoText(MMELocalization.Text("Close the menu to preview each pose for 10 seconds. Move or return here to stop."))
+        EndIf
+    EndEvent
+    Event OnSelectST()
+        If !MMEDevQuickStart.Enabled()
+            Return
+        EndIf
+        If PreviewOwner == ""
+            PreviewOwner = "PosePreview." + Utility.RandomInt(1, 2000000000)
+            previewQueued = True
+            PreviewStop = False
+            SetTextOptionValueST(MMELocalization.Text("STOP"))
+        ElseIf previewQueued
+            ClearPosePreview()
+            SetTextOptionValueST(MMELocalization.Text("START"))
+        Else
+            PreviewStop = True
+            SetTextOptionValueST(MMELocalization.Text("Stopping"))
+        EndIf
+    EndEvent
+EndState
+
+; Let SkyUI finish closing before the first pose. No timer runs while idle.
+Event OnPosePreview(String eventName, String owner, Float value, Form sender)
+    If sender != Self || owner != PreviewOwner || !previewQueued
+        Return
+    EndIf
+    previewQueued = False
+    UnregisterForModEvent("MME_TestElsiePoses")
+    Utility.Wait(0.35)
+    If !MMEDevQuickStart.Enabled()
+        ClearPosePreview()
+        Return
+    EndIf
+    If owner == PreviewOwner
+        RegisterForControl("Forward")
+        RegisterForControl("Back")
+        RegisterForControl("Strafe Left")
+        RegisterForControl("Strafe Right")
+        MMEPosePreview.Play(Self, owner)
+    EndIf
+EndEvent
+
+; Some poses hold the player in place even when a movement key is pressed.
+Event OnControlDown(String control)
+    If PreviewOwner != "" && !Utility.IsInMenuMode()
+        PreviewStop = True
+    EndIf
+EndEvent
+
+Function ClearPosePreview()
+    If PreviewOwner == ""
+        Return
+    EndIf
+    MMEPosePreview.PreviewCamera(False)
+    UnregisterForControl("Forward")
+    UnregisterForControl("Back")
+    UnregisterForControl("Strafe Left")
+    UnregisterForControl("Strafe Right")
+    Actor player = Game.GetPlayer()
+    String owner = PreviewOwner
+    PreviewStop = True
+    previewQueued = False
+    UnregisterForModEvent("MME_TestElsiePoses")
+    If MMEAnimationSafety.Owns(player, owner)
+        MMEReactionAnimation.Reset(player, owner, "Pose preview", False)
+    EndIf
+    If PreviewFirstPerson && MMEAnimationSafety.GetOwner(player) == "" && MMEAnimationSafety.ExternalResetBlockReason(player, MMEState.Milk()) == ""
+        Game.ForceFirstPerson()
+    EndIf
+    PreviewFirstPerson = False
+    PreviewOwner = ""
+EndFunction

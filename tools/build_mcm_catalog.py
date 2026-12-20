@@ -43,13 +43,13 @@ def inventory(menu):
                         label = family + " - " + label
                         break
             kind = "toggle" if widget == "Toggle" else number.lower()
-            groups[page].append((field, kind, default, label))
+            groups[page].append((field, kind, default, label.rstrip()))
     return groups
 
 
 # New controls start read-only. Review their save and refresh handlers before adding a name.
 REVIEWED = set("""
-patronPlayerPay patronNPCPay patronLevelBonus patronExcludeMaids patronRequireFullness patronMinFullness patronMaleChance patronFeed patronShow patronSex workIncome workCooldown workEncounters
+patronPlayerPay patronNPCPay patronLevelBonus patronDemandBonus patronCrazeBonus patronExcludeMaids patronMinFullness patronMaleChance patronFeed patronShow patronSex workIncome workCooldown workEncounters
 enableOStimBreastfeeding enableMCPNotifications enablePatronEncounters maidRosterUiEnabled enableReactionSounds
 reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
 enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance

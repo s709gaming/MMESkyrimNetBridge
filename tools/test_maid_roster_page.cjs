@@ -96,9 +96,9 @@ for(const bad of [undefined,null,3,-1,'2']){
 window.setRoster({session:'22',rows:[{name:'Removed maid',token:'22:0',milkingMode:0,modeReason:'actor is no longer an MME Milk Maid'}]});
 assert(elements.rows.children[0].children[2].firstChild.children[2].firstChild.disabled);
 window.setRoster({session:'23',rows:[{name:'Player',token:'23:0',player:1,milkingMode:0,modeReason:''},{name:'Hulda',token:'23:1',player:0,milkingMode:2,modeReason:''}]});
-const npcRobot=elements.rows.children[1].children[2].firstChild.children[2].firstChild;npcRobot.listeners.click();assert.deepEqual(calls.pop(),['action','23|23:1|mode_manual']);
+const npcRobot=elements.rows.children[0].children[2].firstChild.children[2].firstChild;npcRobot.listeners.click();assert.deepEqual(calls.pop(),['action','23|23:1|mode_manual']);
 window.setRoster({session:'23',rows:[{name:'Player',token:'24:0',player:1,milkingMode:0,modeReason:''},{name:'Hulda',token:'24:1',player:0,milkingMode:0,modeReason:''}]});
-assert.equal(elements.rows.children[1].children[2].firstChild.children[2].firstChild['aria-pressed'],'false');
+assert.equal(elements.rows.children[0].children[2].firstChild.children[2].firstChild['aria-pressed'],'false');
 console.log('PASS: robot Auto/Manual payloads, legacy Off, zero milk/unavailable scene, old/invalid payloads, NPC tokens, repeat-click guard and authoritative refresh');
 
 // Lactacid uses the actor's reported maximum; never assumes ten or mutates data.
@@ -120,8 +120,8 @@ for(const [current,maximum,label,width] of [
 window.setRoster({session:'31',arousalAvailable:1,rows:[
  {name:'Player',lactacid:1, lactacidMaximum:5,player:1,token:'31:0'},
  {name:'Hulda',lactacid:3,lactacidMaximum:10,player:0,token:'31:1'}]});
-assert.equal(elements.rows.children[0].children[1].firstChild.children[2].firstChild.textContent,'Lactacid 1.0 / 5.0');
-assert.equal(elements.rows.children[1].children[1].firstChild.children[2].firstChild.textContent,'Lactacid 3.0 / 10.0');
+assert.equal(elements.rows.children[1].children[1].firstChild.children[2].firstChild.textContent,'Lactacid 1.0 / 5.0');
+assert.equal(elements.rows.children[0].children[1].firstChild.children[2].firstChild.textContent,'Lactacid 3.0 / 10.0');
 assert.equal(elements.rows.children[1].children.length,4);
 window.setRoster({session:'31',rows:[{name:'Hulda',lactacid:0,lactacidMaximum:10}]});
 assert.equal(elements.rows.children[0].children[1].firstChild.children[2].firstChild.textContent,'Lactacid 0.0 / 10.0');

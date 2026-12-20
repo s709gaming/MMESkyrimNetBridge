@@ -191,7 +191,7 @@ Function DrawBody(SKI_ConfigBase menu) Global
         buffs = milk.MilkQC.Buffs
     EndIf
     Failure("conditions", flags != 0, "display original effects", None, "MilkQC unavailable")
-    menu.AddToggleOptionST("OGDebuffs", MMELocalization.Text("OG Milk Mod Debuffs"), buffs, flags)
+    menu.AddToggleOptionST("OGDebuffs", MMELocalization.Text("Original MME Debuffs"), buffs, flags)
     menu.AddHeaderOption(MMELocalization.Text("Original MME Breast Growth"))
     String units = "{2}"
     If milk.BreastVolumeScale

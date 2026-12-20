@@ -75,7 +75,23 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
 
  window.requestEditorClose();assert(window.closed,'close works before first roster payload');window.closed=false;
  let escapePrevented=false;handlers.keydown({key:'Escape',preventDefault:()=>escapePrevented=true});assert(escapePrevented&&window.closed);window.closed=false;
- window.editorSessionChanged('4');elements['lore-tab'].listeners.click();await settle();
+ window.editorSessionChanged('4');
+ elements['market-tab'].listeners.click();
+ assert(!elements['market-panel'].hidden && elements['roster-panel'].hidden && elements['collect-all'].hidden);
+ const sample={session:'4',markets:[0,1,2,3,4,0,1,6084,3,2],localMarket:7,highBonus:25,crazeBonus:50};
+ window.marketPreview(sample);
+ assert(elements['market-rows'].textContent.includes('…'));
+ sample.rows=[{order:'work',market:7,kind:8}];
+ window.renderMarkets(sample);
+ const prices=elements['market-rows'].children;
+ assert.equal(prices.length,10);
+ assert.equal(prices[0].children[0].textContent,'Dawnstar');
+ assert.equal(prices[2].children[1].className,'demand-0');
+ assert.equal(prices[8].children[1].className,'demand-4');
+ assert.equal(prices[8].children[4].textContent,'1');
+ assert(window.marketDetails(sample,sample.rows[0]).includes('+75%'));
+ assert(window.marketDetails(sample,{market:7,kind:1}).includes('+25%'));
+ elements['lore-tab'].listeners.click();await settle();
  assert.equal(elements['editor-list'].children.length,94);assert(downloadChunks>1,'catalog downloads in chunks');assert(elements['roster-panel'].hidden);
  assert.equal(elements['editor-list'].children[0].attributes['data-entry-id'],'Lore.milk_lore','Shared lore leads');
  assert.equal(elements['editor-list'].children[1].attributes['data-entry-id'],'Lore.shared_guidance');

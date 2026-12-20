@@ -401,7 +401,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             "mme_preview_change": True,
             "mme_adjust_maid": False,
             "mme_follower_status": True, "mme_follower": False, "mme_leak_status": True, "mme_leak_trigger": False,
-            "mme_milk_market": True, "mme_milk_transaction": False,
+            "mme_milk_craze": True, "mme_set_milk_craze": False, "mme_milk_market": True, "mme_milk_transaction": False,
             "mme_armor_conversion": False, "mme_armor_service": False,
             "mme_recover": False,
             "mme_chest": False,

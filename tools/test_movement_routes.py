@@ -99,7 +99,10 @@ class MovementRoutes(unittest.TestCase):
   self.assertEqual(self.ns['Gain'](1,False),0)
  def test_six_option_ids_and_reset_do_not_capture_unrelated_controls(self):
   source=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text()
-  self.assertIn('While movementReset < 9',source)
+  reset=source.split('Event OnPageReset(String page)')[1].split('EndEvent')[0]
+  for field in ('movementSoundMenus','movementSoundVolumes'):
+   self.assertIn(field+' = Utility.CreateIntArray(9, -1)',reset)
+  self.assertIn('movementGroupMenus = Utility.CreateIntArray(3, -1)',reset)
   ns={'movementSoundMenus':[-1]*9,'movementSoundVolumes':[-1]*9}
   # Papyrus array casts only test presence; replace that boundary with Python's None check.
   source=source.replace('!(options as Bool)','options == None')

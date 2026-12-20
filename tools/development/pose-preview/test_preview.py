@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from test_tentacle_tiers import translate
 
-source = (HERE / "MMEPosePreview.psc").read_text()
+source = (HERE.parents[2] / "Source/Scripts/MMEPosePreview.psc").read_text()
 
 
 class PreviewTests(unittest.TestCase):

@@ -1,12 +1,53 @@
 # MME Extensions Modding API
 
 This document describes the stable Papyrus entry points and ModEvents intended
-for other Skyrim mods. The current API version is **36**.
+for other Skyrim mods. The current API version is **37**.
 
 Use `MMEExtensionsAPI.psc`. Do not call `MMEDebug`, `MMENewMilkMaid`,
 `MMEOStimBreastfeeding`, or the Skyrim.Net bridge scripts directly. Those are
 internal implementation details and may change while the public API remains
 compatible.
+
+## Milk markets (API 37)
+
+Read the original economy with `GetMilkCrazes()` (one milk ID per market),
+`GetMilkCraze(market)` and `GetMilkCrazeDays(market)`. No craze returns 0.
+An unavailable economy or invalid market returns -1 or an empty array.
+Days count daily updates at 9 AM.
+
+| ID | Market | Milk ID | Milk |
+|---|---|---|---|
+| 0 | Khajiit Caravans | 1 | Altmer |
+| 1 | Dawnstar | 2 | Argonian |
+| 2 | Falkreath | 3 | Bosmer |
+| 3 | Markarth | 4 | Breton |
+| 4 | Orc Strongholds | 5 | Dunmer |
+| 5 | Riften | 6 | Imperial |
+| 6 | Solitude | 7 | Khajiit |
+| 7 | Whiterun | 8 | Nord |
+| 8 | Windhelm | 9 | Orc |
+| 9 | Solstheim | 10 | Redguard |
+
+`GetMilkMarketIndex(who)` returns -1 outside a recognized location.
+Caravans are available by explicit ID only. Use `IsMilkCrazeMatch(who, market = -1)`
+or `GetMilkCrazeBonus(who, market = -1)` for the favored milk.
+Omitting the market uses the actor's location. `GetMilkMarketBonus(who)`
+returns the combined local percentage. These are quotes, independent of eligibility.
+
+`SetMilkCraze(market, kind, days = 6)` replaces the local craze and applies
+the original demand floor. `ExtendMilkCraze(market, days)` adds updates.
+The resulting duration must be 1–30. `ClearMilkCraze(market)` leaves demand alone.
+Each write returns a Boolean. Check the result before continuing.
+
+Use `mme_milk_craze` to read all markets or pass `market` and an optional
+`actor` reference. Use `mme_set_milk_craze` with `confirm=true`, a market and
+`action=set` plus `milk`, `action=extend` plus `days`, or `action=clear`.
+Use names returned by the read tool. Market IDs and milk IDs are also accepted as strings.
+
+The settings `prostitution.patronDemandBonus` and `prostitution.patronCrazeBonus`
+default to 25% and 50%. The two percentages add before rounding the bonus on
+level-adjusted pay. Work Here pays at midnight for the assigned market.
+Set `prostitution.patronMinFullness` to 0 to remove the old percentage requirement.
 
 ## Milk Maid orders (API 36)
 
@@ -95,7 +136,7 @@ Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, previe
 - GetMilkMarket compares ten offers. TradeMilk accepts give, drink or sell_all. Only give needs a recipient. Sell All returns queued. After the player answers, check lastSale in GetMilkMarket before retrying.
 - ServiceArmor works on one worn item. Use remove:living to detach a fitting or remove to take off the garment. Check the result after three seconds.
 
-## Tool catalog (API 28 to 36)
+## Tool catalog (API 28 to 37)
 
 Version 36 adds `trade`, `teleport`, `collect` and `collect_all` to `mme_follower`. Only player-directed collection takes a whole purse.
 
@@ -111,7 +152,7 @@ For a read-only player check use `MMEExtensionsAPI.RunTool("mme_troubleshoot", "
 Check the API version first. The functions work directly in Papyrus without an MCP client.
 Read the connection guide below for field names, side effects and the settings ticket workflow.
 
-Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 31 operations.
+Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 33 operations.
 Use `MMEExtensionsAPI.RunTool("mme_status", "{}")` to read MME status.
 Both return JSON text. Check for an error or blocked result before continuing.
 For SkyLink and SkyrimNet examples see [the connection guide](SkyLink-MCM.md).
@@ -151,7 +192,7 @@ check `GetAPIVersion()` before depending on features introduced by a later API.
 Int version = MMEExtensionsAPI.GetAPIVersion()
 ```
 
-Returns `36` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
+Returns `37` for this release. Check the catalog for `mme_leak_status` and `mme_leak_trigger` before using them with earlier builds.
 
 ### Actions and actor details in version 27
 

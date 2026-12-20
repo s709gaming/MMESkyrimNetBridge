@@ -23,13 +23,22 @@ builders = dict(re.findall(r'(?ms)^Function (Draw\w+Page)\(\)\n(.*?)^EndFunction
 assert len(builders) == 10
 service = function(MCM, 'DrawProstitution')
 assert 'SetCursorPosition(1)' in service and 'DrawFollowers()' in service
-for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','RequireFullness','MinFullness','MaleChance','Feed','Show','Sex'):
+for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','DemandBonus','CrazeBonus','MinFullness','MaleChance','Feed','Show','Sex'):
     state = 'SetPatron' + setting
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
 for state in ('SetWorkIncome', 'SetWorkCooldown', 'SetWorkEncounters'):
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
-assert service.count('AddSliderOptionST(') == 10 and service.count('AddToggleOptionST(') == 3
+assert service.count('AddSliderOptionST(') == 12 and service.count('AddToggleOptionST(') == 2
 pages = function(MCM, 'SetPageNames')
+assert 'Pages[1] = "Prostitution"' in pages and 'Pages[10] = "Troubleshoot"' in pages
+assert '"Sex "' in service and '"Recovery "' in MCM
+assert 'SetPatronRequireFullness' not in service
+reset = MCM.split('Event OnPageReset(String page)')[1].split('EndEvent')[0]
+assert 'If Pages.Length != 11' in reset and 'SetPageNames()' in reset
+assert 'followerRows = None' not in reset
+for field, size in [('followerRows',11), ('movementSoundMenus',9), ('movementSoundVolumes',9),
+                    ('movementGroupMenus',3), ('tentacleChanceOptions',4), ('tentacleDurationOptions',4)]:
+    assert f'{field} = Utility.CreateIntArray({size}, -1)' in reset
 assert 'new String[11]' in pages and 'Prostitution' in pages and 'MMEActorManagerAPI.Get()' not in pages and 'nimations' not in pages
 assert '"Debug"' not in pages and '"Armor Reactions"' in pages
 

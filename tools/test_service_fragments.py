@@ -190,7 +190,7 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn('RegisterForUpdate', transaction)
 
         self.assertIn('Allow Give-and-Drink Actions', mcm)
-        self.assertIn('Milkmaid Giver Spends Milk', mcm)
+        self.assertIn('Milk Maid Giver Spends Milk', mcm)
         self.assertIn('Give Milk Action Cooldown', mcm)
         self.assertNotIn('Give Milk Action Diagnostic', mcm)
         self.assertIn('actorDrinkMigration117', mcm)
@@ -698,7 +698,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('Utility.RandomInt(0, entries.Length - 1)', universal)
         self.assertIn('11E0A notification JSON validation', universal)
         self.assertIn('11E0C notification JSON entry selected', universal)
-        self.assertIn('AddHeaderOption("Non-Milkmaid Drinking")', unlocalize(mcm))
+        self.assertIn('AddHeaderOption("Drinking for Other NPCs")', unlocalize(mcm))
         self.assertIn('universalNPCDrinkMigration115', mcm)
 
     def test_global_npc_drink_phase_two_is_universal_and_keeps_milkmaid_effects_isolated(self):

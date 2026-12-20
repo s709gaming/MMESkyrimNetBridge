@@ -94,6 +94,9 @@ Int[] CurrMilkEcos
 String[] Property MarketNames Auto
 Int[] MilkDemandCDs
 Int[] MilkDemands
+Bool MarketWriting
+Int LastClose = -1
+Int LastRollDay = -1
 Int[] SaturationPenalties
 
 ; Milk types have their own list, separate from the markets.
@@ -137,6 +140,9 @@ EndFunction
 
 ; Set starting prices and demand for each market.
 bool Function InitializeMilkProperties()
+    If MilkDemands.Length == 10
+        CloseMarketDay()
+    EndIf
 	If divnull == 10
 		Int divisor = MMEExtMarketDivisor()
 		MilkEcoCaravan = Utility.RandomInt(0, 1000/divisor)
@@ -162,8 +168,12 @@ bool Function InitializeMilkProperties()
 		SaturationPenalties[8] = 425/divisor
 		SaturationPenalties[9] = 800/divisor
 
-		MilkDemands = new Int[10]
-		MilkDemandCDs = new Int[10]
+        ; Difficulty changes reset prices, but an existing craze keeps its remaining updates.
+        If MilkDemands.Length != 10 || MilkDemandCDs.Length != 10
+            MilkDemands = new Int[10]
+            MilkDemandCDs = new Int[10]
+        EndIf
+        PublishDemand()
 	else
         MMECoreFixes.Fault("economy", None, "Invalid market setting " + divnull)
 	endif
@@ -173,15 +183,32 @@ EndFunction
 
 ; Run the daily market update.
 Event OnUpdateGameTime()
-	If divnull == 10
-		if MilkQ.EconFlag == True
-			RegisterForSingleUpdateGameTimeAt(9.0)
-			MilkEcoCycle()
-		endif
-	else
+    If divnull != 10
         MMECoreFixes.Fault("economy", None, "Invalid market setting " + divnull)
-	endif
-endEvent
+        Return
+    ElseIf !MilkQ.EconFlag
+        Return
+    EndIf
+    ; Load callbacks and early timers can both fire before the 9 AM boundary.
+    Float now = Utility.GetCurrentGameTime()
+    Int day = Math.Floor(now)
+    Float hour = (now - day) * 24.0
+    If hour < 9.0
+        RegisterForSingleUpdateGameTime(9.01 - hour)
+        Return
+    EndIf
+    If LastRollDay == day
+        RegisterForSingleUpdateGameTime(33.01 - hour)
+        Return
+    ElseIf MarketWriting
+        RegisterForSingleUpdateGameTime(0.025)
+        Return
+    EndIf
+    LastRollDay = day
+    RegisterForSingleUpdateGameTime(33.01 - hour)
+    MilkEcoCycle()
+    MMELog.MasterDiagnostic("[MME Market] daily update day=" + day + " hour=" + hour)
+EndEvent
 
 float Function GetCurrentHourOfDay() global
 {Returns the in-game hour, starting at midnight.}
@@ -204,11 +231,18 @@ Function RegisterForSingleUpdateGameTimeAt(float GameTime)
 EndFunction
 
 Function MilkEcoCycle()
+    If MarketWriting
+        RegisterForSingleUpdateGameTime(0.025)
+        Return
+    EndIf
+    MarketWriting = True
+    CloseMarketDay()
 	BeginMilkEcoCycle()
 	MilkEcoRestore()
 	MilkEcoSaturationEvent()
 	MilkEcoDemandEvent()
 	EndMilkEcoCycle()
+    MarketWriting = False
 EndFunction
 
 ; Send bottled milk to the chosen container.
@@ -715,11 +749,58 @@ float Function CalculateServiceTaxHelper(int varEco)
 EndFunction
 
 ; Use the caravan market for unnamed or unrecognized locations.
+; Compare location forms before falling back to original MME's translated names.
+Int Function LocalMarket(Location marketLocation)
+    If !marketLocation
+        Return -1
+    EndIf
+	if marketLocation == locDawnstar || marketLocation == locDawnstarSanctuary\
+	|| marketLocation == DawnstarWindpeakInnLocation
+		return 1
+	elseif marketLocation == locFalkreath\
+	|| marketLocation == FalkreathDeadMansDrinkLocation
+		return 2
+	elseif marketLocation == locMarkarth || marketLocation == locOldHroldan || marketLocation == locKarthwasten\
+	|| marketLocation == OldHroldanInnLocation || marketLocation == MarkarthSilverBloodInnLocation
+		return 3
+	elseif marketLocation == locMorKhazgur || marketLocation == locDushnikhYal || marketLocation == locNarzulbur || marketLocation == locLargashbur
+		return 4
+	elseif marketLocation == locRiften || marketLocation == locShorsStone\
+	|| marketLocation == RiftenBeeandBarbLocation || marketLocation == IvarsteadVilemyrInnLocation
+		return 5
+	elseif marketLocation == locSolitude || marketLocation == locDragonBridge || marketLocation == locMorthal\
+	|| marketLocation == DragonBridgeFourShieldsTavernLocation || marketLocation == MorthalMoorsideInnLocation || marketLocation == SolitudeWinkingSkeeverLocation
+		return 6
+	elseif marketLocation == locWhiterun || marketLocation == locRiverwood || marketLocation == locRorikstead\
+	|| marketLocation == RiverwoodSleepingGiantInnLocation || marketLocation == WhiterunBanneredMareLocation || marketLocation == RoriksteadFrostfruitInnLocation
+		return 7
+	elseif marketLocation == locWindhelm || marketLocation == locWinterhold || marketLocation == locCollegeofWinterhold || marketLocation == locKynesgrove\
+	|| marketLocation == WindhelmCandlehearthHallLocation || marketLocation == WindhelmNewGnisisCornerclubLocation || marketLocation == WinterholdTheFrozenHearthLocation || marketLocation == KynesgroveBraidwoodInnLocation
+		return 8
+
+	elseif (locHeljarchenHall && marketLocation == locHeljarchenHall) || (locWindstadManor && marketLocation == locWindstadManor)
+		return 1
+	elseif (locLakeviewManor && marketLocation == locLakeviewManor)
+		return 2
+	elseif (locFortDawnguard && marketLocation == locFortDawnguard) || (locDayspringCanyon && marketLocation == locDayspringCanyon)
+		return 5
+	elseif (locRavenRock && marketLocation == locRavenRock) || (locSkaalVillage && marketLocation == locSkaalVillage) || (locTelMithryn && marketLocation == locTelMithryn)
+		return 9
+
+	else
+		return -1
+	endif
+EndFunction
+
 int Function GetMarketIndexFromLocation(Location marketLocation)
     If !marketLocation
         Return 0
     EndIf
-	string locName = marketLocation.GetName()
+	Int known = LocalMarket(marketLocation)
+    If known >= 0
+        Return known
+    EndIf
+    string locName = marketLocation.GetName()
 
 	if locName == locDawnstar.GetName() || locName == locDawnstarSanctuary.GetName()\
 	|| locName == DawnstarWindpeakInnLocation.GetName()
@@ -760,30 +841,11 @@ int Function GetMarketIndexFromLocation(Location marketLocation)
 EndFunction
 
 int Function GetRaceIndexFromRace(Race maidRace)
-
-	if maidRace == MilkQ.MME_Races.GetAt(0)
-		return 1
-	elseif maidRace == MilkQ.MME_Races.GetAt(1)
-		return 2
-	elseif maidRace == MilkQ.MME_Races.GetAt(2)
-		return 3
-	elseif maidRace == MilkQ.MME_Races.GetAt(3)
-		return 4
-	elseif maidRace == MilkQ.MME_Races.GetAt(4)
-		return 5
-	elseif maidRace == MilkQ.MME_Races.GetAt(5)
-		return 6
-	elseif maidRace == MilkQ.MME_Races.GetAt(6)
-		return 7
-	elseif maidRace == MilkQ.MME_Races.GetAt(7)
-		return 8
-	elseif maidRace == MilkQ.MME_Races.GetAt(8)
-		return 9
-	elseif maidRace == MilkQ.MME_Races.GetAt(9)
-		return 10
-	else
-		return 11
-	endif
+    Int slot = MilkQ.MME_Races.Find(maidRace)
+    If slot >= 0 && slot < 10
+        Return slot + 1
+    EndIf
+    Return 11
 EndFunction
 
 int Function GetRaceIndexFromMilk(Potion Milk)
@@ -830,6 +892,24 @@ EndFunction
 
 ; Update the market after a sale.
 Function UpdateEconomy(int marketIndex, int basePayout)
+    CloseMarketDay()
+    Int newValue = MarketBalance(marketIndex)
+	newValue = newValue - basePayout
+	Int divisor = MMEExtMarketDivisor()
+	if divnull != 0 && MilkQ.TimesMilkedMult != 0
+		if newValue < -500/divisor
+			newValue = -500/divisor
+		endif
+	endif
+
+	if newValue < 0 && MilkQ.MilkEMsgs && marketIndex == GetMarketIndexFromLocation(Game.GetPlayer().GetCurrentLocation()) && marketIndex != 0
+		Debug.Notification("There is no demand for milk " + MarketNames[marketIndex] + "!")
+	endif
+
+    SetMarketBalance(marketIndex, newValue)
+EndFunction
+
+Int Function MarketBalance(Int marketIndex)
 	int newValue = 0
 
 	if marketIndex == 0
@@ -854,18 +934,10 @@ Function UpdateEconomy(int marketIndex, int basePayout)
 		newValue = MilkEcoMorrowind
 	endif
 
-	newValue = newValue - basePayout
-	Int divisor = MMEExtMarketDivisor()
-	if divnull != 0 && MilkQ.TimesMilkedMult != 0
-		if newValue < -500/divisor
-			newValue = -500/divisor
-		endif
-	endif
+    Return newValue
+EndFunction
 
-	if newValue < 0 && MilkQ.MilkEMsgs && marketIndex == GetMarketIndexFromLocation(Game.GetPlayer().GetCurrentLocation()) && marketIndex != 0
-		Debug.Notification("There is no demand for milk " + MarketNames[marketIndex] + "!")
-	endif
-
+Function SetMarketBalance(Int marketIndex, Int newValue)
 	if marketIndex == 0
 		MilkEcoCaravan = newValue
 	elseif marketIndex == 1
@@ -939,6 +1011,10 @@ Function EndMilkEcoCycle()
 	MilkEcoWindhelm = CurrMilkEcos[8]
 	MilkEcoMorrowind = CurrMilkEcos[9]
 
+    PublishDemand()
+EndFunction
+
+Function PublishDemand()
 	MilkDemandCaravan = MilkDemands[0]
 	MilkDemandDawnstar = MilkDemands[1]
 	MilkDemandFalkreath = MilkDemands[2]
@@ -1044,4 +1120,90 @@ Int Function MMEExtMarketDivisor()
         Return 1
     EndIf
     Return scale / divnull
+EndFunction
+
+; Save the previous market at the first change after a missed midnight.
+Function CloseMarketDay()
+    Int today = Utility.GetCurrentGameTime() as Int
+    If LastClose == today
+        Return
+    EndIf
+    LastClose = today
+    MMEActorManager manager = MMEActorManagerAPI.Get()
+    If manager && manager.WorkPayDue(today)
+        Int[] snapshot = MarketSnapshot()
+        If snapshot.Length == 10
+            MMEMilkCraze.CloseDay(today, snapshot)
+        EndIf
+    EndIf
+EndFunction
+
+Int Function CrazeDays(Int market)
+    If market < 0 || market >= MilkDemandCDs.Length
+        Return -1
+    EndIf
+    Return MilkDemandCDs[market]
+EndFunction
+
+; Thousands hold remaining updates, tens hold milk type, units hold the fee band.
+Int Function MarketCode(Int market, Int divisor = 0)
+    If market < 0 || market >= MilkDemands.Length || market >= MilkDemandCDs.Length
+        Return -1
+    EndIf
+    If divisor <= 0
+        divisor = MMEExtMarketDivisor()
+    EndIf
+    Return MilkDemandCDs[market] * 1000 + MilkDemands[market] * 10 + MMEMilkCraze.Band(MarketBalance(market), divisor)
+EndFunction
+
+Int[] Function MarketSnapshot()
+    If !MilkQ || MilkDemands.Length != 10 || MilkDemandCDs.Length != 10
+        Return Utility.CreateIntArray(0)
+    EndIf
+    Int[] result = new Int[10]
+    Int divisor = MMEExtMarketDivisor()
+    Int i = 0
+    While i < 10
+        result[i] = MarketCode(i, divisor)
+        i += 1
+    EndWhile
+    Return result
+EndFunction
+
+String Function ChangeCraze(Int market, String operation, Int kind, Int days)
+    If MarketWriting
+        Return "busy"
+    ElseIf !MilkQ || !MilkQ.EconFlag || MilkDemands.Length != 10 || MilkDemandCDs.Length != 10
+        Return "not_ready"
+    ElseIf market < 0 || market >= 10
+        Return "invalid"
+    EndIf
+    MarketWriting = True
+    Int remaining = MilkDemandCDs[market]
+    If operation == "extend" && remaining > 0 && days > 0 && days <= 30 && kind == 0
+        kind = MilkDemands[market]
+        days += remaining
+    ElseIf operation == "clear" && kind == 0 && days == 0
+        ; Clearing a request does not reverse sales or market recovery.
+    ElseIf operation != "set"
+        MarketWriting = False
+        Return "invalid"
+    EndIf
+    If operation != "clear" && (kind < 1 || kind > 10 || days < 1 || days > 30)
+        MarketWriting = False
+        Return "invalid"
+    EndIf
+    CloseMarketDay()
+    If operation == "set"
+        Int floorValue = 750 / MMEExtMarketDivisor()
+        If MarketBalance(market) < floorValue
+            SetMarketBalance(market, floorValue)
+        EndIf
+    EndIf
+    MilkDemands[market] = kind
+    MilkDemandCDs[market] = days
+    PublishDemand()
+    MarketWriting = False
+    MMELog.MasterDiagnostic("[MME Market] " + operation + " market=" + market + " milk=" + kind + " days=" + days)
+    Return "ok"
 EndFunction

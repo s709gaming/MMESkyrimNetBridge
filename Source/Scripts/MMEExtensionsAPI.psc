@@ -7,9 +7,10 @@ Scriptname MMEExtensionsAPI Hidden
 
 ; Check the installed API version before using newer features.
 Int Function GetAPIVersion() Global
-    Return 36
+    Return 37
 EndFunction
 
+; Version 37 adds live milk markets and timed craze controls.
 ; Version 36 adds follower commands, earnings and assignment events.
 ; Version 35 adds work to the saved follower assignments.
 ; Version 34 adds the saved follower assignment and Wait and Resume orders.
@@ -802,6 +803,90 @@ String Function ChangeMaid(Actor target, String field, String value, Bool confir
         op = "adjust_maid"
     EndIf
     Return MMESupport.Dispatch(target.GetFormID() as String, op, field + ":" + value)
+EndFunction
+
+; Ten milk type IDs in market order. Zero means no craze.
+Int[] Function GetMilkCrazes() Global
+    MilkECON economy = MMEMilkCraze.Economy()
+    If !economy
+        Return Utility.CreateIntArray(0)
+    EndIf
+    Int[] kinds = economy.MarketSnapshot()
+    Int i = kinds.Length
+    While i > 0
+        i -= 1
+        kinds[i] = (kinds[i] % 1000) / 10
+    EndWhile
+    Return kinds
+EndFunction
+
+; Read the favored milk ID. Zero means none, -1 means unavailable.
+Int Function GetMilkCraze(Int market) Global
+    MilkECON economy = MMEMilkCraze.Economy()
+    If economy
+        Return economy.CurrentDemand(market)
+    EndIf
+    Return -1
+EndFunction
+
+; Remaining daily economy updates, not elapsed 24-hour periods.
+Int Function GetMilkCrazeDays(Int market) Global
+    MilkECON economy = MMEMilkCraze.Economy()
+    If economy
+        Return economy.CrazeDays(market)
+    EndIf
+    Return -1
+EndFunction
+
+; Find the local market or return -1 outside a recognized area.
+Int Function GetMilkMarketIndex(Actor who) Global
+    If who
+        Return MMEMilkCraze.Market(MMEMilkCraze.Economy(), who.GetCurrentLocation())
+    EndIf
+    Return -1
+EndFunction
+
+; Compare a Milk Maid's race with the local craze or a specified market.
+Bool Function IsMilkCrazeMatch(Actor who, Int market = -1) Global
+    MilkECON economy = MMEMilkCraze.Economy()
+    If !economy || !who
+        Return False
+    EndIf
+    If market == -1
+        market = MMEMilkCraze.Market(economy, who.GetCurrentLocation())
+    EndIf
+    Return MMEMilkCraze.Matches(economy.MarketCode(market), MMEMilkCraze.MilkKind(economy, who))
+EndFunction
+
+; Return only the percentage for matching the favored milk.
+Int Function GetMilkCrazeBonus(Actor who, Int market = -1) Global
+    If IsMilkCrazeMatch(who, market)
+        Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronCrazeBonus", 50)
+    EndIf
+    Return 0
+EndFunction
+
+; Return both local pay bonuses combined, in percent.
+Int Function GetMilkMarketBonus(Actor who) Global
+    Return MMEMilkCraze.Quote(who)
+EndFunction
+
+; Replace the favored milk for 1 to 30 daily updates.
+Bool Function SetMilkCraze(Int market, Int kind, Int days = 6) Global
+    MilkECON economy = MMEMilkCraze.Economy()
+    Return economy && economy.ChangeCraze(market, "set", kind, days) == "ok"
+EndFunction
+
+; Add daily updates to an active craze, up to 30 total.
+Bool Function ExtendMilkCraze(Int market, Int days) Global
+    MilkECON economy = MMEMilkCraze.Economy()
+    Return economy && economy.ChangeCraze(market, "extend", 0, days) == "ok"
+EndFunction
+
+; End a craze without changing market prices.
+Bool Function ClearMilkCraze(Int market) Global
+    MilkECON economy = MMEMilkCraze.Economy()
+    Return economy && economy.ChangeCraze(market, "clear", 0, 0) == "ok"
 EndFunction
 
 ; Compare the player's bottled milk across all ten markets without selling.
