@@ -484,6 +484,9 @@ class ServiceTests(unittest.TestCase):
         # Templates need the player's UUID. The "player" alias only works in action rules.
         self.assertIn('papyrus_util("GetIntValue", player.UUID, "MMEExt.Orders", 0)', prompt)
         self.assertIn('papyrus_util("GetIntValue", actorUUID, "MMEExt.Order", 0)', prompt)
+        work = prompt.split('{% if mme_order == 3 %}', 1)[1].split('{% else %}', 1)[0]
+        self.assertIn('Working here for the player, seeking paying customers', work)
+        self.assertEqual(prompt.count('intimate Milk Maid services'), 1)
         self.assertIn('papyrus_util("GetIntValue", actorUUID, "MMEExt.Uncollected", 0) > 0', prompt)
         self.assertNotIn('mme_recent_milk_drinker(actorUUID)', prompt)
 

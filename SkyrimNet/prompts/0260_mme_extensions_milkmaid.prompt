@@ -14,8 +14,13 @@
 {% if is_milkmaid == 1 %}
 {% if player and player.UUID and papyrus_util("GetIntValue", player.UUID, "MMEExt.Orders", 0) == 1 %}
 {% set mme_order = papyrus_util("GetIntValue", actorUUID, "MMEExt.Order", 0) %}
-{% if mme_order > 0 %}
-Milk Maid duty: {% if mme_order == 1 %}following the player{% else if mme_order == 2 %}waiting here{% else %}working here{% endif %}. Use only the matching MME action for this duty.{% if mme_order > 1 %} Use MMEResume to follow again.{% endif %}
+{% if mme_order > 0 and mme_order <= 3 %}
+{% if mme_order == 3 %}
+Milk Maid duty: Working here for the player, seeking paying customers for her intimate Milk Maid services.
+{% else %}
+Milk Maid duty: {% if mme_order == 1 %}following the player{% else %}waiting here{% endif %}.
+{% endif %}
+Use only the matching MME action for this duty.{% if mme_order > 1 %} Use MMEResume to follow again.{% endif %}
 {% if papyrus_util("GetIntValue", actorUUID, "MMEExt.Uncollected", 0) > 0 %}
 Use MMEShare when handing over all unpaid earnings to the player.
 {% endif %}
