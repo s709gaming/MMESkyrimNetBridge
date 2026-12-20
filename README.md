@@ -39,7 +39,10 @@ Main requirement: Milk Mod Economy (and its requirements)
 ## 🆘 Something Gone Tits Up?
 
 - **Found a Bug?** Under **MCM → MME Extensions → Troubleshoot**, enable **Papyrus Logging**, close the menu and reproduce the problem. Return to **Troubleshoot** and select **Create Bug Report**, then turn logging off. Ask ChatGPT to investigate the saved report or share it on [LoversLab](https://www.loverslab.com/topic/269724-mme-milk-mod-economy-extensions/) after checking it for personal details.
-- **🤖 Let AI Fix It for You!** With the right tools and your permission, ChatGPT Codex and Claude Desktop can hunt down bugs, untangle your load order, resolve mod conflicts and even fix problems directly on your computer. With [SkyLink AI](https://www.nexusmods.com/skyrimspecialedition/mods/175682) or [Skyrim.Net MCP](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/docs/FEATURES.md#mcp-server-claude-editors-custom-ai-tools), they can even jump into your game and get their hands dirty!
+- **🤖 Let AI Fix It for You!** With the right tools and your permission, ChatGPT Codex and Claude can hunt down bugs, untangle your load order, and even fix problems directly on your computer!
+  - 🔍 **[houseCARL (MO2)](https://www.nexusmods.com/skyrimspecialedition/mods/181738):** Investigate mod conflicts, inspect scripts, and create compatibility patches.
+  - 🌀 **[Vortex MCP](https://www.nexusmods.com/site/mods/2263):** Investigate conflicts, locate missing files, and manage your installed mods.
+  - 🎮 **[SkyLink AI](https://www.nexusmods.com/skyrimspecialedition/mods/175682) or [Skyrim.Net MCP](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/docs/FEATURES.md#mcp-server-claude-editors-custom-ai-tools):** Let your AI assistant jump into your running game, investigate problems, and get its hands dirty!
 
 > 💡 Tell your AI assistant to read [`MME-MCP-START-HERE.md`](MME-MCP-START-HERE.md) inside your MME Extensions folder.
 
@@ -77,13 +80,25 @@ Main requirement: Milk Mod Economy (and its requirements)
 - **(NEW)** Automatic milking occurs roughly 2 hours after reaching 100% capacity.
 - **(NEW)** Milk Maids can automatically milk themselves after a long fast travel trip. Who can stand all that bouncing?
 
-### 💰 How to Sell Milk
+### 💰 How to Sell Milk & Services
 
-- **🐱 Khajiit caravans:** Buy ALL milk.
+**🥛 Selling Bottled Milk**
+
+- **🐱 Khajiit Caravans:** Buy ALL milk.
 - **⚗️ Alchemists:** Buy supernatural milk.
 - **🍺 Innkeepers:** Buy racial milk.
 - **🌾 Farmers:** Buy regular milk.
 - **🎙️ Skyrim.Net:** Use voice chat to convince a willing buyer to purchase ALL your bottled milk. Put that silver tongue to work!
+
+**💋 Selling Fresh from the Source**
+
+- **💬 Hey There!** Personally approach a potential customer and offer a taste of your milk through dialogue.
+- **🔍 Find a Patron:** Use Magelight UI to send a Milk Maid looking for a nearby paying customer.
+- **📍 Work Here:** Assign a Milk Maid through dialogue or Magelight UI to stay nearby and automatically solicit customers.
+- **🎙️ Skyrim.Net:** Encourage a Milk Maid to find a patron, set up shop, or hand over her earnings through conversation.
+- **🪙 Collect Gold:** Use Magelight UI to collect gold from individual Milk Maids or everyone at once. Time to milk those profits!
+
+> 💡 Working Milk Maids automatically earn one customer's pay at midnight, even while you're away. Customize services, prices, and bonuses under **MCM → Prostitution**.
 
 ---
 
@@ -355,6 +370,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 - C5Kev - Tentacle armor
 - Asrienda - Devious Dwemer armor
 - Alandste and contributors - CommonLibSSE-NG
+- TheDriedFinger and Horred - TDF Prostitution, reference for Milk Maid followers and prostitution mechanics
 - Tetherball88 - Reference for OStim implementation
 - GoodProvider - Reference for SexLab implementation
 - Chajapa - Elsie Lavache and JUGS
