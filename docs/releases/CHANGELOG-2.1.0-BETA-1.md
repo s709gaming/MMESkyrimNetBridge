@@ -44,6 +44,8 @@ This update introduces Milk Maid followers, prostitution, and new ways to manage
 
 - 🧠 **SkyrimNet Integration:** Milk Maids can now agree to follow you, wait, work, find a patron or hand over their earnings through conversation. Finally, employees who understand verbal instructions!
 
+- 💃 **Seductive Poses:** Milk Maids now strike a variety of sexy poses to catch a patron's attention. Good advertising is half the bottle!
+
 ## ✨ Improvements
 
 - 📑 **MCM Organization:** Reorganized settings and improved descriptions throughout the MCM. Finding the right button should be easier than finding a willing patron!
