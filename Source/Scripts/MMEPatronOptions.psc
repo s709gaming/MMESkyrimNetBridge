@@ -37,6 +37,10 @@ Bool Function CanShow(Actor maid) Global
 EndFunction
 
 String Function Choose(Actor maid, Bool working, String backend) Global
+    Return DrawService(maid, working, backend, True)
+EndFunction
+
+String Function DrawService(Actor maid, Bool working, String backend, Bool allowSex) Global
     String file = "/MMEAlerts/Settings"
     Int feed = JsonUtil.GetIntValue(file, "patronFeed", 50)
     Int show = JsonUtil.GetIntValue(file, "patronShow", 25)
@@ -50,7 +54,7 @@ String Function Choose(Actor maid, Bool working, String backend) Global
             mask += 2
         EndIf
     EndIf
-    If sex > 0 && (backend == "OStim" || MMESexLabBreastfeedingBackend.PatronReady(MMEState.Milk()))
+    If allowSex && sex > 0 && (backend == "OStim" || MMESexLabBreastfeedingBackend.PatronReady(MMEState.Milk()))
         mask += 4
     EndIf
     Int draw = MMEExtensionsNative.DrawPatronService(feed, show, sex, mask)

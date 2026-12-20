@@ -4,6 +4,8 @@
 
 `MMEPatronEncounterAPI.RequestPatronService(maid, patron=None)` is the open-ended Find Patron request. The three default chances are 50% breastfeeding, 25% Milk Show and 25% sex. The menu balances them to 100%. Zero disables a service. Only eligible services enter the draw. Direct dialogue, relief and the original feed API still request breastfeeding.
 
+For intimacy, check the pair before the first line and again if the customer changes. Use a matching OStim scene when enabled, then check SexLab if there is no match. MME’s feeding animations are excluded. If neither library matches, draw from the other eligible services or decline before speaking. Once a framework receives a start request, never retry it in the other framework.
+
 The public state `feeding` covers active service for compatibility. A Milk Show requires confirmed extraction while the patron watches. Intimacy requires an observed pair and the corresponding framework end event. Work Here uses the same four encounter slots and pays through [daily earnings](Milk-Maid-Followers.md#work-here).
 
 GetAPIVersion() returns 3. RequestAutoPatronFeed links an automatic request to its relief episode and game session. MMEPatronEncounterAPI.RequestPatronFeed(maid, patron=None, dialogueMode=0) returns a positive encounter token when queued, zero when rejected. Mode 0 starts the normal search or explicit pair. Mode 2 accepts the chosen dialogue pair. Mode 1 is reserved. Explicit targets receive the same authoritative safety/exclusion checks as random targets. State/failure queries and CancelEncounter accept the token. Each worker retains its most recent encounter. Tokens expire on load. Accepted request does not mean consent or confirmed animation.

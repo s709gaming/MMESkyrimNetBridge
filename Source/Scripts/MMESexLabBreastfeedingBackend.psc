@@ -113,14 +113,45 @@ Bool Function PatronReady(MilkQUEST milk) Global
     Return milk && milk.SexLab && milk.SexLab.Enabled
 EndFunction
 
+sslBaseAnimation Function PatronChoice(SexLabFramework api, Actor[] ordered) Global
+    sslBaseAnimation[] choices = api.PickAnimationsByActors(ordered, 64, False)
+    If !choices || choices.Length == 0
+        Return None
+    EndIf
+    sslBaseAnimation straight = api.AnimSlots.GetbyRegistrar("zjBreastFeedingVar")
+    sslBaseAnimation lesbian = api.AnimSlots.GetbyRegistrar("zjBreastFeeding")
+    sslBaseAnimation shadow = api.AnimSlots.GetbyRegistrar("MMEFeedingShadowman")
+    ; Sample without replacement so a feeding scene can never win a second draw.
+    Int remaining = choices.Length
+    While remaining > 0
+        remaining -= 1
+        Int index = Utility.RandomInt(0, remaining)
+        sslBaseAnimation pick = choices[index]
+        If pick && pick != straight && pick != lesbian && pick != shadow
+            Return pick
+        EndIf
+        choices[index] = choices[remaining]
+    EndWhile
+    Return None
+EndFunction
+
+Bool Function HasPatronScene(MilkQUEST milk, Actor[] pair) Global
+    If !PatronReady(milk) || pair.Length != 2
+        Return False
+    EndIf
+    SexLabFramework api = milk.SexLab
+    Return PatronChoice(api, api.SortActors(pair)) != None
+EndFunction
+
 Int Function StartPatron(MilkQUEST milk, Actor[] pair, String hookName) Global
     If !PatronReady(milk) || !MMELockProtection.EnsurePair(pair[0], pair[1])
         Return -1
     EndIf
     SexLabFramework api = milk.SexLab
     Actor[] ordered = api.SortActors(pair)
-    sslBaseAnimation[] choices = api.PickAnimationsByActors(ordered, 64, False)
-    If !choices || choices.Length == 0 || !MMEOStimIntegration.ValidatePairForCommit(ordered)
+    sslBaseAnimation[] choices = new sslBaseAnimation[1]
+    choices[0] = PatronChoice(api, ordered)
+    If !choices[0] || !MMEOStimIntegration.ValidatePairForCommit(ordered)
         Return -1
     EndIf
     Return api.StartSex(ordered, choices, None, None, True, hookName)

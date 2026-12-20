@@ -115,11 +115,39 @@ Bool Function PatronReady(MilkQUEST milk) Global
     Return milk && milk.SexLab
 EndFunction
 
+String[] Function PatronScenes(Actor[] pair) Global
+    ; Older packs can omit the tag on MME's own feeding scenes.
+    String[] scenes = SexLabRegistry.LookupScenes(pair, "-Aggressive,-Forced", None, 1, None)
+    If scenes && scenes.Length > 0
+        scenes = PapyrusUtil.RemoveString(scenes, GetStraightScene())
+        scenes = PapyrusUtil.RemoveString(scenes, GetLesbianScene())
+        scenes = PapyrusUtil.RemoveString(scenes, "mfbshd01")
+    EndIf
+    ; P+ can merge the middle tags of a three-part query.
+    If scenes && scenes.Length > 0
+        Return SexLabRegistry.ValidateScenes(scenes, pair, "-Breastfeeding", None)
+    EndIf
+    Return scenes
+EndFunction
+
+Bool Function HasPatronScene(MilkQUEST milk, Actor[] pair) Global
+    If !PatronReady(milk) || pair.Length != 2
+        Return False
+    EndIf
+    String[] choices = PatronScenes(pair)
+    Return choices && choices.Length > 0
+EndFunction
+
 Int Function StartPatron(MilkQUEST milk, Actor[] pair, String hookName) Global
     If !PatronReady(milk) || !MMELockProtection.EnsurePair(pair[0], pair[1]) || !MMEOStimIntegration.ValidatePairForCommit(pair)
         Return -1
     EndIf
-    SexLabThread thread = milk.SexLab.StartScene(pair, "-Aggressive,-Forced", None, None, 1, hookName)
+    ; Recheck furniture at the destination and start only from the filtered list.
+    String[] choices = PatronScenes(pair)
+    If !choices || choices.Length == 0
+        Return -1
+    EndIf
+    SexLabThread thread = milk.SexLab.StartSceneEx(pair, choices, None, "-Aggressive,-Forced", None, 1, hookName)
     If thread
         Return thread.GetThreadID()
     EndIf

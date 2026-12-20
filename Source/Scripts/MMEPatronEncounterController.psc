@@ -602,6 +602,13 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         EndIf
         Return Reject("No thirsty patrons nearby.", MMELocalization.Text("No thirsty patrons nearby."))
     EndIf
+    ; Only change the offer before anyone speaks.
+    If selectedService == "sex" && !PlanVisit(source, chosen, readyBackend == "OStim")
+        selectedService = MMEPatronOptions.DrawService(source, mode == 3, readyBackend, False)
+        If selectedService == ""
+            Return Reject("no compatible patron scene", MMELocalization.Text("No patron service is available right now."))
+        EndIf
+    EndIf
     ; Named customers were reserved with the Maid before any dialogue.
     If ticket != PairTicket || session != MMEExtensionsNative.GetMovementSlapSession()
         Trace("reservation changed before preparation")
@@ -1465,6 +1472,7 @@ EndFunction
 
 ; A thread number can be reused. Confirm its two participants before accepting an end or stopping it.
 Int VisitThread = -1
+String VisitPose
 Bool VisitOStim
 Bool VisitSeen
 Bool VisitEnded
@@ -1482,12 +1490,33 @@ Bool Function OwnsVisit()
     Return MMESexLabBreastfeedingBackend.OwnsPatron(MMEState.Milk(), VisitThread, Maid, Patron)
 EndFunction
 
+Bool Function PlanVisit(Actor source, Actor customer, Bool preferOStim)
+    Actor[] pair = new Actor[2]
+    pair[0] = source
+    pair[1] = customer
+    VisitPose = ""
+    If preferOStim
+        VisitPose = MMEOStimIntegration.PatronScene(pair)
+        If VisitPose != ""
+            Trace("intimacy planned | OStim=" + VisitPose + " | pair=" + source + "/" + customer)
+            Return True
+        EndIf
+    EndIf
+    Bool found = MMESexLabBreastfeedingBackend.HasPatronScene(MMEState.Milk(), pair)
+    Trace("intimacy lookup | OStim preferred=" + preferOStim + " | SexLab match=" + found + " | pair=" + source + "/" + customer)
+    Return found
+EndFunction
+
 Bool Function BeginVisit()
     Actor[] pair = new Actor[2]
     pair[0] = Maid
     pair[1] = Patron
     VisitHook = "MMEPatron" + Current
-    VisitOStim = MMEExtensionsAPI.IsOStimBreastfeedingAvailable()
+    ; Never retry a declined start in another framework. It may already own the actors.
+    VisitOStim = VisitPose != ""
+    If VisitOStim && !MMEExtensionsAPI.IsOStimBreastfeedingAvailable()
+        Return False
+    EndIf
     VisitSeen = False
     VisitEnded = False
     VisitThread = -1
@@ -1495,7 +1524,7 @@ Bool Function BeginVisit()
     VisitStart = Utility.GetCurrentRealTime()
     If VisitOStim
         RegisterForModEvent("ostim_thread_end", "OnVisitEnd")
-        VisitThread = MMEOStimIntegration.StartPatron(pair, VisitHook)
+        VisitThread = MMEOStimIntegration.StartPatronScene(pair, VisitHook, VisitPose)
     Else
         RegisterForModEvent("AnimationEnd_" + VisitHook, "OnVisitEnd")
         VisitThread = MMESexLabBreastfeedingBackend.StartPatron(MMEState.Milk(), pair, VisitHook)
@@ -1646,6 +1675,10 @@ Function AdvanceEncounter()
             RetryPatron = None
             If !Candidate(nextPatron, Maid) || Maid.GetCurrentScene() != None || Maid.IsInDialogueWithPlayer() || !MMEExtensionsNative.SelectPatron(PairTicket, Maid, nextPatron, Epoch)
                 Finish(False, "actors became unavailable during retry")
+                Return
+            EndIf
+            If ServiceKind == "sex" && !PlanVisit(Maid, nextPatron, MMEExtensionsAPI.IsOStimBreastfeedingAvailable())
+                Finish(False, "no compatible scene for replacement patron")
                 Return
             EndIf
             If !PreparePair(nextPatron)
@@ -1859,7 +1892,7 @@ Function AdvanceEncounter()
         ; Both routes must still own the pair when they release it to the backend.
         If !feed || !MMEAnimationSafety.Owns(Maid, Owner) || !MMEAnimationSafety.Owns(Patron, Owner) || Maid.GetCurrentScene() != None || Patron.GetCurrentScene() != None || (DirectDialogue && !DialoguePairInRange(Maid, Patron))
             TraceBlockedPair(feed)
-            Finish(False, "pair changed before feeding")
+            Finish(False, "pair changed before " + ServiceKind + " handoff")
             Return
         EndIf
         TraceHandoffWait("pose cleanup started")
@@ -2008,6 +2041,7 @@ Function Finish(Bool success, String reason)
     Maid = None
     Settled = False
     ServiceKind = "feed"
+    VisitPose = ""
     WorkVisit = False
     AgreedPay = 0
     PlayerSource = False

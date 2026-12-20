@@ -37,6 +37,16 @@ Bool Function PatronReady(MilkQUEST milk) Global
     Return False
 EndFunction
 
+Form Function PatronChoice(Form api, Actor[] ordered) Global
+    ; Unavailable in the explicitly selected OStim-only backend.
+    Return None
+EndFunction
+
+Bool Function HasPatronScene(MilkQUEST milk, Actor[] pair) Global
+    ; Unavailable in the explicitly selected OStim-only backend.
+    Return False
+EndFunction
+
 Int Function StartPatron(MilkQUEST milk, Actor[] pair, String hookName) Global
     ; Unavailable in the explicitly selected OStim-only backend.
     Return -1

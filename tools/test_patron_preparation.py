@@ -16,6 +16,66 @@ class Actor:
  def IsInDialogueWithPlayer(self):return False
  def GetSitState(self):return self.sit
  def IsHostileToActor(self, other): return False
+class PatronVisit(unittest.TestCase):
+ def plan(self,prefer,pose,match,thread=7):
+  calls=[]
+  def record(name,result):
+   def run(pair,*args):
+    self.assertEqual(pair,['maid','customer'])
+    calls.append((name,*args))
+    return result
+   return run
+  ns=dict(Maid='maid',Patron='customer',Current='4',VisitPose='previous',
+          MMEOStimIntegration=NS(PatronScene=record('lookup',pose),StartPatronScene=record('OStim',thread)),
+          MMESexLabBreastfeedingBackend=NS(HasPatronScene=lambda _,p:record('check',match)(p),
+             StartPatron=lambda _,p,h:record('SexLab',thread)(p,h)),
+          MMEState=NS(Milk=lambda:None),MMEExtensionsAPI=NS(IsOStimBreastfeedingAvailable=lambda:prefer),
+          Utility=NS(GetCurrentRealTime=lambda:1),RegisterForModEvent=lambda *args:None)
+  for name,args in [('PlanVisit','source, customer, preferOStim'),('BeginVisit','')]:
+   code=translate(name,args,SOURCE.replace('new Actor[2]','[None,None]'))
+   exec(code.replace('):\n','):\n    global VisitPose\n',1),ns)
+  planned=ns['PlanVisit']('maid','customer',prefer)
+  started=planned and ns['BeginVisit']()
+  return started,calls
+ def test_pplus_excludes_feeding_even_when_tags_are_missing(self):
+  path=Path(__file__).resolve().parents[1]/'fomod/choices/sexlab-pplus/Source/Scripts/MMESexLabBreastfeedingBackend.psc'
+  ns=dict(GetStraightScene=lambda:'straight',GetLesbianScene=lambda:'lesbian',
+          PapyrusUtil=NS(RemoveString=lambda xs,x:[s for s in xs if s!=x]),
+          SexLabRegistry=NS(LookupScenes=lambda pair,tags,*_:pair if tags=="-Aggressive,-Forced" else [],
+                            ValidateScenes=lambda ids,pair,tags,_:[i for i in ids if i!="tagged" or tags!="-Breastfeeding"]))
+  exec(translate('PatronScenes','pair',path.read_text()),ns)
+  feeds=['straight','lesbian','mfbshd01']
+  self.assertEqual(ns['PatronScenes'](feeds),[])
+  self.assertEqual(ns['PatronScenes'](feeds+['other','tagged']),['other'])
+  self.assertIn('StartSceneEx(pair, choices,',path.read_text())
+
+ def test_classic_skips_registered_feeds(self):
+  path=Path(__file__).resolve().parents[1]/'Source/Scripts/MMESexLabBreastfeedingBackend.psc'
+  ns=dict(Utility=NS(RandomInt=lambda *_:0))
+  api=NS(AnimSlots=NS(GetbyRegistrar=lambda name:name),PickAnimationsByActors=lambda pair,*_:list(pair))
+  exec(translate('PatronChoice','api, ordered',path.read_text().replace('sslBaseAnimation','Actor')),ns)
+  feeds=['zjBreastFeeding','zjBreastFeedingVar','MMEFeedingShadowman']
+  self.assertIsNone(ns['PatronChoice'](api,feeds))
+  self.assertEqual(ns['PatronChoice'](api,feeds+['other']),'other')
+
+ def test_redraw_excludes_missing_and_disabled_services(self):
+  options=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronOptions.psc').read_text()
+  weights=dict(patronFeed=0,patronShow=0,patronSex=100)
+  ns=dict(JsonUtil=NS(GetIntValue=lambda _,key,default:weights[key]),Ready=lambda *_:True,CanShow=lambda _:True,
+          MMEExtensionsNative=NS(DrawPatronService=lambda f,s,x,mask:mask))
+  exec(translate('DrawService','maid, working, backend, allowSex',options),ns)
+  for feed,show,expected in [(0,0,''),(10,0,'feed'),(0,10,'show')]:
+   weights.update(patronFeed=feed,patronShow=show)
+   self.assertEqual(ns['DrawService']('maid',True,'OStim',False),expected)
+
+ def test_no_ostim_match_uses_sexlab(self):
+  self.assertEqual(self.plan(True,'',True),(True,[('lookup',),('check',),('SexLab','MMEPatron4')]))
+ def test_decline_never_starts_a_second_thread(self):
+  self.assertEqual(self.plan(True,'pose',True,-1),(False,[('lookup',),('OStim','MMEPatron4','pose')]))
+ def test_unavailable_pair_and_disabled_ostim(self):
+  self.assertEqual(self.plan(True,'',False),(False,[('lookup',),('check',)]))
+  self.assertEqual(self.plan(False,'pose',True),(True,[('check',),('SexLab','MMEPatron4')]))
+
 class PatronPayment(unittest.TestCase):
  def test_payment_belongs_to_one_completed_pair(self):
   paid=[]
