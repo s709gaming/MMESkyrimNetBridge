@@ -623,7 +623,14 @@ EndFunction
 ; A waiting Maid can wander out of conversation range while the dashboard is open.
 Int Function OrderFacts(Actor who, Bool rosterOrder)
     Int facts = MMEExtensionsNative.FollowerFacts(who, True)
-    If rosterOrder && Math.LogicalAnd(facts, 128) && who.GetDistance(Game.GetPlayer()) <= 2000.0
+    If rosterOrder && Math.LogicalAnd(facts, 160)
+        ; Loaded Maids can take orders across an outdoor cell edge. Trading keeps its own range.
+        If Math.LogicalAnd(facts, 32)
+            Int area = MMEExtensionsNative.RosterFacts(who)
+            If Math.LogicalAnd(area, 17) == 1
+                facts = Math.LogicalAnd(facts, Math.LogicalNot(32))
+            EndIf
+        EndIf
         Return Math.LogicalAnd(facts, Math.LogicalNot(128))
     EndIf
     Return facts

@@ -85,8 +85,9 @@ Bool Function RunEffectCheck(Actor[] scannedActors, Bool manualDiagnostic = Fals
                     If diagnostic || (trackNarration && selectForNarration)
                         arousalBefore = MMEArousalBridge.GetCurrentArousal(candidate)
                     EndIf
-                    Float milkAdded = MMEMilkBoost.ApplyMilkDrinkBonusForActor(candidate, 1, False, False)
-                    Bool arousalSent = MMEArousalBridge.ApplyConfiguredMilkArousalForActor(candidate, "Dwemer armor effect", False)
+                    Float milkAdded = MMEMilkBoost.ApplyArmorGain(candidate, "dwemerEffect")
+                    Float arousalGain = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "dwemerEffectArousal", 10.0)
+                    Bool arousalSent = arousalGain > 0.0 && MMEArousalBridge.ApplyArousalAmountForActor(candidate, arousalGain, "Dwemer armor effect", False)
                     If diagnostic && arousalSent
                         Utility.Wait(0.25)
                     EndIf

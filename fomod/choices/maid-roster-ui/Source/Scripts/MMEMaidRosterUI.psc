@@ -597,7 +597,7 @@ Function RefreshRoster()
                     Bool nearby = False
                     If orderStamp != "" && playerJson == "0"
                         order = MMEExtensionsAPI.GetFollowerOrderState(candidate)
-                        nearby = availableJson == "1" && !Math.LogicalAnd(facts, 16)
+                        nearby = !inactive && !unloaded && !Math.LogicalAnd(facts, 24)
                     EndIf
                     Int market = -1
                     If order == "work" && manager
@@ -621,7 +621,7 @@ Function RefreshRoster()
         SnapshotRevision = nextRevision
         String payload = "{" + markets + "\"session\":\"" + (Generation as String) + "\",\"message\":\"" + Escape(statusMessage) + "\",\"arousalAvailable\":" + arousalAvailableJson + ",\"rows\":[" + rows + "]}"
         Magelight.Call(ViewId, "setRoster", payload)
-        Trace("refresh complete | rows=" + rowCount + " | seconds=" + (Utility.GetCurrentRealTime() - refreshStarted) + " | skipped=" + skipped + " | view=" + ViewId + " | lactacid known=" + lactacidKnown + " | lactacid unknown=" + lactacidUnknown + " | arousal reader=" + arousalAvailableJson + " | arousal known=" + arousalKnown + " | arousal unknown=" + arousalUnknown)
+        Trace("refresh complete | rows=" + rowCount + " | seconds=" + (Utility.GetCurrentRealTime() - refreshStarted) + " | skipped=" + skipped + " | view=" + ViewId + " | session=" + Generation + " | revision=" + SnapshotRevision + " | lactacid known=" + lactacidKnown + " | lactacid unknown=" + lactacidUnknown + " | arousal reader=" + arousalAvailableJson + " | arousal known=" + arousalKnown + " | arousal unknown=" + arousalUnknown)
     Else
         Trace("refresh discarded | closed or session changed")
     EndIf
@@ -722,7 +722,7 @@ Event OnUpdate()
             ElseIf outcome == "busy_actor"
                 Debug.Notification(MMELocalization.Text("She's busy. Try again later."))
             ElseIf outcome == "too_far" || outcome == "different_cell" || outcome == "no_sight"
-                Debug.Notification(MMELocalization.Text("Move closer and stay in the same area to give orders."))
+                Debug.Notification(MMELocalization.Text("Bring her here with Teleport first."))
             ElseIf outcome == "stale"
                 Debug.Notification(MMELocalization.Text("The follower list changed. Check it and try again."))
             ElseIf outcome != "following" && outcome != "resumed" && outcome != "waiting" && outcome != "working"

@@ -36,6 +36,7 @@ Function Arrive(Actor who, Actor playerRef, Int slot) Global
     If slot > 5
         radius = 218.0
     EndIf
+    MMEArmorFamiliarity.BeforeTravel(who)
     who.MoveTo(playerRef, -radius * Math.Sin(angle), -radius * Math.Cos(angle), 0.0, False)
     who.EvaluatePackage()
 EndFunction

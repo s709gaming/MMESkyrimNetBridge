@@ -181,10 +181,33 @@ Bool Function TryPresentationContext(Actor target, Armor equippedArmor, String s
 EndFunction
 
 Bool Function Present(Actor target, Armor equippedArmor, String sourceLabel, Bool allowRepeat, Int storyMode, Bool initialLock, Bool showPopup) Global
-    Report("presentation entry | actor=" + target + " | initial lock=" + initialLock + " | source=" + sourceLabel)
+    If !target || !equippedArmor
+        Return False
+    EndIf
+    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    Int armorClass = MMEArmorScript.ClassifyArmor(milkController, equippedArmor, "introduction", target)
+    Return PresentClassified(target, equippedArmor, sourceLabel, allowRepeat, storyMode, initialLock, showPopup, milkController, armorClass)
+EndFunction
+
+; A first player story takes priority over an ordinary repeat.
+Bool Function TryEquipStory(Actor target, Armor item, MilkQUEST milk, Int armorClass, Bool initialLock, Bool repeatTrap, Bool repeatOrdinary) Global
+    If repeatTrap
+        Return PresentClassified(target, item, "Automatic Trap Equip", True, 1, initialLock, True, milk, armorClass)
+    ElseIf target == Game.GetPlayer()
+        Return PresentClassified(target, item, "Automatic Equip", repeatOrdinary, 0, initialLock, True, milk, armorClass)
+    ElseIf repeatOrdinary
+        Return PresentClassified(target, item, "Ordinary Armor Equip", True, 2, initialLock, True, milk, armorClass)
+    EndIf
+    Return False
+EndFunction
+
+Bool Function PresentClassified(Actor target, Armor equippedArmor, String sourceLabel, Bool allowRepeat, Int storyMode, Bool initialLock, Bool showPopup, MilkQUEST milkController, Int armorClass) Global
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
     Bool trapStory = storyMode == 1
     If target == None || equippedArmor == None
-        Report("request rejected: actor or armor missing | source=" + sourceLabel)
+        If diagnostic
+            Report("request rejected: actor or armor missing | source=" + sourceLabel)
+        EndIf
         If trapStory
             MMELog.Alarm("[MME Extensions Armor Introduction] Trap story failed: actor or armor was missing.")
         EndIf
@@ -195,17 +218,23 @@ Bool Function Present(Actor target, Armor equippedArmor, String sourceLabel, Boo
     ; present its initial story. Public/repeat callers default to suppression.
     If MMETimedArmorLock.IsLocked(target) && MMETimedArmorLock.GetDaysRemaining(target) > 0.0
         If !initialLock || MMETimedArmorLock.GetLockedArmor(target) != equippedArmor
-            Report("skipped: active timed armor lock | actor=" + GetActorName(target) + " | source=" + sourceLabel)
+            If diagnostic
+                Report("skipped: active timed armor lock | actor=" + target + " | source=" + sourceLabel)
+            EndIf
             Return False
         EndIf
-        Report("initial lock story allowed | actor=" + GetActorName(target))
+        If diagnostic
+            Report("initial lock story allowed | actor=" + target)
+        EndIf
     EndIf
-    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    Int armorClass = MMEArmorScript.ClassifyArmor(milkController, equippedArmor, "introduction", target)
     String armorType = MMEArmorScript.GetArmorTypeLabel(armorClass)
-    Report("request | actor=" + GetActorName(target) + " | armor=" + GetArmorName(equippedArmor) + " | class=" + armorType + " | source=" + sourceLabel)
+    If diagnostic
+        Report("request | actor=" + target + " | armor=" + equippedArmor + " | class=" + armorType + " | source=" + sourceLabel)
+    EndIf
     If !IsSupportedClass(armorClass)
-        Report("skipped: unsupported armor class | actor=" + GetActorName(target) + " | source=" + sourceLabel)
+        If diagnostic
+            Report("skipped: unsupported armor class | actor=" + target + " | source=" + sourceLabel)
+        EndIf
         If trapStory
             MMELog.Alarm("[MME Extensions Armor Introduction] Trap story failed: equipped armor is not Milking, Living, Parasite, or Dwemer armor.")
         EndIf
@@ -216,20 +245,29 @@ Bool Function Present(Actor target, Armor equippedArmor, String sourceLabel, Boo
     ; can match unrelated wearers. Confirmed chest traps have their own origin
     ; marker; every ordinary or artisan story must belong to an actual Maid.
     If !trapStory && !MMEArmorScript.IsMMEMilkMaid(target, milkController)
-        Report("skipped: ordinary armor-story wearer is not a Milk Maid | actor=" + GetActorName(target) + " | armor=" + GetArmorName(equippedArmor) + " | class=" + armorType + " | source=" + sourceLabel)
+        If diagnostic
+            Report("skipped: ordinary armor-story wearer is not a Milk Maid | actor=" + target + " | armor=" + equippedArmor + " | class=" + armorType + " | source=" + sourceLabel)
+        EndIf
         Return False
     EndIf
     Bool alreadySeen = HasSeenArmor(target, armorClass, equippedArmor)
     If alreadySeen && !allowRepeat
-        Report("skipped: introduction already seen | actor=" + GetActorName(target) + " | class=" + armorType)
+        If diagnostic
+            Report("skipped: introduction already seen | actor=" + target + " | class=" + armorType)
+        EndIf
         Return False
     EndIf
 
+    If storyMode == 0 && alreadySeen && allowRepeat
+        storyMode = 2
+    EndIf
     String owner = "ArmorIntroduction." + armorClass
     String requestLabel = "Armor Introduction " + armorType
     Bool animationStarted = MMEReactionAnimation.StartPresentationKneeling(target, owner, requestLabel, True)
     If !animationStarted
-        Report("deferred: shared animation safety rejected request | actor=" + GetActorName(target) + " | class=" + armorType)
+        If diagnostic
+            Report("deferred: shared animation safety rejected request | actor=" + target + " | class=" + armorType)
+        EndIf
         Return False
     EndIf
 
@@ -242,10 +280,14 @@ Bool Function Present(Actor target, Armor equippedArmor, String sourceLabel, Boo
             poolName = GetRepeatStoryPool(armorClass)
         EndIf
         Bool storyShown = MMEStoryPopup.ShowRandomStoryPopup(target, GetConfigFile(), poolName, GetFallbackStory(armorClass), requestLabel)
-        Report("story result=" + storyShown + " | actor=" + GetActorName(target) + " | pool=" + poolName)
+        If diagnostic
+            Report("story result=" + storyShown + " | actor=" + target + " | pool=" + poolName)
+        EndIf
     EndIf
     Int soundResult = MMEReactionSounds.PlayPresentationHighMoan(target, requestLabel)
-    Report("sound result=" + soundResult + " | actor=" + GetActorName(target) + " | class=" + armorType)
+    If diagnostic
+        Report("sound result=" + soundResult + " | actor=" + target + " | class=" + armorType)
+    EndIf
 
     If armorClass == 4
         String dwemerEvent = "firstEquip"
@@ -255,15 +297,21 @@ Bool Function Present(Actor target, Armor equippedArmor, String sourceLabel, Boo
         MMEAlertsSkyrimNet.NarrateDwemerSuitEvent(target, equippedArmor, dwemerEvent)
     ElseIf !alreadySeen
         Int narrationResult = MMEAlertsSkyrimNet.NarrateArmorEquip(target, equippedArmor)
-        Report("first-equip narration result=" + narrationResult + " | actor=" + GetActorName(target) + " | class=" + armorType)
+        If diagnostic
+            Report("first-equip narration result=" + narrationResult + " | actor=" + target + " | class=" + armorType)
+        EndIf
     EndIf
 
     If !alreadySeen
         MarkSeenArmor(target, armorClass, equippedArmor, sourceLabel)
-        Report("marker written after animation dispatch | actor=" + GetActorName(target) + " | class=" + armorType)
+        If diagnostic
+            Report("marker written after animation dispatch | actor=" + target + " | class=" + armorType)
+        EndIf
     EndIf
     MMEReactionAnimation.Finish(target, animationStarted, owner, 10.0, requestLabel, True)
-    Report("sequence complete | actor=" + GetActorName(target) + " | class=" + armorType + " | story mode=" + storyMode + " | previously seen=" + alreadySeen)
+    If diagnostic
+        Report("sequence complete | actor=" + target + " | class=" + armorType + " | story mode=" + storyMode + " | previously seen=" + alreadySeen)
+    EndIf
     Return True
 EndFunction
 

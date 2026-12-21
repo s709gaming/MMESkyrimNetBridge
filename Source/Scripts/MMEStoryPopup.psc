@@ -5,32 +5,43 @@ Scriptname MMEStoryPopup Hidden
 
 Bool Function ShowStoryPopup(Actor subject, String storyText, String sourceLabel = "Internal") Global
     If subject == None
-        Report("request rejected: subject is missing | source=" + sourceLabel)
+        If MMELog.IsDiagnosticEnabled()
+            Report("request rejected: subject is missing | source=" + sourceLabel)
+        EndIf
         Return False
     EndIf
     If storyText == ""
-        Report("request rejected: story text is blank | source=" + sourceLabel + " | subject=" + GetActorName(subject))
+        If MMELog.IsDiagnosticEnabled()
+            Report("request rejected: story text is blank | source=" + sourceLabel + " | subject=" + GetActorName(subject))
+        EndIf
         Return False
     EndIf
 
-    String renderedStory = RenderActorTokens(storyText, GetActorName(subject))
+    String displayName = GetActorName(subject)
+    String renderedStory = RenderActorTokens(storyText, displayName)
     If renderedStory == ""
-        MMELog.Alarm("[MME Extensions Story Popup] rendered story was blank | source=" + sourceLabel + " | subject=" + GetActorName(subject))
+        MMELog.Alarm("[MME Extensions Story Popup] rendered story was blank | source=" + sourceLabel + " | subject=" + displayName)
         Return False
     EndIf
 
     Debug.MessageBox(renderedStory)
-    Report("story displayed | source=" + sourceLabel + " | subject=" + GetActorName(subject))
+    If MMELog.IsDiagnosticEnabled()
+        Report("story displayed | source=" + sourceLabel + " | subject=" + displayName)
+    EndIf
     Return True
 EndFunction
 
 Bool Function ShowRandomStoryPopup(Actor subject, String configFile, String poolName, String fallbackText = "", String sourceLabel = "Internal") Global
     If subject == None
-        Report("pool request rejected: subject is missing | source=" + sourceLabel)
+        If MMELog.IsDiagnosticEnabled()
+            Report("pool request rejected: subject is missing | source=" + sourceLabel)
+        EndIf
         Return False
     EndIf
     If configFile == "" || poolName == ""
-        Report("pool request rejected: file or pool is blank | source=" + sourceLabel + " | subject=" + GetActorName(subject))
+        If MMELog.IsDiagnosticEnabled()
+            Report("pool request rejected: file or pool is blank | source=" + sourceLabel + " | subject=" + GetActorName(subject))
+        EndIf
         Return False
     EndIf
 
@@ -59,16 +70,22 @@ Bool Function ShowRandomStoryPopup(Actor subject, String configFile, String pool
         Return ShowFallback(subject, fallbackText, sourceLabel, poolName)
     EndIf
 
-    Report("story pool selected | source=" + sourceLabel + " | file=" + configFile + " | pool=" + poolName + " | entries=" + entryCount + " | subject=" + GetActorName(subject))
+    If MMELog.IsDiagnosticEnabled()
+        Report("story pool selected | source=" + sourceLabel + " | file=" + configFile + " | pool=" + poolName + " | entries=" + entryCount + " | subject=" + GetActorName(subject))
+    EndIf
     Return ShowStoryPopup(subject, selectedStory, sourceLabel)
 EndFunction
 
 Bool Function ShowFallback(Actor subject, String fallbackText, String sourceLabel, String poolName) Global
     If fallbackText == ""
-        Report("story request ended without fallback | source=" + sourceLabel + " | pool=" + poolName + " | subject=" + GetActorName(subject))
+        If MMELog.IsDiagnosticEnabled()
+            Report("story request ended without fallback | source=" + sourceLabel + " | pool=" + poolName + " | subject=" + GetActorName(subject))
+        EndIf
         Return False
     EndIf
-    Report("using fallback story | source=" + sourceLabel + " | pool=" + poolName + " | subject=" + GetActorName(subject))
+    If MMELog.IsDiagnosticEnabled()
+        Report("using fallback story | source=" + sourceLabel + " | pool=" + poolName + " | subject=" + GetActorName(subject))
+    EndIf
     Return ShowStoryPopup(subject, fallbackText, sourceLabel)
 EndFunction
 

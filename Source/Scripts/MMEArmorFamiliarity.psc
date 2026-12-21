@@ -45,6 +45,21 @@ Function Observe(Actor[] actors) Global
     EndWhile
 EndFunction
 
+; Skyrim can restore the same outfit as a summoned Maid loads.
+Function BeforeTravel(Actor target) Global
+    Armor travelItem = target.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
+    If !travelItem
+        travelItem = StorageUtil.GetFormValue(target, "MME.ArmorFamiliarity.Last") as Armor
+    EndIf
+    If travelItem
+        ; Older saves can remember the dress without the fitting now on it.
+        String tag = MMEItemAttachments.Tag(target, travelItem)
+        StorageUtil.SetStringValue(target, "MME.Travel.Tag", tag)
+        StorageUtil.SetFormValue(target, "MME.Travel.Outfit", travelItem)
+        StorageUtil.SetFloatValue(target, "MME.Travel.Start", Utility.GetCurrentRealTime())
+    EndIf
+EndFunction
+
 ; Compute once per native equip event, before any latent story dispatch.
 ; Returning True suppresses ordinary presentation, never gameplay bookkeeping.
 Bool Function OnEquip(Actor target, Armor item) Global
@@ -64,8 +79,22 @@ Bool Function OnEquip(Actor target, Armor item) Global
     StorageUtil.SetFormValue(target, "MME.ArmorFamiliarity.Last", item)
     StorageUtil.SetStringValue(target, "MME.ArmorFamiliarity.DwemerItem", instance)
     StorageUtil.SetFloatValue(target, "MME.ArmorFamiliarity.Removed", -1.0)
+    Form travelling = StorageUtil.GetFormValue(target, "MME.Travel.Outfit")
+    If travelling
+        Float age = Utility.GetCurrentRealTime() - StorageUtil.GetFloatValue(target, "MME.Travel.Start", -10.0)
+        String before = StorageUtil.GetStringValue(target, "MME.Travel.Tag", "")
+        StorageUtil.UnsetStringValue(target, "MME.Travel.Tag")
+        StorageUtil.UnsetFormValue(target, "MME.Travel.Outfit")
+        StorageUtil.UnsetFloatValue(target, "MME.Travel.Start")
+        If travelling == item && age >= 0.0 && age <= 5.0 && (before == instance || (before == "" && lastInstance == ""))
+            Trace(target, "same outfit restored on arrival")
+            Return True
+        EndIf
+    EndIf
     If familiar
         Trace(target, "familiar re-equip| ordinary presentation suppressed")
+    ElseIf last == item && lastInstance != instance
+        Trace(target, "different fitting on the same outfit")
     ElseIf last == item
         Trace(target, "eight-hour absence expired| ordinary presentation eligible")
     Else

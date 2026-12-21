@@ -159,10 +159,9 @@ Bool Function ProcessInjectionCheck(Actor[] scannedActors, Bool manualDiagnostic
                         arousalBefore = MMEArousalBridge.GetCurrentArousal(candidate)
                     EndIf
 
-                    ; Normal milk kind + recordDrinkAttempt=False reuses the MCM
-                    ; formula without Lactacid math or player post-drink state.
-                    Float milkAdded = MMEMilkBoost.ApplyMilkDrinkBonusForActor(candidate, 1, False, False)
-                    Bool arousalSent = MMEArousalBridge.ApplyConfiguredMilkArousalForActor(candidate, "armor injection", False)
+                    Float milkAdded = MMEMilkBoost.ApplyArmorGain(candidate, "livingEffect")
+                    Float arousalGain = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "livingEffectArousal", 10.0)
+                    Bool arousalSent = arousalGain > 0.0 && MMEArousalBridge.ApplyArousalAmountForActor(candidate, arousalGain, "armor injection", False)
                     ; SLA consumes ModEvents asynchronously. Do not hold the shared
                     ; scanner for diagnostics; unconfirmed arousal remains pending.
                     MMETentacleTiers.Trace("operation=effects | actor=" + candidate + " | tier=" + intensity + " | milkDelta=" + milkAdded + " | arousalSent=" + arousalSent)

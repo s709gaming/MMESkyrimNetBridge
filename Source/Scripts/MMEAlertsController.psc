@@ -140,6 +140,7 @@ EndEvent
 ; Internal MCM refreshes remain silent; true launch/load entry points request
 ; one compact engine-on status after initialization is complete.
 Function InitializeController(Bool reportStatus = False)
+    MMEMilkBoost.EnsureArmorDefaults()
     If reportStatus
         MMEExtensionsNative.ReportMasterLoggingState(JsonUtil.GetIntValue(SettingsFile, "enablePapyrusTrace", 0) == 1, "game initialization")
     EndIf
@@ -1536,13 +1537,13 @@ EndFunction
 Function RememberMilkmaid(Actor candidate)
     If IsMMEMilkMaid(candidate)
         MMEActorPromptState.Refresh(candidate)
-    StorageUtil.SetIntValue(candidate, KnownMilkmaidKey, 1)
+        StorageUtil.SetIntValue(candidate, KnownMilkmaidKey, 1)
     EndIf
 EndFunction
 
 ; True when the actor was already recorded as an established Milkmaid.
 Bool Function IsKnownMilkmaid(Actor candidate) Global
-    Return candidate != None && StorageUtil.GetIntValue(candidate, "MMEExtensions.KnownMilkmaid", 0) == 1
+    Return candidate != None && StorageUtil.GetIntValue(candidate, "MMEExtensions.KnownMilkmaid", 0) > 0
 EndFunction
 
 ; True while a candidate conversion is still awaiting MME's Milkmaid state.
@@ -1635,7 +1636,7 @@ Event OnMMEEffectApplied(String eventName, String pluginName, Float localEffectF
     If candidate == None || !IsMilkmaidCreationEffect(localEffectForm as Int)
         Return
     EndIf
-    If StorageUtil.GetIntValue(candidate, KnownMilkmaidKey, 0) == 1
+    If IsKnownMilkmaid(candidate)
         Return
     EndIf
     StorageUtil.SetIntValue(candidate, PendingMilkmaidKey, 1)
@@ -1790,10 +1791,6 @@ Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm,
     Int armorClass = MMEArmorScript.ClassifyArmor(milkController, equippedArmor, "armor story equip", wearer)
     Bool familiarEquip = MMEArmorFamiliarity.OnEquip(wearer, equippedArmor)
     Bool dwemerEquip = armorClass == 4
-    Bool dwemerSeen = False
-    If dwemerEquip
-        dwemerSeen = MMEArmorIntroduction.HasSeenArmor(wearer, 4, equippedArmor)
-    EndIf
     MMECustomArmorRegistry.HandleCustomArmorEquipped(wearer, equippedArmor)
     MMEMilkingEquipmentRefit.HandleArmorEquipped(wearer, equippedArmor)
     Bool initialLock = MMETimedArmorLock.TryLockRegisteredEquip(wearer, equippedArmor)
@@ -1814,49 +1811,31 @@ Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm,
         Return
     EndIf
     If alreadyTimedLocked && !initialLock
-        MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] equip presentation suppressed: active timed armor lock | actor=" + GetActorName(wearer))
-        MMEArmorScript.HandleFamiliarArmorEquipped(wearer, equippedArmor)
+        If diagnostic
+            MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] equip presentation suppressed: active timed armor lock | actor=" + GetActorName(wearer))
+        EndIf
+        MMEArmorScript.HandleClassifiedEquip(wearer, equippedArmor, True, milkController, armorClass)
         Return
     EndIf
     If familiarEquip && !chestTrapEquip
         ; Gameplay hooks above still run; the quiet path retains stripping checks.
-        MMEArmorScript.HandleFamiliarArmorEquipped(wearer, equippedArmor)
+        MMEArmorScript.HandleClassifiedEquip(wearer, equippedArmor, True, milkController, armorClass)
         Return
     EndIf
-    Bool trapStoryAttempted = False
-    If chestTrapEquip && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableRepeatTrapArmorStories", 1) == 1
-        trapStoryAttempted = True
-        MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] chest trap requested repeatable story | actor=" + GetActorName(wearer))
-        Bool trapStoryPlayed = MMEArmorIntroduction.TryTrapEquipContext(wearer, equippedArmor, "Automatic Trap Equip", initialLock)
-        MMEChestArmorTrap.ClearTrapEquip(wearer, "repeatable trap story handled equip")
-        chestTrapEquip = False
-        If trapStoryPlayed
-            MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] chest trap story completed | actor=" + GetActorName(wearer))
+    ; Pick one story from the final armor class, including custom fittings.
+    If armorClass >= 1 && armorClass <= 4 && (!alreadyTimedLocked || chestTrapEquip)
+        Bool repeatTrap = chestTrapEquip && JsonUtil.GetIntValue(SettingsFile, "enableRepeatTrapArmorStories", 1) == 1
+        Bool repeatOrdinary = !chestTrapEquip && JsonUtil.GetIntValue(SettingsFile, "enableRepeatOrdinaryArmorStories", 1) == 1
+        If MMEArmorIntroduction.TryEquipStory(wearer, equippedArmor, milkController, armorClass, initialLock, repeatTrap, repeatOrdinary)
+            If chestTrapEquip
+                MMEChestArmorTrap.ClearTrapEquip(wearer, "story handled equip")
+            EndIf
             Return
         EndIf
-        MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] chest trap story safely rejected; ordinary introduction suppressed | actor=" + GetActorName(wearer))
-    EndIf
-    If !trapStoryAttempted && (!alreadyTimedLocked || chestTrapEquip) && MMEArmorIntroduction.TryAutomaticEquipContext(wearer, equippedArmor, initialLock)
-        If chestTrapEquip
-            MMEChestArmorTrap.ClearTrapEquip(wearer, "first introduction consumed equip")
-        EndIf
-        MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] ordinary equip reaction suppressed after successful introduction | actor=" + GetActorName(wearer))
-        Return
-    EndIf
-    If !trapStoryAttempted && !chestTrapEquip && !alreadyTimedLocked && armorClass >= 1 && armorClass <= 4 \
-        && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableRepeatOrdinaryArmorStories", 1) == 1
-        MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] ordinary equip requested repeatable story | actor=" + GetActorName(wearer) + " | class=" + armorClass)
-        If MMEExtensionsAPI.TryRepeatArmorEquipStory(wearer, equippedArmor)
-            MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] ordinary equip story completed | actor=" + GetActorName(wearer) + " | class=" + armorClass)
-            Return
-        EndIf
-        MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] ordinary equip story safely rejected; normal armor reaction continues | actor=" + GetActorName(wearer) + " | class=" + armorClass)
-    ElseIf alreadyTimedLocked && !chestTrapEquip && armorClass >= 1 && armorClass <= 4
-        MMELog.MasterDiagnostic("[MME Extensions Armor Introduction] repeat story skipped for existing timed-lock equip | actor=" + GetActorName(wearer) + " | class=" + armorClass)
     EndIf
     If dwemerEquip
         String dwemerEquipEvent = "reequip"
-        If !dwemerSeen
+        If !MMEArmorIntroduction.HasSeenArmor(wearer, 4, equippedArmor)
             dwemerEquipEvent = "firstEquip"
             MMEArmorIntroduction.MarkSeenArmor(wearer, 4, equippedArmor, "NPC/compatibility first equip narration")
         EndIf
@@ -1866,7 +1845,7 @@ Event OnArmorEquipped(String eventName, String pluginName, Float localArmorForm,
         EndIf
         Return
     EndIf
-    MMEArmorScript.HandleArmorEquipped(wearer, equippedArmor)
+    MMEArmorScript.HandleClassifiedEquip(wearer, equippedArmor, False, milkController, armorClass)
     If chestTrapEquip
         MMEChestArmorTrap.ClearTrapEquip(wearer, "equip handler complete")
     EndIf
@@ -1913,46 +1892,42 @@ EndEvent
 
 ; Waits for MME, validates a real false-to-true transition, and publishes it once.
 Function CheckMilkmaidCreation(Actor candidate, String source, Bool ownsPendingMarker = True, Bool narrateCreation = True)
-    If candidate != None && candidate == Game.GetPlayer()
-        RefreshNewMilkMaidDialogueAvailability(IsMMESexLabBreastfeedingAvailable())
-    EndIf
-    ; This routine reconciles several creation signals that may arrive in either
-    ; order. MilkQUEST membership is authoritative; effect/pending markers only
-    ; explain whether conversion is still underway and who may clear the state.
-    Bool diagnostic = MMELog.IsDiagnosticEnabled()
-    If candidate == None
-        If diagnostic
-            MMELog.Diagnostic("Milkmaid Creation: failed - actor missing")
-        EndIf
-        Return
-    EndIf
-    If StorageUtil.GetIntValue(candidate, KnownMilkmaidKey, 0) == 1
-        If diagnostic
-            MMELog.Diagnostic("Milkmaid Creation: " + GetActorName(candidate) + " was already a Milkmaid")
-        EndIf
-        Return
-    EndIf
-    If ownsPendingMarker && StorageUtil.GetIntValue(candidate, PendingMilkmaidKey, 0) == 1
+    If !candidate || IsKnownMilkmaid(candidate)
         Return
     EndIf
     If ownsPendingMarker
+        If StorageUtil.GetIntValue(candidate, PendingMilkmaidKey, 0) == 1
+            Return
+        EndIf
         StorageUtil.SetIntValue(candidate, PendingMilkmaidKey, 1)
     EndIf
+    ; Public requests may arrive before MME assigns a slot. Confirmed assignments need no wait.
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
+    Bool confirmed = IsMMEMilkMaid(candidate)
     If diagnostic
-        MMELog.Diagnostic("Milkmaid Creation: detected " + source + " on " + GetActorName(candidate))
+        MMELog.Diagnostic("Milkmaid Creation: detected " + source + " on " + GetActorName(candidate) + " | registered=" + confirmed)
     EndIf
-    Utility.Wait(1.5)
-    If ownsPendingMarker
+    If !confirmed
+        Utility.Wait(1.5)
+        confirmed = IsMMEMilkMaid(candidate)
+    EndIf
+    If ownsPendingMarker && !StorageUtil.GetIntValue(candidate, EffectOwnedMilkmaidKey, 0)
         StorageUtil.UnsetIntValue(candidate, PendingMilkmaidKey)
     EndIf
-    If !IsMMEMilkMaid(candidate)
+    If !confirmed
         If diagnostic
-            MMELog.Diagnostic("Milkmaid Creation: conversion failed for " + GetActorName(candidate))
+            MMELog.Diagnostic("Milkmaid Creation: awaiting or declined | actor=" + candidate)
         EndIf
         Return
     EndIf
-    StorageUtil.SetIntValue(candidate, KnownMilkmaidKey, 1)
-    ; Report each new Milk Maid once, regardless of how she became one. Forced conversions can announce her as the animation starts.
+    ; Two callbacks may wake on the same frame. Only the first publishes the event.
+    If StorageUtil.AdjustIntValue(candidate, KnownMilkmaidKey, 1) != 1
+        StorageUtil.SetIntValue(candidate, KnownMilkmaidKey, 1)
+        Return
+    EndIf
+    If candidate == Game.GetPlayer()
+        RefreshNewMilkMaidDialogueAvailability(IsMMESexLabBreastfeedingAvailable())
+    EndIf
     MMEReactionSounds.PlayNewMilkMaidMoan(candidate)
     If diagnostic
         MMELog.Diagnostic("MME Extensions - " + GetActorName(candidate) + " is a new Milkmaid!")
@@ -1993,6 +1968,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
     NextOutfitRecheck = 0.0
     If reason == "load"
         ; Existing saves do not reliably rerun quest/effect initialization.
+        MMEMilkBoost.EnsureArmorDefaults()
         RegisterLeakEvents()
         MilkFXBelow = new Actor[128]
         RefreshFeedingAction(False)

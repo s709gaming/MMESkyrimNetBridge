@@ -49,11 +49,14 @@ class SavedArmorCalls(unittest.TestCase):
         self.assertFalse(ns['TryPresentation']('actor', 'armor', 'legacy', True, 2))
         self.assertEqual(calls, [('actor', 'armor', 'legacy', True, 2, False)])
 
-    def test_controller_uses_distinct_context_entries(self):
+    def test_controller_reuses_resolved_class(self):
         for path in [ROOT / 'Source/Scripts/MMEAlertsController.psc', ROOT / 'fomod/choices/ostim-only/Source/Scripts/MMEAlertsController.psc']:
             source = path.read_text()
-            self.assertIn('TryAutomaticEquipContext(wearer, equippedArmor, initialLock)', source)
-            self.assertIn('TryTrapEquipContext(wearer, equippedArmor, "Automatic Trap Equip", initialLock)', source)
+            event = source.split('Event OnArmorEquipped(', 1)[1].split('EndEvent', 1)[0]
+            self.assertEqual(1, event.count('MMEArmorScript.ClassifyArmor('))
+            self.assertEqual(1, event.count('MMEArmorIntroduction.TryEquipStory('))
+            self.assertIn('armorClass >= 1 && armorClass <= 4', event)
+            self.assertIn('armorClass, initialLock, repeatTrap, repeatOrdinary', event)
             self.assertNotRegex(source, r'MMEArmorIntroduction\.TryAutomatic\(')
             self.assertNotRegex(source, r'MMEArmorIntroduction\.TryTrapIntroduction\(')
 

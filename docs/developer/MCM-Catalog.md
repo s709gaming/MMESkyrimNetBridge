@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 339 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 345 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -147,7 +147,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 
 | Setting and key | What it does | Default | Options | Scope |
 |---|---|---|---|---|
-| Milk Raises Arousal<br>`arousal.enableMilkDrinkArousal` | Optionally raise arousal after drinking recognized milk. The nearby Arousal Reactions monitor remains observational. Default gain is 0. Requires an arousal mod. | On | Off / On | Shared |
+| Milk Raises Arousal<br>`arousal.enableMilkDrinkArousal` | Raise arousal after drinking milk. Set the amount below. Armor effects have their own settings. Requires an arousal mod. | On | Off / On | Shared |
 | Arousal Per Milk<br>`arousal.milkDrinkArousal` | Choose how much arousal drinking milk adds. | 10.0 | 0–100 points, step 1 | Shared |
 | Enable Arousal Reactions<br>`arousal.enableArousalEffects` | Every five seconds, pick up to one nearby adult humanoid whose arousal just passed a threshold. You can be chosen too. Requires an arousal mod. | On | Off / On | Shared |
 | Show Arousal Notifications<br>`arousal.enableArousalEffectNotifications` | Show one random sex-appropriate notification for the selected actor and arousal tier. Default on. | On | Off / On | Shared |
@@ -197,6 +197,9 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Living / parasite armor - Base Effect Interval<br>`effects.armorInjectionInterval` | Set the base delay between checks in game-time hours. The maximum is 36 game days. | 12.0 | 1–864 game hours, step 1 | Shared |
 | Living / parasite armor - Interval Variation (+/-)<br>`effects.armorInjectionVariation` | Randomly subtract or add up to this many game-time hours. The final interval never falls below one hour. | 4.0 | 0–12 game hours, step 1 | Shared |
 | Living / parasite armor - Effect Chance<br>`effects.armorInjectionChance` | Set each eligible Milk Maid's independent chance to be affected during a check. | 100 | 0–100 %, step 5 | Shared |
+| Living / parasite armor - Milk Gain per Effect<br>`effects.livingEffectMilk` | Milk added each time this armor reacts. Zero also stops the level bonus. | 1.0 | 0–10 milk, step 1 | Shared |
+| Living / parasite armor - Arousal per Effect<br>`effects.livingEffectArousal` | Arousal added each time this armor reacts. Set to zero to turn it off. Requires an arousal mod. | 10.0 | 0–100 points, step 1 | Shared |
+| Living / parasite armor - Milk Maid Level Bonus<br>`effects.livingEffectLevel` | Add half the wearer's Milk Maid level to each milk gain. | On | Off / On | Shared |
 | Living / parasite armor - Show Effect Notifications<br>`effects.enableArmorInjectionNotifications` | Show one flavor notification per successful cycle, with '...and others.' when several Milk Maids are affected. | On | Off / On | Shared |
 | Living / parasite armor - Tentacle Effect Sounds<br>`effects.enableArmorInjectionSounds` | Play a random low sound when the wearer gets an effect message. Uses the main sound settings and works independently of SkyrimNet. | On | Off / On | Shared |
 | Living / parasite armor - Enable Narration<br>`effects.enableArmorInjectionNarration` | Let the wearer comment through SkyrimNet when the armor takes effect. Messages and armor effects work either way. | On | Off / On | Shared |
@@ -206,6 +209,9 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Dwemer armor - Base Effect Interval<br>`effects.dwemerEffectInterval` | Set the independent base delay between Dwemer checks in game-time hours. | 12.0 | 1–864 game hours, step 1 | Shared |
 | Dwemer armor - Interval Variation (+/-)<br>`effects.dwemerEffectVariation` | Randomly subtract or add this many game-time hours. The final interval never falls below one hour. | 4.0 | 0–12 game hours, step 1 | Shared |
 | Dwemer armor - Effect Chance<br>`effects.dwemerEffectChance` | Set each eligible Dwemer Armor wearer's independent chance to be affected during a check. | 100 | 0–100 %, step 5 | Shared |
+| Dwemer armor - Milk Gain per Effect<br>`effects.dwemerEffectMilk` | Milk added each time this armor reacts. Zero also stops the level bonus. | 1.0 | 0–10 milk, step 1 | Shared |
+| Dwemer armor - Arousal per Effect<br>`effects.dwemerEffectArousal` | Arousal added each time this armor reacts. Set to zero to turn it off. Requires an arousal mod. | 10.0 | 0–100 points, step 1 | Shared |
+| Dwemer armor - Milk Maid Level Bonus<br>`effects.dwemerEffectLevel` | Add half the wearer's Milk Maid level to each milk gain. | On | Off / On | Shared |
 | Dwemer armor - Show Effect Notifications<br>`effects.enableDwemerEffectNotifications` | Show a message when the Dwemer effect succeeds. | On | Off / On | Shared |
 | Dwemer armor - Dwemer Effect Sounds<br>`effects.enableDwemerEffectSounds` | Play the existing low reaction sound on the notification wearer. Uses the global sound toggle and volume. | On | Off / On | Shared |
 | Dwemer armor - Enable Narration<br>`effects.enableDwemerEffectNarration` | Let the focused Dwemer Armor wearer react through SkyrimNet after a successful effect. | On | Off / On | Shared |

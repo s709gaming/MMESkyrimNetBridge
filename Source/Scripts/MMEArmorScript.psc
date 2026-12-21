@@ -1003,19 +1003,21 @@ Function HandleFamiliarArmorEquipped(Actor wearer, Armor equippedArmor) Global
 EndFunction
 
 Function HandleArmorEquipInternal(Actor wearer, Armor equippedArmor, Bool suppressPresentation) Global
-    ; Phase 1: classify the exact native equip-event ARMO and reject unsupported
-    ; items before resolving settings, sounds, animations, or Skyrim.Net work.
+    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    Int armorClass = ClassifyArmor(milkController, equippedArmor, "equip", wearer)
+    HandleClassifiedEquip(wearer, equippedArmor, suppressPresentation, milkController, armorClass)
+EndFunction
+
+Function HandleClassifiedEquip(Actor wearer, Armor equippedArmor, Bool suppressPresentation, MilkQUEST milkController, Int armorClass) Global
     Bool diagnostic = GetArmorDiagnostic()
     String role = "NPC"
     If wearer == Game.GetPlayer()
         role = "PLAYER"
     EndIf
-    ReportArmor(diagnostic, "detected | actor=" + GetActorName(wearer) + " | role=" + role + " | armor=" + GetArmorName(equippedArmor))
-
-    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    Int armorClass = ClassifyArmor(milkController, equippedArmor, "equip", wearer)
     String armorType = GetArmorTypeLabel(armorClass)
-    ReportArmor(diagnostic, "identified=" + armorType)
+    If diagnostic
+        ReportArmor(True, "detected | actor=" + GetActorName(wearer) + " | role=" + role + " | armor=" + GetArmorName(equippedArmor) + " | identified=" + armorType)
+    EndIf
 
     ; Equip-time configurable stripping for the player. When the override is on,
     ; a freshly worn ordinary body armor is evaluated immediately so an
@@ -1030,7 +1032,9 @@ Function HandleArmorEquipInternal(Actor wearer, Armor equippedArmor, Bool suppre
     EndIf
 
     If armorClass == 0
-        NotifyArmorDebug(diagnostic, role + " | Unsupported | " + GetArmorName(equippedArmor))
+        If diagnostic
+            NotifyArmorDebug(True, role + " | Unsupported | " + GetArmorName(equippedArmor))
+        EndIf
         Return
     EndIf
     If armorClass == 4

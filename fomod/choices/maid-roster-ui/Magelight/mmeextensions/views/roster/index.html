@@ -140,7 +140,7 @@ window.setRoster=function(payload){
     const slot=document.createElement('span'),button=cell('button',icons[kind]||(kind.startsWith('mode_')?'\u{1f916}':kind==='self'?'\u{1f42e}':kind==='patron'?'\u{1f465}':'\u{1f95b}'));slot.className='action-slot';button.className='icon-button';button.setAttribute('aria-label',label);
     if(kind==='patron'||kind==='follow'||kind==='resume')button.setAttribute('data-art',kind==='patron'?'patron':'follow');
     button.disabled=blocked||typeof maid.token!=='string';
-    let description=kind==='self'?'Self Milk: start self-milking.':label+': use milk from the player inventory. Lactacid is preferred only for confirmed Milk Maids. If no eligible milk is owned, the Free Jug cheat can supply ordinary milk.';
+    let description=kind==='self'?'Self Milk: start self-milking.':label+' from your pack. Lactacid first.';
     if(customDescription)description=customDescription;
     if(button.disabled){
      const order=(maid.order||'').toLowerCase();
@@ -151,7 +151,7 @@ window.setRoster=function(payload){
      else if(order===kind)reason=({follow:'Already following you.',work:'Already working here.',wait:'Already waiting here.'})[kind]||reason;
      else if(maid.blocked==='combat')reason='Wait until combat ends.';
      else if(maid.blocked==='inactive')reason='This Milk Maid is no longer active.';
-     else if(icons[kind]&&maid.nearby===0)reason='Move closer and stay in the same area to give orders.';
+     else if(icons[kind]&&maid.nearby===0)reason='Bring her here with Teleport first.';
      else if(!available)reason='Move closer to this Milk Maid and refresh.';
      else if(kind==='patron'&&maid.canOfferMilk===0)reason='She needs more milk for the enabled services.';
      else if(kind==='self'&&maid.selfReason)reason=maid.selfReason;
@@ -164,17 +164,17 @@ window.setRoster=function(payload){
    }
    const available=maid.available===1||maid.available===true;const player=maid.player===1||maid.player===true;
    actionButton(player?'Drink':'Give Milk','drink',!available);actionButton('Self Milk','self',!available||maid.selfReason!=='');
-   const modeButton=actionButton('MME milking mode: '+modeLabel,auto?'mode_manual':'mode_auto',!validMode||modeReason!=='','Original MME milking mode: '+modeLabel+'. Click to set '+(auto?'Manual':'Auto')+'. Mirrors the original MME setting only; Extensions Auto Self-Milking is separate. Updates here without starting a milking action.');
+   const modeButton=actionButton('Milking: '+modeLabel,auto?'mode_manual':'mode_auto',!validMode||modeReason!=='','Switch to '+(auto?'manual':'automatic')+' milking in MME.');
    if(!player)actionButton('Find a Patron','patron',!available||maid.canOfferMilk===0,'Find a Patron. Offer a service to a nearby customer.');
    if(!player&&maid.order){
     group=document.createElement('div');group.className='actions orders';actionCell.appendChild(group);
     const duty=maid.order.toLowerCase();
     const external=duty==='external',member=duty!=='none'&&!external;
-    const near=available&&maid.nearby!==0;
+    const near=maid.nearby===1||maid.nearby===true;
     const resume=member&&duty!=='follow';
-    actionButton(resume?'Resume following':'Follow',resume?'resume':'follow',external||duty==='follow'||!near,'Follow the player as a Milk Maid.');
-    actionButton('Work Here','work',external||!near||duty==='work','Stay here and find patrons. No need to follow first.');
-    actionButton('Wait Here','wait',external||!near||duty==='wait','Wait here. No need to follow first.');
+    actionButton(resume?'Resume following':'Follow',resume?'resume':'follow',external||duty==='follow'||!near,'Come with me.');
+    actionButton('Work Here','work',external||!near||duty==='work','Find patrons here.');
+    actionButton('Wait Here','wait',external||!near||duty==='wait','Stay here until called.');
     actionButton('Teleport to Me','teleport',external,'Bring her to you without changing her assignment.');
     actionButton('Collect Gold','collect',false,'Take all the gold she carries.');
    }

@@ -12,12 +12,29 @@ def script(name):
 
 
 class MenuSettings(unittest.TestCase):
+    def test_armor_upgrade_and_independent_gains(self):
+        folder = Path(__file__).resolve().parents[1] / "Source/Scripts"
+        script = lambda name: (folder / (name + ".psc")).read_text(encoding="utf-8-sig")
+        load = script("MMEAlertsController").split("Event OnNativeLifecycle",1)[1].split("EndEvent",1)[0]
+        self.assertIn("MMEMilkBoost.EnsureArmorDefaults()",load.split('If reason == "load"',1)[1].split("RegisterLeakEvents()",1)[0])
+        boost = script("MMEMilkBoost")
+        initialize = boost.split("Function EnsureArmorDefaults()",1)[1].split("EndFunction",1)[0]
+        self.assertLess(initialize.index('"armorGainsInitialized", 0'), initialize.index("SeedFamily("))
+        self.assertIn('If !JsonUtil.HasFloatValue(file, family + "Milk")',boost)
+        for owner,family in (("MMETentacleEffects","livingEffect"),("MMEDwemerEffects","dwemerEffect")):
+            code = script(owner)
+            self.assertIn(f'ApplyArmorGain(candidate, "{family}")',code)
+            self.assertIn(f'"{family}Arousal"',code)
+            self.assertIn("arousalGain > 0.0 &&",code)
+            self.assertNotIn("ApplyMilkDrinkBonusForActor(",code)
+            self.assertNotIn("ApplyConfiguredMilkArousalForActor(",code)
+
     def test_generated_menu_reference(self):
         from mcm_reference import outputs, settings
         for path, data in outputs().items():
             self.assertEqual(path.read_text(encoding="utf8"), data, path.name)
         rows = settings()
-        self.assertEqual(len(rows), 339)
+        self.assertEqual(len(rows), 345)
         self.assertTrue(all(all(row) for row in rows))
         self.assertEqual([row[1] for row in rows if row[5] == "Read only"], ["general.enableMMEExtensions"])
         self.assertEqual(sum(row[-1] == "This save" for row in rows), 62)

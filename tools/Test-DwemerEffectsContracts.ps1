@@ -16,7 +16,7 @@ function Assert-Contract([bool]$condition, [string]$message) {
 }
 
 Assert-Contract ($effect -match 'armorClass == 4' -and $effect -notmatch 'armorClass == 2 \|\| armorClass == 3') "Dwemer effects accept only independent armor class 4"
-Assert-Contract ($effect -match 'ApplyMilkDrinkBonusForActor' -and $effect -match 'ApplyConfiguredMilkArousalForActor') "Dwemer effects reuse the proven milk and arousal helpers"
+Assert-Contract ($effect.Contains('ApplyArmorGain(candidate, "dwemerEffect")') -and $effect.Contains('"dwemerEffectArousal"') -and $effect -match 'ApplyArousalAmountForActor' ) "Dwemer effects reuse the proven milk and arousal helpers"
 Assert-Contract ($effect -notmatch 'RegisterForUpdate|RegisterForSingleUpdate|Event OnUpdate') "new feature creates no independent polling loop"
 Assert-Contract ($controller -match 'NextDwemerEffectGameTime' -and $controller -match 'dwemerEffectDue' -and $controller -match 'MMEDwemerEffects\.RunEffectCheck\(nearbyActors') "controller owns the independent Dwemer deadline and shared scan"
 Assert-Contract ($mcm -match 'Return 13[6-9]|Return 1[4-9][0-9]' -and $mcm -match 'dwemerEffectMigration135' -and $mcm -match 'AddHeaderOption\("Dwemer Armor"\)') "MCM retains the parallel Dwemer section and migration"

@@ -107,7 +107,7 @@ greeting.Responses.Add(opening);
 var existing = opening.LinkTo.Select(x => x.FormKey).ToArray();
 mod.DialogTopics.Add(greeting);
 Dialogue("Invite", "Follow me on a milky adventure!", "Oh, absolutely! The girls are already bouncing with excitement!");
-Dialogue("Dismiss", "That's enough adventuring. You're free to go.", "Finally! These tits need a rest.");
+Dialogue("Dismiss", "Time to put the girls out to pasture. You're free to go!", "I'll miss you, but my cups could use a holiday!");
 
 void RequireUnassignedMaid(DialogResponses reply) {
     reply.Conditions.Add(Member(maid, 1));

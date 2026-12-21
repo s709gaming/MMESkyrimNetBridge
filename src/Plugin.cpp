@@ -188,7 +188,12 @@ namespace
         if (actor->IsDead() || actor->IsDisabled()) facts |= 2;
         if (!actor->Is3DLoaded()) facts |= 4;
         if (actor->IsInCombat()) facts |= 8;
-        if (actor->GetParentCell() != player->GetParentCell()) facts |= 16;
+        // A street can cross several cells. Only a door or another world separates orders.
+        const auto* cell = actor->GetParentCell();
+        const auto* here = player->GetParentCell();
+        if (!cell || !here || (cell != here && (cell->IsInteriorCell() || here->IsInteriorCell() ||
+            !player->GetWorldspace() || player->GetWorldspace() != actor->GetWorldspace())))
+            facts |= 16;
         if (actor->GetPosition().GetDistance(player->GetPosition()) > 2000.0F) facts |= 32;
         return facts;
     }

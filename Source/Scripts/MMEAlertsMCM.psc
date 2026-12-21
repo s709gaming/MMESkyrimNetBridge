@@ -260,6 +260,9 @@ Int armorInjectionOption
 Int armorInjectionIntervalOption
 Int armorInjectionVariationOption
 Int armorInjectionChanceOption
+Int livingEffectMilkOption
+Int livingEffectArousalOption
+Int livingEffectLevelOption
 Int armorInjectionNotificationOption
 Int armorInjectionSoundOption
 Int armorInjectionNarrationOption
@@ -269,6 +272,9 @@ Int dwemerEffectOption
 Int dwemerEffectIntervalOption
 Int dwemerEffectVariationOption
 Int dwemerEffectChanceOption
+Int dwemerEffectMilkOption
+Int dwemerEffectArousalOption
+Int dwemerEffectLevelOption
 Int dwemerEffectNotificationOption
 Int dwemerEffectSoundOption
 Int dwemerEffectNarrationOption
@@ -1206,6 +1212,7 @@ EndFunction
 
 ; Seeds new settings and runs one-time migrations without overriding later choices.
 Function EnsureDefaults()
+    MMEMilkBoost.EnsureArmorDefaults()
     MMEPatronService.UpgradeMinimum()
     MMEOriginalSettings.EnsurePreferredMilkDefault()
     MMEPostMilking.EnsureDefaults()
@@ -2583,6 +2590,9 @@ Event OnPageReset(String page)
     armorInjectionIntervalOption = -1
     armorInjectionVariationOption = -1
     armorInjectionChanceOption = -1
+    livingEffectMilkOption = -1
+    livingEffectArousalOption = -1
+    livingEffectLevelOption = -1
     armorInjectionNotificationOption = -1
     armorInjectionSoundOption = -1
     armorInjectionNarrationOption = -1
@@ -2592,6 +2602,9 @@ Event OnPageReset(String page)
     dwemerEffectIntervalOption = -1
     dwemerEffectVariationOption = -1
     dwemerEffectChanceOption = -1
+    dwemerEffectMilkOption = -1
+    dwemerEffectArousalOption = -1
+    dwemerEffectLevelOption = -1
     dwemerEffectNotificationOption = -1
     dwemerEffectSoundOption = -1
     dwemerEffectNarrationOption = -1
@@ -3202,7 +3215,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == arousalStatusOption
         SetInfoText(MMELocalization.Text("Shows whether SexLabAroused.esm is active."))
     ElseIf option == milkDrinkArousalOption
-        SetInfoText(MMELocalization.Text("Optionally raise arousal after drinking recognized milk. The nearby Arousal Reactions monitor remains observational. Default gain is 0."))
+        SetInfoText(MMELocalization.Text("Raise arousal after drinking milk. Set the amount below. Armor effects have their own settings."))
     ElseIf option == milkDrinkArousalAmountOption
         SetInfoText(MMELocalization.Text("Set optional arousal added per recognized milk drink. Default 0; this does not control the observational Arousal Reactions monitor."))
     ElseIf option == arousalEffectsOption
@@ -3265,6 +3278,12 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Set the base delay between checks in game-time hours. The maximum is 36 game days."))
     ElseIf option == armorInjectionVariationOption
         SetInfoText(MMELocalization.Text("Randomly subtract or add up to this many game-time hours. The final interval never falls below one hour."))
+    ElseIf option == livingEffectMilkOption
+        SetInfoText(MMELocalization.Text("Milk added each time this armor reacts. Zero also stops the level bonus."))
+    ElseIf option == livingEffectArousalOption
+        SetInfoText(MMELocalization.Text("Arousal added each time this armor reacts. Set to zero to turn it off. Requires an arousal mod."))
+    ElseIf option == livingEffectLevelOption
+        SetInfoText(MMELocalization.Text("Add half the wearer's Milk Maid level to each milk gain."))
     ElseIf option == armorInjectionChanceOption
         SetInfoText(MMELocalization.Text("Set each eligible Milk Maid's independent chance to be affected during a check."))
     ElseIf option == armorInjectionNotificationOption
@@ -3283,6 +3302,12 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Set the independent base delay between Dwemer checks in game-time hours."))
     ElseIf option == dwemerEffectVariationOption
         SetInfoText(MMELocalization.Text("Randomly subtract or add this many game-time hours. The final interval never falls below one hour."))
+    ElseIf option == dwemerEffectMilkOption
+        SetInfoText(MMELocalization.Text("Milk added each time this armor reacts. Zero also stops the level bonus."))
+    ElseIf option == dwemerEffectArousalOption
+        SetInfoText(MMELocalization.Text("Arousal added each time this armor reacts. Set to zero to turn it off. Requires an arousal mod."))
+    ElseIf option == dwemerEffectLevelOption
+        SetInfoText(MMELocalization.Text("Add half the wearer's Milk Maid level to each milk gain."))
     ElseIf option == dwemerEffectChanceOption
         SetInfoText(MMELocalization.Text("Set each eligible Dwemer Armor wearer's independent chance to be affected during a check."))
     ElseIf option == dwemerEffectNotificationOption
@@ -3721,6 +3746,9 @@ Event OnOptionSelect(Int option)
     ElseIf option == armorInjectionSoundOption
         ToggleMenuSwitch(option, "effects.enableArmorInjectionSounds")
         Return
+    ElseIf option == livingEffectLevelOption
+        ToggleMenuSwitch(option, "effects.livingEffectLevel")
+        Return
     ElseIf option == armorInjectionNotificationOption
         ToggleMenuSwitch(option, "effects.enableArmorInjectionNotifications")
         Return
@@ -3737,6 +3765,9 @@ Event OnOptionSelect(Int option)
         PreferenceChanged("enableDwemerEffects")
     ElseIf option == dwemerEffectSoundOption
         ToggleMenuSwitch(option, "effects.enableDwemerEffectSounds")
+        Return
+    ElseIf option == dwemerEffectLevelOption
+        ToggleMenuSwitch(option, "effects.dwemerEffectLevel")
         Return
     ElseIf option == dwemerEffectNotificationOption
         ToggleMenuSwitch(option, "effects.enableDwemerEffectNotifications")
@@ -4574,6 +4605,16 @@ Event OnOptionSliderOpen(Int option)
         SetSliderDialogDefaultValue(4.0)
         SetSliderDialogRange(0.0, 12.0)
         SetSliderDialogInterval(1.0)
+    ElseIf option == livingEffectMilkOption
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "livingEffectMilk", 1.0))
+        SetSliderDialogDefaultValue(1.0)
+        SetSliderDialogRange(0.0, 10.0)
+        SetSliderDialogInterval(1.0)
+    ElseIf option == livingEffectArousalOption
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "livingEffectArousal", 10.0))
+        SetSliderDialogDefaultValue(10.0)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(1.0)
     ElseIf option == armorInjectionChanceOption
         SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "armorInjectionChance", 100))
         SetSliderDialogDefaultValue(100.0)
@@ -4593,6 +4634,16 @@ Event OnOptionSliderOpen(Int option)
         SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectVariation", 4.0))
         SetSliderDialogDefaultValue(4.0)
         SetSliderDialogRange(0.0, 12.0)
+        SetSliderDialogInterval(1.0)
+    ElseIf option == dwemerEffectMilkOption
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectMilk", 1.0))
+        SetSliderDialogDefaultValue(1.0)
+        SetSliderDialogRange(0.0, 10.0)
+        SetSliderDialogInterval(1.0)
+    ElseIf option == dwemerEffectArousalOption
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectArousal", 10.0))
+        SetSliderDialogDefaultValue(10.0)
+        SetSliderDialogRange(0.0, 100.0)
         SetSliderDialogInterval(1.0)
     ElseIf option == dwemerEffectChanceOption
         SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "dwemerEffectChance", 100))
@@ -5156,6 +5207,14 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
         PreferenceChanged("armorInjectionVariation")
+    ElseIf option == livingEffectMilkOption
+        JsonUtil.SetFloatValue(SettingsFile, "livingEffectMilk", value)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValue(option, value, MMELocalization.Text("+{1} milk"))
+    ElseIf option == livingEffectArousalOption
+        JsonUtil.SetFloatValue(SettingsFile, "livingEffectArousal", value)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValue(option, value, "+{0}")
     ElseIf option == armorInjectionChanceOption
         JsonUtil.SetIntValue(SettingsFile, "armorInjectionChance", value as Int)
         JsonUtil.Save(SettingsFile, False)
@@ -5174,6 +5233,14 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0} game hours")
         PreferenceChanged("dwemerEffectVariation")
+    ElseIf option == dwemerEffectMilkOption
+        JsonUtil.SetFloatValue(SettingsFile, "dwemerEffectMilk", value)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValue(option, value, MMELocalization.Text("+{1} milk"))
+    ElseIf option == dwemerEffectArousalOption
+        JsonUtil.SetFloatValue(SettingsFile, "dwemerEffectArousal", value)
+        JsonUtil.Save(SettingsFile, False)
+        SetSliderOptionValue(option, value, "+{0}")
     ElseIf option == dwemerEffectChanceOption
         JsonUtil.SetIntValue(SettingsFile, "dwemerEffectChance", value as Int)
         JsonUtil.Save(SettingsFile, False)
@@ -6526,6 +6593,9 @@ Function DrawArmorEffectsPage()
     armorInjectionIntervalOption = AddSliderOption(MMELocalization.Text("Base Effect Interval"), JsonUtil.GetFloatValue(SettingsFile, "armorInjectionInterval", 12.0), MMELocalization.Text("{0} game hours"))
     armorInjectionVariationOption = AddSliderOption(MMELocalization.Text("Interval Variation (+/-)"), JsonUtil.GetFloatValue(SettingsFile, "armorInjectionVariation", 4.0), MMELocalization.Text("{0} game hours"))
     armorInjectionChanceOption = AddSliderOption(MMELocalization.Text("Effect Chance"), JsonUtil.GetIntValue(SettingsFile, "armorInjectionChance", 100), "{0}%")
+    livingEffectMilkOption = AddSliderOption(MMELocalization.Text("Milk Gain per Effect"), JsonUtil.GetFloatValue(SettingsFile, "livingEffectMilk", 1.0), MMELocalization.Text("+{1} milk"))
+    livingEffectArousalOption = AddSliderOption(MMELocalization.Text("Arousal per Effect"), JsonUtil.GetFloatValue(SettingsFile, "livingEffectArousal", 10.0), "+{0}")
+    livingEffectLevelOption = AddToggleOption(MMELocalization.Text("Milk Maid Level Bonus"), JsonUtil.GetIntValue(SettingsFile, "livingEffectLevel", 1) == 1)
     AddHeaderOption(MMELocalization.Text("Notifications"))
     armorInjectionNotificationOption = AddToggleOption(MMELocalization.Text("Show Effect Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNotifications", 1) == 1)
     armorInjectionSoundOption = AddToggleOption(MMELocalization.Text("Tentacle Effect Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionSounds", 1) == 1)
@@ -6539,6 +6609,9 @@ Function DrawArmorEffectsPage()
     dwemerEffectIntervalOption = AddSliderOption(MMELocalization.Text("Base Effect Interval"), JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectInterval", 12.0), MMELocalization.Text("{0} game hours"))
     dwemerEffectVariationOption = AddSliderOption(MMELocalization.Text("Interval Variation (+/-)"), JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectVariation", 4.0), MMELocalization.Text("{0} game hours"))
     dwemerEffectChanceOption = AddSliderOption(MMELocalization.Text("Effect Chance"), JsonUtil.GetIntValue(SettingsFile, "dwemerEffectChance", 100), "{0}%")
+    dwemerEffectMilkOption = AddSliderOption(MMELocalization.Text("Milk Gain per Effect"), JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectMilk", 1.0), MMELocalization.Text("+{1} milk"))
+    dwemerEffectArousalOption = AddSliderOption(MMELocalization.Text("Arousal per Effect"), JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectArousal", 10.0), "+{0}")
+    dwemerEffectLevelOption = AddToggleOption(MMELocalization.Text("Milk Maid Level Bonus"), JsonUtil.GetIntValue(SettingsFile, "dwemerEffectLevel", 1) == 1)
     AddHeaderOption(MMELocalization.Text("Notifications"))
     dwemerEffectNotificationOption = AddToggleOption(MMELocalization.Text("Show Effect Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectNotifications", 1) == 1)
     dwemerEffectSoundOption = AddToggleOption(MMELocalization.Text("Dwemer Effect Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectSounds", 1) == 1)
@@ -6546,11 +6619,11 @@ Function DrawArmorEffectsPage()
     dwemerEffectNarrationOption = AddToggleOption(MMELocalization.Text("Enable Narration"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectNarration", 1) == 1)
     dwemerEffectPlayerNarrationOption = AddToggleOption(MMELocalization.Text("Enable Player Narration"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectPlayerNarration", 1) == 1)
     dwemerEffectNarrationChanceOption = AddSliderOption(MMELocalization.Text("Narration Chance"), JsonUtil.GetIntValue(SettingsFile, "dwemerEffectNarrationChance", 100), "{0}%")
-    ; Shared settings occupy twelve rows in each column. Tier settings
+    ; Shared settings occupy fifteen rows in each column. Tier settings
     ; belong only to Living/Parasite and share rows by intensity.
-    SetCursorPosition(24)
+    SetCursorPosition(30)
     AddHeaderOption(MMELocalization.Text("Living / Parasite Tease Intensity"))
-    SetCursorPosition(25)
+    SetCursorPosition(31)
     AddHeaderOption(MMELocalization.Text("Living / Parasite Animation Durations"))
     ; Full labels keep Papyrus from borrowing lower-case tier names.
     String[] chanceLabels = new String[4]
@@ -6565,9 +6638,9 @@ Function DrawArmorEffectsPage()
     durationLabels[3] = MMELocalization.Text("Extreme Animation Duration")
     Int tierIndex = 0
     While tierIndex < 4
-        SetCursorPosition(26 + tierIndex * 2)
+        SetCursorPosition(32 + tierIndex * 2)
         tentacleChanceOptions[tierIndex] = AddSliderOption(chanceLabels[tierIndex], JsonUtil.GetIntValue(SettingsFile, MMETentacleTiers.ChanceKey(tierIndex + 1), MMETentacleTiers.DefaultChance(tierIndex + 1)), "{0}%")
-        SetCursorPosition(27 + tierIndex * 2)
+        SetCursorPosition(33 + tierIndex * 2)
         tentacleDurationOptions[tierIndex] = AddSliderOption(durationLabels[tierIndex], MMETentacleTiers.Duration(tierIndex + 1), MMELocalization.Text("{1} seconds"))
         tierIndex += 1
     EndWhile

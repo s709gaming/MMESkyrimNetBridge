@@ -37,7 +37,7 @@ Assert-Contract ([regex]::Matches($effects, 'MMEAlertsSkyrimNet\.NarrateTentacle
 Assert-Contract ($effects.IndexOf('MMEAlertsSkyrimNet.NarrateTentacleEffect(') -gt $effects.IndexOf('Debug.Notification(notificationText)')) 'handoff follows HUD and completed actor loop'
 Assert-Contract ($effects.Contains('Bool selectForNarration = focusActor == None || candidate == playerActor') -and !$effects.Contains('allowPlayerNarration')) 'narration follows HUD wearer without toggle-dependent NPC substitution'
 Assert-Contract ($effects.Contains('narrationMilkAdded = milkAdded') -and $effects.Contains('narrationArousalBefore = arousalBefore') -and $effects.Contains('narrationArousalSent = arousalSent')) 'narration wearer retains its own results'
-Assert-Contract ($effects.Contains('MMEMilkBoost.ApplyMilkDrinkBonusForActor(candidate, 1, False, False)') -and $effects.Contains('MMEArousalBridge.ApplyConfiguredMilkArousalForActor(candidate, "armor injection", False)')) 'existing effect calls remain unchanged'
+Assert-Contract ($effects.Contains('MMEMilkBoost.ApplyArmorGain(candidate, "livingEffect")') -and $effects.Contains('MMEArousalBridge.ApplyArousalAmountForActor(candidate, arousalGain, "armor injection", False)')) 'Living effects use their own gains'
 Assert-Contract ($builder.Contains('If milkIncreased && arousalIncreased') -and $builder.Contains('"effects_milkAndArousal"')) 'both-results branch selects its full template'
 Assert-Contract ($builder.Contains('ElseIf milkIncreased') -and $builder.Contains('"effects_milk"')) 'milk-only branch selects its full template'
 Assert-Contract ($builder.Contains('ElseIf arousalIncreased') -and $builder.Contains('"effects_arousal"')) 'arousal-only branch selects its full template'

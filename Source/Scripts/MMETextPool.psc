@@ -73,33 +73,36 @@ String Function Pick(String fileName, String pool, String fallbackText, Actor su
         reason = "canonical pool absent and no valid legacy stringList section"
     EndIf
     Int validCount = 0
-    Int index = 0
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
+    Int selected = -1
+    String result = fallbackText
     If reason == "" && count > 0
+        ; Read each entry once. Blanks do not get a chance in the draw.
+        String[] valid = Utility.CreateStringArray(count)
+        Int[] positions
+        If diagnostic
+            positions = Utility.CreateIntArray(count)
+        EndIf
+        Int index = 0
         While index < count
-            If !IsBlank(Entry(fileName, pool, index, ordinary))
+            String candidate = Entry(fileName, pool, index, ordinary)
+            If !IsBlank(candidate)
+                valid[validCount] = candidate
+                If diagnostic
+                    positions[validCount] = index
+                EndIf
                 validCount += 1
             EndIf
             index += 1
         EndWhile
-    EndIf
-    Int selected = -1
-    String result = fallbackText
-    If reason == "" && validCount > 0
-        Int rank = Utility.RandomInt(0, validCount - 1)
-        index = 0
-        While index < count && selected < 0
-            String candidate = Entry(fileName, pool, index, ordinary)
-            If !IsBlank(candidate)
-                If rank == 0
-                    selected = index
-                    result = candidate
-                EndIf
-                rank -= 1
+        If validCount > 0
+            Int rank = Utility.RandomInt(0, validCount - 1)
+            If diagnostic
+                selected = positions[rank]
             EndIf
-            index += 1
-        EndWhile
-        If selected < 0
-            reason = "pool changed during selection"
+            result = valid[rank]
+        Else
+            reason = "pool missing, empty, or without nonblank string entries"
         EndIf
     ElseIf reason == ""
         reason = "pool missing, empty, or without nonblank string entries"
@@ -109,6 +112,8 @@ String Function Pick(String fileName, String pool, String fallbackText, Actor su
     ElseIf validCount != count
         ReportFailure(fileName, pool, subject, "invalid entries skipped")
     EndIf
-    MMELog.MasterDiagnostic("[MME Text Pool] source=" + sourceLabel + " | file=" + fileName + " | pool=" + pool + " | format=" + sourceKind + " | count=" + count + " | valid=" + validCount + " | index=" + selected + " | actor=" + subject + " | fallback reason=" + reason)
+    If diagnostic
+        MMELog.MasterDiagnostic("[MME Text Pool] source=" + sourceLabel + " | file=" + fileName + " | pool=" + pool + " | format=" + sourceKind + " | count=" + count + " | valid=" + validCount + " | index=" + selected + " | actor=" + subject + " | fallback reason=" + reason)
+    EndIf
     Return result
 EndFunction

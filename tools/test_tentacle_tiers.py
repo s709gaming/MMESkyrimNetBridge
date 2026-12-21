@@ -198,8 +198,8 @@ class TierTests(unittest.TestCase):
         self.assertIn('MMEReactionAnimation.Reset',SOURCE)
         self.assertIn('"ZaZAPCHorFd"',SOURCE)
         effects=(ROOT/'Source/Scripts/MMETentacleEffects.psc').read_text()
-        self.assertIn('MMEMilkBoost.ApplyMilkDrinkBonusForActor(candidate, 1, False, False)',effects)
-        self.assertIn('MMEArousalBridge.ApplyConfiguredMilkArousalForActor(candidate, "armor injection", False)',effects)
+        self.assertIn('MMEMilkBoost.ApplyArmorGain(candidate, "livingEffect")',effects)
+        self.assertIn('MMEArousalBridge.ApplyArousalAmountForActor(candidate, arousalGain, "armor injection", False)',effects)
         self.assertNotIn('TryCreateMilkMaid',SOURCE)
     def test_master_logging_without_diagnostic_hud(self):
         self.assertIn('MMELog.MasterDiagnostic',SOURCE)

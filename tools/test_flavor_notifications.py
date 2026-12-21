@@ -21,7 +21,7 @@ class FacadeTests(unittest.TestCase):
             'StringUtil': NS(GetLength=len,Find=lambda text,needle,start=0:text.find(needle,start), Substring=lambda text,start,length=0:text[start:start+length] if length else text[start:]),
             'MMENarrationOverrides': NS(PersonalPool=lambda *args:self.personal,TraceSource=lambda *args:self.sources.append(args)),
             'JsonUtil': NS(JsonExists=lambda f:self.exists,IsGood=lambda f:self.good,GetErrors=lambda f:'test parse failure',IsPathObject=lambda f,path:path=='.',IsPathArray=lambda *args:isinstance(self.base,list) and self.member,PathCount=lambda *args:len(self.base),IsPathString=lambda *args:isinstance(self.base[0],str),GetPathStringValue=lambda *args:self.base[0]),
-            'Utility': NS(RandomInt=roll),
+            'Utility': NS(RandomInt=roll, CreateStringArray=lambda count:['']*count, CreateIntArray=lambda count:[0]*count),
             'IsBlank': lambda text:not text.strip(),
             'HasCanonicalMember': lambda *args:self.member,
             'Entry': lambda f,p,i,ordinary:self.base[i] if isinstance(self.base[i],str) else '',
@@ -30,7 +30,13 @@ class FacadeTests(unittest.TestCase):
             'CanonicalToken': lambda token: {'ACTOR':'actor','ActorName':'actor'}.get(token,token),
         }
         picker=(ROOT/'Source/Scripts/MMETextPool.psc').read_text(encoding='utf-8')
-        picker=re.sub(r'^\s*MMELog.MasterDiagnostic\(.*$', '', picker, flags=re.M)
+        # A bare Papyrus array declaration initializes to None.
+        picker=picker.replace("Int[] positions\n","Int[] positions = None\n")
+        # Papyrus automatically converts numbers in a message.
+        for key in ('count','validCount','selected'):
+            picker=picker.replace(' + '+key+' + ',' + str('+key+') + ')
+        self.traces=[]
+        self.ns['MMELog']=NS(IsDiagnosticEnabled=lambda:False,MasterDiagnostic=self.traces.append)
         exec(translate('Pick','fileName,pool,fallbackText,subject,sourceLabel',picker),self.ns)
         def pick(*args): self.calls.append(args); return self.ns['Pick'](*args)
         self.ns['MMETextPool']=NS(IsBlank=self.ns['IsBlank'],Pick=pick,ReportFailure=self.ns['ReportFailure'])
@@ -39,6 +45,17 @@ class FacadeTests(unittest.TestCase):
         self.ns['MMENarrationText']=NS(Render=self.ns['Render'])
         for name,params in [('Select','pool,subject'),('ValidTemplate','template,k1="",k2=""'),('Text','pool,fallbackText,subject=None,k1="",v1="",k2="",v2=""')]:
             exec(translate(name,params,SOURCE),self.ns)
+    def test_pool_indices_only_when_logging(self):
+        self.base = ['a','b']
+        def unexpected(count): self.fail("No index array needed when tracing is off")
+        self.ns['Utility'].CreateIntArray=unexpected
+        self.assertEqual(self.ns['Pick']('file','pool','fallback','name','label'),'b')
+        self.assertFalse(self.traces)
+        self.ns['Utility'].CreateIntArray=lambda count:[0]*count
+        self.ns['MMELog'].IsDiagnosticEnabled=lambda:True
+        self.assertEqual(self.ns['Pick']('file','pool','fallback','name','label'),'b')
+        self.assertIn('index=1',self.traces[0])
+
     def text(self):
         return self.ns['Text']('test','ORIGINAL {literal name}', 'NPC','actor','Maid {literal}','armorName','Armor } Snow')
     def test_single_base_no_random_picker_and_names_not_reparsed(self):

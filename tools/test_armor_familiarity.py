@@ -6,6 +6,9 @@ from test_tentacle_tiers import translate,Memory
 R=Path(__file__).resolve().parents[1]
 SOURCE=(R/'Source/Scripts/MMEArmorFamiliarity.psc').read_text()
 class Store(Memory):
+ def UnsetFormValue(self,a,k):self.values.pop((a,k),None)
+ UnsetFloatValue=UnsetFormValue
+ UnsetStringValue=UnsetFormValue
  def GetFormValue(self,a,k,default=None):return self.values.get((a,k),default)
  SetFormValue=Memory.SetFloatValue
  def GetStringValue(self,a,k,default=""):return self.values.get((a,k),default)
@@ -22,11 +25,30 @@ class Actor:
 class Familiarity(unittest.TestCase):
  def setUp(self):
   self.now=10.;self.store=Store();self.actor=Actor();self.item=Item();self.actor.worn=self.item
-  self.ns={'MMEItemAttachments':NS(Tag=lambda a,i:getattr(i,'tag',''),Reconcile=lambda a,milk:None),'Audit':lambda *a:None,'StorageUtil':self.store,'Utility':NS(GetCurrentGameTime=lambda:self.now),'Armor':NS(GetMaskForSlot=lambda _:4),'Math':NS(LogicalAnd=lambda a,b:a&b),'Game':NS(GetPlayer=lambda:self.actor)}
-  for name,args in [('IsBodyArmor','item'),('Seed','target,milk=None'),('Observe','actors'),('OnEquip','target, item'),('OnUnequip','target, item')]:exec(translate(name,args,re.sub(r"(?m)^([ \t]*)Armor (\w+) =",r"\1Actor \2 =",SOURCE.replace("Trace(","Audit("))),self.ns)
+  self.ns={'MMEItemAttachments':NS(Tag=lambda a,i:getattr(i,'tag',''),Reconcile=lambda a,milk:None),'Audit':lambda *a:None,'StorageUtil':self.store,'Utility':NS(GetCurrentGameTime=lambda:self.now,GetCurrentRealTime=lambda:self.now),'Armor':NS(GetMaskForSlot=lambda _:4),'Math':NS(LogicalAnd=lambda a,b:a&b),'Game':NS(GetPlayer=lambda:self.actor)}
+  for name,args in [('IsBodyArmor','item'),('Seed','target,milk=None'),('Observe','actors'),('BeforeTravel','target'),('OnEquip','target, item'),('OnUnequip','target, item')]:exec(translate(name,args,re.sub(r"(?m)^([ \t]*)(?:Armor|Form) (\w+) =",r"\1Actor \2 =",SOURCE.replace("Trace(","Audit("))),self.ns)
  def equip(self,item=None,actor=None):
   actor=actor or self.actor;item=item or self.item;actor.worn=item;return self.ns['OnEquip'](actor,item)
  def remove(self):self.actor.worn=None;self.ns['OnUnequip'](self.actor,self.item)
+ def test_travel_only_quiets_the_same_outfit_once(self):
+  self.equip();self.remove();self.now+=1
+  self.ns["BeforeTravel"](self.actor)
+  self.assertTrue(self.equip())
+  self.remove();self.now+=1
+  self.assertFalse(self.equip())
+  self.ns["BeforeTravel"](self.actor)
+  self.assertFalse(self.equip(Item("new")))
+ def test_travel_uses_current_fitting_even_if_save_only_remembers_dress(self):
+  self.equip();self.item.tag='1'
+  self.ns['BeforeTravel'](self.actor)
+  self.assertTrue(self.equip())
+  self.ns['BeforeTravel'](self.actor)
+  self.item.tag='2'
+  self.assertFalse(self.equip())
+ def test_travel_expires(self):
+  self.equip();self.remove();self.now+=1
+  self.ns["BeforeTravel"](self.actor);self.now+=6
+  self.assertFalse(self.equip())
  def test_first_equip_then_same(self):self.assertFalse(self.equip());self.assertTrue(self.equip())
  def test_seed_current_outfit_quietly(self):self.ns['Seed'](self.actor);self.assertTrue(self.equip())
  def test_continuously_worn_does_not_expire(self):self.equip();self.now+=100;self.assertTrue(self.equip())
@@ -74,8 +96,8 @@ class Familiarity(unittest.TestCase):
   c=(R/'Source/Scripts/MMEAlertsController.psc').read_text();e=c.split('Event OnArmorEquipped(',1)[1].split('EndEvent',1)[0]
   gate=e.index('If familiarEquip && !chestTrapEquip')
   for call in ['HandleCustomArmorEquipped','MMEMilkingEquipmentRefit.HandleArmorEquipped','TryLockRegisteredEquip']:self.assertLess(e.index(call),gate)
-  self.assertLess(gate,e.index('TryAutomatic'))
-  a=(R/'Source/Scripts/MMEArmorScript.psc').read_text();b=a.split('Function HandleArmorEquipInternal(',1)[1].split('EndFunction',1)[0]
+  self.assertLess(gate,e.index('TryEquipStory'))
+  a=(R/'Source/Scripts/MMEArmorScript.psc').read_text();b=a.split('Function HandleClassifiedEquip(',1)[1].split('EndFunction',1)[0]
   self.assertLess(b.index('EvaluateArmorStrippingForActor'),b.index('If suppressPresentation'));self.assertLess(b.index('If suppressPresentation'),b.index('PlayArmorEquipMoan'))
   for forbidden in ['RegisterForUpdate','Utility.Wait','SetActorValue','AddSpell']:self.assertNotIn(forbidden,SOURCE)
 if __name__=='__main__':unittest.main()

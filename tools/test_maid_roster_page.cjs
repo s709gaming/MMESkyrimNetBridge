@@ -24,7 +24,7 @@ for (const [order,expected] of Object.entries({
 window.setRoster({session:'3',rows:[{player:0,name:'Hulda',available:1,nearby:0,token:'3:0',order:'Wait'}]});
 const far=elements.rows.children[0].children[2].children[1].children;
 assert.deepEqual(far.map(x=>x.firstChild.disabled),[true,true,true,false,false]);
-window.setRoster({session:'4',rows:[{player:1,token:'4:0'},{player:0,name:'Hulda',available:1,token:'4:1',order:'Work'}]});
+window.setRoster({session:'4',rows:[{player:1,token:'4:0'},{player:0,name:'Hulda',available:0,nearby:1,token:'4:1',order:'Work'}]});
 assert.equal(elements.rows.children[0].children[2].children.length,1);
 const duty=elements.rows.children[1].children[2].children[1].children;
 assert.deepEqual(duty.map(x=>x.firstChild['aria-label']),['Resume following','Work Here','Wait Here','Teleport to Me','Collect Gold']);
@@ -58,7 +58,7 @@ assert.equal(slots[0].firstChild.textContent,'\u{1f95b}');assert.equal(slots[1].
 assert.equal(slots[1].tabindex,'0');assert(slots[1].firstChild.disabled);
 slots[1].listeners.focus();assert(!elements.tooltip.hidden);assert(elements.tooltip.textContent.includes('no milk available'));
 slots[1].listeners.blur();assert(elements.tooltip.hidden);
-slots[0].firstChild.listeners.focus();assert(elements.tooltip.textContent.includes('Lactacid'));assert(elements.tooltip.textContent.includes('ordinary milk'));
+slots[0].firstChild.listeners.focus();assert(elements.tooltip.textContent.includes('Lactacid'));assert(elements.tooltip.textContent.includes('from your pack'));
 elements.refresh.listeners.click();assert(elements.tooltip.hidden);assert.deepEqual(calls.pop(),['refresh','8']);
 slots[0].listeners.mouseenter();assert(!elements.tooltip.hidden);slots[0].listeners.mouseleave();assert(elements.tooltip.hidden);
 slots[1].listeners.focus();window.setRoster({session:'9',rows:[]});assert(elements.tooltip.hidden);
@@ -92,7 +92,7 @@ for(const [mode,pressed,next,label] of [[0,'false','mode_auto','Manual'],[2,'tru
  const actions=elements.rows.children[0].children[2].firstChild;
  assert.equal(actions.children.length,3);const robot=actions.children[2].firstChild;
  assert.equal(robot.textContent,'\u{1f916}');assert(!robot.disabled);assert.equal(robot['aria-pressed'],pressed);assert(robot['aria-label'].includes(label));
- robot.listeners.focus();assert(elements.tooltip.textContent.includes('Extensions Auto Self-Milking is separate'));
+ robot.listeners.focus();assert(elements.tooltip.textContent.includes('Switch to '+(mode===2?'manual':'automatic')+' milking in MME.'));
  const before=calls.length;robot.listeners.click();assert.deepEqual(calls[calls.length-1],['action','20|20:0|'+next]);assert.equal(calls.length,before+1);
  assert(actions.children.every(slot=>slot.firstChild.disabled));robot.listeners.click();assert.equal(calls.length,before+1);
 

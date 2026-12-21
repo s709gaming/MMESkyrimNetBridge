@@ -43,7 +43,7 @@ Bool Function StartRequest(Actor milkSource, Actor candidate) Global
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
 
     TraceStep("request target=" + GetActorIdentity(candidate))
-    If milkController != None && candidate != None
+    If diagnostic && milkController != None && candidate != None
         TraceStep("target state: maid=" + YesNo(MMEArmorScript.IsMMEMilkMaid(candidate, milkController)) + " slave=" + YesNo(MMEArmorScript.IsMMEMilkSlave(candidate, milkController)))
     EndIf
 
@@ -383,18 +383,8 @@ Bool Function TryCreateMilkMaidWithChestContext(Actor candidate, Bool chestCurse
         Return False
     EndIf
 
-    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    String failure = GetActionEligibilityFailure(candidate, milkController)
-    If failure != ""
-        FailAction(candidate, failure, IsUnexpectedActionFailure(failure))
-        Return False
-    EndIf
-    String animationFailure = MMEAnimationSafety.GetStartBlockReason(candidate, milkController, True)
-    If animationFailure != ""
-        FailAction(candidate, "The conversion animation is blocked: " + animationFailure + ".", False)
-        Return False
-    ElseIf !milkController.SexLab.IsValidActor(candidate)
-        FailAction(candidate, "SexLab does not consider the target valid for the conversion animation.", False)
+    If !candidate
+        FailAction(candidate, "No target actor was selected.", False)
         Return False
     EndIf
 
@@ -410,11 +400,11 @@ Bool Function TryCreateMilkMaidWithChestContext(Actor candidate, Bool chestCurse
     StorageUtil.SetIntValue(None, lockKey, 1)
     StorageUtil.SetFloatValue(None, lockTimeKey, now)
 
-    ; Repeat every mutable check after taking the global conversion lock.
-    milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    failure = GetActionEligibilityFailure(candidate, milkController)
+    ; Check the wearer and animation once, after claiming the conversion.
+    MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+    String failure = GetActionEligibilityFailure(candidate, milkController)
     If failure == ""
-        animationFailure = MMEAnimationSafety.GetStartBlockReason(candidate, milkController, True)
+        String animationFailure = MMEAnimationSafety.GetStartBlockReason(candidate, milkController, True)
         If animationFailure != ""
             failure = "The conversion animation is blocked: " + animationFailure + "."
         ElseIf !milkController.SexLab.IsValidActor(candidate)

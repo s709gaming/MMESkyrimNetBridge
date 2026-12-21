@@ -351,16 +351,18 @@ class Followers(unittest.TestCase):
 
 class FieldOrders(unittest.TestCase):
     def test_dashboard_range_preserves_other_blocks(self):
-        env = dict(MMEExtensionsNative=NS(FollowerFacts=lambda who, joining: who.facts),
-                   Game=NS(GetPlayer=lambda: None),
+        env = dict(MMEExtensionsNative=NS(FollowerFacts=lambda who, joining: who.facts,
+                                           RosterFacts=lambda who: who.area),
                    Math=NS(LogicalAnd=int.__and__, LogicalNot=int.__invert__))
         exec(translate("OrderFacts", "who,rosterOrder", (SCRIPTS / "MMEActorManager.psc").read_text()), env)
-        for bits in [1, 1|16, 1|32, 1|64, 1|256, 1|1024]:
-            maid = NS(facts=bits|128, GetDistance=lambda p: 2000)
-            self.assertEqual(env["OrderFacts"](maid, True), bits)
-            self.assertEqual(env["OrderFacts"](maid, False), bits|128)
-            maid.GetDistance = lambda p: 2001
-            self.assertEqual(env["OrderFacts"](maid, True), bits|128)
+        for bits in [1, 1|16, 1|64, 1|256, 1|1024]:
+            for distance in [0, 128]:
+                maid = NS(facts=bits|32|distance, area=1)
+                self.assertEqual(env["OrderFacts"](maid, True), bits)
+                self.assertEqual(env["OrderFacts"](maid, False), maid.facts)
+                for area in [0, 17]:
+                    maid.area = area
+                    self.assertEqual(env["OrderFacts"](maid, True), bits|32)
 
     def test_spoken_share_cannot_exceed_carried_or_earned(self):
         env = dict(StorageUtil=NS(GetIntValue=lambda who, key, default: who.earned),
@@ -405,10 +407,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 269)
+        self.assertEqual(sum(map(len, rows.values())), 275)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 281)
+        self.assertEqual(len(entries), 287)
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
@@ -422,7 +424,11 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 166)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 168)
+        for family in ("livingEffect", "dwemerEffect"):
+            self.assertEqual(entries[family + "Level"], "switch")
+            for gain in ("Milk", "Arousal"):
+                self.assertTrue(entries[family + gain].endswith("_slider"))
         self.assertNotIn("patronRequireFullness", entries)
         for bonus in ("patronDemandBonus", "patronCrazeBonus"):
             self.assertIn(bonus, limits["range|0|100|5|%"])

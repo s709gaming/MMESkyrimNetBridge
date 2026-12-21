@@ -4,6 +4,8 @@ Scriptname MMECoreTests Hidden
 ; Use temporary lists. The actor's saved data stays untouched.
 Int[] Function Run() Global
     Int[] results = new Int[2]
+    Check(results, MMEMilkBoost.ArmorGain(0.0, 100, True) == 0.0, "zero disables armor milk")
+    Check(results, MMEMilkBoost.ArmorGain(2.0, 5, True) == 4.5 && MMEMilkBoost.ArmorGain(2.0, 5, False) == 2.0, "armor level bonus")
     Check(results, MMEArmorConfirmation.Question("add:living") != MMEArmorConfirmation.Question("add:parasite") && MMEArmorConfirmation.Question("add:milk") != MMEArmorConfirmation.Question("add:dwemer"), "separate fitting offers")
     Check(results, MMEArmorConfirmation.Question("remove:milk") != MMEArmorConfirmation.Question("remove") && MMEArmorConfirmation.Question("unlock") != MMEArmorConfirmation.Question("refit"), "separate armor services")
     Check(results, MMEArmorConfirmation.Question("sell_all") == "" && !MMEArmorConfirmation.Valid(0), "only approved armor work")

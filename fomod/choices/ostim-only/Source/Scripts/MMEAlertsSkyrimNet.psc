@@ -1221,6 +1221,7 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
 
     Float cooldown = JsonUtil.GetFloatValue(settingsFile, "milkmaidCreatedNarrationCooldown", 60.0)
     Float now = Utility.GetCurrentRealTime()
+    ; A cooldown is live state. Saving the whole settings file here is unnecessary.
     Float last = JsonUtil.GetFloatValue(settingsFile, "lastMilkmaidCreatedNarrationRealTime", -1.0)
     If last > now
         last = -1.0
@@ -1261,7 +1262,6 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
         MMELog.MasterDiagnostic("[MMEAlert SkyrimNet] New Milk Maid player generation result " + queued + " (1=queued); no NPC fallback")
         If queued == 1
             JsonUtil.SetFloatValue(settingsFile, "lastMilkmaidCreatedNarrationRealTime", now)
-            JsonUtil.Save(settingsFile, False)
         EndIf
         If diagnostic
             MMELog.Diagnostic("New Milk Maid Narration: player generation result [" + queued + "]")
@@ -1280,7 +1280,6 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
     Int result = SkyrimNetApi.DirectNarration(content, milkMaid, listener)
     If result == 0
         JsonUtil.SetFloatValue(settingsFile, "lastMilkmaidCreatedNarrationRealTime", now)
-        JsonUtil.Save(settingsFile, False)
         If diagnostic
             MMELog.Diagnostic("New Milk Maid Narration: accepted [0] | cooldown " + (cooldown as Int) + "s")
         EndIf
