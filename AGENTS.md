@@ -78,6 +78,7 @@
 ## Design
 
 - **Context:** Use the research findings to plan how to implement the requested change.
+- **Dialog first:** Start dialogue as soon as the required checks pass. Defer work that doesn’t affect whether dialogue can start.
 - **Outcome:** Define how the finished feature or fix should behave.
 - **Approach:** Decide what needs to change, where, and how.
 - **Safeguards:** Account for potential problems and preserve existing functionality.
@@ -86,6 +87,7 @@
 ## Design Checks
 
 - **Considerations:** Review these items before implementation.
+  - **Logic inefficiencies:** Flag redundant checks and unnecessary waits that could delay script execution.
   - **Footprints:** Identify which details to log only when Papyrus logging is on.
   - **Alarms:** Identify failures to log even when logging is off. Avoid duplicate alerts.
   - **Script ownership:** Name the existing script responsible for the change or give the exact filename and purpose of a new script.
@@ -112,7 +114,7 @@
 - **Review:** Complete all three passes before finalizing. Fix issues as you find them.
 - **First:** Check that the change works as designed.
 - **Second:** Reread the request. Look for missed requirements, overlooked dependencies, and unintended effects.
-- **Third:** Remove leftovers, fix inconsistencies, and improve efficiency where the benefit is clear and within scope.
+- **Third:** Remove leftovers, fix inconsistencies, and audit script timing for redundant checks and avoidable delays.
 - **Recheck:** After any correction, repeat the affected checks and rebuild the package if needed.
 
 ## Finalize
