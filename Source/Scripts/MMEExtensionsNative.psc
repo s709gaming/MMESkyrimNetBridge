@@ -210,3 +210,6 @@ Int Function BeginMilkLeak(Actor target) Global Native
 Function EndMilkLeak(Actor target, Int token) Global Native
 
 Actor[] Function LoadedPatronWorkers(Actor[] roster) Global Native
+
+; Returns bottles delivered and status (0 done, 1 busy, 2 incomplete). Never retries.
+Int[] Function CollectMilk(Actor maid, FormList[] kinds, Form lactacid, Faction excluded, Bool sound) Global Native

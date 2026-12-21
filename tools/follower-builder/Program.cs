@@ -3,7 +3,12 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 
-const int count = 10;
+const int count = 19;
+// Saved games use aliases 1–10 for actors and 11–20 for their work locations.
+// Append new pairs and keep the old record allocator on its original sequence.
+static int ActorId(int slot) => slot <= 10 ? slot : 2 * slot - 1;
+static int PointId(int slot) => slot <= 10 ? slot + 10 : 2 * slot;
+uint extraReply = 0xB00;
 const string file = "MME Extensions - Followers.esp";
 var output = Path.GetFullPath(args.Single());
 Directory.CreateDirectory(Path.Combine(output, "SEQ"));
@@ -32,8 +37,8 @@ quest.Aliases.Add(new QuestAlias { ID = 0, Name = "Player", Type = QuestAlias.Ty
     ForcedReference = new FormLinkNullable<IPlacedGetter>(player) });
 Bind(0, "MMEActorManagerPlayerAlias");
 
-GlobalShort Gate(string name) {
-    var gate = new GlobalShort(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) { EditorID = name, Data = 0 };
+GlobalShort Gate(string name, int slot = 0) {
+    var gate = new GlobalShort(slot <= 10 ? mod.GetNextFormKey() : new FormKey(mod.ModKey, (uint)(0xA00 + slot)), SkyrimRelease.SkyrimSE) { EditorID = name, Data = 0 };
     mod.Globals.Add(gate);
     return gate;
 }
@@ -60,16 +65,16 @@ ConditionFloat Member(FormKey key, int value) {
 var gates = new GlobalShort[count + 1];
 for (int i = 1; i <= count; i++) {
     string suffix = i.ToString("D2");
-    var gate = gates[i] = Gate("MMEExt_FollowAllowed" + suffix);
-    var follow = MakePackage(mod.GetNextFormKey(), suffix, gate, 1, 180);
+    var gate = gates[i] = Gate("MMEExt_FollowAllowed" + suffix, i);
+    var follow = MakePackage(i <= 10 ? mod.GetNextFormKey() : new FormKey(mod.ModKey, (uint)(0xA20 + i)), suffix, gate, 1, 180);
     mod.Packages.Add(follow);
     var slot = new QuestAlias {
-        ID = (uint)i, Name = "MMEExt_ManagedActor" + suffix, Type = QuestAlias.TypeEnum.Reference,
+        ID = (uint)ActorId(i), Name = "MMEExt_ManagedActor" + suffix, Type = QuestAlias.TypeEnum.Reference,
         Flags = QuestAlias.Flag.Optional | QuestAlias.Flag.AllowReserved
     };
     slot.PackageData.Add(new FormLink<IPackageGetter>(follow.FormKey));
     quest.Aliases.Add(slot);
-    Bind(i, "MMEManagedActorAlias");
+    Bind(ActorId(i), "MMEManagedActorAlias");
 }
 
 Package MakePackage(FormKey key, string suffix, GlobalShort gate, int mode, float distance) {
@@ -114,7 +119,7 @@ void RequireUnassignedMaid(DialogResponses reply) {
     reply.Conditions.Add(new ConditionFloat { Data = new GetSleepingConditionData(), ComparisonValue = 0 });
     for (int i = 1; i <= count; ++i)
         reply.Conditions.Add(new ConditionFloat {
-            Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i }, ComparisonValue = 0
+            Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = ActorId(i) }, ComparisonValue = 0
         });
 }
 
@@ -156,10 +161,10 @@ void Dialogue(string action, string prompt, string reply) {
     if (action is "Wait" or "Resume" or "Work" or "Rest") {
         // One reply per slot pairs the speaker with her own movement gate.
         for (int i = 1; i <= count; ++i) {
-            var response = i == 1 ? info.DeepCopy() : info.Duplicate(mod.GetNextFormKey());
+            var response = i == 1 ? info.DeepCopy() : info.Duplicate(i <= 10 ? mod.GetNextFormKey() : new FormKey(mod.ModKey, extraReply++));
             response.EditorID += i.ToString("D2");
             response.Conditions.Add(new ConditionFloat {
-                Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i }, ComparisonValue = 1
+                Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = ActorId(i) }, ComparisonValue = 1
             });
             var state = Enabled(gates[i]);
             state.ComparisonValue = action switch { "Wait" => 1, "Resume" => 2, "Rest" => 3, _ => 0 };
@@ -189,7 +194,7 @@ void Dialogue(string action, string prompt, string reply) {
         if (memberOnly) {
             for (int i = 1; i <= count; i++) {
                 info.Conditions.Add(new ConditionFloat {
-                    Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = i },
+                    Data = new GetIsAliasRefConditionData { ReferenceAliasIndex = ActorId(i) },
                     ComparisonValue = 1, Flags = i < count ? Condition.Flag.OR : 0
                 });
             }
@@ -217,21 +222,21 @@ mod.Quests.Add(protection);
 foreach (var (mode, label, distance) in new[] { (2, "Close", 120), (3, "Far", 300) }) {
     for (int i = 1; i <= count; i++) {
         var gate = gates[i];
-        var pack = MakePackage(mod.GetNextFormKey(), $"{label}{i:D2}", gate, mode, distance);
-        if (pack.FormKey.ID != 0x81D + (mode - 2) * count + i)
+        var pack = MakePackage(i <= 10 ? mod.GetNextFormKey() : new FormKey(mod.ModKey, (uint)(0xA20 + (mode - 1) * 32 + i)), $"{label}{i:D2}", gate, mode, distance);
+        if (i <= 10 && pack.FormKey.ID != 0x81D + (mode - 2) * 10 + i)
             throw new InvalidDataException("Follow distance ID changed");
         mod.Packages.Add(pack);
-        quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(pack.FormKey));
+        quest.Aliases.Single(a => a.ID == ActorId(i)).PackageData.Add(new FormLink<IPackageGetter>(pack.FormKey));
     }
 }
 // Append new forms so existing saves keep every published ID.
 quest.NextAliasID = 2 * count + 1;
 for (int i = 1; i <= count; ++i) {
     quest.Aliases.Add(new QuestAlias {
-        ID = (uint)(count + i), Name = $"MMEExt_WaitPoint{i:D2}",
+        ID = (uint)(PointId(i)), Name = $"MMEExt_WaitPoint{i:D2}",
         Type = QuestAlias.TypeEnum.Reference, Flags = QuestAlias.Flag.Optional
     });
-    var sandbox = new Package(mod.GetNextFormKey(), SkyrimRelease.SkyrimSE) {
+    var sandbox = new Package(i <= 10 ? mod.GetNextFormKey() : new FormKey(mod.ModKey, (uint)(0xA80 + i)), SkyrimRelease.SkyrimSE) {
         EditorID = $"MMEExt_WaitHere{i:D2}", Type = Package.Types.Package,
         // Skyrim resolves the wait point against the package's owning quest.
         OwnerQuest = new FormLinkNullable<IQuestGetter>(quest.FormKey),
@@ -241,7 +246,7 @@ for (int i = 1; i <= count; ++i) {
         InteruptFlags = Package.InterruptFlag.HellosToPlayer | Package.InterruptFlag.ReactionToPlayerActions
     };
     sandbox.Data.Add(0, new PackageDataLocation { Location = new LocationTargetRadius {
-        Target = new LocationFallback { Type = LocationTargetRadius.LocationType.AliasForReference, Data = count + i },
+        Target = new LocationFallback { Type = LocationTargetRadius.LocationType.AliasForReference, Data = PointId(i) },
         Radius = 512
     }});
     foreach (sbyte key in new sbyte[] {14, 1, 3, 4, 5, 6, 31, 7, 25, 27})
@@ -262,7 +267,7 @@ for (int i = 1; i <= count; ++i) {
     sandbox.Conditions.Add(Member(current, 0));
     sandbox.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
     mod.Packages.Add(sandbox);
-    quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(sandbox.FormKey));
+    quest.Aliases.Single(a => a.ID == ActorId(i)).PackageData.Add(new FormLink<IPackageGetter>(sandbox.FormKey));
 }
 Dialogue("Wait", "Stay here and give those melons a little rest.", "Finally! These girls have been bouncing halfway across Skyrim!");
 Dialogue("Resume", "Come on, let's get those melons moving!", "Lead the way! I'll bring the refreshments!");
@@ -291,7 +296,7 @@ safety.Effects.Add(new Effect { BaseEffect = new FormLinkNullable<IMagicEffectGe
     Data = new EffectData { Magnitude = 65535 } });
 mod.Spells.Add(safety);
 for (int i = 1; i <= count; i++) {
-    var hold = new Package(new FormKey(mod.ModKey, (uint)(0x9D0 + i)), SkyrimRelease.SkyrimSE) {
+    var hold = new Package(new FormKey(mod.ModKey, (uint)((i <= 10 ? 0x9D0 : 0xAA0) + i)), SkyrimRelease.SkyrimSE) {
         EditorID = $"MMEExt_TakeCover{i:D2}", Type = Package.Types.Package,
         PackageTemplate = new FormLink<IPackageGetter>(FormKey.Factory("0503D0:Skyrim.esm")),
         Flags = Package.Flag.IgnoreCombat | Package.Flag.WeaponsUnequipped,
@@ -309,9 +314,13 @@ for (int i = 1; i <= count; i++) {
     hold.Conditions.Add(Member(current, 0));
     hold.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
     mod.Packages.Add(hold);
-    quest.Aliases.Single(a => a.ID == i).PackageData.Add(new FormLink<IPackageGetter>(hold.FormKey));
+    quest.Aliases.Single(a => a.ID == ActorId(i)).PackageData.Add(new FormLink<IPackageGetter>(hold.FormKey));
 }
-mod.ModHeader.Stats.NextFormID = Math.Max(mod.ModHeader.Stats.NextFormID, 0x9DDu);
+mod.ModHeader.Stats.NextFormID = Math.Max(mod.ModHeader.Stats.NextFormID, extraReply);
+// Keep the alias table ordered for both indexed and ID-based lookups.
+var ordered = quest.Aliases.OrderBy(a => a.ID).ToList();
+quest.Aliases.Clear();
+quest.Aliases.AddRange(ordered);
 mod.WriteToBinary(path);
 var check = SkyrimMod.CreateFromBinary(path, SkyrimRelease.SkyrimSE);
 var q = check.Quests.Single(x => x.FormKey == quest.FormKey);
@@ -352,22 +361,22 @@ foreach (var action in new[] { "Wait", "Work" }) {
         !rules.Any(c => c.Data is GetPlayerTeammateConditionData && c.ComparisonValue == 0) ||
         !rules.Any(c => c.Data is GetSleepingConditionData && c.ComparisonValue == 0) ||
         !rules.Any(c => c.Data is IsChildConditionData && c.ComparisonValue == 0) ||
-        !Enumerable.Range(1, count).All(i => rules.Any(c => c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == i && c.ComparisonValue == 0)))
+        !Enumerable.Range(1, count).All(i => rules.Any(c => c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == ActorId(i) && c.ComparisonValue == 0)))
         throw new InvalidDataException($"Invalid first {action} order");
 }
 for (int i = 1; i <= count; i++) {
-    var slot = q.Aliases.Single(a => a.ID == i);
-    if (slot.PackageData.Count != 5 || slot.PackageData[4].FormKey.ID != 0x9D0 + i) throw new InvalidDataException("Missing distance");
+    var slot = q.Aliases.Single(a => a.ID == ActorId(i));
+    if (slot.PackageData.Count != 5 || slot.PackageData[4].FormKey.ID != (i <= 10 ? 0x9D0 : 0xAA0) + i) throw new InvalidDataException("Missing distance");
     var waitPack = check.Packages.Single(p => p.FormKey == slot.PackageData[3].FormKey);
     var point = ((PackageDataLocation)waitPack.Data[0]).Location!;
-    if (waitPack.FormKey.ID != 0x831 + i || waitPack.OwnerQuest.FormKey != q.FormKey || point.Radius != 512 ||
+    if (waitPack.FormKey.ID != (i <= 10 ? 0x831 : 0xA80) + i || waitPack.OwnerQuest.FormKey != q.FormKey || point.Radius != 512 ||
         point.Target is not LocationFallback { Type: LocationTargetRadius.LocationType.AliasForReference } alias ||
-        alias.Data != count + i || ((ConditionFloat)waitPack.Conditions[1]).ComparisonValue != 2)
+        alias.Data != PointId(i) || ((ConditionFloat)waitPack.Conditions[1]).ComparisonValue != 2)
         throw new InvalidDataException($"Invalid wait point for slot {i}");
     foreach (var action in new[] {"Wait", "Resume", "Work", "Rest"}) {
         var replies = check.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).Responses;
         var reply = replies.Single(r => r.Conditions.Any(c => c is ConditionFloat { ComparisonValue: 1 } &&
-            c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == i));
+            c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == ActorId(i)));
         var gateValue = action switch { "Wait" => 1, "Resume" => 2, _ => 3 };
         if (replies.Count != count + (action is "Wait" or "Work" ? 1 : 0) || ((ConditionFloat)reply.Conditions[3]).ComparisonValue != gateValue ||
             ((GetGlobalValueConditionData)reply.Conditions[3].Data).Global.Link.FormKey != gates[i].FormKey)
@@ -386,7 +395,7 @@ for (int i = 1; i <= count; i++) {
     if (!shield.Flags.GetValueOrDefault().HasFlag(QuestAlias.Flag.Essential) || shield.PackageData.Count != 0 ||
         pack.EditorID != $"MMEExt_FollowPlayer{i:D2}" ||
         gate.Global.Link.FormKey != check.Globals.Single(g => g.EditorID == $"MMEExt_FollowAllowed{i:D2}").FormKey ||
-        q.VirtualMachineAdapter.Aliases.Single(a => a.Property.Alias == i).Scripts.Single().Name != "MMEManagedActorAlias")
+        q.VirtualMachineAdapter.Aliases.Single(a => a.Property.Alias == ActorId(i)).Scripts.Single().Name != "MMEManagedActorAlias")
         throw new InvalidDataException($"Wrong slot binding {i}");
 }
 uint questId = ((uint)check.ModHeader.MasterReferences.Count << 24) | q.FormKey.ID;

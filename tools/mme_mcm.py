@@ -800,10 +800,10 @@ def build_server(server):
 
     @mcp.tool(annotations=ACTION)
     async def mme_follower(
-        action: Annotated[Literal["follow", "wait", "work", "resume", "dismiss", "dismiss_all", "recheck", "trade", "teleport", "collect", "collect_all"], Field(description="Give a Milk Maid order. Collect takes all carried gold. Collect all includes distant NPC Milk Maids.")],
+        action: Annotated[Literal["follow", "wait", "work", "resume", "dismiss", "dismiss_all", "recheck", "trade", "teleport", "collect", "collect_all", "collect_all_milk"], Field(description="Give a Milk Maid order. Collect takes all carried gold. Collect_all takes gold and collect_all_milk takes carried milk bottles from all NPC Maids, even far away.")],
         stamp: Annotated[str, Field(description="Copy the current stamp from mme_follower_status.")],
         confirm: Confirm,
-        actor: Annotated[str | None, Field(description="NPC reference ID. Leave this out for dismiss_all or collect_all.")] = None,
+        actor: Annotated[str | None, Field(description="NPC reference ID. Leave this out for dismiss_all, collect_all or collect_all_milk.")] = None,
     ) -> dict[str, Any]:
         """Use a fresh roster stamp. Recheck asks the manager to review the assignment. Read status again for the result."""
         return await support("mme_follower", action=action, stamp=stamp, actor=actor, confirm=confirm)

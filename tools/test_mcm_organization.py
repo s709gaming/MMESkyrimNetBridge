@@ -36,7 +36,7 @@ assert 'SetPatronRequireFullness' not in service
 reset = MCM.split('Event OnPageReset(String page)')[1].split('EndEvent')[0]
 assert 'If Pages.Length != 11' in reset and 'SetPageNames()' in reset
 assert 'followerRows = None' not in reset
-for field, size in [('followerRows',11), ('movementSoundMenus',9), ('movementSoundVolumes',9),
+for field, size in [('followerRows',20), ('movementSoundMenus',9), ('movementSoundVolumes',9),
                     ('movementGroupMenus',3), ('tentacleChanceOptions',4), ('tentacleDurationOptions',4)]:
     assert f'{field} = Utility.CreateIntArray({size}, -1)' in reset
 assert 'new String[11]' in pages and 'Prostitution' in pages and 'MMEActorManagerAPI.Get()' not in pages and 'nimations' not in pages

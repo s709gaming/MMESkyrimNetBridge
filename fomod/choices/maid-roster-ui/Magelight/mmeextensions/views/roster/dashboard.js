@@ -356,7 +356,7 @@ function selectTab(tab){
   el(id+'-panel').hidden=id!==tab;
  }
  el('refresh').hidden=tab==='lore';
- el('collect-all').hidden=tab!=='roster'||el('collect-all').disabled;
+ for(const id of ['collect-all','collect-milk'])el(id).hidden=tab!=='roster'||el(id).disabled;
 }
 function showTab(tab){
  selectTab(tab);

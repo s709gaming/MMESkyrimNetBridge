@@ -12,7 +12,7 @@ Settings apply to the current save. Both switches default to On.
 | Follow Distance | Close by (120), Normal (180, default) or Far (300) in game units. Applies when MME controls movement. |
 | Essential Followers | Protects current and new followers. Dismissal or switching it off removes only this mod's protection. |
 
-The manager tracks up to ten NPCs independently of vanilla followers. Alias 0 belongs to the player. Aliases 1–10 on `MMEExt_ActorManager` hold the followers. Matching aliases on `MMEExt_FollowerProtection` grant Essential without editing the NPC's base record. Ship the ESP and SEQ together.
+The manager tracks up to 19 NPCs, one for each non-player Milk Maid slot, independently of vanilla followers. Alias 0 belongs to the player. On `MMEExt_ActorManager`, the original ten followers keep aliases 1–10 and their markers keep 11–20. Slots 11–19 use pairs 21/22 through 37/38 (actor, marker). Matching aliases on `MMEExt_FollowerProtection` grant Essential without editing the NPC's base record. Ship the ESP and SEQ together.
 
 ## Travel and combat
 
@@ -42,7 +42,7 @@ After loading or an activity, the manager selects the package for the saved orde
 
 Male Patron Chance applies to Work Here and Find a Patron. The default is 75% in steps of 5%. Only 0% and 100% exclude the other group. A retry keeps the original preference.
 
-Work uses the same 512-unit area as Wait. Changing between them keeps the marker. Resume and dismissal clear it. All three assignments share the ten follower slots. An outside movement owner suspends work.
+Work uses the same 512-unit area as Wait. Changing between them keeps the marker. Resume and dismissal clear it. All three assignments share the same 19 slots. An outside movement owner suspends work.
 
 The manager checks loaded workers on its existing roster update. Native code filters and shuffles candidates. The first confirmed service starts the shared cooldown. A rejected approach alone does not spend it. The default is two encounters every four game hours. A new group waits for the last one to finish.
 
@@ -71,7 +71,7 @@ NFF 2.8.6b can restore a movement package during startup after a very early dism
 ## MCP
 
 - Read `mme_follower_status` with `{}` for the roster or `{"actor":"0001A66E"}` for one NPC. Check `controls` and `essentialFollowers`. For one follower, compare `protectedByMME` with `essential`. An NPC can be essential for other reasons.
-- Send `mme_follower` the current `stamp`, `confirm` set to true and one `action`. Include `actor` for `follow`, `wait`, `work`, `resume`, `dismiss`, `trade`, `teleport`, `collect` or `recheck`. Omit it for `dismiss_all` and `collect_all`. A queued recheck needs a fresh status read.
+- Send `mme_follower` the current `stamp`, `confirm` set to true and one `action`. Include `actor` for `follow`, `wait`, `work`, `resume`, `dismiss`, `trade`, `teleport`, `collect` or `recheck`. Omit it for `dismiss_all`, `collect_all` (gold) and `collect_all_milk` (bottles). A queued recheck needs a fresh status read.
 - Refresh the stamp after an order, setting change or reload. If the roster is busy, read it again. Use `mme_mcm` with `general.followerControls` or `general.essentialFollowers` for the switches. Set `general.followDistance` to `Close`, `Normal` or `Far`.
 - Read `assignment` for the saved order. A waiting Maid reports `anchor` and `anchorDistance`. Gate 0 pauses movement, 1 follows, 2 waits, 3 works and 4 holds position in combat. `coverPose` is 0 for none, 1 for OAR or 2 for cowering. Check `noncombatant` for the calming ability. `lastTeleportSec` is the real-time clock at the last jump.
 - Check `movementOwner` before diagnosing a stalled follower. An external owner normally means `gate=0` and `pause=external`. A reserved NFF slot can also suppress MME movement. With MME in control, compare `expected` and `observed` once the gate opens.

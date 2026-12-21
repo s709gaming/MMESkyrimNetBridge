@@ -6,12 +6,12 @@
 namespace MME::Fullness
 {
     namespace {
-        std::array<std::atomic<RE::FormID>, 10> covers{};
+        std::array<std::atomic<RE::FormID>, 19> covers{};
         bool registered = false;
     }
     bool Cover(RE::StaticFunctionTag*, int slot, RE::Actor* actor)
     {
-        if (slot < 1 || slot > 10) return false;
+        if (slot < 1 || slot > static_cast<int>(covers.size())) return false;
         covers[slot - 1] = registered && actor ? actor->GetFormID() : 0;
         return registered;
     }

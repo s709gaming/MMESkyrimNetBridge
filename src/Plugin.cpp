@@ -680,6 +680,63 @@ namespace
         return result;
     }
 
+    // Read the inventory once per Maid. Leave quest items and Lactacid alone.
+    bool PlayBottleSound(RE::AlchemyItem* bottle)
+    {
+        auto* audio = RE::BSAudioManager::GetSingleton();
+        if (!bottle || !audio) return false;
+        auto* sound = bottle->pickupSound;
+        if (!sound) {
+            auto* potion = RE::TESForm::LookupByID<RE::AlchemyItem>(0x3EADD);
+            if (potion) sound = potion->pickupSound;
+        }
+        return sound && audio->Play(sound);
+    }
+
+    // One game-thread call per Maid. Return delivered bottles and any skipped or incomplete transfer.
+    std::vector<std::int32_t> CollectMilk(RE::StaticFunctionTag*, RE::Actor* maid,
+        std::vector<RE::BGSListForm*> lists, RE::TESForm* lactacid, RE::TESFaction* excluded, bool sound)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !maid || maid == player || player->IsInCombat() || maid->IsDeleted() ||
+            maid->IsDisabled() || IsDeadOrDying(maid) || maid->IsChild() || !lactacid ||
+            (excluded && maid->IsInFaction(excluded)) || maid->IsInCombat() ||
+            maid->GetCurrentScene() || MME::Patrons::Claimed(maid->GetFormID())) return { 0, 1 };
+
+        const auto milk = [&](RE::TESBoundObject& item) {
+            if (&item == lactacid || !item.Is(RE::FormType::AlchemyItem)) return false;
+            for (auto* list : lists) {
+                if (list && list->HasForm(&item)) return true;
+            }
+            return false;
+        };
+        auto stock = maid->GetInventory(milk, true);
+        if (stock.empty()) return { 0, 0 };
+        auto before = player->GetInventoryCounts(milk, true);
+        RE::AlchemyItem* first = nullptr;
+        for (auto& [item, data] : stock) {
+            if (data.first <= 0 || !data.second || data.second->IsQuestObject()) { data.first = 0; continue; }
+            maid->RemoveItem(item, data.first, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, player);
+            if (!first) first = item->As<RE::AlchemyItem>();
+        }
+        if (!first) return { 0, 0 };
+
+        // Read back both inventories. Never retry a partially completed transfer.
+        auto left = maid->GetInventoryCounts(milk, true);
+        auto after = player->GetInventoryCounts(milk, true);
+        std::int32_t total = 0;
+        bool mismatch = false;
+        for (const auto& [item, data] : stock) {
+            if (data.first <= 0) continue;
+            const auto sent = data.first - left[item];
+            const auto received = after[item] - before[item];
+            if (sent != data.first || received != data.first) mismatch = true;
+            total += (std::max)(0, (std::min)({ data.first, sent, received }));
+        }
+        if (sound && total > 0) PlayBottleSound(first);
+        return { total, mismatch ? 2 : 0 };
+    }
+
     bool PlayCollectionSound(RE::StaticFunctionTag*)
     {
         auto* coin = RE::TESForm::LookupByID<RE::TESObjectMISC>(0xF);
@@ -1342,6 +1399,7 @@ namespace
         vm->RegisterFunction("GetPatronCandidates", "MMEExtensionsNative", GetPatronCandidates);
         vm->RegisterFunction("NearbyServiceActor", "MMEExtensionsNative", NearbyServiceActor);
         vm->RegisterFunction("RoomMaidFacts", "MMEExtensionsNative", RoomMaidFacts);
+        vm->RegisterFunction("CollectMilk", "MMEExtensionsNative", CollectMilk);
         vm->RegisterFunction("PlayCollectionSound", "MMEExtensionsNative", PlayCollectionSound);
         vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors<false>);
         vm->RegisterFunction("GetNearbyServiceActors", "MMEExtensionsNative", GetNearbyActors<true>);

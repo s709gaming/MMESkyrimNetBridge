@@ -45,7 +45,7 @@ String Function Tool(String reference, String actionName, String stamp) Global
     If stamp != service.Stamp()
         Return "stage=stale"
     EndIf
-    If actionName == "collect_all" || (who && (actionName == "trade" || actionName == "teleport" || actionName == "collect"))
+    If actionName == "collect_all_milk" || actionName == "collect_all" || (who && (actionName == "trade" || actionName == "teleport" || actionName == "collect"))
         Return "stage=" + service.Command(who, actionName, revision)
     EndIf
     If actionName == "dismiss_all" && !who

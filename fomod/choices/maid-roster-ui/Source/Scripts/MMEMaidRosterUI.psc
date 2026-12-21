@@ -476,7 +476,9 @@ Function RefreshRoster()
                 arousalProvider = MMEArousalBridge.ResolveFramework(playerRef)
             EndIf
             Int scanIndex = 0
-            While scanIndex < maids.Length
+            Bool collectionReady = False
+            Int startRevision = SnapshotRevision
+            While scanIndex < maids.Length && requestGeneration == Generation && requestView == ViewId && (SnapshotRevision == startRevision || (collectionReady && SnapshotRevision == nextRevision))
                 Actor candidate = maids[scanIndex]
                 Int facts = 0
                 If candidate && seen.Find(candidate) < 0
@@ -485,6 +487,18 @@ Function RefreshRoster()
                 If facts
                     seen[rowCount] = candidate
                     nextActors[rowCount] = candidate
+                    Bool takesOrders = orderStamp != "" && candidate != playerRef && MMEActorAssignment.ValidateRole(candidate, milkController) == ""
+                    ; Group collection only needs the first eligible row. Stop scanning if the menu closes.
+                    If takesOrders && !collectionReady && requestGeneration == Generation && requestView == ViewId && SnapshotRevision == startRevision && Magelight.IsVisible(ViewId)
+                        SnapshotActors = nextActors
+                        SnapshotStamp = orderStamp
+                        SnapshotRevision = nextRevision
+                        collectionReady = True
+                        Magelight.Call(ViewId, "setCollection", (requestGeneration as String) + "|" + nextRevision + ":" + rowCount)
+                        If measure
+                            Trace("collection ready | session=" + requestGeneration + " token=" + nextRevision + ":" + rowCount + " seconds=" + (Utility.GetCurrentRealTime() - refreshStarted))
+                        EndIf
+                    EndIf
                     String actorName = candidate.GetDisplayName()
                     If actorName == ""
                         actorName = "Unnamed Milk Maid"
@@ -578,7 +592,7 @@ Function RefreshRoster()
                     String order = ""
                     Bool nearby = False
                     Int follower = 0
-                    If orderStamp != "" && playerJson == "0" && MMEActorAssignment.ValidateRole(candidate, milkController) == ""
+                    If takesOrders
                         ; Read her slot once. Clicks still check the live roster and owner.
                         follower = manager.FollowerSlot(candidate)
                         If follower >= 0
@@ -649,7 +663,10 @@ Event OnActionClick(String eventName, String strArg, Float numArg, Form sender)
     If rowIndex < 0 || rowIndex >= SnapshotActors.Length || (rowIndex as String) != rowToken[1]
         Return
     EndIf
-    Bool isOrder = parts[2] == "follow" || parts[2] == "resume" || parts[2] == "wait" || parts[2] == "work" || parts[2] == "teleport" || parts[2] == "collect" || parts[2] == "collect_all"
+    If Refreshing && parts[2] != "collect_all" && parts[2] != "collect_all_milk"
+        Return
+    EndIf
+    Bool isOrder = parts[2] == "follow" || parts[2] == "resume" || parts[2] == "wait" || parts[2] == "work" || parts[2] == "teleport" || parts[2] == "collect" || parts[2] == "collect_all" || parts[2] == "collect_all_milk"
     If isOrder && (SnapshotStamp == "" || SnapshotActors[rowIndex] == Game.GetPlayer())
         Return
     EndIf
@@ -702,7 +719,7 @@ Event OnUpdate()
             Float startTime = Utility.GetCurrentRealTime()
             String outcome = "menu_busy"
             If Enabled() && !Utility.IsInMenuMode() && !Magelight.IsUIModeActive()
-                If requestedAction == "collect_all"
+                If requestedAction == "collect_all" || requestedAction == "collect_all_milk"
                     target = None
                 ElseIf requestedAction == "teleport"
                     ; The magnet calls her to follow. A plain API teleport keeps her assignment.

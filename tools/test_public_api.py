@@ -104,8 +104,8 @@ class Followers(unittest.TestCase):
                 if not self.refuse:
                     self.occupant = who
 
-        self.roster = [Alias() for _ in range(11)]
-        self.shields = [Alias() for _ in range(11)]
+        self.roster = [Alias() for _ in range(20)]
+        self.shields = [Alias() for _ in range(20)]
         self.alarms = []
         self.env = dict(Slots=self.roster, Shields=self.shields, ProtectionOff=False,
                         Writing=False, Ready=True, Revision=1,
@@ -124,8 +124,9 @@ class Followers(unittest.TestCase):
         manager = (SCRIPTS / "MMEActorManager.psc").read_text()
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         env.update(PapyrusUtil=NS(ActorArray=lambda n: [None] * n, ResizeActorArray=lambda a, n: a[:n]),
-                   Workers=[None] * 11, Owners=[""] * 11, Sandbox=[None] * 11, Gates=[NS(GetValueInt=lambda: 1)] * 11,
-                   MovementGate=NS(GetValueInt=lambda: 1), DistanceMode=1, Expected=list(range(11)),
+                   StorageUtil=NS(GetIntValue=lambda *args: 1),
+                   Workers=[None] * 20, Owners=[""] * 20, Sandbox=[None] * 20, Gates=[NS(GetValueInt=lambda: 1)] * 20,
+                   MovementGate=NS(GetValueInt=lambda: 1), DistanceMode=1, Expected=list(range(20)),
                    CanInvite=lambda who: "no_sight")
         for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"), ("SlotOf", "who"),
                          ("FollowerSlot", "who"), ("FollowerCount", ""), ("Followers", ""),
@@ -206,12 +207,12 @@ class Followers(unittest.TestCase):
 
     def test_public_snapshot_and_movement(self):
         api = self.public_api()
-        a = NS(Is3DLoaded=lambda: True, GetCurrentPackage=lambda: 10)
+        a = NS(Is3DLoaded=lambda: True, GetCurrentPackage=lambda: 19)
         b = object()
         self.roster[0].occupant = object()
         self.roster[2].occupant = b
-        self.roster[10].occupant = a
-        api.Owners[10] = "mme"
+        self.roster[19].occupant = a
+        api.Owners[19] = "mme"
         self.assertEqual(api.GetMilkMaidFollowerCount(), 2)
         snapshot = api.GetMilkMaidFollowers()
         self.assertEqual(snapshot, [b, a])
@@ -220,13 +221,13 @@ class Followers(unittest.TestCase):
         self.assertFalse(api.IsMilkMaidFollower(None))
         self.assertTrue(api.IsFollowerMovementActive(a))
         self.assertEqual(api.GetFollowerMovementOwner(a), "mme")
-        api.Gates[10] = NS(GetValueInt=lambda: 0)
+        api.Gates[19] = NS(GetValueInt=lambda: 0)
         self.assertFalse(api.IsFollowerMovementActive(a))
-        api.Gates[10] = api.Gates[1]
+        api.Gates[19] = api.Gates[1]
         a.GetCurrentPackage = lambda: 999
         self.assertFalse(api.IsFollowerMovementActive(a))
         for owner in ("nff", "sever", "vanilla", "teammate", "nff_reserved"):
-            api.Owners[10] = owner
+            api.Owners[19] = owner
             self.assertEqual(api.GetFollowerMovementOwner(a), owner)
             self.assertTrue(api.IsMilkMaidFollower(a))
             self.assertFalse(api.IsFollowerMovementActive(a))
@@ -278,7 +279,7 @@ class Followers(unittest.TestCase):
         for fn, args in (("NotifyDismissed", "who,reason,slot"), ("RecordOwner", "i,who,owner,rev"),
                          ("Order", "who,dismiss,rev,dialogue=False,clicked=-1"),
                          ("DismissAll", "rev")):
-            code = translate(fn, args, source.replace("new Actor[11]", "PapyrusUtil.ActorArray(11)"))
+            code = translate(fn, args, source.replace("new Actor[20]", "PapyrusUtil.ActorArray(20)"))
             if fn in ("Order", "DismissAll"):
                 code = code.replace("\n", "\n    global Writing, ShutdownPending\n", 1)
             exec(code, env)
@@ -306,32 +307,32 @@ class Followers(unittest.TestCase):
         self.assertEqual(events, [("MMEExtensions_FollowerDismissed", "dismiss_all", 1)])
 
     def test_ten_slots_toggle_dismiss_and_reuse(self):
-        actors = [object() for _ in range(11)]
+        actors = [object() for _ in range(20)]
         for i, actor in enumerate(actors):
             self.roster[i].occupant = actor
         for enabled in (True, False, True):
             self.assertTrue(self.env["SetEssential"](enabled))
             self.assertIsNone(self.shields[0].occupant)
-            for i in range(1, 11):
+            for i in range(1, 20):
                 self.assertIs(self.shields[i].occupant, actors[i] if enabled else None)
                 self.assertIs(self.roster[i].occupant, actors[i])
-        self.assertTrue(self.env["Protect"](10, None))
-        self.assertIsNone(self.shields[10].occupant)
+        self.assertTrue(self.env["Protect"](19, None))
+        self.assertIsNone(self.shields[19].occupant)
         replacement = object()
-        self.assertTrue(self.env["Protect"](10, replacement))
-        self.assertIs(self.shields[10].occupant, replacement)
+        self.assertTrue(self.env["Protect"](19, replacement))
+        self.assertIs(self.shields[19].occupant, replacement)
         self.assertEqual(self.alarms, [])
 
     def test_failure_rolls_back_and_releases_write_lock(self):
         self.roster[1].occupant = object()
-        self.roster[10].occupant = object()
-        self.shields[10].refuse = True
+        self.roster[19].occupant = object()
+        self.shields[19].refuse = True
         self.assertTrue(self.env["SetEssential"](False))
         self.assertFalse(self.env["SetEssential"](True))
         self.assertTrue(self.env["ProtectionOff"])
         self.assertFalse(self.env["Writing"])
         self.assertTrue(all(a.occupant is None for a in self.shields))
-        self.assertEqual(self.alarms, [self.roster[10].occupant])
+        self.assertEqual(self.alarms, [self.roster[19].occupant])
 
     def test_empty_slots_and_competing_changes(self):
         self.shields[3].occupant = object()
@@ -351,6 +352,33 @@ class Followers(unittest.TestCase):
 
 
 class FieldOrders(unittest.TestCase):
+    def test_bottle_collection_skips_invalid_slots_and_busy_maids(self):
+        class Roster(list):
+            def Find(self, who, start=0):
+                return self.index(who, start) if who in self[start:] else -1
+
+        source = (SCRIPTS / "MMEMilkCollection.psc").read_text()
+        env = dict(MMEAnimationSafety=NS(GetOwner=lambda who: ""),
+                   StorageUtil=NS(GetIntValue=lambda *args: 0))
+        exec(translate("Eligible", "who, playerRef, roster, excluded, slot", source), env)
+        eligible = env["Eligible"]
+        maid, player = object(), object()
+        roster = Roster([player] + [None] * 18 + [maid])
+        excluded = Roster([None])
+        self.assertTrue(eligible(maid, player, roster, excluded, 19))
+        self.assertFalse(eligible(player, player, roster, excluded, 0))
+        self.assertFalse(eligible(maid, player, roster, excluded, 18))
+        self.assertFalse(eligible(maid, player, roster, Roster([maid]), 19))
+        roster[1] = maid
+        for i in (1, 19):
+            self.assertFalse(eligible(maid, player, roster, excluded, i))
+        roster[1] = None
+        env["MMEAnimationSafety"].GetOwner = lambda who: "busy"
+        self.assertFalse(eligible(maid, player, roster, excluded, 19))
+        env["MMEAnimationSafety"].GetOwner = lambda who: ""
+        env["StorageUtil"].GetIntValue = lambda *args: 1
+        self.assertFalse(eligible(maid, player, roster, excluded, 19))
+
     def test_dashboard_range_preserves_other_blocks(self):
         env = dict(MMEExtensionsNative=NS(FollowerFacts=lambda who, joining: who.facts,
                                            RosterFacts=lambda who: who.area),

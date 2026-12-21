@@ -56,7 +56,7 @@ Read `GetFollowerStamp()` when showing a roster. An empty string means orders ar
 
 Call `RequestFollowerOrder(actor, order, stamp, amount = 0)` once per confirmed choice.
 Refresh on `stale`. Use `follow`, `resume`, `wait`, `work`, `dismiss`, `trade` or `teleport` for one actor.
-Only `collect_all` accepts None. Both `collect` and `collect_all` take all carried gold from eligible NPC Milk Maids.
+Use None for `collect_all` and `collect_all_milk`. Both `collect` and `collect_all` take all carried gold from eligible NPC Milk Maids.
 The API requires an explicit positive amount for `share`. SkyrimNet supplies the full available balance. `GetMilkMaidEarnings(actor)` tracks unpaid service and daily pay, capped by carried gold. An invalid actor returns -1.
 A successful transfer returns `collected|amount=N` and sends `MMEExtensions_GoldCollected` from each paying actor with the amount as its numeric argument.
 
@@ -139,6 +139,8 @@ Call `RunTool("mme_mcm", "{}")` to list categories. Use search, get, set, previe
 ## Tool catalog (API 28 to 37)
 
 Version 36 adds `trade`, `teleport`, `collect` and `collect_all` to `mme_follower`. Only player-directed collection takes a whole purse.
+
+Use `collect_all_milk` without an actor to take bottled milk from available NPC Milk Maids at any distance. It leaves fullness, Lactacid and quest items alone. Check `amount` for bottles, `maids` for donors and `skipped` for Maids to try later.
 
 Version 35 adds `work` to `mme_follower`. Use `wait` to stop working in place or `resume` to follow again.
 

@@ -1077,10 +1077,10 @@ Function DrawFollowers()
     If count == 0
         flags = OPTION_FLAG_DISABLED
     EndIf
-    followerDismiss = AddTextOption(MMELocalization.Text("Dismiss All Milk Maid Followers"), count + " / 10", flags)
+    followerDismiss = AddTextOption(MMELocalization.Text("Dismiss All Milk Maid Followers"), count + " / " + manager.Capacity(), flags)
     AddHeaderOption(MMELocalization.Text("Milk Maid Followers"))
     Int i = 1
-    While i <= 10
+    While i < followerRows.Length
         Actor member = manager.Occupant(i)
         If member
             String label = MMELocalization.Text("Dismiss")
@@ -2338,7 +2338,7 @@ Event OnPageReset(String page)
     followerSwitch = -1
     followerDismiss = -1
     ; Assigning None to an array can invalidate later array allocations in this event.
-    followerRows = Utility.CreateIntArray(11, -1)
+    followerRows = Utility.CreateIntArray(20, -1)
     installedBackendOption = -1
     rosterOpenOption = -1
     patronEncounterOption = -1

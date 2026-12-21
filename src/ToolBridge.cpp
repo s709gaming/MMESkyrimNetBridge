@@ -32,7 +32,7 @@ constexpr Tool tools[] = {
     {"mme_armor_conversion", "actor action kind", "Add or remove one fitting on worn clothing. Use action add or remove and kind milk, living, parasite or dwemer. Unlock first. Other copies stay unchanged.", true},
     {"mme_armor_service", "actor action days?", "Use refit, unlock, remove or lock. Only lock takes days (0.1 to 30 game days). Remove takes off special armor. To detach a fitting use mme_armor_conversion.", true},
     {"mme_follower_status", "actor=all", "Read the roster and stamp, or check one NPC for movement ownership, protection and delays. Negative times mean no sample."},
-    {"mme_follower", "action stamp actor?", "Copy the stamp from mme_follower_status. Use follow, wait, work, resume, trade, teleport, collect, dismiss or recheck. Collect takes all inventory gold. Omit actor for dismiss_all or collect_all.", true},
+    {"mme_follower", "action stamp actor?", "Copy the stamp from mme_follower_status. Use follow, wait, work, resume, trade, teleport, collect, dismiss or recheck. Collect takes all inventory gold. Omit actor for dismiss_all, collect_all (gold) or collect_all_milk (carried milk bottles from all NPC Maids, even far away).", true},
     {"mme_leak_status", "actor=player", "Check one loaded actor for equipped leaks, DW overrides, pending requests and duplicate risks. Milk FX rendering is unknown."},
     {"mme_leak_trigger", "trigger value", "Set dw_player or dw_npc for this save, or fx_climax, fx_sexlab, fx_spank or fx_breastplay for all saves. Use on or off. Check mme_leak_status first. Before enabling DW, disable fx_climax and fx_sexlab.", true},
     {"mme_milk_craze", "market? actor=player", "Read demand, favored milk and daily updates left. Omit market for all ten. Bonus uses the selected market or the actor's location."},
@@ -270,8 +270,8 @@ Strings plan(const Text& name, const Json& a) {
         add(arg("actor") == "all" ? "all" : reference(arg("actor")), "follower_status");
     } else if (name == "mme_follower") {
         const auto action = lower(arg("action"));
-        require(action == "follow" || action == "wait" || action == "work" || action == "resume" || action == "dismiss" || action == "dismiss_all" || action == "trade" || action == "teleport" || action == "collect" || action == "collect_all" || action == "recheck", "Unknown follower order.");
-        require((action == "dismiss_all" || action == "collect_all") != a.contains("actor"), "Only dismiss_all and collect_all omit the actor.");
+        require(action == "follow" || action == "wait" || action == "work" || action == "resume" || action == "dismiss" || action == "dismiss_all" || action == "trade" || action == "teleport" || action == "collect" || (action == "collect_all" || action == "collect_all_milk") || action == "recheck", "Unknown follower order.");
+        require((action == "dismiss_all" || (action == "collect_all" || action == "collect_all_milk")) != a.contains("actor"), "Omit the actor for group orders only.");
         const auto who = a.contains("actor") ? reference(arg("actor")) : "all";
         require(who != "player", "Select a Milk Maid NPC.");
         add(who, "follower_" + action, arg("stamp"));
@@ -672,7 +672,7 @@ Json formatReply(const Text& name, const Json& args, const Strings& tasks, const
         for (auto key : {"lastOrderActor", "expected", "observed", "anchor"}) {
             if (out.contains(key)) out[key] = hexID(out[key].dump());
         }
-        for (int i = 1; i <= 10; ++i) {
+        for (int i = 1; i <= 19; ++i) {
             const auto assignment = "assignment" + std::to_string(i);
             if (out.contains(assignment)) out[assignment] = lower(out[assignment].get<Text>());
             const auto key = "slot" + std::to_string(i);

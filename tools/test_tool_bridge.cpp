@@ -134,7 +134,8 @@ int main(int argc, char** argv) {
     run("mme_follower_status",Json::object(), {"stage=checked|stamp=r1-1|count=0"}, "follower_status");
     const Json follow = {{"action","follow"},{"stamp","r1-1"},{"actor","0001A67C"},{"confirm",true}};
     assert(run("mme_follower",follow,{"stage=Following"},"follower_follow")["stage"] == "following");
-    auto waiting = run("mme_follower_status", Json::object(), {"stage=checked|assignment1=Wait|anchor=-16773674"}, "follower_status");
+    auto waiting = run("mme_follower_status", Json::object(), {"stage=checked|assignment1=Wait|anchor=-16773674|assignment19=Work|slot19=-16773674"}, "follower_status");
+    assert(waiting["assignment19"] == "work" && waiting["slot19"] == "FF000DD6");
     assert(waiting["assignment1"] == "wait" && waiting["anchor"] == "FF000DD6");
     Json order = follow;
     order["action"] = "wait";
@@ -150,6 +151,10 @@ int main(int argc, char** argv) {
     order["action"] = "collect";
     assert(run("mme_follower",order,{"stage=collected|amount=60"},"follower_collect")["amount"] == 60);
     order.erase("actor");
+    order["action"] = "collect_all_milk";
+    auto receipt = run("mme_follower",order,{"stage=collected|amount=5|maids=2|skipped=1"},"follower_collect_all_milk");
+    assert(receipt["amount"] == 5 && receipt["maids"] == 2 && receipt["skipped"] == 1);
+    reject("mme_follower",R"({"action":"collect_all_milk","stamp":"r1-1","confirm":true,"actor":"0x123"})");
     order["action"] = "collect_all";
     assert(run("mme_follower",order,{"stage=collected|amount=77"},"follower_collect_all")["amount"] == 77);
     reject("mme_follower",R"({"action":"collect_all","stamp":"r1-1"})");

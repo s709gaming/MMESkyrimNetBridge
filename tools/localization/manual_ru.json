@@ -1963,5 +1963,10 @@
   "Milking: Manual": "Дойка: вручную",
   "Milking: Off (set in MME)": "Дойка: выкл. (в MME)",
   "Milking: Unknown": "Дойка: неизвестно",
-  "Raise arousal after drinking milk. Set the amount below. Armor effects have their own settings.": "Молоко повышает возбуждение. Величину прибавки можно выбрать ниже. У брони свои настройки."
+  "Raise arousal after drinking milk. Set the amount below. Armor effects have their own settings.": "Молоко повышает возбуждение. Величину прибавки можно выбрать ниже. У брони свои настройки.",
+  "🥛 Collect All Milk": "🥛 Собрать всё молоко",
+  "Take bottled milk from all available Milk Maids, even far away. Fullness stays the same.": "Забрать бутылки молока у всех свободных доярок на любом расстоянии. Наполненность не изменится.",
+  "Not a drop to collect. Time to put those ladies to work!": "Ни капли! Пора дамам за работу!",
+  "Bottles collected: {count}. Milk Maids: {maids}. Business is booming!": "Бутылок собрано: {count}. Доярок: {maids}. Дела идут в гору!",
+  "Bottles collected: {count}. Maids skipped: {skip}. Try again later!": "Бутылок собрано: {count}. Пропущено доярок: {skip}. Попробуйте позже!"
 }

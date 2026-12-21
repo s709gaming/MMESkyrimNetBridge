@@ -78,7 +78,7 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  let escapePrevented=false;handlers.keydown({key:'Escape',preventDefault:()=>escapePrevented=true});assert(escapePrevented&&window.closed);window.closed=false;
  window.editorSessionChanged('4');
  elements['market-tab'].listeners.click();
- assert(!elements['market-panel'].hidden && elements['roster-panel'].hidden && elements['collect-all'].hidden);
+ assert(!elements['market-panel'].hidden && elements['roster-panel'].hidden && elements['collect-all'].hidden && elements['collect-milk'].hidden);
  const sample={session:'4',markets:[0,1,2,3,4,0,1,6084,3,2],localMarket:7,highBonus:25,crazeBonus:50};
  window.marketPreview(sample);
  assert(elements['market-rows'].textContent.includes('…'));

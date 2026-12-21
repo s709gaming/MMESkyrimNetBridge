@@ -6,7 +6,7 @@ class Element {
  appendChild(child){this.children.push(child);return child;}get firstChild(){return this.children[0];}
  setAttribute(name,value){this[name]=value;}addEventListener(name,fn){this.listeners[name]=fn;}
 }
-const elements={};for(const id of ['rows','empty','count','notice','collect-all','refresh','close','tooltip','arousal-heading','roster-tab','lore-tab','roster-panel','lore-panel','lore-text','lore-status','lore-save','lore-reset','lore-length','lore-validation','lore-source','lore-path','lore-reload','lore-confirm','confirm-message','confirm-cancel','confirm-accept'])elements[id]=new Element('div');
+const elements={};for(const id of ['rows','empty','count','notice','collect-all','collect-milk','refresh','close','tooltip','arousal-heading','roster-tab','lore-tab','roster-panel','lore-panel','lore-text','lore-status','lore-save','lore-reset','lore-length','lore-validation','lore-source','lore-path','lore-reload','lore-confirm','confirm-message','confirm-cancel','confirm-accept'])elements[id]=new Element('div');
 elements['lore-confirm'].hidden=true;
 const handlers={},calls=[];const document={getElementById:id=>elements[id],createElement:tag=>new Element(tag),addEventListener:(name,fn)=>handlers[name]=fn};
 const window={requestEditorClose:()=>{},confirm:()=>true,mmeLoreRequest:s=>calls.push(['lore',s]),mmeRosterAction:s=>calls.push(['action',s]),mmeRosterRefresh:s=>calls.push(['refresh',s]),mmeRosterClose:s=>calls.push(['close',s]),mmeRosterError:s=>calls.push(['error',s])};
@@ -35,12 +35,23 @@ assert.deepEqual(duty.map(x=>x.firstChild['aria-label']),['Resume following','Wo
 assert(duty[1].firstChild.disabled);
 duty[0].firstChild.listeners.click();assert.deepEqual(calls.pop(),['action','4|4:1|resume']);
 elements['collect-all'].listeners.click();assert.deepEqual(calls.pop(),['action','4|4:1|collect_all']);
+assert(elements['collect-milk'].disabled);
+elements['collect-milk'].disabled=false;
+elements['collect-milk'].listeners.click();
+elements['collect-milk'].listeners.click();
+assert.deepEqual(calls.pop(),['action','4|4:1|collect_all_milk']);
+assert(elements['collect-all'].disabled&&elements['collect-milk'].disabled);
 window.setRoster(JSON.stringify({session:'4',message:'',rows:[{name:'<img src=x onerror=alert(1)> 雪 "Hulda"',milk:24,capacity:20,percent:120,status:'Last stored values'},{name:'Player',milk:0,capacity:null,percent:null,status:'',token:'1:1',player:1,available:1,selfReason:'no milk available'}]}));
 assert.equal(elements.rows.children.length,2);const first=elements.rows.children[0];assert(first.children[0].textContent.startsWith('<img src=x'));assert.equal(first.children[0].children.length,1);assert.equal(first.children[1].firstChild.children[0].textContent,'24.0 / 20.0');assert.equal(first.children[1].firstChild.children[1].children[0].textContent,'120.0%');assert.equal(first.children[1].firstChild.children[1].children[1].children[0].style.width,'100%');assert(first.children[2].firstChild.firstChild.firstChild.disabled);assert.equal(elements.rows.children[1].children[1].firstChild.children[0].textContent,'0.0 / N/A');assert.equal(elements.rows.children[1].children[1].firstChild.children[1].firstChild.textContent,'N/A');
 const playerAction=elements.rows.children[1].children[2].firstChild;assert.equal(playerAction.children[0].firstChild['aria-label'],'Drink');assert.equal(playerAction.children[0].firstChild.disabled,false);assert.equal(playerAction.children[1].firstChild.disabled,true);playerAction.children[0].firstChild.listeners.click();assert.deepEqual(calls.pop(),['action','4|1:1|drink']);assert(playerAction.children[0].firstChild.disabled);playerAction.children[0].firstChild.listeners.click();assert.equal(calls.filter(c=>c[0]==='action').length,0);
 elements.refresh.listeners.click();assert.deepEqual(calls.pop(),['refresh','4']);
 assert.equal(elements.rows.children.length,0);assert(elements.refresh.disabled);
 window.beginRosterRefresh('6');assert.equal(elements.rows.children.length,0);
+window.setCollection('5|8:0');assert(elements['collect-milk'].disabled);
+window.setCollection('6|8:0');assert(!elements['collect-milk'].disabled);
+elements['collect-milk'].listeners.click();
+assert.deepEqual(calls.pop(),['action','6|8:0|collect_all_milk']);
+assert(elements['collect-all'].disabled);
 window.setRoster({session:'6',rows:[{name:'Hulda',milk:0,token:'8:0',player:0,available:1,selfReason:''}]});
 const reopenedPatronButton=elements.rows.children[0].children[2].firstChild.children[3].firstChild;
 assert.equal(reopenedPatronButton['aria-label'],'Find a Patron');reopenedPatronButton.listeners.click();assert.deepEqual(calls.pop(),['action','6|8:0|patron']);

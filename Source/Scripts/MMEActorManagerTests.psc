@@ -3,6 +3,7 @@ Scriptname MMEActorManagerTests Hidden
 ; No changes to the current roster or any actor.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    Check(checks, MMEFieldOrders.ArrivalRadius(5) == 128.0 && MMEFieldOrders.ArrivalRadius(10) == 218.0 && MMEFieldOrders.ArrivalRadius(11) == 308.0 && MMEFieldOrders.ArrivalRadius(19) == 398.0, "separate arrival rows")
     Check(checks, MMELog.CheckedTime(2.0, 2.0) == 2.0, "normal scan timing")
     Check(checks, MMELog.CheckedTime(-10.0, 1.0) < 0 && MMELog.CheckedTime(250.0, 1.0) < 0, "discard load and pause timings")
     Check(checks, !MMEExtensionsNative.BodyMaid(None, None, True), "ignore missing Maid even with a saved level")
@@ -63,8 +64,17 @@ Int[] Function Run() Global
         Check(checks, MMEActorManagerAPI.Tool("player", "resume", "expired") == "stage=stale", "stale resume")
         Check(checks, MMEExtensionsAPI.GetFollowerMovementOwner(playerRef) == "none", "nonmember")
         Quest protection = Quest.GetQuest("MMEExt_FollowerProtection")
-        Check(checks, protection && protection.IsRunning() && protection.GetAlias(1) && protection.GetAlias(10), "protection slots")
-        Check(checks, manager.Ready && manager.Count() <= 10 && manager.SlotOf(playerRef) == 0, "manager roster")
+        Check(checks, protection && protection.IsRunning() && protection.GetAlias(1) && protection.GetAlias(10) && protection.GetAlias(19), "protection slots")
+        Check(checks, manager.Ready && manager.Capacity() == 19 && manager.Count() <= manager.Capacity() && manager.SlotOf(playerRef) == 0, "manager roster")
+        Check(checks, manager.GetAlias(21) && manager.GetAlias(38), "additional worker and location")
+        Check(checks, MMEActorManagerAPI.Tool("all", "collect_all_milk", "expired") == "stage=stale", "old milk collection request")
+        Actor[] sample = new Actor[2]
+        sample[1] = playerRef
+        Check(checks, !MMEMilkCollection.Eligible(playerRef, playerRef, sample, sample, 1), "collection excludes player")
+        FormList[] noMilk = new FormList[1]
+        Int[] blocked = MMEExtensionsNative.CollectMilk(playerRef, noMilk, None, None, False)
+        Check(checks, blocked.Length == 2 && !blocked[0] && blocked[1] == 1, "no self transfer")
+        Check(checks, !MMEMilkCollection.Eligible(None, playerRef, sample, sample, 0), "ignore empty milk slot")
         Check(checks, MMEActorManagerAPI.Tool("all", "dismiss_all", "expired") == "stage=stale", "stale request")
     Else
         Check(checks, group.Length == 0 && MMEExtensionsAPI.GetMilkMaidFollowerCount() == -1, "missing follower plugin")

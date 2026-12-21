@@ -29,13 +29,17 @@ Bool Function SafeTravel(Actor who, Actor playerRef) Global
     Return MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
 EndFunction
 
-; Fan ten slots out in two rows behind the player.
+; Each row has five places. Keep the original arrival spots for the first ten.
+Float Function ArrivalRadius(Int slot) Global
+    If slot <= 5
+        Return 128.0
+    EndIf
+    Return 128.0 + ((slot - 1) / 5) * 90.0
+EndFunction
+
 Function Arrive(Actor who, Actor playerRef, Int slot) Global
     Float angle = playerRef.GetAngleZ() + (((slot + 2) % 5) - 2) * 32.0
-    Float radius = 128.0
-    If slot > 5
-        radius = 218.0
-    EndIf
+    Float radius = ArrivalRadius(slot)
     MMEArmorFamiliarity.BeforeTravel(who)
     who.MoveTo(playerRef, -radius * Math.Sin(angle), -radius * Math.Cos(angle), 0.0, False)
     who.EvaluatePackage()

@@ -16,7 +16,7 @@
 .preset-group{margin:12px 0;padding:10px 12px;border:1px solid #665642;border-radius:5px}.preset-group h3{margin:0;color:#f7dfb4;font-size:15px}.preset-group .editor-filters{margin-top:7px}.preset-recovery{margin-top:12px}.preset-recovery-item{margin:10px 0}.preset-tools[open]{padding-right:8px}.confirm-card p{white-space:pre-line}#editor-preset-list{min-width:170px}
 .entry-title{display:inline}.rename-title{margin-left:10px;padding:2px 8px;vertical-align:middle}.rename-box{margin:8px 12px;padding:12px;border:1px solid #a88b57;border-radius:4px}.rename-box input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:7px 9px;font:inherit;color:#eee2cf;background:#15130f;border:1px solid #a88b57;border-radius:4px}.rename-box .editor-hint{margin:6px 0}.rename-box .error:empty{display:none}.user-title{white-space:normal}
 .orders{margin-top:5px;gap:5px}.orders .icon-button{width:39px;height:38px;font-size:21px;padding:3px}
-#collect-all{font-family:"Segoe UI","Segoe UI Emoji",sans-serif}
+#collect-all,#collect-milk{font-family:"Segoe UI","Segoe UI Emoji",sans-serif}
 #market-panel{overflow:auto;min-height:0;padding:0 24px 14px}
 #market-panel td,#market-panel th{padding:9px 14px;text-align:left;white-space:normal}
 #market-panel th{position:static}
@@ -33,7 +33,7 @@
 .icon-button[data-art]::before{content:"";display:inline-block;width:26px;height:26px;vertical-align:middle;background:center/contain no-repeat}
 .icon-button[data-art="follow"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff1cf'%3E%3Cpath d='M4 14C-2 0 12-5 10 8l-1 5zM4 16l5-1v2q-2 5-5 0zM15 17C8 4 21-2 21 10l-1 6zM15 19l5-1v2q-2 5-5 0z'/%3E%3C/svg%3E")}
 .icon-button[data-art="patron"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffdd87'%3E%3Ccircle cx='8' cy='7' r='4'/%3E%3Ccircle cx='17.5' cy='8' r='3.5'/%3E%3Cpath d='M1 21v-2a7 7 0 0114 0v2zm16 0v-2q0-3-2-5 8-2 8 5v2z'/%3E%3C/svg%3E")}
-</style></head><body><main class="panel" aria-labelledby="title"><header><div><h1 id="title">Milk Maids</h1><p>Milk Maid dashboard</p></div><div class="actions"><button id="collect-all" hidden>💰 Collect All Gold</button><button id="refresh" class="icon-button" aria-label="Refresh" disabled>↻</button><button id="close" class="icon-button" aria-label="Close">×</button></div></header><nav class="tabs" role="tablist" aria-label="Dashboard"><button id="roster-tab" role="tab" aria-selected="true" aria-controls="roster-panel">Milk Maids</button><button id="market-tab" role="tab" aria-selected="false" aria-controls="market-panel">Milk Market</button><button id="lore-tab" role="tab" aria-selected="false" aria-controls="lore-panel">Reactions, Lore &amp; Messages</button></nav><section id="roster-panel" role="tabpanel" aria-labelledby="roster-tab"><div class="scroll"><table><thead><tr><th>Milk Maid</th><th><span class="heading-icon" aria-hidden="true">&#129371;</span> Milk Capacity</th><th id="arousal-heading" hidden><span class="heading-icon heart" aria-hidden="true">&#9829;</span> Arousal</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" role="status">Loading Milk Maids…</div></div><footer><span id="count">Waiting for roster</span><span id="notice" role="status">Hover over an action to see what it does or why it’s unavailable.</span></footer></section><section id="market-panel" role="tabpanel" aria-labelledby="market-tab" hidden>
+</style></head><body><main class="panel" aria-labelledby="title"><header><div><h1 id="title">Milk Maids</h1><p>Milk Maid dashboard</p></div><div class="actions"><button id="collect-milk" hidden>🥛 Collect All Milk</button><button id="collect-all" hidden>💰 Collect All Gold</button><button id="refresh" class="icon-button" aria-label="Refresh" disabled>↻</button><button id="close" class="icon-button" aria-label="Close">×</button></div></header><nav class="tabs" role="tablist" aria-label="Dashboard"><button id="roster-tab" role="tab" aria-selected="true" aria-controls="roster-panel">Milk Maids</button><button id="market-tab" role="tab" aria-selected="false" aria-controls="market-panel">Milk Market</button><button id="lore-tab" role="tab" aria-selected="false" aria-controls="lore-panel">Reactions, Lore &amp; Messages</button></nav><section id="roster-panel" role="tabpanel" aria-labelledby="roster-tab"><div class="scroll"><table><thead><tr><th>Milk Maid</th><th><span class="heading-icon" aria-hidden="true">&#129371;</span> Milk Capacity</th><th id="arousal-heading" hidden><span class="heading-icon heart" aria-hidden="true">&#9829;</span> Arousal</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" role="status">Loading Milk Maids…</div></div><footer><span id="count">Waiting for roster</span><span id="notice" role="status">Hover over an action to see what it does or why it’s unavailable.</span></footer></section><section id="market-panel" role="tabpanel" aria-labelledby="market-tab" hidden>
 <p id="market-summary" role="status"></p>
 <table><thead><tr><th>Market</th><th>Demand</th><th>Milk Craze</th><th>Days Left</th><th>Workers</th></tr></thead><tbody id="market-rows"></tbody></table>
 <p id="market-rules"></p><p>Days count down at the daily market update. Workers earn their share at midnight.</p>
@@ -65,13 +65,19 @@ function explain(node,text){
  node.addEventListener('mouseenter',show);node.addEventListener('mouseleave',hideTooltip);
  node.addEventListener('focus',show);node.addEventListener('blur',hideTooltip);
 }
+const collectMilk=document.getElementById('collect-milk');
 const collectAll=document.getElementById('collect-all');
 const icons={follow:'👣',resume:'👣',work:'💼',wait:'⏳',teleport:'🧲',collect:'🪙'};
 let collectionToken='';
 explain(collectAll,'Take all carried gold from every available Milk Maid, including those away from you.');
-collectAll.addEventListener('click',function(){
- if(collectionToken&&!collectAll.disabled&&post('mmeRosterAction',session+'|'+collectionToken+'|collect_all'))collectAll.disabled=true;
-});
+explain(collectMilk,'Take bottled milk from all available Milk Maids, even far away. Fullness stays the same.');
+for(const [button,order] of [[collectAll,'collect_all'],[collectMilk,'collect_all_milk']]){
+ button.addEventListener('click',function(){
+  if(collectionToken&&!button.disabled&&post('mmeRosterAction',session+'|'+collectionToken+'|'+order)){
+   collectAll.disabled=collectMilk.disabled=true;
+  }
+ });
+}
 explain(refresh,'Update markets and Milk Maid details.');
 explain(document.getElementById('close'),'Close the dashboard and return to the game. You can also press Escape or your dashboard hotkey.');
 function cell(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
@@ -87,12 +93,20 @@ window.beginRosterRefresh=function(nextSession){
  notice.textContent='';
  empty.hidden=false;
  empty.textContent='Loading Milk Maids…';
- refresh.disabled=true;collectAll.disabled=true;collectAll.hidden=true;
+ refresh.disabled=true;collectAll.disabled=collectMilk.disabled=true;collectAll.hidden=collectMilk.hidden=true;
  if(window.renderMarkets){
   document.getElementById('market-rows').textContent='';
   document.getElementById('market-summary').textContent='Updating markets…';
   document.getElementById('market-rules').textContent='';
  }
+};
+function showCollection(token){
+  collectionToken=token;
+  collectAll.disabled=collectMilk.disabled=!collectionToken;collectAll.hidden=collectMilk.hidden=!collectionToken||document.getElementById('roster-panel').hidden;
+}
+window.setCollection=function(payload){
+ const [generation,token]=String(payload).split('|');
+ if(generation===session&&refresh.disabled&&token)showCollection(token);
 };
 window.setRoster=function(payload){
  try {
@@ -101,8 +115,7 @@ window.setRoster=function(payload){
   hideTooltip();if(window.editorSessionChanged)window.editorSessionChanged(data.session);session=data.session;rows.textContent='';
   const showArousal=data.arousalAvailable===1||data.arousalAvailable===true;document.getElementById('arousal-heading').hidden=!showArousal;
   const firstMaid=data.rows.find(m=>!m.player&&m.order&&m.token);
-  collectionToken=firstMaid?firstMaid.token:'';
-  collectAll.disabled=!collectionToken;collectAll.hidden=!collectionToken||document.getElementById('roster-panel').hidden;
+  showCollection(firstMaid?firstMaid.token:'');
   if(window.renderMarkets)window.renderMarkets(data);
   // Keep the original action token with its actor when sorting the display.
   const sortedRows=data.rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));

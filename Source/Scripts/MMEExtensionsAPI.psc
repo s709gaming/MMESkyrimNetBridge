@@ -578,7 +578,7 @@ String Function GetFollowerOrderState(Actor target) Global
     Return "none"
 EndFunction
 
-; Confirm one order with a fresh stamp. Only collect_all accepts a None target.
+; Confirm one order with a fresh stamp. Use None for collect_all (gold) or collect_all_milk (carried bottles).
 String Function RequestFollowerOrder(Actor target, String order, String stamp, Int amount = 0) Global
     MMEActorManager manager = MMEActorManagerAPI.Get()
     If !manager || !manager.Ready

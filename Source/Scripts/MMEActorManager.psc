@@ -97,16 +97,22 @@ Function Recover()
     LastSpeaker = None
     Collecting = False
     Calm = Game.GetFormFromFile(0x9D0, File) as Spell
-    StrandedAt = new Float[11]
-    LastJump = new Float[11]
+    StrandedAt = new Float[20]
+    LastJump = new Float[20]
     If !CoverPose
-        CoverPose = new Int[11]
+        CoverPose = new Int[20]
+    ElseIf CoverPose.Length < 20
+        CoverPose = PapyrusUtil.ResizeIntArray(CoverPose, 20)
     EndIf
     If !PaidThrough
-        PaidThrough = new Int[11]
+        PaidThrough = new Int[20]
+    ElseIf PaidThrough.Length < 20
+        PaidThrough = PapyrusUtil.ResizeIntArray(PaidThrough, 20)
     EndIf
     If !Workers
-        Workers = new Actor[11]
+        Workers = new Actor[20]
+    ElseIf Workers.Length < 20
+        Workers = PapyrusUtil.ResizeActorArray(Workers, 20)
     EndIf
     RegisterForModEvent("MMEExt_CheckWork", "CheckWork")
     RegisterForModEvent("MMEExt_CombatChanged", "CombatChanged")
@@ -146,24 +152,32 @@ Function Recover()
         Refreshing = False
         Return
     EndIf
-    Slots = new ReferenceAlias[11]
-    Shields = new ReferenceAlias[11]
-    Gates = new GlobalVariable[11]
-    Expected = new Package[11]
-    Sandbox = new Package[11]
-    Points = new ReferenceAlias[11]
-    Paused = new String[11]
-    Owners = new String[11]
+    Slots = new ReferenceAlias[20]
+    Shields = new ReferenceAlias[20]
+    Gates = new GlobalVariable[20]
+    Expected = new Package[20]
+    Sandbox = new Package[20]
+    Points = new ReferenceAlias[20]
+    Paused = new String[20]
+    Owners = new String[20]
     If DistanceMode < 1 || DistanceMode > 3
         DistanceMode = 1
     EndIf
     Int i = 1
-    While i <= 10
-        Slots[i] = GetAlias(i) as ReferenceAlias
+    While i < Slots.Length
+        ; The first ten Maids and their locations keep their saved alias IDs.
+        If i <= 10
+            Slots[i] = GetAlias(i) as ReferenceAlias
+            Points[i] = GetAlias(i + 10) as ReferenceAlias
+            Gates[i] = Game.GetFormFromFile(0x801 + i * 2, File) as GlobalVariable
+            Sandbox[i] = Game.GetFormFromFile(0x831 + i, File) as Package
+        Else
+            Slots[i] = GetAlias(i * 2 - 1) as ReferenceAlias
+            Points[i] = GetAlias(i * 2) as ReferenceAlias
+            Gates[i] = Game.GetFormFromFile(0xA00 + i, File) as GlobalVariable
+            Sandbox[i] = Game.GetFormFromFile(0xA80 + i, File) as Package
+        EndIf
         Shields[i] = protection.GetAlias(i) as ReferenceAlias
-        Gates[i] = Game.GetFormFromFile(0x801 + i * 2, File) as GlobalVariable
-        Points[i] = GetAlias(i + 10) as ReferenceAlias
-        Sandbox[i] = Game.GetFormFromFile(0x831 + i, File) as Package
         If Points[i] && Sandbox[i] && Points[i].GetReference() && Slots[i] && Slots[i].GetActorRef()
             Expected[i] = Sandbox[i]
             If Workers[i] != Slots[i].GetActorRef()
@@ -173,7 +187,7 @@ Function Recover()
             ClearPoint(i)
             Expected[i] = DistancePackage(i, DistanceMode)
         EndIf
-        If !Slots[i] || !Shields[i] || !Gates[i] || !Expected[i]
+        If !Slots[i] || !Shields[i] || !Gates[i] || !Expected[i] || !Points[i] || !Sandbox[i]
             Alarm(None, "startup broken slot " + i)
             Refreshing = False
             Return
@@ -193,7 +207,9 @@ EndFunction
 
 ; Saved modes are 1 Normal, 2 Close and 3 Far. The menu lists Close first.
 Package Function DistancePackage(Int slot, Int mode)
-    If mode == 1
+    If slot > 10
+        Return Game.GetFormFromFile(0xA20 + (mode - 1) * 32 + slot, File) as Package
+    ElseIf mode == 1
         Return Game.GetFormFromFile(0x802 + slot * 2, File) as Package
     EndIf
     Return Game.GetFormFromFile(0x81D + (mode - 2) * 10 + slot, File) as Package
@@ -230,9 +246,9 @@ Bool Function SetDistance(Int index)
     ElseIf index == 2
         mode = 3
     EndIf
-    Package[] next = new Package[11]
+    Package[] next = new Package[20]
     Int i = 1
-    While i <= 10
+    While i < Slots.Length
         If Waiting(i)
             next[i] = Sandbox[i]
         Else
@@ -252,7 +268,7 @@ Bool Function SetDistance(Int index)
     If MMEAlertsController.IsExtensionsEnabled()
         MovementGate.SetValue(mode)
         i = 1
-        While i <= 10
+        While i < Slots.Length
             Actor member = Slots[i].GetActorRef()
             If member && Gates[i].GetValueInt() == 1 && member.Is3DLoaded() && !member.GetCurrentScene() && MMEFollowerCompatibility.Owner(member, MMEExtensionsNative.FollowerFacts(member, False)) == "mme"
                 member.EvaluatePackage()
@@ -324,7 +340,7 @@ EndFunction
 Bool Function ApplyProtection()
     Int i = 1
     Bool ok = True
-    While i <= 10
+    While i < Slots.Length
         If !Protect(i, Slots[i].GetActorRef())
             ok = False
         EndIf
@@ -357,16 +373,28 @@ String Function Stamp()
 EndFunction
 
 Actor Function Occupant(Int i)
-    If Ready && i >= 1 && i <= 10
+    If Ready && i >= 1 && i < Slots.Length
         Return Slots[i].GetActorRef()
     EndIf
     Return None
 EndFunction
 
+; Slot zero stays reserved even when the player is not a Maid.
+Int Function Capacity()
+    MilkQUEST milk = MMEState.Milk()
+    If !Ready || !milk || milk.MilkMaid.Length < 2
+        Return 0
+    EndIf
+    If milk.MilkMaid.Length < Slots.Length
+        Return milk.MilkMaid.Length - 1
+    EndIf
+    Return Slots.Length - 1
+EndFunction
+
 Int Function Count()
     Int n = 0
     Int i = 1
-    While Ready && i <= 10
+    While Ready && i < Slots.Length
         If Slots[i].GetActorRef()
             n += 1
         EndIf
@@ -377,7 +405,7 @@ EndFunction
 
 Int Function SlotOf(Actor who)
     Int i = 1
-    While Ready && i <= 10
+    While Ready && i < Slots.Length
         If Slots[i].GetActorRef() == who
             Return i
         EndIf
@@ -396,7 +424,11 @@ Int Function FollowerSlot(Actor who)
     If !who || !CanReadRoster(rev)
         Return -1
     EndIf
-    Int slot = SlotOf(who)
+    ; Dashboard rows can reuse a verified hint instead of scanning every alias.
+    Int slot = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
+    If slot < 1 || slot >= Slots.Length || Slots[slot].GetActorRef() != who
+        slot = SlotOf(who)
+    EndIf
     If !CanReadRoster(rev)
         Return -1
     EndIf
@@ -419,10 +451,10 @@ Actor[] Function Followers()
     If !CanReadRoster(rev)
         Return PapyrusUtil.ActorArray(0)
     EndIf
-    Actor[] found = PapyrusUtil.ActorArray(10)
+    Actor[] found = PapyrusUtil.ActorArray(Slots.Length - 1)
     Int total = 0
     Int i = 1
-    While i <= 10
+    While i < Slots.Length
         Actor member = Occupant(i)
         If member
             found[total] = member
@@ -965,7 +997,7 @@ Event OnMenuClose(String menuName)
 EndEvent
 
 String Function ReleaseSlot(Int i, Actor who, String reason)
-    If i < 1 || i > 10 || !who || Slots[i].GetActorRef() != who
+    If i < 1 || i >= Slots.Length || !who || Slots[i].GetActorRef() != who
         Return "not_following"
     EndIf
     Float started = Utility.GetCurrentRealTime()
@@ -1033,8 +1065,8 @@ String Function DismissAll(Int rev)
     DialogueActor = None
     Int i = 1
     Bool failed = False
-    Actor[] released = new Actor[11]
-    While i <= 10
+    Actor[] released = new Actor[20]
+    While i < Slots.Length
         Actor who = Slots[i].GetActorRef()
         If who
             If ReleaseSlot(i, who, "dismiss_all") == "dismissed"
@@ -1055,7 +1087,7 @@ String Function DismissAll(Int rev)
     LastRelease = Utility.GetCurrentRealTime() - started
     Writing = False
     i = 1
-    While i <= 10
+    While i < Slots.Length
         If released[i]
             NotifyDismissed(released[i], "dismiss_all", i)
         EndIf
@@ -1070,7 +1102,7 @@ EndFunction
 Function ObservePackage(Actor who, Package observed)
     If Ready && who && !Writing && !Refreshing
         Int i = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
-        If i > 0 && i <= 10 && Slots[i].GetActorRef() == who && observed != Expected[i]
+        If i > 0 && i < Slots.Length && Slots[i].GetActorRef() == who && observed != Expected[i]
             ; Respond to a handoff before the next roster check.
             String owner = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False))
             If !Writing && Slots[i].GetActorRef() == who && owner != Owners[i]
@@ -1128,7 +1160,7 @@ EndFunction
 Function Activity(Actor who, Bool starting)
     If Ready && who
         Int i = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
-        If i >= 1 && i <= 10 && Slots[i].GetActorRef() == who
+        If i >= 1 && i < Slots.Length && Slots[i].GetActorRef() == who
             If starting
                 Gates[i].SetValue(0)
                 EndCover(i, who)
@@ -1190,7 +1222,7 @@ Function Tick()
             EndIf
             Int slot = SlotOf(speaker)
             If slot && Paused[slot] == "dialogue"
-                ; Prioritize the speaker even if nine other Maids need a check.
+                ; Prioritize the speaker before checking the rest of the roster.
                 Reconcile(slot, speaker, MMEState.Milk())
                 If TimedActor
                     Wake()
@@ -1212,7 +1244,7 @@ Function Tick()
     CheckSoon = False
     Bool onDuty = False
     MilkQUEST milk = MMEState.Milk()
-    While i <= 10 && Ready
+    While i < Slots.Length && Ready
         Actor who = Slots[i].GetActorRef()
         If who
             active = True
@@ -1350,7 +1382,7 @@ EndFunction
 
 String Function Status(Actor who)
     Int rev = Revision
-    String result = "stage=checked|stamp=" + Stamp() + "|controls=" + Controls + "|essentialFollowers=" + EssentialFollowers + "|followDistance=" + DistanceName() + "|capacity=10|count=" + Count()
+    String result = "stage=checked|stamp=" + Stamp() + "|controls=" + Controls + "|essentialFollowers=" + EssentialFollowers + "|followDistance=" + DistanceName() + "|capacity=" + Capacity() + "|count=" + Count()
     If who
         Int i = SlotOf(who)
         result += "|id=" + who.GetFormID() + "|slot=" + i + "|loaded=" + who.Is3DLoaded() + "|teammate=" + who.IsPlayerTeammate()
@@ -1360,7 +1392,11 @@ String Function Status(Actor who)
             result += "|protectedByMME=" + (Shields[i].GetActorRef() == who)
             Package wanted = Expected[i]
             If Gates[i].GetValueInt() == 4
-                wanted = Game.GetFormFromFile(0x9D0 + i, File) as Package
+                If i <= 10
+                    wanted = Game.GetFormFromFile(0x9D0 + i, File) as Package
+                Else
+                    wanted = Game.GetFormFromFile(0xAA0 + i, File) as Package
+                EndIf
             EndIf
             result += "|movementOwner=" + Owners[i] + "|assignment=" + Assignment(i) + "|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + wanted.GetFormID()
             If Waiting(i)
@@ -1384,7 +1420,7 @@ String Function Status(Actor who)
         EndIf
     Else
         Int j = 1
-        While j <= 10
+        While j < Slots.Length
             Actor member = Slots[j].GetActorRef()
             If member
                 result += "|slot" + j + "=" + member.GetFormID() + "|assignment" + j + "=" + Assignment(j)
@@ -1420,7 +1456,7 @@ Bool Function OnDuty(Actor who)
         Return False
     EndIf
     Int i = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
-    Return i > 0 && i <= 10 && Workers[i] == who && Owners[i] == "mme" && Slots[i].GetActorRef() == who
+    Return i > 0 && i < Slots.Length && Workers[i] == who && Owners[i] == "mme" && Slots[i].GetActorRef() == who
 EndFunction
 
 Bool Function WorkDue()
@@ -1487,7 +1523,7 @@ Bool Function CanDispatchWork(Actor who, Int epoch)
         Return False
     EndIf
     Int slot = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
-    Return slot > 0 && slot <= 10 && Gates[slot].GetValueInt() == 3 && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
+    Return slot > 0 && slot < Slots.Length && Gates[slot].GetValueInt() == 3 && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
 EndFunction
 
 ; The update is in game hours. A long sleep can cross several midnights.
@@ -1500,7 +1536,7 @@ Function SchedulePay()
     Float hours = ((now as Int) + 1 - now) * 24.0
     Bool active = False
     Int i = 1
-    While i <= 10
+    While i < Slots.Length
         If Workers[i]
             active = True
             If PaidThrough[i] < (now as Int)
@@ -1523,7 +1559,7 @@ Bool Function WorkPayDue(Int today)
         Return False
     EndIf
     Int i = 1
-    While i <= 10
+    While i < Slots.Length
         If Workers[i] && PaidThrough[i] < today
             Return True
         EndIf
@@ -1534,7 +1570,7 @@ EndFunction
 
 ; Use the assigned marker even when the worker is temporarily away.
 Int Function WorkMarket(Int i)
-    If i > 0 && i <= 10 && Workers && Workers[i] && Points[i]
+    If i > 0 && i < Slots.Length && Workers && Workers[i] && Points[i]
         ObjectReference point = Points[i].GetReference()
         If point
             Int saved = StorageUtil.GetIntValue(point, "MMEExt.WorkMarket", -2)
@@ -1561,7 +1597,7 @@ Function IncomeChanged()
     EndIf
     Int day = Utility.GetCurrentGameTime() as Int
     Int i = 1
-    While i <= 10
+    While i < Slots.Length
         PaidThrough[i] = day
         i += 1
     EndWhile
@@ -1590,7 +1626,7 @@ Event OnUpdateGameTime()
     Int rate = MMEPatronService.BasePay(False)
     Int bonus = JsonUtil.GetIntValue(WorkSettings, "patronLevelBonus", 1)
     Bool enabled = MMEAlertsController.IsExtensionsEnabled() && JsonUtil.GetIntValue(WorkSettings, "workIncome", 1) == 1
-    While i <= 10 && epoch == Session
+    While i < Slots.Length && epoch == Session
         Actor who = Workers[i]
         If who && PaidThrough[i] < day
             Int owed = day - PaidThrough[i]
@@ -1792,6 +1828,16 @@ String Function Command(Actor who, String actionName, Int rev, Int amount = 0)
         Return AssignOrder(who, actionName != "resume", actionName == "work", rev, -1.0, True)
     EndIf
     MilkQUEST milk = MMEState.Milk()
+    If actionName == "collect_all_milk"
+        If who || amount != 0 || !milk || Game.GetPlayer().IsInCombat() || Collecting || !CanReadRoster(rev)
+            Return "invalid"
+        EndIf
+        Collecting = True
+        String receipt = MMEMilkCollection.Gather(Self, milk, rev)
+        Collecting = False
+        Revision += 1
+        Return receipt
+    EndIf
     If actionName == "collect_all"
         If who || !milk || Game.GetPlayer().IsInCombat() || Collecting || !CanReadRoster(rev)
             Return "invalid"

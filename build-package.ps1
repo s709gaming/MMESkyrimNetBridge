@@ -167,7 +167,7 @@ $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrap
 
 $scriptNames += "MMEItemAttachments", "MMEArmorTrapPool", "MMEChestAttachmentTrap"
 $scriptNames += "MMEDevQuickStart"
-$scriptNames += "MMEFieldOrders", "MMEOrderFeedback", "MMEActorAssignment", "MMEActorManager", "MMEActorManagerAPI", "MMEManagedActorAlias", "MMEActorManagerPlayerAlias", "MMEFollowerCompatibility", "TIF_MMEExtFollower", "MMEActorManagerTests"
+$scriptNames += "MMEFieldOrders", "MMEMilkCollection", "MMEOrderFeedback", "MMEActorAssignment", "MMEActorManager", "MMEActorManagerAPI", "MMEManagedActorAlias", "MMEActorManagerPlayerAlias", "MMEFollowerCompatibility", "TIF_MMEExtFollower", "MMEActorManagerTests"
 & dotnet run --project (Join-Path $projectRoot 'tools/follower-builder') -- (Join-Path $projectRoot 'fomod/choices/followers')
 if ($LASTEXITCODE) { throw 'Follower component checks failed' }
 $scriptNames += "MMEArmorNames", "MMEArmorContext"
