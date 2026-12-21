@@ -7,9 +7,9 @@ $root = Split-Path -Parent $PSScriptRoot
 if ($LASTEXITCODE) { throw 'FOMOD backend page gating regression' }
 $choice = Join-Path $root 'fomod\choices\ostim-only'
 [xml]$xml = Get-Content (Join-Path $root 'fomod\ModuleConfig.xml') -Raw
-$backend = @($xml.SelectNodes('//group') | Where-Object { $_.name -eq 'Animation backend' })
+$backend = @($xml.SelectNodes('//group') | Where-Object { $_.name -eq 'Animation Framework Setup' })
 if ($backend.Count -ne 1 -or $backend[0].type -ne 'SelectExactlyOne' -or $backend[0].plugins.plugin.Count -ne 3) { throw 'Backend selection is not exclusive' }
-$ostim = $backend[0].plugins.plugin | Where-Object { $_.name.StartsWith('OStim-only') }
+$ostim = $backend[0].plugins.plugin | Where-Object { $_.name.StartsWith('OStim ONLY') }
 $pplus = $backend[0].plugins.plugin | Where-Object { $_.name.StartsWith('SexLab P+') }
 if (!$ostim -or !$pplus) { throw 'Missing backend choices' }
 foreach ($plugin in @($ostim,$pplus)) {

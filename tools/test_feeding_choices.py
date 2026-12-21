@@ -93,7 +93,7 @@ class Feeding(unittest.TestCase):
             self.assertIn('diagnostic, "scene selected=" + sceneID',read(root/"Source/Scripts/MMEDebug.psc"))
         cfg=ET.parse(ROOT/"fomod/ModuleConfig.xml")
         self.assertIsNotNone(cfg.find(".//requiredInstallFiles/folder[@source='fomod/choices/breastfeeding-scenes']"))
-        self.assertIsNotNone(cfg.find(".//plugin[@name='Standard SexLab']/files/folder[@source='fomod/choices/breastfeeding-classic']"))
+        self.assertIsNotNone(cfg.find(".//plugin[@name='Standard SexLab (OStim Compatible)']/files/folder[@source='fomod/choices/breastfeeding-classic']"))
 
 if __name__=="__main__":
     unittest.main()

@@ -25,7 +25,7 @@ def check(path):
         for dependency in step.findall('.//flagDependency'):
             pages = producers.get(dependency.get('flag'), set())
             assert pages and all(p < page for p in pages), 'Flag consumer must follow its producer: ' + ET.tostring(dependency, encoding='unicode')
-    backend = next(g for g in root.findall('.//group') if g.get('name') == 'Animation backend')
+    backend = next(g for g in root.findall('.//group') if g.get('name') == 'Animation Framework Setup')
     assert backend.get('type') == 'SelectExactlyOne'
     backends = list(backend.find('plugins'))
     assert len(backends) == 3
@@ -57,7 +57,7 @@ def check(path):
         selected_payload = set()
         for backend_plugin in backends:
             flags = {f.get('name'): f.text for f in backend_plugin.findall('conditionFlags/flag')}
-            no_sexlab = backend_plugin.get('name').startswith('OStim-only')
+            no_sexlab = backend_plugin.get('name').startswith('OStim ONLY')
             assert flags.get('mmeNoSexLab') == ('true' if no_sexlab else 'false')
             for state in ['Active', 'Inactive', 'Missing']:
                 actual = kind(patch, flags, {filename: state})

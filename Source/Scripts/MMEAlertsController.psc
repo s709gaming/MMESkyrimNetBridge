@@ -335,7 +335,7 @@ Event OnInnPalaceEntered(String eventName, String unusedText, Float venueKindVal
     If due <= 0.0
         Return
     EndIf
-    Debug.Notification(MMEFlavorText.Text("venue_thirst", "Someone nearby looks thirsty for a refreshing drink of milk!", None))
+    Debug.Notification(MMEFlavorText.Text("venue_thirst", "Someone nearby is about to enjoy a drink of milk. Bottled, unfortunately!", None))
     PendingInnPalaceVenue = venue
     PendingInnPalaceVenueKind = venueKind
     NextInnPalaceDrink = due

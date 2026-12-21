@@ -128,11 +128,11 @@
   },
   {
     "key": "venue_thirst",
-    "template": "Someone nearby looks thirsty for a refreshing drink of milk!",
+    "template": "Someone nearby is about to enjoy a drink of milk. Bottled, unfortunately!",
     "minor": true,
     "requiredTokens": [],
     "source": "Source/Scripts/MMEAlertsController.psc",
-    "originalExpression": "Debug.Notification(\"Someone nearby looks thirsty for a refreshing drink of milk!\")"
+    "originalExpression": "Debug.Notification(\"Someone nearby is about to enjoy a drink of milk. Bottled, unfortunately!\")"
   },
   {
     "key": "venue_drink_fallback",

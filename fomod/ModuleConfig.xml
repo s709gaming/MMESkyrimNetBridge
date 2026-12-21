@@ -56,10 +56,10 @@
             </plugin>
           </plugins>
         </group>
-        <group name="Animation backend" type="SelectExactlyOne">
+        <group name="Animation Framework Setup" type="SelectExactlyOne">
           <plugins order="Explicit">
-            <plugin name="Standard SexLab">
-              <description>Keep SexLab installed. Enable and register MME Feeding in SexLab Animation Loader for both extra scenes. Run your behavior generator after installation. Use files from one framework only.</description>
+            <plugin name="Standard SexLab (OStim Compatible)">
+              <description>Choose this if you use regular SexLab, with or without OStim. OStim support is already included! Enable and register MME Feeding in SexLab Animation Loader for both extra scenes. Run your behavior generator after installation.</description>
               <files><folder source="fomod/choices/breastfeeding-classic" destination="" priority="10" /></files>
               <conditionFlags>
                 <flag name="mmeNoSexLab">false</flag>
@@ -68,8 +68,8 @@
                 <type name="Recommended" />
               </typeDescriptor>
             </plugin>
-            <plugin name="SexLab P+">
-              <description>Requires SexLab P+. Includes breastfeeding animations and compatibility fixes. After installation, run FNIS or your compatible behavior generator.</description>
+            <plugin name="SexLab P+ (OStim Compatible)">
+              <description>Choose this if you use SexLab P+, with or without OStim. OStim support is already included! Includes breastfeeding animations and compatibility fixes. Run your behavior generator after installation.</description>
               <files>
                 <folder source="fomod\choices\sexlab-pplus\meshes" destination="meshes" priority="30" />
                 <folder source="fomod\choices\sexlab-pplus\SKSE" destination="SKSE" priority="30" />
@@ -88,8 +88,8 @@
                 <type name="Optional" />
               </typeDescriptor>
             </plugin>
-            <plugin name="OStim-only (Experimental — New Game)">
-              <description>Start a new game in a separate profile with OStim enabled. Disable SexLab and its dependents, including original Devious Devices, Elsie, JUGS and SLAnimLoader. Choose Replace when reinstalling to clear old files.</description>
+            <plugin name="OStim ONLY — No SexLab (Experimental)">
+              <description>ONLY choose this if you do NOT use SexLab. This patch removes MME's SexLab requirement.&#10;&#10;If you use both SexLab and OStim, choose one of the options above!&#10;&#10;Requires OStim Standalone 7.2+, a new game, and a separate profile. Disable SexLab and its dependent mods, including original Devious Devices, Elsie, JUGS and SLAnimLoader. Choose Replace when reinstalling to clear old files.</description>
               <files>
                 <folder source="fomod\choices\ostim-only\Scripts" destination="Scripts" priority="40" />
                 <folder source="fomod\choices\ostim-only\Source\Scripts" destination="Source\Scripts" priority="40" />

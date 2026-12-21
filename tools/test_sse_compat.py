@@ -107,7 +107,7 @@ def check_archive(path):
         assert root.find("requiredInstallFiles/folder[@source='Scripts']") is not None
         for source in (ROOT / 'Source/MMECompatibilityOverrides').glob('*.psc'):
             assert z.read('Scripts/' + source.stem + '.pex')
-        backends = root.findall(".//group[@name='Animation backend']/plugins/plugin")
+        backends = root.findall(".//group[@name='Animation Framework Setup']/plugins/plugin")
         assert len(backends) == 3
         fallback = [item for backend in backends for item in backend.findall('files/file')
                     if item.get('destination') == MAIN]
@@ -116,7 +116,7 @@ def check_archive(path):
         count = 0
         states = ['Active', 'Inactive', 'Missing']
         for backend, main, hf, pumps in product(backends, states, states, states):
-            ostim = backend.get('name').startswith('OStim-only')
+            ostim = backend.get('name').startswith('OStim ONLY')
             expected = {}
             if main == 'Active' or (ostim and main == 'Inactive'):
                 expected[BASE + (OSTIM if ostim else MAIN)] = MAIN
