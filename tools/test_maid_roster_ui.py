@@ -31,6 +31,28 @@ class RosterContracts(unittest.TestCase):
   self.assertEqual(source.count(cue),1)
   self.assertIn(cue,result.split('If outcome == "teleported"\n',1)[1].split('ElseIf',1)[0])
   self.assertIn('ElseIf outcome != "following" && outcome != "resumed"',result)
+ def test_magnet_recruits_or_resumes_only_after_arrival(self):
+  ui=(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
+  manager=(ROOT/'Source/Scripts/MMEActorManager.psc').read_text(encoding='utf-8-sig')
+  self.assertIn('requestedAction = "summon"',ui)
+  self.assertIn('TravelOrder(who, rev, actionName == "summon")',manager)
+  travel=manager.split('String Function TravelOrder(',1)[1].split('EndFunction',1)[0]
+  self.assertLess(travel.index('Return "full"'),travel.index('MMEFieldOrders.Arrive'))
+  self.assertLess(travel.index('MMEFieldOrders.SafeTravel'),travel.index('MMEFieldOrders.Arrive'))
+  self.assertLess(travel.index('result = "travel_failed"'),travel.index('ElseIf follow && (joining || Waiting(slot))'))
+  self.assertIn('Bind(who, rev, started, False, slot)',travel)
+  self.assertIn('SetAssignment(slot, who, False, rev, False, False, True)',travel)
+  self.assertLess(travel.index('ResetTiming()'),travel.index('Bind(who'))
+  self.assertLess(travel.index('LastActor = who.GetFormID()'),travel.index('Writing = False'))
+  self.assertEqual(travel.count('MMEOrderFeedback.Report('),1)
+  self.assertIn('MMEExtensions_FollowerJoined',travel)
+  self.assertIn('MMEExtensions_AssignmentChanged',travel)
+ def test_market_defaults_match_pay_and_dashboard(self):
+  ui=(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
+  pay=(ROOT/'Source/Scripts/MMEMilkCraze.psc').read_text(encoding='utf-8-sig')
+  for key in ('patronDemandBonus','patronCrazeBonus'):
+   for source in (pay,ui):
+    self.assertIn(f'JsonUtil.GetIntValue("/MMEAlerts/Settings", "{key}", 50)',source)
  def test_manifest_pairs(self):
   data=json.loads((CHOICE/'BuildManifest.json').read_text(encoding='utf-8-sig'));self.assertFalse(data['runtimeValidated']);self.assertEqual(len(data['pairs']),2)
   for pair in data['pairs']:

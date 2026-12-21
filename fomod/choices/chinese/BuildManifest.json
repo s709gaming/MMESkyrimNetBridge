@@ -12,12 +12,12 @@
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/DungeonTraps.json": "3fa8d65109f2468f07e10c5d141fbb77def546bfe1e062ad6a9aba4f6b348de9",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/DwemerArmorStories.json": "b71f953c3126307be20d0d136f2993e859b349e0367f136fa1c5da06b334606e",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/DwemerEffectNotifications.json": "f7363efa69bf8df9aa4a573fbeaf66f876cceb3057dd27b64bf04875294b87f7",
-    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/FlavorNotifications.json": "699b0358c7753f4466b3060ea0b292ea5bf6c0b07df8e7ae1bd29f4a44677e13",
+    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/FlavorNotifications.json": "70cfb9c0316aed2049e6187364ffbaa2bb97467a7265fea0fd29d76a9a81d265",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/ForcedMilkMaidConversion.json": "1ad509390aa143a93c2c56d53f9ac7c9ca895b3a23c99472374f7376d9337aa6",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Injection.json": "aac857cea6cc86f60f06ec6722f6226009ee025e91e1cd848013a9a43543428c",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/Active.json": "11272135d30e1f72b4c07cc0db3aa79eef147e75adf1187179e2c7d30844fe61",
-    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/zh-CN.catalog.json": "fb2320e069b00bfe025b09a1dee82cb174db31fb8c4402d60d817cbbcebf1502",
-    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/zh-CN.json": "c4e2046c89aaad8ae0b8abf05003904627f0498198374f81b9aa83324660cce9",
+    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/zh-CN.catalog.json": "3d26f500bc2c56e9b6bfbb8b7d248f81b9bc980078db806b9e0bceaa3267ffb8",
+    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/zh-CN.json": "9c2a7a266b5c7df7117356ea37ba5c1f3405d39fd7e63a7c0b2adf0cd124282b",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/MilkCravings.json": "f849b90297fc4ae26432f4f97b36eb86623ff54d6028888282a3111e2444146f",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/ActorStatus.json": "22611f36481eaaacb67d1e4bb6773bc0bae6e8ebf7f510782c939a77aa6f7f63",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/Armor.json": "cd885bd62e027879e7c362398b280d86627ab1fb5b8330aecdef959f39214c41",
@@ -42,7 +42,7 @@
     "elsie/MME Extensions - Elsie LaVache Fix.esp": "260aa1d5b8a27447ca882dbbb1c15c8beb8c139f1c9b93cf6e30156c0b140c18",
     "followers/MME Extensions - Followers.esp": "9dfe7110dd26448c45cf51a2317d954fc9906b0c073cc7f56abcbe3698293cab",
     "leaks/MME Extensions - Milk Leaks.esp": "491cabbaf97f2ea6c52f90c5b14f3266d3a7bf25c7e7886ef28b5743adf38c81",
-    "roster/Magelight/mmeextensions/views/roster/locale.js": "c4d7f8e9600a8b767555fc65fe07cb5b76fc0a3db8779a7d14515e9132c13b23",
+    "roster/Magelight/mmeextensions/views/roster/locale.js": "bd80d9e52f1770bf8b9091a2570e2fd350f570fd38f0a45ef0ae6e92a2b8dc32",
     "roster/MME Extensions - Maid Roster.esp": "2deda2c6504c687f02a3e3497547a65152893a29f9e7a6e500dcc0d948ac5485"
   }
 }

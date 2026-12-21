@@ -746,7 +746,7 @@ Function DrawProstitution()
     AddSliderOptionST("SetPatronPlayerPay", MMELocalization.Text("Player Pay"), JsonUtil.GetIntValue(SettingsFile, "patronPlayerPay", 50), "{0} gold")
     AddSliderOptionST("SetPatronNPCPay", MMELocalization.Text("NPC Pay"), JsonUtil.GetIntValue(SettingsFile, "patronNPCPay", 50), "{0} gold")
     AddSliderOptionST("SetPatronLevelBonus", MMELocalization.Text("Milk Maid Level Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronLevelBonus", 1), "{0}%")
-    AddSliderOptionST("SetPatronDemandBonus", MMELocalization.Text("High Demand Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronDemandBonus", 25), "{0}%")
+    AddSliderOptionST("SetPatronDemandBonus", MMELocalization.Text("High Demand Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronDemandBonus", 50), "{0}%")
     AddSliderOptionST("SetPatronCrazeBonus", MMELocalization.Text("Milk Craze Bonus"), JsonUtil.GetIntValue(SettingsFile, "patronCrazeBonus", 50), "{0}%")
     AddToggleOptionST("SetPatronExcludeMaids", MMELocalization.Text("Exclude Milk Maid Patrons"), JsonUtil.GetIntValue(SettingsFile, "patronExcludeMaids", 1) == 1)
     AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%")
@@ -998,8 +998,8 @@ EndState
 
 State SetPatronDemandBonus
     Event OnSliderOpenST()
-        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronDemandBonus", 25))
-        SetSliderDialogDefaultValue(25.0)
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronDemandBonus", 50))
+        SetSliderDialogDefaultValue(50.0)
         SetSliderDialogRange(0.0, 100.0)
         SetSliderDialogInterval(5.0)
     EndEvent
@@ -1009,7 +1009,7 @@ State SetPatronDemandBonus
         SetSliderOptionValueST(value, "{0}%")
     EndEvent
     Event OnDefaultST()
-        JsonUtil.SetIntValue(SettingsFile, "patronDemandBonus", 25)
+        JsonUtil.SetIntValue(SettingsFile, "patronDemandBonus", 50)
         JsonUtil.Save(SettingsFile, False)
         ForcePageReset()
     EndEvent

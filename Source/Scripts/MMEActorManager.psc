@@ -1702,6 +1702,76 @@ Function PublishOrder(Int i, Actor who, String owner)
     EndIf
 EndFunction
 
+; Only the dashboard magnet changes her orders. Check capacity before moving her.
+String Function TravelOrder(Actor who, Int rev, Bool follow)
+    Int slot = SlotOf(who)
+    Bool joining = follow && !slot
+    If joining
+        slot = SlotOf(None)
+        If !slot
+            Return "full"
+        EndIf
+    ElseIf follow && Owners[slot] != "mme"
+        Return "external"
+    EndIf
+    Actor playerRef = Game.GetPlayer()
+    If !MMEFieldOrders.SafeTravel(who, playerRef) || !CanReadRoster(rev) || (follow && DialogueActor)
+        Return "busy_actor"
+    EndIf
+    Writing = True
+    Revision += 1
+    rev = Revision
+    If follow
+        ResetTiming()
+    EndIf
+    Float started = Utility.GetCurrentRealTime()
+    MMEFieldOrders.Arrive(who, playerRef, slot)
+    String result = "teleported"
+    If who.GetDistance(playerRef) > 600.0
+        Alarm(who, "summon did not reach player")
+        result = "travel_failed"
+    ElseIf follow && (joining || Waiting(slot))
+        ; A distant Maid may need a moment to load before she can take orders.
+        Int tries = 0
+        While !who.Is3DLoaded() && tries < 10
+            Utility.Wait(0.1)
+            tries += 1
+        EndWhile
+        If joining
+            result = CanInvite(who)
+            LastCheck = Utility.GetCurrentRealTime() - started
+            If result == ""
+                result = Bind(who, rev, started, False, slot)
+            EndIf
+        Else
+            result = SetAssignment(slot, who, False, rev, False, False, True)
+        EndIf
+    EndIf
+    Bool arrived = result == "teleported" || result == "following" || result == "resumed"
+    If slot && arrived
+        LastJump[slot] = started
+    EndIf
+    If follow
+        LastActor = who.GetFormID()
+        LastOrderRevision = Revision
+        LastOutcome = result
+    EndIf
+    Writing = False
+    If result == "following"
+        who.SendModEvent("MMEExtensions_FollowerJoined", "mme", slot)
+    ElseIf result == "resumed"
+        PublishOrder(slot, who, "mme")
+        who.SendModEvent("MMEExtensions_AssignmentChanged", "follow", slot)
+    EndIf
+    Wake()
+    Trace("summoned actor=" + who + " slot=" + slot + " follow=" + follow + " result=" + result)
+    If arrived
+        MMEOrderFeedback.Report(who, "teleported")
+        Return "teleported"
+    EndIf
+    Return result
+EndFunction
+
 String Function Command(Actor who, String actionName, Int rev, Int amount = 0)
     If !CanReadRoster(rev) || Collecting
         Return "stale"
@@ -1762,30 +1832,11 @@ String Function Command(Actor who, String actionName, Int rev, Int amount = 0)
     ElseIf actionName == "trade"
         Return TryTrade(who, Utility.GetCurrentRealTime())
     EndIf
-    Int slot = SlotOf(who)
     If MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) != "mme"
         Return "external"
     EndIf
-    If actionName == "teleport"
-        Actor playerRef = Game.GetPlayer()
-        If !MMEFieldOrders.SafeTravel(who, playerRef) || !CanReadRoster(rev)
-            Return "busy_actor"
-        EndIf
-        Writing = True
-        Revision += 1
-        If slot
-            LastJump[slot] = Utility.GetCurrentRealTime()
-        EndIf
-        MMEFieldOrders.Arrive(who, playerRef, slot)
-        Writing = False
-        Wake()
-        If who.GetDistance(playerRef) > 600.0
-            Alarm(who, "summon did not reach player")
-            Return "travel_failed"
-        EndIf
-        Trace("summoned actor=" + who)
-        MMEOrderFeedback.Report(who, "teleported")
-        Return "teleported"
+    If actionName == "teleport" || actionName == "summon"
+        Return TravelOrder(who, rev, actionName == "summon")
     ElseIf actionName == "follow" || actionName == "dismiss"
         Return Order(who, actionName == "dismiss", rev)
     EndIf

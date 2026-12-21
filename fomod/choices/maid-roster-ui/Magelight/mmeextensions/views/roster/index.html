@@ -175,7 +175,7 @@ window.setRoster=function(payload){
     actionButton(resume?'Resume following':'Follow',resume?'resume':'follow',external||duty==='follow'||!near,'Come with me.');
     actionButton('Work Here','work',external||!near||duty==='work','Find patrons here.');
     actionButton('Wait Here','wait',external||!near||duty==='wait','Stay here until called.');
-    actionButton('Teleport to Me','teleport',external,'Bring her to you without changing her assignment.');
+    actionButton('Teleport to Me','teleport',external,'Bring her here and have her follow you.');
     actionButton('Collect Gold','collect',false,'Take all the gold she carries.');
    }
    modeButton.className+=' '+(auto?'mode-auto':'mode-manual');modeButton.setAttribute('aria-pressed',String(auto));row.appendChild(actionCell);rows.appendChild(row);

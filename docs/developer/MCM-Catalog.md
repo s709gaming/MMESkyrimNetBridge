@@ -337,7 +337,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Player Pay<br>`prostitution.patronPlayerPay` | Gold you earn after serving a patron. Set to zero to offer milk for free. | 50 | 0–1000 gold, step 50 | Shared |
 | NPC Pay<br>`prostitution.patronNPCPay` | Gold each Milk Maid keeps after serving a patron. Set to zero for free visits. | 50 | 0–1000 gold, step 50 | Shared |
 | Milk Maid Level Bonus<br>`prostitution.patronLevelBonus` | Extra pay per Milk Maid level. At 1%, level 100 earns double. | 1 | 0–5 %, step 1 | Shared |
-| High Demand Bonus<br>`prostitution.patronDemandBonus` | Extra pay for all Milk Maids when local demand is High. Set to 0% to turn it off. | 25 | 0–100 %, step 5 | Shared |
+| High Demand Bonus<br>`prostitution.patronDemandBonus` | Extra pay for all Milk Maids when local demand is High. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
 | Milk Craze Bonus<br>`prostitution.patronCrazeBonus` | Extra pay when the market favors her milk type. Stacks with High Demand. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
 | Exclude Milk Maid Patrons<br>`prostitution.patronExcludeMaids` | Only customers who are not Milk Maids can ask for a drink. This includes you. | On | Off / On | Shared |
 | Minimum Milk Fullness<br>`prostitution.patronMinFullness` | Minimum for breastfeeding and Milk Shows. At 0% any milk is enough. Work Here ignores this limit. | 50 | 0–100 %, step 5 | Shared |

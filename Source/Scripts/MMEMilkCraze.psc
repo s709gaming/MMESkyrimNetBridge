@@ -45,7 +45,7 @@ EndFunction
 Int Function Bonus(Int code, Int kind) Global
     Int percent = 0
     If code >= 0 && code % 10 == 4
-        percent = JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronDemandBonus", 25)
+        percent = JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronDemandBonus", 50)
     EndIf
     If Matches(code, kind)
         percent += JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronCrazeBonus", 50)

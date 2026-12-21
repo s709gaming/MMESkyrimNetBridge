@@ -706,6 +706,9 @@ Event OnUpdate()
             If Enabled() && !Utility.IsInMenuMode() && !Magelight.IsUIModeActive()
                 If requestedAction == "collect_all"
                     target = None
+                ElseIf requestedAction == "teleport"
+                    ; The magnet calls her to follow. A plain API teleport keeps her assignment.
+                    requestedAction = "summon"
                 EndIf
                 outcome = MMEExtensionsAPI.RequestFollowerOrder(target, requestedAction, stamp)
             EndIf
@@ -830,6 +833,6 @@ String Function MarketData(MilkECON economy)
         i += 1
     EndWhile
     data += "],\"localMarket\":" + MMEMilkCraze.Market(economy, Game.GetPlayer().GetCurrentLocation())
-    data += ",\"highBonus\":" + JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronDemandBonus", 25)
+    data += ",\"highBonus\":" + JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronDemandBonus", 50)
     Return data + ",\"crazeBonus\":" + JsonUtil.GetIntValue("/MMEAlerts/Settings", "patronCrazeBonus", 50) + ","
 EndFunction

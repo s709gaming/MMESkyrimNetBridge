@@ -45,7 +45,7 @@ Use `mme_milk_craze` to read all markets or pass `market` and an optional
 Use names returned by the read tool. Market IDs and milk IDs are also accepted as strings.
 
 The settings `prostitution.patronDemandBonus` and `prostitution.patronCrazeBonus`
-default to 25% and 50%. The two percentages add before rounding the bonus on
+both default to 50%. The two percentages add before rounding the bonus on
 level-adjusted pay. Work Here pays at midnight for the assigned market.
 Set `prostitution.patronMinFullness` to 0 to remove the old percentage requirement.
 

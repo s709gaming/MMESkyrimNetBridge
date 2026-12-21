@@ -432,6 +432,7 @@ class Menu(unittest.TestCase):
         self.assertNotIn("patronRequireFullness", entries)
         for bonus in ("patronDemandBonus", "patronCrazeBonus"):
             self.assertIn(bonus, limits["range|0|100|5|%"])
+            self.assertEqual([row[2] for row in groups["prostitution"] if row[0] == bonus], ["50"])
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})
         self.assertEqual({field for field, kind in entries.items() if kind.endswith("_slider")},
                          {field for fields in limits.values() for field in fields} | LINKED)

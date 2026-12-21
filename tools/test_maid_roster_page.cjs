@@ -24,6 +24,10 @@ for (const [order,expected] of Object.entries({
 window.setRoster({session:'3',rows:[{player:0,name:'Hulda',available:1,nearby:0,token:'3:0',order:'Wait'}]});
 const far=elements.rows.children[0].children[2].children[1].children;
 assert.deepEqual(far.map(x=>x.firstChild.disabled),[true,true,true,false,false]);
+far[3].firstChild.listeners.mouseenter();
+assert.equal(elements.tooltip.textContent,'Bring her here and have her follow you.');
+far[3].firstChild.listeners.click();
+assert(calls.pop()[1].endsWith('|teleport'));
 window.setRoster({session:'4',rows:[{player:1,token:'4:0'},{player:0,name:'Hulda',available:0,nearby:1,token:'4:1',order:'Work'}]});
 assert.equal(elements.rows.children[0].children[2].children.length,1);
 const duty=elements.rows.children[1].children[2].children[1].children;
