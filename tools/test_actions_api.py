@@ -43,7 +43,12 @@ class ActionChecks(unittest.TestCase):
         manual = script("SelfMilking").split("String Function GetManualBlockReason(")[1]
         self.assertNotIn("MME_Storage.getMilkCurrent", manual)
         self.assertIn("MMEState.Amount(candidate)", manual)
-        self.assertIn('StorageUtil.GetFloatValue(candidate, "MMEExtensions.ManualMilk.DispatchTime"', manual.split("EndFunction")[0])
+        self.assertIn("DispatchPending(candidate)", manual.split("EndFunction")[0])
+        preview = script("SelfMilking").split("String Function RosterBlockReason(")[1].split("EndFunction")[0]
+        self.assertIn("DispatchPending(candidate)", preview)
+        cooldown = manual.split("Bool Function DispatchPending(")[1].split("EndFunction")[0]
+        self.assertIn('StorageUtil.GetFloatValue(candidate, "MMEExtensions.ManualMilk.DispatchTime"', cooldown)
+        self.assertIn("now - previous < 5.0", cooldown)
 
     def test_confirm_only_the_requested_session(self):
         self.assertIn("MMEMilkingSource.GetLastSession(target) == expected", ACTIONS)

@@ -286,8 +286,9 @@ namespace MME::Narration
         }
         if (Read(target) != bytes) throw std::runtime_error("Committed override readback failed; backup retained.");
     }
-    std::string Store::Request(std::string_view encodedRequest, std::string_view clientId) noexcept
+    std::string Store::Request(std::string_view encodedRequest, std::string_view clientId, bool* changed) noexcept
     {
+        if (changed) *changed = false;
         std::scoped_lock lock(mutex_);
         const std::string client(clientId);
         std::string requestId;
@@ -347,6 +348,7 @@ namespace MME::Narration
             auto document = ReadDocument();
             const auto bases = Bases();
             auto snapshot = Snapshot(document, bases);
+            const auto before = snapshot["revision"];
             auto requireRevision = [&] {
                 if (request.at("revision") != snapshot["revision"]) throw BusyError("Personal overrides or defaults changed. Reload before saving; draft kept.");
             };
@@ -457,6 +459,10 @@ namespace MME::Narration
                 }
             }
             Publish(document, bases, snapshot["revision"].get<std::string>());
+            // Reading a page or transferring another chunk never edits a character.
+            if (changed && (operation == "save" || operation == "reset" ||
+                operation == "saveBatch" || operation == "importApply"))
+                *changed = snapshot["revision"] != before;
             if (operation == "refresh") { snapshot.erase("text"); snapshot.erase("baseText"); }
             if (operation == "catalog") {
                 snapshot.erase("text"); snapshot.erase("baseText"); snapshot["entries"] = Json::array();

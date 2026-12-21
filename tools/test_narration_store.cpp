@@ -29,10 +29,10 @@ static Json Unpack(Store& store, Json reply, const std::string& client = "test")
     }
     return reply;
 }
-static Json Call(Store& store, Json request)
+static Json Call(Store& store, Json request, bool* changed = nullptr)
 {
     request["requestId"] = "1";
-    return Unpack(store,Json::parse(MME::Narration::Decode(store.Request(MME::Narration::Encode(request.dump())))));
+    return Unpack(store,Json::parse(MME::Narration::Decode(store.Request(MME::Narration::Encode(request.dump()), "test", changed))));
 }
 static Json Upload(Store& store, Json request)
 {
@@ -77,13 +77,22 @@ int main(int argc, char** argv)
         Check(countPreview["counts"]["replace"] == Json{{"added",1},{"kept",0},{"replaced",1},{"reset",2}},"replace counts include unseen entries");
         Check(Read(root / "counts/profile/overrides.json") == beforeReview,"review never applies preset");
         Store store(root / "profile", defaults, "Compiled fallback.");
-        auto initial = Call(store, { { "operation", "load" } });
+        bool changed = true;
+        auto initial = Call(store, { { "operation", "load" } }, &changed);
+        Check(!changed, "reading lore never triggers a room refresh");
+        changed = true;
+        Call(store, { { "operation", "catalog" } }, &changed);
+        Check(!changed, "catalog download never triggers a room refresh");
+        auto probe = Call(store, { { "operation", "refresh" } }, &changed);
+        Check(!changed && probe["revision"] == initial["revision"] && !probe.contains("entries") &&
+            !probe.contains("text"), "reopen checks just the saved revision");
         Check(initial["ok"] == true && initial["text"] == "Default lore.", "initial base");
         Check(!std::filesystem::exists(root / "profile/overrides.json"), "read does not manufacture defaults on disk");
         Check(store.Override().empty(), "no implicit override");
         const std::string custom = "MiLk MAIDS \"snow\" \\ \n\xE9\x9B\xAA \xF0\x9F\x90\xAE";
         auto saved = Call(store, { { "operation", "save" }, { "entryId", "Lore.milk_lore" },
-            { "revision", initial["revision"] }, { "text", custom } });
+            { "revision", initial["revision"] }, { "text", custom } }, &changed);
+        Check(changed, "saving new lore triggers a refresh");
         Check(saved["ok"] == true && store.Override() == custom, "Unicode save/publish");
         Check(Read(root / "profile/overrides.json")["overrides"]["Lore.milk_lore"]["template"] == custom, "disk exact");
         Store restarted(root / "profile", defaults, "Compiled fallback.");

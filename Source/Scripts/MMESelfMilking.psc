@@ -119,6 +119,22 @@ Bool Function StartCompatible(Actor candidate, Bool allowPlayer = True, Bool req
     Return StartExisting(candidate, allowPlayer, requireFull, requireNearby)
 EndFunction
 
+; The dashboard already knows her range, milk and roster entry.
+; TryManual still runs every check when the player clicks.
+String Function RosterBlockReason(Actor candidate, MilkQUEST milkController) Global
+    If !milkController.MilkSelf
+        Return "MME MilkSelf spell unavailable"
+    EndIf
+    String blocked = MMEAnimationSafety.GetStartBlockReason(candidate, milkController, True)
+    If blocked != ""
+        Return blocked
+    EndIf
+    If DispatchPending(candidate)
+        Return "recent dispatch pending"
+    EndIf
+    Return ArmorBlockReason(candidate, milkController)
+EndFunction
+
 ; Manual request: safe dispatch only, never a claim that MME started its scene.
 String Function GetManualBlockReason(Actor candidate) Global
     If !MMEAlertsController.IsExtensionsEnabled()
@@ -136,16 +152,24 @@ String Function GetManualBlockReason(Actor candidate) Global
     If blocked != ""
         Return blocked
     EndIf
-    Float previous = StorageUtil.GetFloatValue(candidate, "MMEExtensions.ManualMilk.DispatchTime", -10.0)
-    Float now = Utility.GetCurrentRealTime()
-    If now >= previous && now - previous < 5.0
+    If DispatchPending(candidate)
         Return "recent dispatch pending"
     EndIf
     If MMEState.Amount(candidate) <= 0.0
         Return "no milk available"
     EndIf
+    Return ArmorBlockReason(candidate, milkController)
+EndFunction
+
+Bool Function DispatchPending(Actor candidate) Global
+    Float previous = StorageUtil.GetFloatValue(candidate, "MMEExtensions.ManualMilk.DispatchTime", -10.0)
+    Float now = Utility.GetCurrentRealTime()
+    Return now >= previous && now - previous < 5.0
+EndFunction
+
+String Function ArmorBlockReason(Actor candidate, MilkQUEST milkController) Global
     Armor wornArmor = candidate.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
-    Int armorClass = MMEArmorScript.ClassifyArmor(milkController, wornArmor, "manual self-milking", candidate)
+    Int armorClass = MMEArmorScript.ClassifyArmorQuiet(milkController, wornArmor, candidate)
     If armorClass == 2 || armorClass == 3 || armorClass == 4
         Return "special armor owns milking"
     EndIf

@@ -385,42 +385,11 @@ Function CloseRoster(String reason)
     Trace("cleanup complete | reason=" + reason)
 EndFunction
 
-String Function ReplaceText(String value, String needle, String replacement)
-    String output = ""
-    Int position = 0
-    Int found = StringUtil.Find(value, needle)
-    While found >= 0
-        If found > position
-            output += StringUtil.Substring(value, position, found - position)
-        EndIf
-        output += replacement
-        position = found + StringUtil.GetLength(needle)
-        found = StringUtil.Find(value, needle, position)
-    EndWhile
-    If position < StringUtil.GetLength(value)
-        output += StringUtil.Substring(value, position)
-    EndIf
-    Return output
-EndFunction
-
 String Function Escape(String value)
     If value == ""
         Return ""
     EndIf
-    ; Escape chunks rather than intern every character as a case-insensitive string.
-    value = ReplaceText(value, "\\", "\\\\")
-    value = ReplaceText(value, "\"", "\\\"")
-    value = ReplaceText(value, "\n", "\\n")
-    value = ReplaceText(value, StringUtil.AsChar(13), "\\r")
-    value = ReplaceText(value, StringUtil.AsChar(9), "\\t")
-    Int control = 1
-    While control < 32
-        If control != 9 && control != 10 && control != 13
-            value = ReplaceText(value, StringUtil.AsChar(control), "")
-        EndIf
-        control += 1
-    EndWhile
-    Return value
+    Return MMEExtensionsNative.RosterText(value)
 EndFunction
 
 ; Resolve optional read support per snapshot, without loading any SLA/OSL types here.
@@ -450,16 +419,32 @@ Function RefreshRoster()
     Int requestGeneration = Generation
     Int requestView = ViewId
     String rows = ""
-    Float refreshStarted = Utility.GetCurrentRealTime()
+    Bool measure = MMELog.IsDiagnosticEnabled()
+    Float refreshStarted
+    Int refreshSession
+    Float refreshActive
+    If measure
+        refreshStarted = Utility.GetCurrentRealTime()
+        refreshSession = MMEExtensionsNative.GetMovementSlapSession()
+        refreshActive = MMELog.ActiveTime()
+    EndIf
     MilkECON economy = MMEMilkCraze.Economy()
     String markets = MarketData(economy)
     ; Show prices immediately while worker counts and actor details load.
     If markets != "" && requestGeneration == Generation && requestView == ViewId
         Magelight.Call(requestView, "marketPreview", "{" + markets + "\"session\":\"" + requestGeneration + "\"}")
-        Trace("markets ready | seconds=" + (Utility.GetCurrentRealTime() - refreshStarted))
+        If measure
+            Float marketTime = MMELog.Elapsed(refreshStarted, refreshActive, refreshSession)
+            If marketTime >= 0.0
+                Trace("markets ready | seconds=" + marketTime)
+            EndIf
+        EndIf
     EndIf
     MMEActorManager manager = MMEActorManagerAPI.Get()
-    String orderStamp = MMEExtensionsAPI.GetFollowerStamp()
+    String orderStamp = ""
+    If manager && manager.Ready && manager.Controls
+        orderStamp = manager.Stamp()
+    EndIf
     Int nextRevision = SnapshotRevision + 1
     Form[] nextActors
     Int rowCount = 0
@@ -527,14 +512,11 @@ Function RefreshRoster()
                     Float capacityMilk = 0.0
                     String capacityJson = ""
                     String percentJson = ""
-                    If StorageUtil.HasFloatValue(candidate, "MME.MilkMaid.MilkMaximum")
-                        ; Verified original getter storage key. Read directly to avoid its lazy-init
-                        ; write if MME removes capacity between our VM calls. No formula duplicated.
-                        capacityMilk = StorageUtil.GetFloatValue(candidate, "MME.MilkMaid.MilkMaximum", 0.0)
-                        If capacityMilk > 0.0
-                            capacityJson = ",\"capacity\":" + (capacityMilk as String)
-                            percentJson = ",\"percent\":" + (((currentMilk / capacityMilk) * 100.0) as String)
-                        EndIf
+                    ; An unset maximum stays unknown. Never initialize it from the dashboard.
+                    capacityMilk = StorageUtil.GetFloatValue(candidate, "MME.MilkMaid.MilkMaximum", 0.0)
+                    If capacityMilk > 0.0
+                        capacityJson = ",\"capacity\":" + (capacityMilk as String)
+                        percentJson = ",\"percent\":" + (((currentMilk / capacityMilk) * 100.0) as String)
                     EndIf
                     If rowCount > 0
                         rows += ","
@@ -569,7 +551,7 @@ Function RefreshRoster()
                         If currentMilk <= 0.0
                             selfReason = "no milk available"
                         Else
-                            selfReason = MMEExtensionsAPI.GetSelfMilkBlockReason(candidate)
+                            selfReason = MMESelfMilking.RosterBlockReason(candidate, milkController)
                         EndIf
                     EndIf
                     Int milkingMode = MMEOriginalSettings.GetMilkingMode(candidate)
@@ -595,13 +577,24 @@ Function RefreshRoster()
                     EndIf
                     String order = ""
                     Bool nearby = False
-                    If orderStamp != "" && playerJson == "0"
-                        order = MMEExtensionsAPI.GetFollowerOrderState(candidate)
+                    Int follower = 0
+                    If orderStamp != "" && playerJson == "0" && MMEActorAssignment.ValidateRole(candidate, milkController) == ""
+                        ; Read her slot once. Clicks still check the live roster and owner.
+                        follower = manager.FollowerSlot(candidate)
+                        If follower >= 0
+                            If MMEFollowerCompatibility.Owner(candidate, MMEExtensionsNative.FollowerFacts(candidate, False)) != "mme"
+                                order = "external"
+                            ElseIf follower > 0
+                                order = manager.Assignment(follower)
+                            Else
+                                order = "none"
+                            EndIf
+                        EndIf
                         nearby = !inactive && !unloaded && !Math.LogicalAnd(facts, 24)
                     EndIf
                     Int market = -1
                     If order == "work" && manager
-                        market = manager.WorkMarket(manager.FollowerSlot(candidate))
+                        market = manager.WorkMarket(follower)
                     ElseIf economy
                         market = MMEMilkCraze.Market(economy, candidate.GetCurrentLocation())
                     EndIf
@@ -621,7 +614,12 @@ Function RefreshRoster()
         SnapshotRevision = nextRevision
         String payload = "{" + markets + "\"session\":\"" + (Generation as String) + "\",\"message\":\"" + Escape(statusMessage) + "\",\"arousalAvailable\":" + arousalAvailableJson + ",\"rows\":[" + rows + "]}"
         Magelight.Call(ViewId, "setRoster", payload)
-        Trace("refresh complete | rows=" + rowCount + " | seconds=" + (Utility.GetCurrentRealTime() - refreshStarted) + " | skipped=" + skipped + " | view=" + ViewId + " | session=" + Generation + " | revision=" + SnapshotRevision + " | lactacid known=" + lactacidKnown + " | lactacid unknown=" + lactacidUnknown + " | arousal reader=" + arousalAvailableJson + " | arousal known=" + arousalKnown + " | arousal unknown=" + arousalUnknown)
+        If measure
+            Float elapsed = MMELog.Elapsed(refreshStarted, refreshActive, refreshSession)
+            If elapsed >= 0.0
+                Trace("refresh complete | rows=" + rowCount + " | seconds=" + elapsed + " | skipped=" + skipped + " | view=" + ViewId + " | session=" + Generation + " | revision=" + SnapshotRevision + " | lactacid known=" + lactacidKnown + " | lactacid unknown=" + lactacidUnknown + " | arousal reader=" + arousalAvailableJson + " | arousal known=" + arousalKnown + " | arousal unknown=" + arousalUnknown)
+            EndIf
+        EndIf
     Else
         Trace("refresh discarded | closed or session changed")
     EndIf

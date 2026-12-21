@@ -180,6 +180,19 @@ namespace
     }
 
     // One read per dashboard row. Orders still recheck the actor when clicked.
+    // Escape one field in a single pass, including names with quotes or newlines.
+    std::string RosterText(RE::StaticFunctionTag*, std::string value)
+    {
+        const auto encoded = nlohmann::json(value).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+        return encoded.substr(1, encoded.size() - 2);
+    }
+
+    // A saved reference may disappear while a nearby scan is running.
+    bool BodyMaid(RE::StaticFunctionTag*, RE::Actor* actor, RE::TESFaction* faction, bool hasLevel)
+    {
+        return actor && !actor->IsDeleted() && (hasLevel || (faction && actor->IsInFaction(faction)));
+    }
+
     std::int32_t RosterFacts(RE::StaticFunctionTag*, RE::Actor* actor)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
@@ -1364,6 +1377,8 @@ namespace
         vm->RegisterFunction("InspectFeeding", "MMEExtensionsNative", MME::Feeding::Inspect);
         // A session check only reads the atomic counter. It doesn't need the game thread.
         vm->RegisterFunction("MilkFXTriggers", "MMEExtensionsNative", MilkFXTriggers);
+        vm->RegisterFunction("RosterText", "MMEExtensionsNative", RosterText, true);
+        vm->RegisterFunction("BodyMaid", "MMEExtensionsNative", BodyMaid);
         vm->RegisterFunction("RosterFacts", "MMEExtensionsNative", RosterFacts);
         vm->RegisterFunction("FollowerFacts", "MMEExtensionsNative", FollowerFacts);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);

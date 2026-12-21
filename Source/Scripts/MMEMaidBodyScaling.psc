@@ -101,13 +101,21 @@ Function ReconcileAll(String source = "unspecified", Bool afterLoad = False) Glo
     If !IsEnabled()
         Return
     EndIf
-    ReconcileActor(Game.GetPlayer(), source)
-    ; Discover pre-existing NPC maids without reading MME's parallel arrays.
+    ; Managed Maids were already checked above, including those outside this cell.
+    MilkQUEST milk = MMEState.Milk()
+    If !milk
+        Return
+    EndIf
     Actor[] nearby = MMEExtensionsNative.GetNearbyActors(4000.0)
-    i = 0
-    While i < nearby.Length
-        If nearby[i] != None && nearby[i] != Game.GetPlayer()
-            ReconcileActor(nearby[i], source)
+    Int[] facts = MMEExtensionsNative.RoomMaidFacts(nearby, milk.MilkMaidFaction)
+    ; The room list always starts with the player. This feature is for NPCs.
+    i = 1
+    While i < nearby.Length && i < facts.Length
+        Actor member = nearby[i]
+        If member && facts[i] >= 0 && (facts[i] == 1 || StorageUtil.HasFloatValue(member, "MME.MilkMaid.Level"))
+            If StorageUtil.FormListFind(None, ManagedKey(), member) < 0
+                ReconcileActor(member, source)
+            EndIf
         EndIf
         i += 1
     EndWhile
@@ -138,7 +146,8 @@ Bool Function ApplyActor(Actor candidate, String source) Global
             Alarm(candidate, "reconcile", "MME controller unavailable", source)
             Return False
         EndIf
-        eligible = MMEArmorScript.IsMMEMilkMaid(candidate, controller)
+        ; She can leave the cell while the outfit is being checked.
+        eligible = MMEExtensionsNative.BodyMaid(candidate, controller.MilkMaidFaction, StorageUtil.HasFloatValue(candidate, "MME.MilkMaid.Level"))
     EndIf
     If !eligible && !owned
         Return False

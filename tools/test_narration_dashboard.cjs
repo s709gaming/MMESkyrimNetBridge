@@ -27,6 +27,7 @@ function backend(request){
  if(request.operation==='download'){
   ++downloadChunks;const bytes=downloads.get(id);return {ok:true,requestId:id,transport:'part',index:request.index,total:Math.ceil(bytes.length/4096),data:bytes.slice(request.index*4096,(request.index+1)*4096)};
  }
+ if(request.operation==='refresh')return response({revision},id);
  if(request.operation==='catalog')return response({protocolVersion:2,titleEditing:true,revision,entries:meta.map(m=>({...m,customized:Object.hasOwn(saved,m.id),customTitle:savedTitles[m.id]||null})),path:'UserData/overrides.json'},id);
  if(request.operation==='presets')return response({presets:['MyPreset']},id);
  if(request.operation==='export')return response({revision},id);
@@ -128,8 +129,10 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  field.value='{actor} produces milk.';field.listeners.input();assert(!elements['editor-save'].disabled);
  window.requestEditorClose();assert(!elements['lore-confirm'].hidden);assert(!window.closed);elements['confirm-cancel'].listeners.click();
  failNextSave=true;elements['editor-save'].listeners.click();await settle();assert.equal(commits,1);assert(elements['editor-changes'].textContent.includes('1 unsaved'));assert(elements['editor-status'].textContent.includes('Changed elsewhere'));
+ const previousChunks=downloadChunks;
  window.editorSessionChanged('5');assert(elements['editor-save'].disabled);assert(elements['editor-changes'].textContent.includes('1 unsaved'));
  await settle();assert(!elements['editor-save'].disabled,'visible editor reconciles session without requiring a tab click and preserves drafts');
+ assert.equal(downloadChunks,previousChunks,'session check skips the full catalog');
  const v=window.mmeDashboard.validation;
  for(const row of meta.filter(m=>['ActorStatus.empty','ActorStatus.below_half','ActorStatus.half_to_full','ActorStatus.full'].includes(m.id))){assert(row.allowEmpty);assert.equal(v(row,''),'');assert.equal(v(row,'   '),'');assert.equal(v(row,'A modest bounty.'),'');assert(v(row,'{actor} invents a placeholder.'));}
  const gear=meta.filter(m=>m.id.startsWith('ActorStatus.armor_'));

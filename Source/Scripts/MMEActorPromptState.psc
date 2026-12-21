@@ -256,6 +256,13 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
     If !enabled && old == 0
         Return
     EndIf
+    Bool measure = MMELog.IsDiagnosticEnabled()
+    Float activeStart
+    Int scanSession
+    If measure
+        activeStart = MMELog.ActiveTime()
+        scanSession = MMEExtensionsNative.GetMovementSlapSession()
+    EndIf
     Float started = Utility.GetCurrentRealTime()
     While old > 0
         old -= 1
@@ -303,8 +310,11 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
         EndIf
         index += 1
     EndWhile
-    If MMELog.IsDiagnosticEnabled()
-        Float elapsed = Utility.GetCurrentRealTime() - started
+    If measure
+        Float elapsed = MMELog.Elapsed(started, activeStart, scanSession)
+        If elapsed < 0.0
+            Return
+        EndIf
         MMELog.MasterDiagnostic("[MME Actor Prompt] nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed + " | caller=" + caller + " | start=" + started + " | refreshed=" + refreshed + " | sweep=" + sweep)
     EndIf
 EndFunction

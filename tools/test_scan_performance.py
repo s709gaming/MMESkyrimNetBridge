@@ -15,6 +15,37 @@ def source(name, folder=ROOT):
 
 
 class Performance(unittest.TestCase):
+    def test_orders_yield_only_the_current_npc_pose(self):
+        code = translate('YieldFullnessPose', 'target', source('SkyrimNetVoiceControls'))
+        for owner, expected in (('',False),('FullnessAnimation.PLAYER.1',False),('Patron',False),
+                                ('FullnessAnimation.NPC',True),('FullnessAnimation.NPC.27',True)):
+            resets = []
+            env = dict(MMEAnimationSafety=NS(GetOwner=lambda actor:owner),
+                       StringUtil=NS(Find=str.find),
+                       MMEReactionAnimation=NS(Reset=lambda actor,key,*args:resets.append((actor,key))),
+                       MMELog=NS(IsDiagnosticEnabled=lambda:False,MasterDiagnostic=lambda msg:None))
+            exec(code,env)
+            env['YieldFullnessPose']('Hulda')
+            self.assertEqual(resets, [('Hulda',owner)] if expected else [])
+
+    def test_poses_never_hold_the_scan(self):
+        for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
+            script = source('AlertsController',folder)
+            crossing = script.split('Function ReactToCapacity(',1)[1].split('EndFunction',1)[0]
+            self.assertIn('ModEvent.Create("MMEExtensions_FullnessPose")',crossing)
+            self.assertNotRegex(crossing, r'Utility\.Wait|PlayFullnessSelfMilkAnimation')
+            callback = script.split('Event OnFullnessPose(',1)[1].split('EndEvent',1)[0]
+            for guard in ('GetMovementSlapSession()', 'StateKey', 'DialogueBusy()', 'IsExtensionsEnabled()'):
+                self.assertLess(callback.index(guard),callback.index('PlayFullnessSelfMilkAnimation'))
+
+    def test_body_discovery_is_for_npcs_and_skips_existing_entries(self):
+        script = source('MaidBodyScaling')
+        discover = script.split('MMEExtensionsNative.GetNearbyActors(',1)[1].split('EndFunction',1)[0]
+        self.assertIn('i = 1',discover)
+        self.assertIn('facts[i] >= 0',discover)
+        self.assertIn('StorageUtil.FormListFind(None, ManagedKey(), member) < 0',discover)
+        self.assertIn('MMEExtensionsNative.BodyMaid(candidate',script)
+
     def test_sound_priority_keeps_128_crossings_and_both_narrators(self):
         for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
             script = source('AlertsController', folder)

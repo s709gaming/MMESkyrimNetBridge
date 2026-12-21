@@ -156,11 +156,12 @@ class Followers(unittest.TestCase):
                                ClaimSlot=Mock(return_value=""), ApplyDuty=Mock(return_value=outcome),
                                StorageUtil=calls.storage, ReleaseSlot=calls.release, PublishOrder=calls.publish,
                                Owners=["", "", "mme"], Assignment=lambda i: outcome, Wake=calls.wake,
-                               MMEOrderFeedback=calls.feedback)
+                               MMESkyrimNetVoiceControls=calls.poses, MMEOrderFeedback=calls.feedback)
                     exec(code, env)
                     work = outcome == "working"
                     clicked = 0 if dialogue else -1
                     self.assertEqual(env["AssignOrder"](who, True, work, 1, clicked, not dialogue), outcome)
+                    calls.poses.YieldFullnessPose.assert_called_once_with(who)
                     pending = dialogue and outcome in ("working", "waiting")
                     self.assertIs(env["DialogueActor"], who if pending else None)
                     self.assertFalse(env["Writing"])
@@ -269,7 +270,7 @@ class Followers(unittest.TestCase):
             self.assertFalse(env["Writing"])
             events.append((name, value, slot))
         npc.SendModEvent = receive
-        env.update(MMEOrderFeedback=NS(Report=lambda *args:None), MMEExtensionsNative=NS(ReleaseFollowerOutfit=lambda actor: None),
+        env.update(MMESkyrimNetVoiceControls=Mock(), MMEOrderFeedback=NS(Report=lambda *args:None), MMEExtensionsNative=NS(ReleaseFollowerOutfit=lambda actor: None),
                    ShutdownPending=False, Controls=True, Utility=NS(GetCurrentRealTime=lambda: 1.0),
                    ResetTiming=lambda: None, Wake=lambda: None, CanInvite=lambda *args: "",
                    Bind=lambda *args: "stale", ReleaseSlot=lambda *args: "release_failed")

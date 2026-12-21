@@ -43,19 +43,24 @@ namespace MME::NarrationEditor
                     job = std::move(jobs_.front()); jobs_.pop_front();
                 }
                 if (job.epoch != epoch.load()) continue;
+                bool changed = false;
                 std::string reply;
-                try { reply = GetStore().Request(job.payload, std::to_string(job.epoch) + ":" + std::to_string(job.view) + ":" + std::to_string(job.generation)); }
+                try { reply = GetStore().Request(job.payload, std::to_string(job.epoch) + ":" + std::to_string(job.view) + ":" + std::to_string(job.generation), &changed); }
                 catch (const std::exception&) {
                     reply = Narration::Encode(R"({"ok":false,"kind":"failure","message":"Personal save directory is unavailable."})");
                 }
                 if (job.view > 0 && !stop.stop_requested()) {
-                    SKSE::GetTaskInterface()->AddTask([job = std::move(job), reply = std::move(reply)] {
+                    SKSE::GetTaskInterface()->AddTask([job = std::move(job), reply = std::move(reply), changed] {
                         if (job.epoch != epoch.load()) return;
                         if (auto* source = SKSE::GetModCallbackEventSource()) {
                             const auto payload = std::to_string(job.generation) + "|" + reply;
                             SKSE::ModCallbackEvent event{ RE::BSFixedString("MMEExtensions_NarrationEditorResult"),
                                 RE::BSFixedString(payload), static_cast<float>(job.view), nullptr };
                             source->SendEvent(&event);
+                            if (changed) {
+                                SKSE::ModCallbackEvent edit{ RE::BSFixedString("MMEExtensions_NarrationEdited"), {}, 0.0F, nullptr };
+                                source->SendEvent(&edit);
+                            }
                         }
                     });
                 }

@@ -575,6 +575,9 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     ; Work and Wait can be a Maid's first order. Resume never recruits her.
     Bool dialogue = clicked >= 0.0
     Bool joining = !i && stay && (rosterOrder || dialogue)
+    If joining || (i && Owners[i] == "mme")
+        MMESkyrimNetVoiceControls.YieldFullnessPose(who)
+    EndIf
     String result = ""
     If joining
         result = CanInvite(who)
@@ -844,6 +847,7 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool dialogue = False, F
         slot = SlotOf(who)
         result = ReleaseSlot(slot, who, "order")
     Else
+        MMESkyrimNetVoiceControls.YieldFullnessPose(who)
         result = CanInvite(who, dialogue)
         LastCheck = Utility.GetCurrentRealTime() - started
         If result == ""
@@ -1201,6 +1205,8 @@ Function Tick()
     EndIf
     Int i = 1
     Float sweepStart = Utility.GetCurrentRealTime()
+    Float sweepActive = MMELog.ActiveTime()
+    Int sweepSession = MMEExtensionsNative.GetMovementSlapSession()
     Bool active = False
     Bool pausedActor = False
     CheckSoon = False
@@ -1218,7 +1224,7 @@ Function Tick()
         EndIf
         i += 1
     EndWhile
-    LastSweep = Utility.GetCurrentRealTime() - sweepStart
+    LastSweep = MMELog.Elapsed(sweepStart, sweepActive, sweepSession)
     If active && LastSweep > 1.0 && LastSweep > Count() * 0.6
         Trace("slow roster check seconds=" + LastSweep)
     EndIf
@@ -1715,6 +1721,9 @@ String Function TravelOrder(Actor who, Int rev, Bool follow)
         Return "external"
     EndIf
     Actor playerRef = Game.GetPlayer()
+    If follow && CanReadRoster(rev) && !DialogueActor
+        MMESkyrimNetVoiceControls.YieldFullnessPose(who)
+    EndIf
     If !MMEFieldOrders.SafeTravel(who, playerRef) || !CanReadRoster(rev) || (follow && DialogueActor)
         Return "busy_actor"
     EndIf

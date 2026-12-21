@@ -57,56 +57,53 @@ EndFunction
 
 ; Fullness-specific trigger adapter. The shared reaction executor owns actor
 ; validation, standing-animation selection, playback, and safe completion.
-Function PlayFullnessSelfMilkAnimation(Actor candidate, Int crossing) Global
-    ; Phase 1: map crossing + Player/NPC role to independent settings and duration.
-    Bool diagnostic = MMELog.IsDiagnosticEnabled()
-    Bool isPlayer = candidate != None && candidate == Game.GetPlayer()
-    String role = "NPC"
-    If isPlayer
-        role = "PLAYER"
+Bool Function FullnessPoseEnabled(Actor candidate, Int crossing) Global
+    If !candidate || (crossing != 1 && crossing != 2)
+        Return False
     EndIf
-    String actorName = ""
-    If candidate != None
-        actorName = candidate.GetDisplayName()
-    EndIf
-    If actorName == ""
-        actorName = MMELocalization.Text("Unknown actor")
-    EndIf
-
-    String threshold = "Half-Full"
     String setting = "enableNPCHalfFullSelfMilkAnimation"
-    String durationKey = "npcFullnessSelfMilkAnimationDuration"
-    If isPlayer
+    If candidate == Game.GetPlayer()
         setting = "enablePlayerHalfFullSelfMilkAnimation"
+        If crossing == 2
+            setting = "enablePlayerFullSelfMilkAnimation"
+        EndIf
+    ElseIf crossing == 2
+        setting = "enableNPCFullSelfMilkAnimation"
+    EndIf
+    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", setting, 0) == 1
+EndFunction
+
+Function PlayFullnessSelfMilkAnimation(Actor candidate, Int crossing) Global
+    If !FullnessPoseEnabled(candidate, crossing)
+        Return
+    EndIf
+    String role = "NPC"
+    String durationKey = "npcFullnessSelfMilkAnimationDuration"
+    If candidate == Game.GetPlayer()
+        role = "PLAYER"
         durationKey = "playerFullnessSelfMilkAnimationDuration"
     EndIf
+    String threshold = "Half-Full"
     If crossing == 2
         threshold = "Full"
-        If isPlayer
-            setting = "enablePlayerFullSelfMilkAnimation"
-        Else
-            setting = "enableNPCFullSelfMilkAnimation"
-        EndIf
-    ElseIf crossing != 1
-        If diagnostic
-            MMELog.Diagnostic("[" + role + "] " + actorName + " fullness animation skipped: invalid threshold")
-        EndIf
-        Return
     EndIf
+    ; A cancelled pose must never reset a later one on the same Maid.
+    String owner = "FullnessAnimation." + role + "." + StorageUtil.AdjustIntValue(candidate, "MME.Fullness.Pose", 1)
+    String label = "Fullness " + role + " " + threshold
+    Bool diagnostic = MMELog.IsDiagnosticEnabled()
+    If MMEReactionAnimation.StartStanding(candidate, owner, label, diagnostic)
+        Float duration = JsonUtil.GetFloatValue("/MMEAlerts/Settings", durationKey, 3.0)
+        MMEReactionAnimation.Finish(candidate, True, owner, duration, label, diagnostic)
+    EndIf
+EndFunction
 
-    ; Phase 2: delegate all animation validation, cooperative ownership, and safe
-    ; reset to MMEReactionAnimation; this adapter only chooses policy.
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", setting, 0) != 1
-        If diagnostic
-            MMELog.Diagnostic("[" + role + "] " + actorName + " " + threshold + " animation skipped: disabled")
-        EndIf
-        Return
+; Follow, Wait, Work and the magnet may end only our NPC fullness pose.
+Function YieldFullnessPose(Actor target) Global
+    String owner = MMEAnimationSafety.GetOwner(target)
+    If owner != "" && (owner == "FullnessAnimation.NPC" || StringUtil.Find(owner, "FullnessAnimation.NPC.") == 0)
+        MMEReactionAnimation.Reset(target, owner, "Fullness NPC order", MMELog.IsDiagnosticEnabled())
+        MMELog.MasterDiagnostic("[MME Fullness] pose yielded to order | actor=" + target)
     EndIf
-    Float duration = JsonUtil.GetFloatValue("/MMEAlerts/Settings", durationKey, 3.0)
-    String owner = "FullnessAnimation." + role
-    String requestLabel = "Fullness " + role + " " + threshold
-    Bool animationStarted = MMEReactionAnimation.StartStanding(candidate, owner, requestLabel, diagnostic)
-    MMEReactionAnimation.Finish(candidate, animationStarted, owner, duration, requestLabel, diagnostic)
 EndFunction
 
 ; Static YAML action policy for player-to-speaker Give Milk. Skyrim.Net clears

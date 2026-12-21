@@ -23,7 +23,7 @@ namespace MME::Narration
     public:
         Store(std::filesystem::path root, std::filesystem::path defaults, std::string fallback);
         // Requests/replies are hex-encoded UTF-8 JSON before crossing Papyrus.
-        std::string Request(std::string_view encodedRequest, std::string_view client = "test") noexcept;
+        std::string Request(std::string_view encodedRequest, std::string_view client = "test", bool* changed = nullptr) noexcept;
         std::string Override() noexcept;
         std::vector<std::string> Values(std::string_view id);
         bool HasPools(std::string_view file);

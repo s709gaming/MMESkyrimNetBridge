@@ -3,6 +3,11 @@ Scriptname MMEActorManagerTests Hidden
 ; No changes to the current roster or any actor.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    Check(checks, MMELog.CheckedTime(2.0, 2.0) == 2.0, "normal scan timing")
+    Check(checks, MMELog.CheckedTime(-10.0, 1.0) < 0 && MMELog.CheckedTime(250.0, 1.0) < 0, "discard load and pause timings")
+    Check(checks, !MMEExtensionsNative.BodyMaid(None, None, True), "ignore missing Maid even with a saved level")
+    Check(checks, MMEExtensionsNative.BodyMaid(Game.GetPlayer(), None, True), "saved level without faction")
+    Check(checks, !MMESkyrimNetVoiceControls.FullnessPoseEnabled(None, 1), "ignore a missing pose target")
     Check(checks, MMEOrderFeedback.Line("working") != "" && MMEOrderFeedback.Line("unknown") == "", "only confirmed orders have receipts")
     Check(checks, MMEOrderFeedback.Line("paid") != MMEOrderFeedback.Line("empty"), "gold and empty receipts differ")
     Int choice = 1

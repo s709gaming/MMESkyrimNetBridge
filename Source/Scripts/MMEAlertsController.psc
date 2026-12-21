@@ -149,6 +149,7 @@ Function InitializeController(Bool reportStatus = False)
     RegisterForModEvent("MMEExtensions_FittingPreview", "OnFittingPreview")
     RegisterForModEvent("MMEExtensions_FittingRetry", "OnFittingRetry")
     RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
+    RegisterForModEvent("MMEExtensions_FullnessPose", "OnFullnessPose")
     MMEMovementSounds.MigrateFullRoutes()
     MMEExhaustion.Recover()
     MMEDungeonTrapEquipment.Recover()
@@ -216,7 +217,8 @@ Function InitializeController(Bool reportStatus = False)
     If Game.GetModByName("SkyrimNet.esp") != 255
         ; ReloadAll already refreshed nearby characters.
         UnregisterForModEvent("MMEExtensions_NarrationEditorResult")
-        RegisterForModEvent("MMEExtensions_NarrationEditorResult", "OnPromptLoreEdited")
+        UnregisterForModEvent("MMEExtensions_NarrationEdited")
+        RegisterForModEvent("MMEExtensions_NarrationEdited", "OnPromptLoreEdited")
         MMESkyrimNetVoiceControls.RegisterSelfMilkingAction()
     EndIf
     UnregisterForModEvent("MMEExtensions_Lifecycle")
@@ -1996,7 +1998,8 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
             MMELog.MasterDiagnostic("[MME Actor Prompt] save-load recovery dispatch | initializing direct prompt state")
             MMEAlertsSkyrimNet.RegisterPromptDecorator()
             UnregisterForModEvent("MMEExtensions_NarrationEditorResult")
-            RegisterForModEvent("MMEExtensions_NarrationEditorResult", "OnPromptLoreEdited")
+            UnregisterForModEvent("MMEExtensions_NarrationEdited")
+            RegisterForModEvent("MMEExtensions_NarrationEdited", "OnPromptLoreEdited")
             MMELog.MasterDiagnostic("[MME Actor Prompt] save-load recovery returned | direct transport refreshed")
         Else
             MMELog.MasterDiagnostic("[MME Actor Prompt] save-load recovery skipped | optional Skyrim.Net absent")
@@ -2013,6 +2016,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         RegisterForModEvent("MMEExtensions_FittingPreview", "OnFittingPreview")
         RegisterForModEvent("MMEExtensions_FittingRetry", "OnFittingRetry")
         RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
+        RegisterForModEvent("MMEExtensions_FullnessPose", "OnFullnessPose")
         MMEMovementSounds.MigrateFullRoutes()
         MMETimedArmorLock.RecoverAfterLoad()
         MMEExhaustion.Recover()
@@ -2828,6 +2832,13 @@ Function RunNearbyScan()
         Return
     EndIf
     Float now = Utility.GetCurrentRealTime()
+    Bool measureScan = MMELog.IsDiagnosticEnabled()
+    Float activeStart
+    Int scanSession
+    If measureScan
+        activeStart = MMELog.ActiveTime()
+        scanSession = MMEExtensionsNative.GetMovementSlapSession()
+    EndIf
     Bool capacityDue = NextCapacityUpdate > 0.0 && now >= NextCapacityUpdate
     Bool arousalDue = NextArousalEffectUpdate > 0.0 && now >= NextArousalEffectUpdate
     Bool discoveryDue = NextTentacleDiscovery > 0.0 && now >= NextTentacleDiscovery
@@ -2848,8 +2859,13 @@ Function RunNearbyScan()
             EndIf
         EndIf
         ScanNearbyMilkMaids(False, reactions, False, arousalDue)
-        If MMELog.IsDiagnosticEnabled()
-            MMELog.MasterDiagnostic("[MME Nearby] scan | start=" + now + " | elapsed seconds=" + (Utility.GetCurrentRealTime() - now) + " | capacity=" + reactions + " | arousal=" + arousalDue + " | discovery=" + discoveryDue)
+        If measureScan
+            Float elapsed = MMELog.Elapsed(now, activeStart, scanSession)
+            If elapsed >= 0.0
+                MMELog.MasterDiagnostic("[MME Nearby] scan | start=" + now + " | elapsed seconds=" + elapsed + " | capacity=" + reactions + " | arousal=" + arousalDue + " | discovery=" + discoveryDue)
+            Else
+                MMELog.MasterDiagnostic("[MME Nearby] timing skipped after pause or load")
+            EndIf
         EndIf
     EndIf
     MMEExtensionsNative.EndNearbyScan(token)
@@ -2954,7 +2970,18 @@ Int Function ReactToCapacity(Actor candidate, Int crossing, Bool processLocalRea
         MMELog.MasterDiagnostic("[MME Fullness] reaction skipped | dialogue active | actor=" + candidate)
         Return 0
     EndIf
-    MMESkyrimNetVoiceControls.PlayFullnessSelfMilkAnimation(candidate, crossing)
+    ; Let the next Maid be checked while this one poses.
+    If MMESkyrimNetVoiceControls.FullnessPoseEnabled(candidate, crossing)
+        Int poseEvent = ModEvent.Create("MMEExtensions_FullnessPose")
+        If poseEvent
+            ModEvent.PushForm(poseEvent, candidate)
+            ModEvent.PushInt(poseEvent, crossing)
+            ModEvent.PushInt(poseEvent, MMEExtensionsNative.GetMovementSlapSession())
+            ModEvent.Send(poseEvent)
+        Else
+            MMELog.Alarm("[MME Fullness] pose event unavailable | actor=" + candidate)
+        EndIf
+    EndIf
     If crossing == 2
         QueueAutoSelfMilking(candidate)
     EndIf
@@ -2973,6 +3000,17 @@ Int Function ReactToCapacity(Actor candidate, Int crossing, Bool processLocalRea
     Return crossing
 EndFunction
 
+Event OnFullnessPose(Form subject, Int crossing, Int session)
+    Actor target = subject as Actor
+    If !target || session != MMEExtensionsNative.GetMovementSlapSession() || !IsExtensionsEnabled()
+        Return
+    EndIf
+    If StorageUtil.GetIntValue(target, StateKey, -1) != crossing || MMESkyrimNetVoiceControls.DialogueBusy()
+        Return
+    EndIf
+    MMESkyrimNetVoiceControls.PlayFullnessSelfMilkAnimation(target, crossing)
+EndEvent
+
 ; Scans the current cell and selects one highest-priority capacity sound.
 Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReactions = True, Bool runRapidThought = False, Bool processArousalEffects = False)
     ; Check loaded characters within NearbyRange in the current cell. Recheck membership before using milk values.
@@ -2980,6 +3018,12 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     Actor[] nearbyActors = MMEExtensionsNative.GetNearbyActors(NearbyRange)
     Float scanTime = Utility.GetCurrentRealTime()
     Bool measure = MMELog.IsDiagnosticEnabled()
+    Int scanSession
+    Float activeStart
+    If measure
+        activeStart = MMELog.ActiveTime()
+        scanSession = MMEExtensionsNative.GetMovementSlapSession()
+    EndIf
     Bool discover = NextTentacleDiscovery > 0.0 && scanTime >= NextTentacleDiscovery
     If discover
         NextTentacleDiscovery = scanTime + 15.0
@@ -3011,7 +3055,7 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     If processArousalEffects
         MMEArousalEffects.ProcessScan(nearbyActors, True)
     EndIf
-    If measure
+    If measure && MMELog.Elapsed(scanTime, activeStart, scanSession) >= 0.0
         MMELog.MasterDiagnostic("[MME Nearby] seconds | armor=" + (afterArmor - scanTime) + " | capacity=" + (afterCapacity - afterArmor) + " | arousal=" + (Utility.GetCurrentRealTime() - afterCapacity))
     EndIf
     ; Prompt maintenance can take several seconds in a crowd. Finish gameplay first.

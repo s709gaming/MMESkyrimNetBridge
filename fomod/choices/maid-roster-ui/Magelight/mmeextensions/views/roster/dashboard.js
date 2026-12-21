@@ -97,7 +97,7 @@ window.editorSessionChanged=function(session){
  selectTab(mainTab);applySplit();
  state.session=session;state.uncertain=!!state.revision;updateFooter();
  if(!el('lore-panel').hidden && state.uncertain){
-  rpc('catalog').then(reply=>{if(reply.revision===state.revision){state.uncertain=false;updateFooter();status('Your saved text is unchanged. Unsaved edits are kept.');}else status('Saved text changed. Copy drafts before Reload Saved.');}).catch(error=>status(error.message));
+  rpc('refresh').then(reply=>{if(reply.revision===state.revision){state.uncertain=false;updateFooter();status('Your saved text is unchanged. Unsaved edits are kept.');}else status('Saved text changed. Copy drafts before Reload Saved.');}).catch(error=>status(error.message));
  }
  if(!el('lore-panel').hidden&&!state.catalog.length)loadCatalog(false);
 };
@@ -365,7 +365,7 @@ function showTab(tab){
  if(editor&&(!state.catalog.length||(state.uncertain&&!dirtyCount())))loadCatalog(false);
  else if(editor&&state.uncertain){
   status('Checking saved text; your edits are kept…');
-  rpc('catalog').then(reply=>{if(reply.revision===state.revision){state.uncertain=false;status('Your saved text is unchanged. Your edits are ready to save.');updateFooter();}else status('Saved text changed while the window was closed. Drafts kept; copy them before Reload Saved.');}).catch(error=>status(error.message));
+  rpc('refresh').then(reply=>{if(reply.revision===state.revision){state.uncertain=false;status('Your saved text is unchanged. Your edits are ready to save.');updateFooter();}else status('Saved text changed while the window was closed. Drafts kept; copy them before Reload Saved.');}).catch(error=>status(error.message));
  }
 }
 for(const id of ['roster','market','lore'])el(id+'-tab').addEventListener('click',()=>{showTab(id);applySplit();});
