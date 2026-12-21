@@ -50,6 +50,9 @@ This beta introduces Milk Maid followers, prostitution, and new ways to manage y
 ## ✨ Improvements
 
 - 📑 **MCM Organization:** Reorganized settings and improved descriptions throughout the MCM. Finding the right button should be easier than finding a willing patron!
+- 🧙 **Magelight UI:** Shortened descriptions and simplified wording throughout the dashboard. Less reading, more milking!
+- ⛓️ **Devious Armor Bonuses:** Devious armor now has its own MCM controls for milk production and arousal bonuses, separate from drinking milk. Some perks deserve a category of their own!
+- 🌶️ **Spicier Dialogue:** Gave some of the original Milk Maid dialogue a little extra flavor. Whoever said milk had to be vanilla?
 - 🔐 **SkyrimNet Armor Confirmation:** SkyrimNet now asks before adding or removing fittings on your armor or an ally’s. Now maybe the alchemist won’t slip tentacles under your armor without your consent!
 - 💬 **Faster Conversations:** Vendors and patrons respond quicker with fewer unnecessary checks, less Papyrus and more native code. Honestly, how much thought does an offer of fresh milk really require?
 - ⚡ **Improved Chest Trap Logic:** Chests now decide what to do with you much faster. “90% faster, we swear!” said the same chest that promised it was safe to open.
