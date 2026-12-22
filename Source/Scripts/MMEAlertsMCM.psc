@@ -1136,19 +1136,20 @@ Function SelectFollower(Int option)
 EndFunction
 
 Function SetPageNames()
-    Pages = new String[11]
+    Pages = new String[12]
     Pages[0] = MMELocalization.Text("General")
     Pages[1] = MMELocalization.Text("Prostitution")
     Pages[2] = MMELocalization.Text("Milk Drinking")
     ; Runtime spelling preserves SkyUI capitalization despite Papyrus interning.
     Pages[3] = MMELocalization.Text("Body ")
-    Pages[4] = MMELocalization.Text("Arousal ")
-    Pages[5] = MMELocalization.Text("Armor & Stripping")
-    Pages[6] = MMELocalization.Text("Armor Effects")
-    Pages[7] = MMELocalization.Text("Armor Reactions")
-    Pages[8] = MMELocalization.Text("Traps & Curses")
-    Pages[9] = MMELocalization.Text("SkyrimNet")
-    Pages[10] = MMELocalization.Text("Troubleshoot")
+    Pages[4] = MMELocalization.Text("Movement")
+    Pages[5] = MMELocalization.Text("Arousal ")
+    Pages[6] = MMELocalization.Text("Armor & Stripping")
+    Pages[7] = MMELocalization.Text("Armor Effects")
+    Pages[8] = MMELocalization.Text("Armor Reactions")
+    Pages[9] = MMELocalization.Text("Traps & Curses")
+    Pages[10] = MMELocalization.Text("SkyrimNet")
+    Pages[11] = MMELocalization.Text("Troubleshoot")
 EndFunction
 
 ; Creates the MCM pages and initializes controllers on first registration.
@@ -2330,7 +2331,7 @@ EndFunction
 
 ; SkyUI may request a page before OnConfigOpen upgrades an older save.
 Event OnPageReset(String page)
-    If Pages.Length != 11
+    If Pages.Length != 12
         SetPageNames()
     EndIf
     followerDistance = -1
@@ -2628,21 +2629,23 @@ Event OnPageReset(String page)
         DrawProstitution()
     ElseIf page == Pages[3] || page == "Body"
         DrawBodyPage()
-    ElseIf page == Pages[8] || page == "Traps & Curses" || page == "Misc"
+    ElseIf page == Pages[4] || page == "Movement"
+        DrawMovementPage()
+    ElseIf page == Pages[9] || page == "Traps & Curses" || page == "Misc"
         DrawTrapsPage()
     ElseIf page == Pages[2] || page == "Milk Drinking"
         DrawMilkDrinkingPage()
-    ElseIf page == Pages[4] || page == "Arousal"
+    ElseIf page == Pages[5] || page == "Arousal"
         DrawArousalPage()
-    ElseIf page == Pages[5] || page == "Armor & Stripping" || page == "Armor"
+    ElseIf page == Pages[6] || page == "Armor & Stripping" || page == "Armor"
         DrawArmorPage()
-    ElseIf page == Pages[9] || page == "Skyrim.Net"
+    ElseIf page == Pages[10] || page == "Skyrim.Net"
         DrawSkyrimNetPage()
-    ElseIf page == Pages[7] || page == "Armor Reactions" || page == "Milk Armor Thoughts"
+    ElseIf page == Pages[8] || page == "Armor Reactions" || page == "Milk Armor Thoughts"
         DrawArmorThoughtsPage()
-    ElseIf page == Pages[6] || page == "Armor Effects"
+    ElseIf page == Pages[7] || page == "Armor Effects"
         DrawArmorEffectsPage()
-    ElseIf page == Pages[10] || page == "Troubleshoot"
+    ElseIf page == Pages[11] || page == "Troubleshoot"
         DrawTroubleshootPage()
     Else
         DrawGeneralPage()
@@ -5729,12 +5732,6 @@ Function DrawBodyPage()
     npcHalfFullSelfMilkAnimationOption = AddToggleOption(MMELocalization.Text("NPC Half-Full Animation"), JsonUtil.GetIntValue(SettingsFile, "enableNPCHalfFullSelfMilkAnimation", 1) == 1)
     npcFullSelfMilkAnimationOption = AddToggleOption(MMELocalization.Text("NPC Full Animation"), JsonUtil.GetIntValue(SettingsFile, "enableNPCFullSelfMilkAnimation", 1) == 1)
     npcFullnessSelfMilkAnimationDurationOption = AddSliderOption(MMELocalization.Text("NPC Fullness Animation Duration"), JsonUtil.GetFloatValue(SettingsFile, "npcFullnessSelfMilkAnimationDuration", 3.0), MMELocalization.Text("{0} seconds"))
-    AddHeaderOption(MMELocalization.Text("Breast Bounce Reactions"))
-    breastBounceNotificationOption = AddToggleOption(MMELocalization.Text("Breast Bounce Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableBreastBounceNotifications", 1) == 1)
-    breastBounceSoundOption = AddToggleOption(MMELocalization.Text("Breast Bounce Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableBreastBounceSounds", 1) == 1)
-    breastBounceIntervalOption = AddSliderOption(MMELocalization.Text("Reaction Interval"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceIntervalHours", 24.0), MMELocalization.Text("{0} game hours"))
-    breastBounceVariationOption = AddSliderOption(MMELocalization.Text("Interval Variation"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceVariationHours", 4.0), MMELocalization.Text("+/- {0} game hours"))
-    breastBounceDelayOption = AddSliderOption(MMELocalization.Text("Maximum Reaction Delay"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceMaximumDelaySeconds", 30.0), MMELocalization.Text("{0} seconds"))
     AddHeaderOption(MMELocalization.Text("Advanced Fullness Monitoring"))
     pollingOption = AddToggleOption(MMELocalization.Text("Check Fullness Regularly"), JsonUtil.GetIntValue(SettingsFile, "enableCapacityPolling", 1) == 1)
     pollingIntervalOption = AddSliderOption(MMELocalization.Text("Fullness Check Interval"), JsonUtil.GetFloatValue(SettingsFile, "pollingInterval", 15.0), MMELocalization.Text("{0} seconds"))
@@ -5763,7 +5760,25 @@ Function DrawBodyPage()
     maidBodyChubbyArmsOption = AddSliderOption(MMELocalization.Text("Chubby Arms at Maximum Level"), MMEMaidBodyScaling.GetMaximum("ChubbyArms"), "{0}%", bodyMorphFlags)
     maidBodyChubbyLegsOption = AddSliderOption(MMELocalization.Text("Chubby Legs at Maximum Level"), MMEMaidBodyScaling.GetMaximum("ChubbyLegs"), "{0}%", bodyMorphFlags)
     maidBodyChubbyWaistOption = AddSliderOption(MMELocalization.Text("Chubby Waist at Maximum Level"), MMEMaidBodyScaling.GetMaximum("ChubbyWaist"), "{0}%", bodyMorphFlags)
+    AddHeaderOption(MMELocalization.Text("Reverse Milk Maid Leveling"))
+    reverseDurationOption = AddSliderOption(MMELocalization.Text("Reverse Leveling Duration"), MMEReverseLevel.GetDuration(), MMELocalization.Text("{0} game hours"))
+    reversePlayerLevelOption = AddSliderOption(MMELocalization.Text("Minimum Milk Maid Level"), MMEReverseLevel.GetRequiredLevel(), "{0}")
 
+    AddHeaderOption(MMELocalization.Text("Nipple Soreness"))
+    AddToggleOptionST("enableNippleSoreness", MMELocalization.Text("Track Nipple Soreness"), JsonUtil.GetIntValue(SettingsFile, "enableNippleSoreness", 1) == 1)
+    AddToggleOptionST("sorenessNotifications", MMELocalization.Text("Soreness Notifications"), JsonUtil.GetIntValue(SettingsFile, "sorenessNotifications", 1) == 1)
+    AddToggleOptionST("sorenessMoans", MMELocalization.Text("Soreness Moans"), JsonUtil.GetIntValue(SettingsFile, "sorenessMoans", 1) == 1)
+    AddToggleOptionST("sorenessHourlyCap", MMELocalization.Text("One Maid per Game Hour"), JsonUtil.GetIntValue(SettingsFile, "sorenessHourlyCap", 1) == 1)
+    AddToggleOptionST("sorenessLength", MMELocalization.Text("Scale Nipple Length with Soreness"), JsonUtil.GetIntValue(SettingsFile, "sorenessNippleLength", 0) == 1)
+    AddSliderOptionST("sorenessRecoveryHours", MMELocalization.Text("Recovery Interval"), JsonUtil.GetIntValue(SettingsFile, "sorenessRecoveryHours", 1), "{0} game hours")
+    AddSliderOptionST("sorenessDelay", MMELocalization.Text("Feedback Delay"), JsonUtil.GetIntValue(SettingsFile, "sorenessDelay", 5), "{0} seconds")
+    AddSliderOptionST("sorenessRadius", MMELocalization.Text("Soreness Radius"), JsonUtil.GetIntValue(SettingsFile, "sorenessRadius", 100), "{0}%")
+    AddSliderOptionST("sorenessOpacity2", MMELocalization.Text("Level 2 Redness"), JsonUtil.GetIntValue(SettingsFile, "sorenessOpacity2", 25), "{0}%")
+    AddSliderOptionST("sorenessOpacity3", MMELocalization.Text("Level 3 Redness"), JsonUtil.GetIntValue(SettingsFile, "sorenessOpacity3", 50), "{0}%")
+    AddSliderOptionST("sorenessOpacity4", MMELocalization.Text("Level 4 Redness"), JsonUtil.GetIntValue(SettingsFile, "sorenessOpacity4", 75), "{0}%")
+EndFunction
+
+Function DrawMovementPage()
     AddHeaderOption(MMELocalization.Text("Milk Weight"))
     customMilkWeightOption = AddToggleOption(MMELocalization.Text("Milk Has Weight"), JsonUtil.GetIntValue(SettingsFile, "enableCustomMilkWeight", 0) == 1)
     Int milkWeightFlags = OPTION_FLAG_DISABLED
@@ -5782,51 +5797,71 @@ Function DrawBodyPage()
     milkSpeedHighThresholdOption = AddSliderOption(MMELocalization.Text("High Milk Threshold"), JsonUtil.GetFloatValue(SettingsFile, "milkSpeedHighThreshold", 100.0), "{0}%", speedFlags)
     milkSpeedHighPenaltyOption = AddSliderOption(MMELocalization.Text("High Speed Debuff"), JsonUtil.GetFloatValue(SettingsFile, "milkSpeedHighPenalty", 10.0), "{0}%", speedFlags)
     maidLevelSpeedScalingOption = AddToggleOption(MMELocalization.Text("Milk Maid Level Speed Scaling"), JsonUtil.GetIntValue(SettingsFile, "enableMaidLevelSpeedScaling", 0) == 1, speedFlags)
-    ; Existing Body controls end before row 34. SkyUI uses even/odd column slots.
-    SetCursorPosition(68)
-    AddHeaderOption(MMELocalization.Text("Movement Sounds"))
-    SetCursorPosition(70)
-    movementSlapOption = AddToggleOption(MMELocalization.Text("Movement Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlap", 1) == 1)
-    Int movementPollingFlags = OPTION_FLAG_NONE
-    If JsonUtil.GetIntValue(SettingsFile, "enableMovementSlap", 1) != 1 || JsonUtil.GetIntValue(SettingsFile, "enableReactionSounds", 1) != 1
-        movementPollingFlags = OPTION_FLAG_DISABLED
-    EndIf
-    SetCursorPosition(74)
-    movementPollingOption = AddToggleOption(MMELocalization.Text("Check for Missed Footsteps"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSoundPolling", 1) == 1, movementPollingFlags)
-    SetCursorPosition(69)
-    AddHeaderOption(MMELocalization.Text("Shared Settings"))
-    SetCursorPosition(71)
-    movementNPCOption = AddToggleOption(MMELocalization.Text("NPC Movement Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSoundNPC", 1) == 1)
-    SetCursorPosition(73)
-    movementNPCVolumeOption = AddSliderOption(MMELocalization.Text("NPC Volume Multiplier"), JsonUtil.GetFloatValue(SettingsFile, "movementSoundNPCVolume", 100.0), "{0}%")
+
+    SetCursorPosition(1)
+    AddHeaderOption(MMELocalization.Text("Breast Bounce Reactions"))
+    breastBounceNotificationOption = AddToggleOption(MMELocalization.Text("Breast Bounce Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableBreastBounceNotifications", 1) == 1)
+    breastBounceSoundOption = AddToggleOption(MMELocalization.Text("Breast Bounce Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableBreastBounceSounds", 1) == 1)
+    breastBounceIntervalOption = AddSliderOption(MMELocalization.Text("Reaction Interval"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceIntervalHours", 24.0), MMELocalization.Text("{0} game hours"))
+    breastBounceVariationOption = AddSliderOption(MMELocalization.Text("Interval Variation"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceVariationHours", 4.0), MMELocalization.Text("+/- {0} game hours"))
+    breastBounceDelayOption = AddSliderOption(MMELocalization.Text("Maximum Reaction Delay"), JsonUtil.GetFloatValue(SettingsFile, "breastBounceMaximumDelaySeconds", 30.0), MMELocalization.Text("{0} seconds"))
     Int movementSoundFlags = OPTION_FLAG_NONE
     If JsonUtil.GetIntValue(SettingsFile, "enableMovementSlap", 1) != 1 || JsonUtil.GetIntValue(SettingsFile, "enableReactionSounds", 1) != 1
         movementSoundFlags = OPTION_FLAG_DISABLED
     EndIf
-    SetCursorPosition(72)
+    AddHeaderOption(MMELocalization.Text("Jump Sounds"))
+    String[] landingChoices = LandingLabels()
+    AddMenuOptionST("LandingSoundMenu", MMELocalization.Text("Landing Sound"), landingChoices[MMEMovementSounds.Landing()], movementSoundFlags)
+    AddSliderOptionST("LandingVolumeSlider", MMELocalization.Text("Landing Volume"), JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 200.0), "{0}%", movementSoundFlags)
+
+    ; Start both sound columns below the ten weight and speed rows.
+    SetCursorPosition(20)
+    AddHeaderOption(MMELocalization.Text("Movement Sounds"))
+    SetCursorPosition(22)
+    movementSlapOption = AddToggleOption(MMELocalization.Text("Movement Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlap", 1) == 1)
+    SetCursorPosition(26)
+    movementPollingOption = AddToggleOption(MMELocalization.Text("Check for Missed Footsteps"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSoundPolling", 1) == 1, movementSoundFlags)
+    SetCursorPosition(21)
+    AddHeaderOption(MMELocalization.Text("Shared Settings"))
+    SetCursorPosition(23)
+    movementNPCOption = AddToggleOption(MMELocalization.Text("NPC Movement Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSoundNPC", 1) == 1)
+    SetCursorPosition(25)
+    movementNPCVolumeOption = AddSliderOption(MMELocalization.Text("NPC Volume Multiplier"), JsonUtil.GetFloatValue(SettingsFile, "movementSoundNPCVolume", 100.0), "{0}%")
+    SetCursorPosition(24)
     movementFlopThresholdOption = AddSliderOption(MMELocalization.Text("Movement Sound Fullness Threshold"), MMEMovementSounds.Threshold(), "{0}%", movementSoundFlags)
-    SetCursorPosition(80)
+    SetCursorPosition(27)
+    movementSneakVolumeOption = AddSliderOption(MMELocalization.Text("Sneak Volume Multiplier"), JsonUtil.GetFloatValue(SettingsFile, "movementSoundSneakVolume", 50.0), "{0}%", movementSoundFlags)
+    SetCursorPosition(28)
+    movementSlapNotificationsOption = AddToggleOption(MMELocalization.Text("Movement Sound Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) == 1)
+    Int movementNotificationFlags = movementSoundFlags
+    If JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) != 1
+        movementNotificationFlags = OPTION_FLAG_DISABLED
+    EndIf
+    SetCursorPosition(30)
+    movementSlapNotificationCooldownOption = AddSliderOption(MMELocalization.Text("Notification Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "movementSlapNotificationCooldownHours", 8.0), MMELocalization.Text("{0} game hours"), movementNotificationFlags)
+    SetCursorPosition(32)
     AddHeaderOption(MMELocalization.Text("Below Threshold"))
-    SetCursorPosition(81)
+    SetCursorPosition(33)
     AddHeaderOption(MMELocalization.Text("Threshold to Full"))
-    SetCursorPosition(96)
+    SetCursorPosition(48)
     AddHeaderOption(MMELocalization.Text("Full Capacity"))
-    SetCursorPosition(82)
+    SetCursorPosition(34)
     movementGroupMenus[0] = AddMenuOption(MMELocalization.Text("Set All"), MovementGroupName(0), movementSoundFlags)
-    SetCursorPosition(83)
+    SetCursorPosition(35)
     movementGroupMenus[1] = AddMenuOption(MMELocalization.Text("Set All"), MovementGroupName(1), movementSoundFlags)
-    SetCursorPosition(98)
+    SetCursorPosition(50)
     movementGroupMenus[2] = AddMenuOption(MMELocalization.Text("Set All"), MovementGroupName(2), movementSoundFlags)
+    Float legacyVolume = JsonUtil.GetFloatValue(SettingsFile, "movementSlapVolume", 100.0)
     Int[] movementPositions = new Int[9]
-    movementPositions[0] = 84
-    movementPositions[1] = 88
-    movementPositions[2] = 92
-    movementPositions[3] = 85
-    movementPositions[4] = 89
-    movementPositions[5] = 93
-    movementPositions[6] = 100
-    movementPositions[7] = 104
-    movementPositions[8] = 108
+    movementPositions[0] = 36
+    movementPositions[1] = 40
+    movementPositions[2] = 44
+    movementPositions[3] = 37
+    movementPositions[4] = 41
+    movementPositions[5] = 45
+    movementPositions[6] = 52
+    movementPositions[7] = 56
+    movementPositions[8] = 60
     Int movementRoute = 0
     Int movementRow = 0
     While movementRow < 9
@@ -5834,54 +5869,9 @@ Function DrawBodyPage()
         movementRoute = MMEMovementSounds.DisplayRoute(movementRow)
         String routeLabel = MovementRouteLabel(movementRoute)
         movementSoundMenus[movementRoute] = AddMenuOption(routeLabel, MMEMovementSounds.Name(MMEMovementSounds.Selection(movementRoute)), movementSoundFlags)
-        Float legacyVolume = JsonUtil.GetFloatValue(SettingsFile, "movementSlapVolume", 100.0)
         movementSoundVolumes[movementRoute] = AddSliderOption(MovementRouteLabel(movementRoute, True), JsonUtil.GetFloatValue(SettingsFile, MMEMovementSounds.Key(movementRoute, "Volume"), legacyVolume), "{0}%", movementSoundFlags)
         movementRow += 1
     EndWhile
-    SetCursorPosition(75)
-    movementSneakVolumeOption = AddSliderOption(MMELocalization.Text("Sneak Volume Multiplier"), JsonUtil.GetFloatValue(SettingsFile, "movementSoundSneakVolume", 50.0), "{0}%", movementSoundFlags)
-    SetCursorPosition(77)
-    String[] landingChoices = LandingLabels()
-    AddMenuOptionST("LandingSoundMenu", MMELocalization.Text("Landing Sound"), landingChoices[MMEMovementSounds.Landing()], movementSoundFlags)
-    SetCursorPosition(79)
-    AddSliderOptionST("LandingVolumeSlider", MMELocalization.Text("Landing Volume"), JsonUtil.GetFloatValue(SettingsFile, "landingVolume", 200.0), "{0}%", movementSoundFlags)
-    SetCursorPosition(76)
-    movementSlapNotificationsOption = AddToggleOption(MMELocalization.Text("Movement Sound Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) == 1)
-    Int movementNotificationFlags = movementSoundFlags
-    If JsonUtil.GetIntValue(SettingsFile, "enableMovementSlapNotifications", 1) != 1
-        movementNotificationFlags = OPTION_FLAG_DISABLED
-    EndIf
-    SetCursorPosition(78)
-    movementSlapNotificationCooldownOption = AddSliderOption(MMELocalization.Text("Notification Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "movementSlapNotificationCooldownHours", 8.0), MMELocalization.Text("{0} game hours"), movementNotificationFlags)
-
-    SetCursorPosition(97)
-    AddHeaderOption(MMELocalization.Text("Reverse Milk Maid Leveling"))
-    reverseDurationOption = AddSliderOption(MMELocalization.Text("Reverse Leveling Duration"), MMEReverseLevel.GetDuration(), MMELocalization.Text("{0} game hours"))
-    reversePlayerLevelOption = AddSliderOption(MMELocalization.Text("Minimum Milk Maid Level"), MMEReverseLevel.GetRequiredLevel(), "{0}")
-    SetCursorPosition(114)
-    AddHeaderOption(MMELocalization.Text("Nipple Soreness"))
-    SetCursorPosition(116)
-    AddToggleOptionST("enableNippleSoreness", MMELocalization.Text("Track Nipple Soreness"), JsonUtil.GetIntValue(SettingsFile, "enableNippleSoreness", 1) == 1)
-    SetCursorPosition(118)
-    AddToggleOptionST("sorenessNotifications", MMELocalization.Text("Soreness Notifications"), JsonUtil.GetIntValue(SettingsFile, "sorenessNotifications", 1) == 1)
-    SetCursorPosition(120)
-    AddToggleOptionST("sorenessMoans", MMELocalization.Text("Soreness Moans"), JsonUtil.GetIntValue(SettingsFile, "sorenessMoans", 1) == 1)
-    SetCursorPosition(122)
-    AddToggleOptionST("sorenessHourlyCap", MMELocalization.Text("One Maid per Game Hour"), JsonUtil.GetIntValue(SettingsFile, "sorenessHourlyCap", 1) == 1)
-    SetCursorPosition(124)
-    AddToggleOptionST("sorenessLength", MMELocalization.Text("Scale Nipple Length with Soreness"), JsonUtil.GetIntValue(SettingsFile, "sorenessNippleLength", 0) == 1)
-    SetCursorPosition(115)
-    AddSliderOptionST("sorenessRecoveryHours", MMELocalization.Text("Recovery Interval"), JsonUtil.GetIntValue(SettingsFile, "sorenessRecoveryHours", 1), "{0} game hours")
-    SetCursorPosition(117)
-    AddSliderOptionST("sorenessDelay", MMELocalization.Text("Feedback Delay"), JsonUtil.GetIntValue(SettingsFile, "sorenessDelay", 5), "{0} seconds")
-    SetCursorPosition(119)
-    AddSliderOptionST("sorenessRadius", MMELocalization.Text("Soreness Radius"), JsonUtil.GetIntValue(SettingsFile, "sorenessRadius", 100), "{0}%")
-    SetCursorPosition(121)
-    AddSliderOptionST("sorenessOpacity2", MMELocalization.Text("Level 2 Redness"), JsonUtil.GetIntValue(SettingsFile, "sorenessOpacity2", 25), "{0}%")
-    SetCursorPosition(123)
-    AddSliderOptionST("sorenessOpacity3", MMELocalization.Text("Level 3 Redness"), JsonUtil.GetIntValue(SettingsFile, "sorenessOpacity3", 50), "{0}%")
-    SetCursorPosition(125)
-    AddSliderOptionST("sorenessOpacity4", MMELocalization.Text("Level 4 Redness"), JsonUtil.GetIntValue(SettingsFile, "sorenessOpacity4", 75), "{0}%")
 EndFunction
 
 State enableNippleSoreness
@@ -6254,7 +6244,7 @@ Int Function TrapSettingFlags(String settingName, String parentSetting = "")
 EndFunction
 
 Int Function TrapMixIndex(Int option)
-    If CurrentPage == Pages[8] && trapMixOptions.Length == 5
+    If CurrentPage == Pages[9] && trapMixOptions.Length == 5
         Return trapMixOptions.Find(option)
     EndIf
     Return -1

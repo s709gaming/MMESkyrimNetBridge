@@ -11,7 +11,8 @@ function Assert-Contract([bool]$condition, [string]$message) {
     if (!$condition) { throw "Body effects contract failed: $message" }
 }
 
-Assert-Contract ($mcm -match 'Pages = new String\[11\]' -and $mcm -match 'Pages\[3\] = "Body "') "Body MCM page is registered"
+Assert-Contract ($mcm -match 'Pages = new String\[12\]' -and $mcm -match 'Pages\[3\] = "Body "') "Body MCM page is registered"
+Assert-Contract ($mcm -match 'Pages\[4\] = "Movement"' -and $mcm -match 'Function DrawMovementPage\(\)') "Movement follows Body"
 Assert-Contract ($mcm -match 'enableCustomMilkSpeedDebuff", 0' -and $mcm -match 'enableCustomMilkWeight", 0') "replacement features default off"
 Assert-Contract ($mcm -match 'milkSpeedMediumThreshold", 50\.0' -and $mcm -match 'milkSpeedHighThreshold", 100\.0') "threshold defaults are preserved"
 Assert-Contract ($mcm -match 'milkSpeedMediumPenalty", 3\.0' -and $mcm -match 'milkSpeedHighPenalty", 10\.0') "penalty defaults are preserved"

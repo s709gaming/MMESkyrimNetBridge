@@ -11,6 +11,8 @@ PAGES = {
     "MilkDrinkingPage": "drinking",
     "ShoutBreastfeeding": "drinking",
     "BodyPage": "body",
+    # Existing MCP clients address movement controls by their body.* keys.
+    "MovementPage": "body",
     "MilkLeakOptions": "body",
     "ArousalPage": "arousal",
     "ArmorPage": "armor",
@@ -44,6 +46,25 @@ def inventory(menu):
                         break
             kind = "toggle" if widget == "Toggle" else number.lower()
             groups[page].append((field, kind, default, label.rstrip()))
+    # Keep the original MCP listing order when rows move between SkyUI pages.
+    body_order = """
+enableMilkFullnessIdles enableCapacityReactions enableCapacityNotifications enableFullnessMoans
+enablePlayerHalfFullSelfMilkAnimation enablePlayerFullSelfMilkAnimation
+playerFullnessSelfMilkAnimationDuration enableNPCHalfFullSelfMilkAnimation
+enableNPCFullSelfMilkAnimation npcFullnessSelfMilkAnimationDuration enableBreastBounceNotifications
+enableBreastBounceSounds breastBounceIntervalHours breastBounceVariationHours
+breastBounceMaximumDelaySeconds enableCapacityPolling pollingInterval enableMaidBodyScaling
+enableCustomMilkWeight milkWeightMultiplier enableCustomMilkSpeedDebuff milkSpeedMediumThreshold
+milkSpeedMediumPenalty milkSpeedHighThreshold milkSpeedHighPenalty enableMaidLevelSpeedScaling
+enableMovementSlap enableMovementSoundPolling enableMovementSoundNPC movementSoundNPCVolume
+movementSoundSneakVolume landingVolume enableMovementSlapNotifications
+movementSlapNotificationCooldownHours enableNippleSoreness sorenessNotifications sorenessMoans
+sorenessHourlyCap sorenessNippleLength sorenessRecoveryHours sorenessDelay sorenessRadius
+sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 leakAtFullness milkLeakThreshold
+milkLeakThroughClothing
+""".split()
+    ranks = {key: i for i, key in enumerate(body_order)}
+    groups["body"].sort(key=lambda row: ranks.get(row[0], len(ranks)))
     return groups
 
 

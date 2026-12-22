@@ -9,7 +9,7 @@ The scalable catalog and authoring workflow are documented in
 | Threshold to below full | Slow slaps | Fast slaps | Faster slaps |
 | Full or overflowing | Slow plops | Plops | Faster plops |
 
-In **Body → Movement Sounds**, choose a sound and volume for each pace and
+In **Movement → Movement Sounds**, choose a sound and volume for each pace and
 fullness level. Your saved choices stay in place. Sneaking halves the volume
 by default.
 

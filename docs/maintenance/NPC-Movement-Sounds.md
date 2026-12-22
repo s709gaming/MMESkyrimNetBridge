@@ -5,7 +5,7 @@ flops below the adjustable 50% boundary, slaps from the boundary to below full,
 and plops at full capacity or above. Walking/sneaking selects Slow, normal
 running Fast and sprinting Faster. Custom selections remain authoritative.
 
-Body -> Movement Sounds keeps NPC Movement Sounds (default on) and NPC Volume
+Movement -> Movement Sounds keeps NPC Movement Sounds (default on) and NPC Volume
 Multiplier (default 100%, 0-200% in 5% steps). The multiplier applies before the
 combined cap. Sneak volume defaults to 50%. Actors own independent sound handles;
 NPC cleanup cannot revoke the player controller's sound.

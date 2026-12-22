@@ -4052,6 +4052,8 @@
     "Shout": "龙吼",
     "The game adds who drinks from whom.": "游戏会补上谁在喝谁的奶。",
     "Name of the player who shouted.": "发出龙吼的玩家姓名。",
+    "Movement": "移动",
+    "Jump Sounds": "跳跃音效",
     "MME Share of External Mimics": "MME Share of External Mimics",
     "Chance to use an MME encounter at a new eligible external mimic. At 0% all stay with their original mod.": "Chance to use an MME encounter at a new eligible external mimic. At 0% all stay with their original mod.",
     "Turn on Papyrus Logging and Verbose Papyrus Logging. Close the menu and reproduce the bug. Return here and select Create Bug Report. Attach the saved file to your report.": "Turn on Papyrus Logging and Verbose Papyrus Logging. Close the menu and reproduce the bug. Return here and select Create Bug Report. Attach the saved file to your report.",

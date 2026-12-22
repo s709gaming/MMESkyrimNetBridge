@@ -20,7 +20,7 @@ def function(source, name):
 
 
 builders = dict(re.findall(r'(?ms)^Function (Draw\w+Page)\(\)\n(.*?)^EndFunction', MCM))
-assert len(builders) == 10
+assert len(builders) == 11
 service = function(MCM, 'DrawProstitution')
 assert 'SetCursorPosition(1)' in service and 'DrawFollowers()' in service
 for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','DemandBonus','CrazeBonus','MinFullness','MaleChance','Feed','Show','Sex'):
@@ -30,16 +30,21 @@ for state in ('SetWorkIncome', 'SetWorkCooldown', 'SetWorkEncounters'):
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
 assert service.count('AddSliderOptionST(') == 12 and service.count('AddToggleOptionST(') == 3 and 'SetRandomPatronPoses' in service
 pages = function(MCM, 'SetPageNames')
-assert 'Pages[1] = "Prostitution"' in pages and 'Pages[10] = "Troubleshoot"' in pages
+assert 'Pages[1] = "Prostitution"' in pages and 'Pages[11] = "Troubleshoot"' in pages
 assert '"Sex "' in service and '"Recovery "' in MCM
 assert 'SetPatronRequireFullness' not in service
 reset = MCM.split('Event OnPageReset(String page)')[1].split('EndEvent')[0]
-assert 'If Pages.Length != 11' in reset and 'SetPageNames()' in reset
+assert 'If Pages.Length != 12' in reset and 'SetPageNames()' in reset
+assert 'Pages[4] = "Movement"' in pages and 'page == Pages[4] || page == "Movement"' in reset
+assert 'CurrentPage == Pages[9]' in MCM and 'Pages[9] = "Traps & Curses"' in pages
+for label in ('Milk Weight', 'Movement Speed', 'Breast Bounce Reactions', 'Jump Sounds', 'Movement Sounds', 'Shared Settings', 'Below Threshold', 'Threshold to Full', 'Full Capacity'):
+    assert f'AddHeaderOption("{label}")' in builders['DrawMovementPage'], label
+    assert f'AddHeaderOption("{label}")' not in builders['DrawBodyPage'], label
 assert 'followerRows = None' not in reset
 for field, size in [('followerRows',20), ('movementSoundMenus',9), ('movementSoundVolumes',9),
                     ('movementGroupMenus',3), ('tentacleChanceOptions',4), ('tentacleDurationOptions',4)]:
     assert f'{field} = Utility.CreateIntArray({size}, -1)' in reset
-assert 'new String[11]' in pages and 'Prostitution' in pages and 'MMEActorManagerAPI.Get()' not in pages and 'nimations' not in pages
+assert 'new String[12]' in pages and 'Prostitution' in pages and 'MMEActorManagerAPI.Get()' not in pages and 'nimations' not in pages
 assert '"Debug"' not in pages and '"Armor Reactions"' in pages
 
 homes = {
@@ -55,7 +60,7 @@ homes = {
     'pollingIntervalOption': 'DrawBodyPage',
     'playerFullSelfMilkAnimationOption': 'DrawBodyPage',
     'npcFullSelfMilkAnimationOption': 'DrawBodyPage',
-    'breastBounceIntervalOption': 'DrawBodyPage',
+    'breastBounceIntervalOption': 'DrawMovementPage',
     'timedArmorDurationOption': 'DrawArmorPage',
     'timedArmorReleaseOption': 'DrawTroubleshootPage',
     'playerLivingArmorEquipAnimationOption': 'DrawArmorThoughtsPage',
@@ -100,9 +105,9 @@ for option in ('moraArmorChestTrapOption', 'moraArmorOutsideRegionOption'):
 assert assignments['createBugReportOption'] == 'DrawTroubleshootPage'
 assert assignments['flushSpecialArmorOption'] == 'DrawTroubleshootPage'
 assert assignments['milkFullnessIdlesOption'] == 'DrawBodyPage'
-assert assignments['movementPollingOption'] == 'DrawBodyPage'
-assert assignments['movementNPCOption'] == 'DrawBodyPage'
-assert assignments['movementNPCVolumeOption'] == 'DrawBodyPage'
+assert assignments['movementPollingOption'] == 'DrawMovementPage'
+assert assignments['movementNPCOption'] == 'DrawMovementPage'
+assert assignments['movementNPCVolumeOption'] == 'DrawMovementPage'
 assert 'MMESexLabBreastfeedingBackend.GetBackendName()' in MCM
 highlight = MCM.split('Event OnOptionHighlight(Int option)', 1)[1].split('EndEvent', 1)[0]
 for option in assignments:
@@ -187,13 +192,15 @@ for page, text in builders.items():
                 occupied = slots
     else:
         draw(text, 0, occupied)
+    if page in ('DrawBodyPage', 'DrawMovementPage'):
+        assert max(occupied) < 64, f'{page} exceeds 32 rows'
     if page == 'DrawGeneralPage':
         assert 'masterEnableOption' in occupied[2] and 'Fast Travel' in occupied[4]
         assert 'MME Quick Settings' not in FACADE
         assert set(occupied) == set(range(34))
         assert "MCP Notifications" in occupied[9]
     print(f'PASS: {page}: {len(occupied)} drawing slots; no overlap or buffer overflow')
-print(f'PASS: 11 pages including shared Prostitution and follower controls, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
+print(f'PASS: 12 pages including shared Prostitution and follower controls, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
 
 # Players should be able to find the setting named in each hint.
 for setting in ('Allow Milk Maids to Find Patrons', 'Sound Volume', 'Papyrus Logging',

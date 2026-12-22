@@ -1474,5 +1474,7 @@
   "Set the mood when the shout starts a breastfeeding scene.": "포효로 수유가 시작될 때의 분위기를 정합니다.",
   "Shout": "포효",
   "The game adds who drinks from whom.": "누가 누구의 젖을 마시는지는 게임에서 덧붙입니다.",
-  "Name of the player who shouted.": "포효를 사용한 플레이어의 이름입니다."
+  "Name of the player who shouted.": "포효를 사용한 플레이어의 이름입니다.",
+  "Movement": "이동",
+  "Jump Sounds": "점프 소리"
 }
