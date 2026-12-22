@@ -85,7 +85,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Learn Shout by Drinking Milk<br>`drinking.enableShoutBreastfeedingLearning` | Learn the Breastfeeding Shout after drinking MME milk or Hearthfire milk. Works for male and female players, including non-Milk-Maids. Lactacid does not count. Default on. | On | Off / On | Shared |
 | Milk Maid Breastfeeding Effects<br>`drinking.enableShoutBreastfeedingEffects` | Apply the normal breastfeeding drink bonuses when a shout-triggered MME scene completes. Requires Breastfeeding Gives Milk. Source milk processing follows normal MME rules. Default on. | On | Off / On | Shared |
 | Shout Notifications<br>`drinking.enableShoutBreastfeedingNotifications` | Show one directional shout notification at startup. Edit its text in Magelight. Default on. | On | Off / On | Shared |
-| Shout Reactions<br>`drinking.enableShoutBreastfeedingNarration` | With SkyrimNet enabled, the giver can comment during feeding and you can comment after drinking. Edit prompts in Magelight. Default on. | On | Off / On | Shared |
+| Shout Reactions<br>`drinking.enableShoutBreastfeedingNarration` | SkyrimNet narrates Milk Chorus once, naming who drinks from whom. Edit the opening in Magelight. Default on. | On | Off / On | Shared |
 
 ## Body
 

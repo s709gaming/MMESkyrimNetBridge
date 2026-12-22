@@ -2,13 +2,13 @@
 
 The three-stage shout is part of MME Extensions. Shadowman and a separate shout FOMOD choice are not required. MME and the selected supported animation framework remain the normal requirements.
 
-Standing makes the NPC the milk source; sneaking makes the player the source. The shout accepts adult women whether or not they are MME Milk Maids, and also works with empty sources. Existing Milk Maid sources remain supported. Ordinary women are not converted and do not supply MME milk bonuses. Casting starts MME breastfeeding through enabled OStim (7.2+) or the installed standard SexLab/P+ backend. The framework owns animation and cleanup. Scenes use the existing duration setting (20 seconds by default, bounded to 5–60 seconds), including when SexLab auto-advance is disabled.
+For a single target, stand to drink or sneak to offer milk. The shout accepts adult women whether or not they are MME Milk Maids, and also works with empty sources. Existing Milk Maid sources remain supported. Ordinary women are not converted and do not supply MME milk bonuses. Casting starts MME breastfeeding through enabled OStim (7.2+) or the installed standard SexLab/P+ backend. The framework owns animation and cleanup. Scenes use the existing duration setting (20 seconds by default, bounded to 5–60 seconds), including when SexLab auto-advance is disabled.
 
 Normal MME Mode 4 consumes source milk and supplies its existing random Hot start moan. Existing sound and volume preferences apply. Full charge ends with a high player moan from the existing sex-aware pool; reaction sound and volume settings apply. This cast cue is independent of any existing MME scene sounds. No custom paired FNIS scene, health restoration, Space ending or teleport is added. Female stripping uses framework protection rules. Locked armor protection is checked before framework startup.
 
 Milk Drinking → Shout Breastfeeding controls the power, effects, notifications, narration and automatic learning. All optional shout preferences default on; existing off values are retained. Disabling integration blocks casting requests. Male or female players learn the shout after drinking recognized MME or Hearthfire milk, without needing to be a Milk Maid. Lactacid and synthetic breastfeeding equips do not count. Loading, becoming a Milk Maid or enabling the toggle does not grant it. Disabling learning does not remove a learned power. Text is editable in Magelight.
 
-Shout notification occurs once at confirmed startup. Optional Skyrim.Net player speech plays during the scene when the player offers milk, or after successful completion when the player drinks. Private generation is correlated to the request/load session, then delivered only through player TTS; cancelled, late, duplicate, malformed and unavailable-player replies are discarded. It never requests an NPC response. Shared completion applies drink bonuses once, respecting the global and shout effect toggles. Generic completion feedback is suppressed for shout requests. Aborts do not grant completion bonuses; any milk already consumed follows normal MME behavior.
+The shout notification appears once when a scene starts. With Shout Reactions on, SkyrimNet gets one Milk Chorus introduction and the confirmed pairs. Edit the introduction in Magelight. Shared completion applies drink bonuses once, respecting the global and shout effect toggles. Generic completion feedback is suppressed for shout requests. Aborts do not grant completion bonuses; any milk already consumed follows normal MME behavior.
 
 ## Public Papyrus API v21
 
@@ -28,7 +28,7 @@ Inspiration: [Shadowman's original breastfeeding power](https://www.nexusmods.co
 
 Breastfeeding role context resolves validated OStim scenes in both standard and OStim-only installations, with the existing SexLab fallback retained. Confirmed startup publishes both roles and guidance; cleanup refreshes both actors. NPC sources in a shout scene receive a short, editable in-character reaction cue. This context does not itself request or force NPC dialogue, or replace dialogue already queued before startup. Player-only TTS timing is unchanged.
 
-NPC feeder reactions now use one explicit DirectNarration request after confirmed scene startup and a ready source snapshot. The existing watchdog allows up to five seconds for context; cancelled, stopped, changed-load and disabled requests are skipped. Player feeders retain player-only TTS. Superseded snapshot refreshes discard their work instead of invalidating newer data; role/guidance are composed before the publication guard. Cast/effect/rejection/context/dispatch traces are master-gated; genuine context timeout/API failures use the existing rate-limited alarm. A successful API return acknowledges dispatch, not completed speech.
+The narrator gets the player’s name as {actor}. Each confirmed pair follows in drinker-first order. Cancelled casts and casts with no confirmed pair send nothing. Master logging shows the cast, message and dispatch result. A successful dispatch does not guarantee spoken dialogue.
 
 
 ## Three-stage Milk Chorus
@@ -38,13 +38,9 @@ Force damage, stagger or knockback effects are copied. One qualifying milk drink
 seconds. Milk learning unlocks all words. Existing lesser-power owners migrate
 on load; unlearned players get no automatic grant.
 
-- Low: player and crosshair adult NPC; standing drinks, sneaking offers.
-- Medium: up to three random compatible NPC pairs.
-- Full: up to five random compatible NPC pairs.
-- Area: loaded adults in the same cell, within 2000 units and player line of sight.
-  A room-sized approximation, not acoustic hearing. Higher tiers exclude the player.
-  Sources retain female/Milk-Maid eligibility; backend compatibility/capacity may
-  reduce the number of pairs.
+- Low pairs the player with the targeted adult NPC.
+- Medium selects up to two pairs. Full charge selects up to four.
+- Group casts look for visible adults within 2,000 units and 15 degrees of the player’s aim on either side. The player can join one pair. Milk Maids and other eligible adult women can offer milk. Available partners and animation support may limit the number of pairs.
 
 MCM **Shout Arousal Lead-in** defaults on only for a missing preference. A batch
 of three-second high-arousal reactions releases its owned locks before scenes
@@ -66,6 +62,4 @@ Framework stripping preferences remain authoritative.
 
 Master logging writes [MME Group Shout] cast/epoch/slot/request/thread identities,
 roles, skips, confirmed starts, summaries and cleanup. Genuine ownership/startup
-failures use rate-limited ungated alarms. Gameplay checks remain: 1/3/5-pair
-concurrency, protected clothes/redressing, audio/shader/charging, interruptions and
-frame/script cost. Compilation and packaging do not establish live acceptance.
+failures use rate-limited ungated alarms. Check one, two and four pairs in game. Compare each confirmed drinker and source with the single narrator message. Also check redressing, sound, visual effects, interruptions and script timing.

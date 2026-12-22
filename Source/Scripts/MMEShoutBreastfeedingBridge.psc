@@ -313,7 +313,9 @@ Function NarrateConfirmedPairs(Int castID, String pairs) Global
         Alarm(Game.GetPlayer(), "Milk Chorus narrator unavailable | rendered=" + renderedID + " | hex=" + narrator)
         Return
     EndIf
-    String fact = "[MME Milk Chorus] " + MMEThoughts.ResolveActorName(Game.GetPlayer()) + " used Milk Chorus, a dragon shout." + pairs
+    ; Keep confirmed pairs outside the editable introduction.
+    String intro = MMENarrationText.Text("ShoutBreastfeeding", "milk_chorus", "actor", MMEThoughts.ResolveActorName(Game.GetPlayer()))
+    String fact = "[MME Milk Chorus] " + intro + pairs
     Int result = SkyrimNetApi.DirectNarrationByUUID(fact, narrator)
     MMELog.MasterDiagnostic("[MME Group Shout] narrator | cast=" + castID + " | narrator=" + narrator + " | " + fact + " | result=" + result)
     If result != 0

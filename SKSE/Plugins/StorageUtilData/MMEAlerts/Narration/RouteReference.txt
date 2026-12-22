@@ -116,6 +116,7 @@ ShoutBreastfeeding.json
   player_suckles_npc: {actor}
   npc_suckles_player: {actor}
   source_reaction: {actor}
+  milk_chorus: {actor}
 
 ActorStatus.json
   empty: (no placeholders)

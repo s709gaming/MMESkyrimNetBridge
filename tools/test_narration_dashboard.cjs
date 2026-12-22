@@ -93,7 +93,7 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  assert(window.marketDetails(sample,sample.rows[0]).includes('+75%'));
  assert(window.marketDetails(sample,{market:7,kind:1}).includes('+25%'));
  elements['lore-tab'].listeners.click();await settle();
- assert.equal(elements['editor-list'].children.length,94);assert(downloadChunks>1,'catalog downloads in chunks');assert(elements['roster-panel'].hidden);
+ assert.equal(elements['editor-list'].children.length,92);assert(downloadChunks>1,'catalog downloads in chunks');assert(elements['roster-panel'].hidden);
  assert.equal(elements['editor-list'].children[0].attributes['data-entry-id'],'Lore.milk_lore','Shared lore leads');
  assert.equal(elements['editor-list'].children[1].attributes['data-entry-id'],'Lore.shared_guidance');
  assert(!elements['editor-list'].children.some(c=>c.attributes['data-entry-id']==='Fullness.nearby_status_summary'),'internal assembly is hidden');
@@ -239,5 +239,5 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
   descendants(flavor,'button').find(b=>b.textContent==='Reset this entry').listeners.click();elements['editor-save'].listeners.click();await settle();assert(!Object.hasOwn(saved,id));
  }
  console.log('PASS: pencil rename/cancel, staged saves, literal Unicode title, translation exclusion, search and reset');
- console.log('PASS: actual dashboard JS: 94 AI/99 normal/123 expanded message entries, minor filtering/drafts/reset, lore-first order, shared badges, persistence, atomic save and session recovery.');
+ console.log('PASS: actual dashboard JS: 92 AI/99 normal/123 expanded message entries, minor filtering/drafts/reset, lore-first order, shared badges, persistence, atomic save and session recovery.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1189,7 +1189,6 @@
   "Report MME creation effects and confirmed new Milk Maids.": "Сообщите об эффектах создания MME и подтвердите новые мероприятия.",
   "Report nearby Milk Maid capacity every five seconds.": "Сообщайте о емкости ближайшей доярки каждые пять секунд.",
   "Log what happens when you drink milk, including sound, bonuses, arousal, messages and how much milk MME adds.": "Записывать звуки, бонусы, возбуждение, сообщения и прибавку молока в MME, когда вы пьёте молоко.",
-  "With SkyrimNet enabled, the giver can comment during feeding and you can comment after drinking. Edit prompts in Magelight. Default on.": "При включённом SkyrimNet кормящая может говорить во время кормления, а вы — после питья. Подсказки меняются в Magelight. По умолчанию включено.",
   "Log what MME sends to SkyrimNet about milk drinks and the reply it receives.": "Записывать сообщения MME о питье молока и ответы SkyrimNet.",
   "Log what MME sends to SkyrimNet about the start and end of milking and the reply it receives.": "Записывать сообщения MME о начале и конце дойки и ответы SkyrimNet.",
   "Log what MME sends to SkyrimNet about new Milk Maids and the reply it receives.": "Записывать сообщения MME о новых доярках и ответы SkyrimNet.",
@@ -1968,5 +1967,12 @@
   "Take bottled milk from all available Milk Maids, even far away. Fullness stays the same.": "Забрать бутылки молока у всех свободных доярок на любом расстоянии. Наполненность не изменится.",
   "Not a drop to collect. Time to put those ladies to work!": "Ни капли! Пора дамам за работу!",
   "Bottles collected: {count}. Milk Maids: {maids}. Business is booming!": "Бутылок собрано: {count}. Доярок: {maids}. Дела идут в гору!",
-  "Bottles collected: {count}. Maids skipped: {skip}. Try again later!": "Бутылок собрано: {count}. Пропущено доярок: {skip}. Попробуйте позже!"
+  "Bottles collected: {count}. Maids skipped: {skip}. Try again later!": "Бутылок собрано: {count}. Пропущено доярок: {skip}. Попробуйте позже!",
+  "The Milk Chorus thunders from {actor}'s lips! This rollicking Nordic Thu'um magically stirs a mischievous thirst for milk, and a giggling, bawdy breastfeeding party begins!": "Из уст {actor} гремит Молочный хор! Озорной нордский ту’ум волшебным образом пробуждает жажду молока, и под весёлый смех начинается пикантная пирушка с кормлением грудью!",
+  "SkyrimNet narrates Milk Chorus once, naming who drinks from whom. Edit the opening in Magelight. Default on.": "SkyrimNet один раз за Молочный хор расскажет, кто у кого пьёт молоко. Вступление можно изменить в Magelight. По умолчанию включено.",
+  "Milk chorus": "Молочный хор",
+  "Set the mood when the shout starts a breastfeeding scene.": "Задайте настроение, когда крик начинает сцену кормления грудью.",
+  "Shout": "Крик",
+  "The game adds who drinks from whom.": "Игра добавит, кто у кого пьёт молоко.",
+  "Name of the player who shouted.": "Имя игрока, который применил крик."
 }

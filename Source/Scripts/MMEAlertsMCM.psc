@@ -3119,7 +3119,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == shoutLearningOption
         SetInfoText(MMELocalization.Text("Learn the Breastfeeding Shout after drinking MME milk or Hearthfire milk. Works for male and female players, including non-Milk-Maids. Lactacid does not count. Default on."))
     ElseIf option == shoutNarrationOption
-        SetInfoText(MMELocalization.Text("With SkyrimNet enabled, the giver can comment during feeding and you can comment after drinking. Edit prompts in Magelight. Default on."))
+        SetInfoText(MMELocalization.Text("SkyrimNet narrates Milk Chorus once, naming who drinks from whom. Edit the opening in Magelight. Default on."))
     ElseIf option == elsieDetectedOption
         SetInfoText(MMELocalization.Text("Read-only detection status for Elsie LaVache 3.4. Install the recommended Elsie FOMOD compatibility patch to enable its breastfeeding integration."))
     ElseIf option == elsieBreastfeedingMilkEffectsOption

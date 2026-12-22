@@ -2845,8 +2845,8 @@
       "formatBadge": "Narration"
     },
     "ShoutBreastfeeding.player_suckles_npc": {
-      "visible": true,
-      "section": "skyrimnet",
+      "visible": false,
+      "section": "internal",
       "feature": "Drinking Milk & Breastfeeding",
       "order": 90,
       "title": "Player Drinks — Spoken Afterward",
@@ -2875,8 +2875,8 @@
       "formatBadge": "Notification"
     },
     "ShoutBreastfeeding.npc_suckles_player": {
-      "visible": true,
-      "section": "skyrimnet",
+      "visible": false,
+      "section": "internal",
       "feature": "Drinking Milk & Breastfeeding",
       "order": 91,
       "title": "Player Offers — Spoken Reaction",
@@ -2918,8 +2918,8 @@
       "formatBadge": "Notification"
     },
     "ShoutBreastfeeding.source_reaction": {
-      "visible": true,
-      "section": "skyrimnet",
+      "visible": false,
+      "section": "internal",
       "feature": "Drinking Milk & Breastfeeding",
       "order": 93,
       "title": "NPC Offers — Shout Reaction",
@@ -3887,6 +3887,21 @@
         "count": "Number of companions actually freed."
       },
       "formatBadge": "Notification"
+    },
+    "ShoutBreastfeeding.milk_chorus": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Drinking Milk & Breastfeeding",
+      "order": 90,
+      "title": "Milk Chorus",
+      "description": "Set the mood when the shout starts a breastfeeding scene.",
+      "badge": "Shout",
+      "shared": false,
+      "note": "The game adds who drinks from whom.",
+      "tokenHelp": {
+        "actor": "Name of the player who shouted."
+      },
+      "formatBadge": "Narration"
     }
   }
 }

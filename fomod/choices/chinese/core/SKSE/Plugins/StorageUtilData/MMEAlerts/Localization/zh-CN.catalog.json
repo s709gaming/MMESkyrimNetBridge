@@ -119,6 +119,7 @@
   "ShoutBreastfeeding.player_suckles_npc": "魔法龙吼之后，玩家刚吃完{actor}的奶。双方都喜欢这份亲近。",
   "ShoutBreastfeeding.npc_suckles_player": "魔法龙吼引得{actor}凑到玩家胸前吃奶。双方都乐在其中。玩家可以说话，{actor}正含着乳房。",
   "ShoutBreastfeeding.source_reaction": "{actor}听出了这是泰姆瑞尔古老的分乳呼唤，故意摆出一本正经的样子相迎。",
+  "ShoutBreastfeeding.milk_chorus": "{actor}口中的乳之合唱如雷鸣般响起！这欢快的诺德龙吼用魔法勾起了众人对乳汁的渴望，一场笑声不断、略带荤趣的哺乳派对就此开始！",
   "ActorStatus.empty": "胸前轻了，行动倒是方便，她却有点怀念那沉甸甸的分量。",
   "ActorStatus.below_half": "眼下只是小有收获，还装得下更多。",
   "ActorStatus.half_to_full": "乳汁渐丰，胸前添了一份令人安心的沉甸甸的暖意。",

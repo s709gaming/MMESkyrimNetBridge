@@ -156,7 +156,7 @@ int main(int argc, char** argv)
         auto resetSoreness = Call(store,{{"operation","saveBatch"},{"revision",customSoreness["revision"]},{"changes",Json{{sorenessId,nullptr}}}});
         Check(resetSoreness["ok"] && store.Values(sorenessId).empty(),"reset returns soreness notifications to the packaged JSON pool");
         auto catalog = Call(store,{{"operation","catalog"}});
-        Check(catalog["entries"].size() == 254, "complete catalog via bounded downloads");
+        Check(catalog["entries"].size() == 255, "complete catalog via bounded downloads");
         std::size_t aiEntries = 0, messageEntries = 0, internalEntries = 0;
         for (const auto& meta : catalog["entries"]) {
             Check(meta.value("allowEmpty",false) == (meta["id"] == "ActorStatus.empty" || meta["id"] == "ActorStatus.below_half" || meta["id"] == "ActorStatus.half_to_full" || meta["id"] == "ActorStatus.full"), "blank capability crosses actual native catalog transport");
@@ -166,7 +166,7 @@ int main(int argc, char** argv)
             else if (display["section"] == "skyrimnet") ++aiEntries;
             else if (display["section"] == "messages") ++messageEntries;
         }
-        Check(aiEntries == 94 && messageEntries == 123 && internalEntries == 37, "presentation metadata survives actual catalog transport");
+        Check(aiEntries == 92 && messageEntries == 123 && internalEntries == 40, "presentation metadata survives actual catalog transport");
         Json changes = Json::object();
         for (const auto& meta : catalog["entries"]) {
             const auto entry = Call(store,{{"operation","entry"},{"entryId",meta["id"]}});
@@ -174,7 +174,7 @@ int main(int argc, char** argv)
             changes[meta["id"].get<std::string>()] = entry["value"];
         }
         auto all = Upload(store,{{"operation","saveBatch"},{"revision",catalog["revision"]},{"changes",changes}});
-        Check(all["ok"] == true, "all 254 defaults pass validators and one transaction");
+        Check(all["ok"] == true, "all 255 defaults pass validators and one transaction");
         Check(store.HasPools("Thoughts"), "pool overlay published");
         auto beforeInvalid = Read(root / "profile/overrides.json");
         auto invalidBatch = Call(store,{{"operation","saveBatch"},{"revision",all["revision"]},
@@ -190,7 +190,7 @@ int main(int argc, char** argv)
         auto exported = Call(store,{{"operation","export"},{"revision",longSave["revision"]},{"name",presetName}});
         Check(exported["ok"] == true, "export committed preset");
         auto preview = Call(store,{{"operation","importPreview"},{"name",presetName}});
-        Check(preview["ok"] == true && preview["entries"].get<std::size_t>() >= 254, "preview import including unknown retained entry");
+        Check(preview["ok"] == true && preview["entries"].get<std::size_t>() >= 255, "preview import including unknown retained entry");
         auto replaced = Call(store,{{"operation","importApply"},{"name",presetName},{"mode","replace"},{"revision",longSave["revision"]},{"presetRevision",preview["presetRevision"]}});
         Check(replaced["ok"] == true && store.Override().size() == 8000, "verified preset replacement");
         auto modified = Call(store,{{"operation","save"},{"entryId","Lore.milk_lore"},{"revision",replaced["revision"]},{"text","Existing personal text"}});

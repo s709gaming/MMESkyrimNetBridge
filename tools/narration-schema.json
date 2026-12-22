@@ -455,6 +455,11 @@
       "tokens": [
         "actor"
       ]
+    },
+    "milk_chorus": {
+      "tokens": [
+        "actor"
+      ]
     }
   },
   "ActorStatus": {

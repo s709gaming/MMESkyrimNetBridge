@@ -119,6 +119,7 @@
   "ShoutBreastfeeding.player_suckles_npc": "플레이어는 마법의 외침 후에 {actor}의 가슴 빨기를 마쳤습니다. 둘 다 친밀감을 환영했습니다.",
   "ShoutBreastfeeding.npc_suckles_player": "마법의 외침이 {actor}를 이끌어 플레이어의 가슴을 빨게 했습니다. 둘 다 친밀감을 환영합니다. 플레이어의 입은 자유롭습니다. {actor}의 입이 점령되었습니다.",
   "ShoutBreastfeeding.source_reaction": "{actor}는 그 외침을 탐리엘의 우유 공유 전통에 대한 고대의 부름으로 인식하고 장난스럽고 엄숙하게 이를 맞이합니다.",
+  "ShoutBreastfeeding.milk_chorus": "{actor}의 입에서 밀크 코러스이 우렁차게 터져 나옵니다! 흥겨운 노르드의 포효가 마법으로 짓궂은 우유 갈증을 일으키자, 웃음 넘치는 야릇한 수유 파티가 시작됩니다!",
   "ActorStatus.empty": "그녀는 그녀의 넉넉한 현상금을 그리워하지만 그들의 가벼운 무게는 감당할 수 있다고 느낍니다.",
   "ActorStatus.below_half": "더 많은 것을 위한 공간이 있는 겸손한 작은 현상금입니다.",
   "ActorStatus.half_to_full": "그녀의 성장하는 현상금은 맛있고 편안한 무게를 담고 있습니다.",

@@ -89,7 +89,7 @@ Int Function RouteCount(String fileKey) Global
         Return 2
     EndIf
     If fileKey == "ShoutBreastfeeding"
-        Return 3
+        Return 4
     EndIf
     If fileKey == "ActorStatus"
         Return 21
@@ -370,6 +370,9 @@ String Function RouteKey(String fileKey, Int index) Global
     EndIf
     If fileKey == "ShoutBreastfeeding" && index == 2
         Return "source_reaction"
+    EndIf
+    If fileKey == "ShoutBreastfeeding" && index == 3
+        Return "milk_chorus"
     EndIf
     If fileKey == "ActorStatus" && index == 0
         Return "empty"
@@ -774,6 +777,9 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
     If fileKey == "ShoutBreastfeeding" && routeKey == "source_reaction"
         Return MMELocalization.Text("{actor} recognizes the shout as the ancient call to Tamriel's milk-sharing tradition, greeting it with playful mock solemnity.")
     EndIf
+    If fileKey == "ShoutBreastfeeding" && routeKey == "milk_chorus"
+        Return MMELocalization.Text("The Milk Chorus thunders from {actor}'s lips! This rollicking Nordic Thu'um magically stirs a mischievous thirst for milk, and a giggling, bawdy breastfeeding party begins!")
+    EndIf
     If fileKey == "ActorStatus" && routeKey == "empty"
         Return MMELocalization.Text("Their lighter weight feels manageable, though she misses her generous bounty.")
     EndIf
@@ -1134,6 +1140,9 @@ String Function Tokens(String fileKey, String routeKey) Global
         Return "|actor|"
     EndIf
     If fileKey == "ShoutBreastfeeding" && routeKey == "source_reaction"
+        Return "|actor|"
+    EndIf
+    If fileKey == "ShoutBreastfeeding" && routeKey == "milk_chorus"
         Return "|actor|"
     EndIf
     If fileKey == "ActorStatus" && routeKey == "empty"

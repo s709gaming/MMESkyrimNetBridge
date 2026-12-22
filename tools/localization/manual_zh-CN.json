@@ -1404,7 +1404,6 @@
   "Report MME creation effects and confirmed new Milk Maids.": "报告MME创建效果并确认新的奶娘。",
   "Report nearby Milk Maid capacity every five seconds.": "每五秒报告一次附近的奶娘容量。",
   "Log what happens when you drink milk, including sound, bonuses, arousal, messages and how much milk MME adds.": "记录喝奶后的声音、加成、兴奋度、提示及 MME 增加的奶量。",
-  "With SkyrimNet enabled, the giver can comment during feeding and you can comment after drinking. Edit prompts in Magelight. Default on.": "开启 SkyrimNet 后，喂奶者可在喂奶时发言，你可在喝完后发言。提示词在 Magelight 中编辑。默认开启。",
   "Log what MME sends to SkyrimNet about milk drinks and the reply it receives.": "记录 MME 发给 SkyrimNet 的喝奶信息及回复。",
   "Log what MME sends to SkyrimNet about the start and end of milking and the reply it receives.": "记录 MME 发给 SkyrimNet 的挤奶开始和结束信息及回复。",
   "Log what MME sends to SkyrimNet about new Milk Maids and the reply it receives.": "记录 MME 发给 SkyrimNet 的新增奶娘信息及回复。",
@@ -2183,5 +2182,12 @@
   "Take bottled milk from all available Milk Maids, even far away. Fullness stays the same.": "收取所有空闲奶妈的瓶装牛奶，不限距离。饱满度不变。",
   "Not a drop to collect. Time to put those ladies to work!": "一滴都没有！姑娘们该开工啦！",
   "Bottles collected: {count}. Milk Maids: {maids}. Business is booming!": "收集了 {maids} 位奶妈的 {count} 瓶牛奶。生意兴隆！",
-  "Bottles collected: {count}. Maids skipped: {skip}. Try again later!": "收集了 {count} 瓶牛奶，跳过了 {skip} 位奶妈。稍后再试！"
+  "Bottles collected: {count}. Maids skipped: {skip}. Try again later!": "收集了 {count} 瓶牛奶，跳过了 {skip} 位奶妈。稍后再试！",
+  "The Milk Chorus thunders from {actor}'s lips! This rollicking Nordic Thu'um magically stirs a mischievous thirst for milk, and a giggling, bawdy breastfeeding party begins!": "{actor}口中的乳之合唱如雷鸣般响起！这欢快的诺德龙吼用魔法勾起了众人对乳汁的渴望，一场笑声不断、略带荤趣的哺乳派对就此开始！",
+  "SkyrimNet narrates Milk Chorus once, naming who drinks from whom. Edit the opening in Magelight. Default on.": "每次乳之合唱，SkyrimNet 只旁白一次，说明谁在喝谁的奶。可在 Magelight 中编辑开场白。默认开启。",
+  "Milk chorus": "乳之合唱",
+  "Set the mood when the shout starts a breastfeeding scene.": "设定龙吼开启哺乳场景时的氛围。",
+  "Shout": "龙吼",
+  "The game adds who drinks from whom.": "游戏会补上谁在喝谁的奶。",
+  "Name of the player who shouted.": "发出龙吼的玩家姓名。"
 }

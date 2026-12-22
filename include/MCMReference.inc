@@ -65,7 +65,7 @@
 {"drinking", "drinking.enableShoutBreastfeedingLearning", "Learn Shout by Drinking Milk", "Learn the Breastfeeding Shout after drinking MME milk or Hearthfire milk. Works for male and female players, including non-Milk-Maids. Lactacid does not count. Default on.", ""},
 {"drinking", "drinking.enableShoutBreastfeedingEffects", "Milk Maid Breastfeeding Effects", "Apply the normal breastfeeding drink bonuses when a shout-triggered MME scene completes. Requires Breastfeeding Gives Milk. Source milk processing follows normal MME rules. Default on.", ""},
 {"drinking", "drinking.enableShoutBreastfeedingNotifications", "Shout Notifications", "Show one directional shout notification at startup. Edit its text in Magelight. Default on.", ""},
-{"drinking", "drinking.enableShoutBreastfeedingNarration", "Shout Reactions", "With SkyrimNet enabled, the giver can comment during feeding and you can comment after drinking. Edit prompts in Magelight. Default on.", ""},
+{"drinking", "drinking.enableShoutBreastfeedingNarration", "Shout Reactions", "SkyrimNet narrates Milk Chorus once, naming who drinks from whom. Edit the opening in Magelight. Default on.", ""},
 {"body", "body.enableMilkFullnessIdles", "Milk Fullness Idles", "Allow OAR fullness poses as Maids fill up. You can turn them off even if the add-on is not detected.", ""},
 {"body", "body.enableCapacityReactions", "Enable 50% Capacity Reactions", "React when a Milk Maid reaches half capacity.", ""},
 {"body", "body.enableCapacityNotifications", "Enable Capacity Notifications", "Show capacity reaction notifications.", ""},
