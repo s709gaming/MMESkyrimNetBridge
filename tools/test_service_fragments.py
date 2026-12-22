@@ -65,7 +65,7 @@ class ServiceTests(unittest.TestCase):
         notification = dialogue.split('Function ShowBreastfeedingNotification(', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('enablePlayerDrinkNotifications', notification)
         self.assertIn('enableNPCDrinkNotifications', notification)
-        self.assertIn('enableNonMilkmaidDrinkNotifications', notification)
+        self.assertNotIn('enableNonMilkmaidDrinkNotifications', notification)
 
         renderer = dialogue.split('String Function BuildBreastfeedingReaction(', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('GetActorName(drinker) + " sucks on " + MMEDrinkTracker.GetActorName(milkSource) + "\'s tits."', renderer)
@@ -174,8 +174,8 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('If cooldown < 0.0', cooldown)
         self.assertIn('drinkBalanceDefaultsMigration118', mcm)
         self.assertIn('milkDrinkArousal", 10.0', mcm)
-        self.assertIn('nonMilkmaidFemaleArousal", 20.0', mcm)
-        self.assertIn('nonMilkmaidMaleArousal", 20.0', mcm)
+        self.assertNotIn('nonMilkmaidFemaleArousal', mcm)
+        self.assertNotIn('nonMilkmaidMaleArousal', mcm)
         self.assertIn('lastGiveMilkActionRealTime', cooldown)
 
         self.assertIn('Game.GetFormFromFile(0x003534, "HearthFires.esm")', transaction)
@@ -670,12 +670,14 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('MMENPCDrinkDialogue.IsEligible', dialogue)
         self.assertIn('target.IsChild()', universal)
         self.assertIn('ActorTypeNPC', universal)
-        self.assertIn('enableNonMilkmaidMaleDrinking', universal)
-        self.assertIn('enableNonMilkmaidFemaleDrinking', universal)
+        self.assertIn('allowAdultMaleDrink', universal)
+        self.assertIn('allowAdultFemaleDrink', universal)
         self.assertNotIn('MME_Storage', universal)
         self.assertNotIn('MMEMilkBoost', universal)
         self.assertNotIn('SkyrimNetApi', universal)
-        self.assertIn('ApplyArousalAmountForActor', universal)
+        self.assertNotIn('ApplyArousalAmountForActor', universal)
+        self.assertEqual(universal.count('MMEArousalBridge.ApplyMilkDrinkArousalForActor('), 1)
+        self.assertNotIn('enableNonMilkmaidDrinkNotifications', universal)
         self.assertIn('arousalSent', universal)
         self.assertIn('MMENarrationOverrides.Pool(configFile, pool, drinker)', universal)
         self.assertIn('11D non-Milkmaid reaction sound returned', universal)
@@ -698,8 +700,8 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('Utility.RandomInt(0, entries.Length - 1)', universal)
         self.assertIn('11E0A notification JSON validation', universal)
         self.assertIn('11E0C notification JSON entry selected', universal)
-        self.assertIn('AddHeaderOption("Drinking for Other NPCs")', unlocalize(mcm))
-        self.assertIn('universalNPCDrinkMigration115', mcm)
+        self.assertNotIn('Drinking for Other NPCs', mcm)
+        self.assertNotIn('universalNPCDrinkMigration115', mcm)
 
     def test_global_npc_drink_phase_two_is_universal_and_keeps_milkmaid_effects_isolated(self):
         tracker = (ROOT / 'Source/Scripts/MMEDrinkTracker.psc').read_text()
@@ -708,8 +710,8 @@ class ServiceTests(unittest.TestCase):
         native_handler = tracker.split('Function HandleNativeNPCDrink(', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('drinker.IsChild()', native_handler)
         self.assertIn('ActorTypeNPC', native_handler)
-        self.assertIn('enableNonMilkmaidMaleDrinking', native_handler)
-        self.assertIn('enableNonMilkmaidFemaleDrinking', native_handler)
+        self.assertIn('MMENPCDrinkDialogue.AllowsAdult(actorSex)', native_handler)
+        self.assertEqual(native_handler.count('MMENPCDrinkDialogue.ApplyPostDrink('), 1)
         self.assertIn('MMENPCDrinkDialogue.ApplyPostDrink', native_handler)
         self.assertIn('If !establishedMilkmaid', native_handler)
         self.assertEqual(native_handler.count('MMEMilkBoost.ApplyMilkDrinkBonusForActor'), 1)

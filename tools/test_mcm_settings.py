@@ -34,7 +34,7 @@ class MenuSettings(unittest.TestCase):
         for path, data in outputs().items():
             self.assertEqual(path.read_text(encoding="utf8"), data, path.name)
         rows = settings()
-        self.assertEqual(len(rows), 345)
+        self.assertEqual(len(rows), 340)
         self.assertTrue(all(all(row) for row in rows))
         self.assertEqual([row[1] for row in rows if row[5] == "Read only"], ["general.enableMMEExtensions"])
         self.assertEqual(sum(row[-1] == "This save" for row in rows), 62)

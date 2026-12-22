@@ -142,7 +142,7 @@ class Guards(unittest.TestCase):
         self.framework = None
         self.assertEqual(-1,self.ns['GetCurrentArousal']('actor'))
         self.assertEqual([],self.reads)
-        mutation=BRIDGE.split('Bool Function ApplyArousalAmountForActor(',1)[1].split('EndFunction',1)[0]
+        mutation=BRIDGE.split('Bool Function SendAmount(',1)[1].split('EndFunction',1)[0]
         self.assertLess(mutation.index('!IsReady(target)'), mutation.index('framework.UpdateActorExposure'))
         self.assertNotIn('ModEvent.Create',mutation)
     def test_missing_exposure_and_arousal_are_blocked_before_api(self):

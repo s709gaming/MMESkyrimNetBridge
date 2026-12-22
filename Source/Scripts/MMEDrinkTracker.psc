@@ -365,26 +365,10 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
         ReportNPCDrink(diagnostic, diagnosticTest, "02 DELEGATED | non-Milkmaid Lactacid belongs to MME conversion")
         Return
     EndIf
-    If !establishedMilkmaid
-        If actorSex == 0 && JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidMaleDrinking", 1) != 1
-            StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "male route disabled")
-            If diagnostic
-                ReportNPCDrink(diagnostic, diagnosticTest, "02 REJECTED | Allow Adult Men is off")
-            EndIf
-            Return
-        ElseIf actorSex == 1 && JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidFemaleDrinking", 1) != 1
-            StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "female route disabled")
-            If diagnostic
-                ReportNPCDrink(diagnostic, diagnosticTest, "02 REJECTED | Allow Adult Women is off")
-            EndIf
-            Return
-        ElseIf actorSex != 0 && actorSex != 1
-            StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "unsupported sex")
-            If diagnostic
-                ReportNPCDrink(diagnostic, diagnosticTest, "02 REJECTED | unsupported ActorBase sex value " + actorSex)
-            EndIf
-            Return
-        EndIf
+    If !establishedMilkmaid && !MMENPCDrinkDialogue.AllowsAdult(actorSex)
+        StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "ineligible adult")
+        ReportNPCDrink(diagnostic, diagnosticTest, "02 REJECTED | unsupported or disabled by MCP")
+        Return
     EndIf
     StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "validated")
     If diagnostic
@@ -417,8 +401,7 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
         Return
     EndIf
 
-    ; Phase 3: ordinary adults use the same sex-specific arousal/reaction path
-    ; proven by Give Milk. Only established Milkmaids receive MME milk gain.
+    ; Only Milk Maids gain milk. Both paths use the same arousal setting.
     If !establishedMilkmaid
         String ordinaryReaction = MMENPCDrinkDialogue.ApplyPostDrink(drinker, drinkItem, diagnostic)
         If ordinaryReaction == ""
@@ -440,18 +423,12 @@ Function HandleNativeNPCDrink(Actor drinker, Form drinkItem, Int drinkKind, Stri
     Float milkBefore = MME_Storage.getMilkCurrent(drinker)
     Float milkAdded = MMEMilkBoost.ApplyMilkDrinkBonusForActor(drinker, drinkKind, diagnostic)
     Float milkAfter = MME_Storage.getMilkCurrent(drinker)
-    Int arousalBefore = MMEArousalBridge.GetCurrentArousal(drinker)
     Bool arousalSent = MMEArousalBridge.ApplyMilkDrinkArousalForActor(drinker, drinkItem, diagnostic)
-    Int arousalAfter = MMEArousalBridge.GetCurrentArousal(drinker)
     MMEMilkDrinkEffects.PlayDrinkReaction(drinker, diagnostic)
     String renderedReaction = MMENPCDrinkDialogue.BuildDrinkReaction(drinker, drinkItem, True, milkAdded, arousalSent)
     ShowNPCDrinkNotification(drinker, drinkItem, milkAdded, arousalSent, renderedReaction)
     If diagnostic
-        String arousalResult = "off/unavailable"
-        If arousalSent
-            arousalResult = arousalBefore + " -> " + arousalAfter
-        EndIf
-        MMELog.Diagnostic("NPC Milk: applied to " + actorName + " | milk " + milkBefore + " -> " + milkAfter + " (+" + milkAdded + ") | arousal " + arousalResult)
+        MMELog.Diagnostic("NPC Milk: applied to " + actorName + " | milk " + milkBefore + " -> " + milkAfter + " (+" + milkAdded + ") | arousal sent=" + arousalSent)
     EndIf
     StorageUtil.SetStringValue(drinker, "MMEExtensions.NPCDrink.LastStage", "complete Milkmaid")
     ReportNPCDrink(diagnostic, diagnosticTest, "03 COMPLETE | Milkmaid | milk " + milkBefore + " -> " + milkAfter)

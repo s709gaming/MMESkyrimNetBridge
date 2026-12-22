@@ -142,7 +142,7 @@ Function DrawGeneralColumns(SKI_ConfigBase menu, Int firstRow, Int rightRow) Glo
     menu.AddToggleOptionST("OGMilkFriend", MMELocalization.Text("Milk Friend Spell"), friendKnown, spellFlags)
     menu.AddMenuOptionST("OGLeveling", MMELocalization.Text("Leveling Speed"), DifficultyLabel(milk))
     menu.AddSliderOptionST("OGMastery", MMELocalization.Text("Milk Mastery (Maid Slots)"), Read(milk, "Mastery"), "{0}")
-    menu.AddHeaderOption(MMELocalization.Text("Economy"))
+    menu.AddHeaderOption(MMELocalization.Text("Economy "))
     menu.AddSliderOptionST("OGPrices", MMELocalization.Text("Milk Price Multiplier"), milk.MilkPriceMod, "x{0}")
     menu.SetCursorPosition(rightRow * 2 + 1)
     menu.AddHeaderOption(MMELocalization.Text("Milking & Production"))

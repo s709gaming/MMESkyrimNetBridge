@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 345 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 340 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -72,15 +72,10 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Milk Maid Conversion Chance<br>`drinking.playerMilkMaidConversionChance` | Set the chance that a recognized ordinary milk drink transforms the eligible player into an MME Milk Maid. | 100 | 0–100 %, step 5 | Shared |
 | Player Milk-Drink Animation<br>`drinking.enablePlayerDrinkAnimation` | Play MME's original Lactacid/New Milk Maid reaction animation after you drink recognized milk. | Off | Off / On | Shared |
 | Player Milk-Drink Animation Duration<br>`drinking.playerDrinkAnimationDuration` | Set how long your Milk-Drink Animation plays before you return to idle. | 3.0 | 0–10 seconds, step 1 | Shared |
-| NPC Milk Effects<br>`drinking.enableNPCMilkEffects` | Apply milk, arousal, and moan effects when an MME Milk Maid consumes recognized milk. | On | Off / On | Shared |
-| NPC Drink Notifications<br>`drinking.enableNPCDrinkNotifications` | Show a notification after an NPC Milk Maid drinks recognized milk. | On | Off / On | Shared |
+| NPC Milk Effects<br>`drinking.enableNPCMilkEffects` | Apply drink effects to NPCs. Only Milk Maids gain milk. | On | Off / On | Shared |
+| NPC Drink Notifications<br>`drinking.enableNPCDrinkNotifications` | Show a message when any NPC drinks milk. | On | Off / On | Shared |
 | NPC Milk-Drink Animation<br>`drinking.enableNPCDrinkAnimation` | Play MME's original Lactacid/New Milk Maid reaction animation after a Milk Maid drinks through dialogue. | Off | Off / On | Shared |
 | NPC Milk-Drink Animation Duration<br>`drinking.npcDrinkAnimationDuration` | Set how long the NPC Milk-Drink Animation plays before the actor returns to idle. | 3.0 | 0–10 seconds, step 1 | Shared |
-| Allow Adult Women<br>`drinking.enableNonMilkmaidFemaleDrinking` | Allow eligible adult female non-Milk Maids to receive milk through Give Milk. | On | Off / On | Shared |
-| Women’s Arousal per Drink<br>`drinking.nonMilkmaidFemaleArousal` | Optional SexLab Aroused exposure added after an adult female non-Milk Maid successfully drinks. Zero disables it. | 20.0 | 0–100 points, step 1 | Shared |
-| Allow Adult Men<br>`drinking.enableNonMilkmaidMaleDrinking` | Allow eligible adult male non-Milk Maids to receive milk through Give Milk. | On | Off / On | Shared |
-| Men’s Arousal per Drink<br>`drinking.nonMilkmaidMaleArousal` | Optional SexLab Aroused exposure added after an adult male non-Milk Maid successfully drinks. Zero disables it. | 20.0 | 0–100 points, step 1 | Shared |
-| Flavor Notifications<br>`drinking.enableNonMilkmaidDrinkNotifications` | Show local flavor text after a non-Milk Maid drinks. This does not call SkyrimNet. | On | Off / On | Shared |
 | Enable Breastfeeding Shout<br>`drinking.enableShoutBreastfeeding` | Use the shout to begin normal MME breastfeeding, with a bounded scene and normal MME sounds. Turning this off prevents shout requests. Default on. Requires the breastfeeding shout and MME Extensions. | On | Off / On | Shared |
 | Learn Shout by Drinking Milk<br>`drinking.enableShoutBreastfeedingLearning` | Learn the Breastfeeding Shout after drinking MME milk or Hearthfire milk. Works for male and female players, including non-Milk-Maids. Lactacid does not count. Default on. | On | Off / On | Shared |
 | Milk Maid Breastfeeding Effects<br>`drinking.enableShoutBreastfeedingEffects` | Apply the normal breastfeeding drink bonuses when a shout-triggered MME scene completes. Requires Breastfeeding Gives Milk. Source milk processing follows normal MME rules. Default on. | On | Off / On | Shared |
@@ -125,8 +120,8 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Landing Volume<br>`body.landingVolume` | Adjust the landing sound without changing footsteps. Zero mutes landings. Sound Volume and sneaking still apply. | 200.0 | 0–300 %, step 5 | Shared |
 | Movement Sound Notifications<br>`body.enableMovementSlapNotifications` | Show one of five messages when your movement sound starts. They share a cooldown. Turning messages off keeps the sound. | On | Off / On | Shared |
 | Notification Cooldown<br>`body.movementSlapNotificationCooldownHours` | Wait this many game hours between messages, even across saves. Default 8. At zero, each new sound can trigger a message. | 8.0 | 0–48 game hours, step 1 | Shared |
-| Track Nipple Soreness<br>`body.enableNippleSoreness` | Milking and breastfeeding raise the giver’s soreness. Rest allows it to fade. | On | Off / On | Shared |
-| Soreness Notifications<br>`body.sorenessNotifications` | Show a notification when a nearby Milk Maid’s soreness level changes. | On | Off / On | Shared |
+| Track Nipple Soreness<br>`body.enableNippleSoreness` | Milking and breastfeeding raise the giver's soreness. Rest allows it to fade. | On | Off / On | Shared |
+| Soreness Notifications<br>`body.sorenessNotifications` | Show a notification when a nearby Milk Maid's soreness level changes. | On | Off / On | Shared |
 | Soreness Moans<br>`body.sorenessMoans` | Play a reaction when soreness changes. Enable Sounds must also be on. | On | Off / On | Shared |
 | One Maid per Game Hour<br>`body.sorenessHourlyCap` | Limit notifications and sounds to one randomly chosen eligible maid per game hour. Every maid still recovers. | On | Off / On | Shared |
 | Scale Nipple Length with Soreness<br>`body.sorenessNippleLength` | Increase nipple length with soreness, up to 100% at level 4. Recovery or disabling this reverses it. Requires body or outfit morphs. | Off | Off / On | Shared |
@@ -147,7 +142,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 
 | Setting and key | What it does | Default | Options | Scope |
 |---|---|---|---|---|
-| Milk Raises Arousal<br>`arousal.enableMilkDrinkArousal` | Raise arousal after drinking milk. Set the amount below. Armor effects have their own settings. Requires an arousal mod. | On | Off / On | Shared |
+| Milk Raises Arousal<br>`arousal.enableMilkDrinkArousal` | Drinking milk raises arousal for you and all eligible NPCs. Armor has separate settings. Requires an arousal mod. | On | Off / On | Shared |
 | Arousal Per Milk<br>`arousal.milkDrinkArousal` | Choose how much arousal drinking milk adds. | 10.0 | 0–100 points, step 1 | Shared |
 | Enable Arousal Reactions<br>`arousal.enableArousalEffects` | Every five seconds, pick up to one nearby adult humanoid whose arousal just passed a threshold. You can be chosen too. Requires an arousal mod. | On | Off / On | Shared |
 | Show Arousal Notifications<br>`arousal.enableArousalEffectNotifications` | Show one random sex-appropriate notification for the selected actor and arousal tier. Default on. | On | Off / On | Shared |
@@ -231,7 +226,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Bound Thought Interval<br>`reactions.boundMilkMaidThoughtsInterval` | Set the independent base delay between bound Milk Maid Thought attempts in game-time hours. | 24.0 | 1–48 game hours, step 1 | Shared |
 | Bound Randomness (+/-)<br>`reactions.boundMilkMaidThoughtsRandomness` | Vary the wait by up to this many game hours. The minimum is one hour. A one-hour wait always stays fixed. | 12.0 | 0–12 game hours, step 1 | Shared |
 | Bound Thought Chance<br>`reactions.boundMilkMaidThoughtsChance` | Set the chance that a due bound Thought proceeds after at least one eligible restrained Milk Maid is found. | 100 | 0–100 %, step 5 | Shared |
-| SkyrimNet Bound Narration<br>`reactions.enableBoundMilkMaidThoughtNarration` | Let SkyrimNet react to a restrained Milk Maid’s thoughts. Turning this off keeps the on-screen messages. | On | Off / On | Shared |
+| SkyrimNet Bound Narration<br>`reactions.enableBoundMilkMaidThoughtNarration` | Let SkyrimNet react to a restrained Milk Maid's thoughts. Turning this off keeps the on-screen messages. | On | Off / On | Shared |
 | Bound Narration Chance<br>`reactions.boundMilkMaidThoughtNarrationChance` | Set the chance that a successful local bound Thought is also sent to SkyrimNet. | 100 | 0–100 %, step 5 | Shared |
 | Devious Restraint Moans<br>`reactions.enableBoundMilkMaidThoughtSounds` | Play a hot reaction moan on the selected restrained Milk Maid when a bound Thought appears. The global Reaction Sounds setting must also be enabled. | On | Off / On | Shared |
 | Milk Drink Restraint Reaction<br>`reactions.enableBoundMilkDrinkReaction` | After a confirmed milk drink, let an existing Milk Maid in Devious heavy bondage trigger the complete bound notification, moan, and optional SkyrimNet reaction. | On | Off / On | Shared |

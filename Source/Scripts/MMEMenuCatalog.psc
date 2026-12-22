@@ -2,6 +2,16 @@ Scriptname MMEMenuCatalog Hidden
 
 ; Find a complete key on its own page. The field comes from the menu, never from user input.
 String[] Function FindRow(String settingKey) Global
+    ; Old drink sliders and notifications now use the shared preferences.
+    If settingKey == "drinking.nonMilkmaidFemaleArousal" || settingKey == "drinking.nonMilkmaidMaleArousal"
+        settingKey = "arousal.milkDrinkArousal"
+    ElseIf settingKey == "drinking.enableNonMilkmaidDrinkNotifications"
+        settingKey = "drinking.enableNPCDrinkNotifications"
+    ElseIf settingKey == "drinking.enableNonMilkmaidMaleDrinking"
+        Return StringUtil.Split("allowAdultMaleDrink~switch~1~Allow Adult Men", "~")
+    ElseIf settingKey == "drinking.enableNonMilkmaidFemaleDrinking"
+        Return StringUtil.Split("allowAdultFemaleDrink~switch~1~Allow Adult Women", "~")
+    EndIf
     Int dot = StringUtil.Find(settingKey, ".")
     If dot < 1 || StringUtil.Find(settingKey, "|") >= 0 || StringUtil.Find(settingKey, "~") >= 0
         Return Utility.CreateStringArray(0)
@@ -357,8 +367,6 @@ String Function SliderChoices(String field) Global
         Return "range|5|60|5|seconds"
     ElseIf field == "playerDrinkAnimationDuration" || field == "npcDrinkAnimationDuration" || field == "playerFullnessSelfMilkAnimationDuration" || field == "npcFullnessSelfMilkAnimationDuration"
         Return "range|0|10|1|seconds"
-    ElseIf field == "nonMilkmaidFemaleArousal" || field == "nonMilkmaidMaleArousal" || field == "milkDrinkArousal" || field == "livingEffectArousal" || field == "dwemerEffectArousal"
-        Return "range|0|100|1|points"
     ElseIf field == "breastBounceIntervalHours"
         Return "range|1|36|1|game hours"
     ElseIf field == "breastBounceVariationHours" || field == "armorInjectionVariation" || field == "dwemerEffectVariation" || field == "milkMaidThoughtsRandomness" || field == "boundMilkMaidThoughtsRandomness"
@@ -381,6 +389,8 @@ String Function SliderChoices(String field) Global
         Return "range|25|100|25|%"
     ElseIf field == "milkLeakThreshold"
         Return "range|1|100|1|%"
+    ElseIf field == "milkDrinkArousal" || field == "livingEffectArousal" || field == "dwemerEffectArousal"
+        Return "range|0|100|1|points"
     ElseIf field == "arousalEffectCooldown" || field == "arousalEffectCooldownVariation"
         Return "range|0|600|5|seconds"
     ElseIf field == "armorCheckReminderCooldown" || field == "giveMilkActionCooldown"
@@ -436,8 +446,7 @@ String Function Page(String section) Global
         entries += "|flatMilkBonus~float_slider~1.0~Flat Milk Bonus|lactacidFlatMultiplier~float_slider~2.0~Lactacid Multiplier|enableMilkingMoans~switch~1~Milking Moans|enableNewMilkMaidMoans~switch~1~New Milk Maid Moans|enableDrinkMoans~switch~1~Drinking Moans"
         entries += "|enableBreastfeedingMilkEffects~switch~1~Breastfeeding Gives Milk|enableElsieBreastfeedingMilkEffects~switch~1~Elsie Breastfeeding Gives Milk|ostimBreastfeedingDuration~float_slider~20.0~OStim Breastfeeding Scene Duration|enableGiveMilkEasyMode~switch~1~Free Jug for Give Milk|enablePlayerDrinkNotifications~switch~1~Player Drink Notifications"
         entries += "|enablePlayerMilkMaidConversion~switch~1~Milk Can Create Player Milk Maid|playerMilkMaidConversionChance~int_slider~100~Milk Maid Conversion Chance|enablePlayerDrinkAnimation~switch~0~Player Milk-Drink Animation|playerDrinkAnimationDuration~float_slider~3.0~Player Milk-Drink Animation Duration|enableNPCMilkEffects~switch~1~NPC Milk Effects"
-        entries += "|enableNPCDrinkNotifications~switch~1~NPC Drink Notifications|enableNPCDrinkAnimation~switch~0~NPC Milk-Drink Animation|npcDrinkAnimationDuration~float_slider~3.0~NPC Milk-Drink Animation Duration|enableNonMilkmaidFemaleDrinking~switch~1~Allow Adult Women|nonMilkmaidFemaleArousal~float_slider~20.0~Women’s Arousal per Drink"
-        entries += "|enableNonMilkmaidMaleDrinking~switch~1~Allow Adult Men|nonMilkmaidMaleArousal~float_slider~20.0~Men’s Arousal per Drink|enableNonMilkmaidDrinkNotifications~switch~1~Flavor Notifications|enableShoutBreastfeeding~switch~1~Enable Breastfeeding Shout|enableShoutBreastfeedingLearning~switch~1~Learn Shout by Drinking Milk"
+        entries += "|enableNPCDrinkNotifications~switch~1~NPC Drink Notifications|enableNPCDrinkAnimation~switch~0~NPC Milk-Drink Animation|npcDrinkAnimationDuration~float_slider~3.0~NPC Milk-Drink Animation Duration|enableShoutBreastfeeding~switch~1~Enable Breastfeeding Shout|enableShoutBreastfeedingLearning~switch~1~Learn Shout by Drinking Milk"
         entries += "|enableShoutBreastfeedingEffects~switch~1~Milk Maid Breastfeeding Effects|enableShoutBreastfeedingNotifications~switch~1~Shout Notifications|enableShoutBreastfeedingNarration~switch~1~Shout Reactions"
         Return entries
     ElseIf section == "body"

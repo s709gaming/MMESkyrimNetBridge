@@ -91,24 +91,16 @@ Function ApplyMilkDrinkArousal(Actor drinker, Form drinkItem) Global
     ApplyMilkDrinkArousalForActor(drinker, drinkItem, diagnostic)
 EndFunction
 
-; Drink-facing compatibility wrapper. The neutral implementation below lets
-; non-drink systems reuse the same MCM amount, cap, and checked SLA API
-; without writing false drink wording to the Papyrus log.
+; One exposure update per drink. Only successful drinks can trigger a reaction.
 Bool Function ApplyMilkDrinkArousalForActor(Actor drinker, Form drinkItem, Bool showDiagnostic = False) Global
-    String itemName = "<unnamed milk>"
-    If drinkItem != None && drinkItem.GetName() != ""
+    String itemName = "milk"
+    If drinkItem != None
         itemName = drinkItem.GetName()
     EndIf
-    Int arousalBefore = GetCurrentArousal(drinker)
-    Float configuredAmount = JsonUtil.GetFloatValue(GetSettingsFile(), "milkDrinkArousal", 10.0)
-    Bool sent = ApplyConfiguredMilkArousalForActor(drinker, "drank " + itemName, showDiagnostic)
-    RecordMilkDrinkResult(drinker, arousalBefore, configuredAmount, sent)
-    Return sent
+    Return ApplyDrinkSetting(drinker, "drank " + itemName, showDiagnostic, True)
 EndFunction
 
-; Shared completion boundary for the configured Milk Maid route and the
-; sex-specific ordinary-adult milk route. Retain the existing bounded requested
-; result when the framework read has not caught up yet.
+; Some frameworks report the new value one frame late.
 Function RecordMilkDrinkResult(Actor target, Int arousalBefore, Float requestedAmount, Bool sent) Global
     If target == None || !sent
         Return
@@ -129,32 +121,33 @@ Function RecordMilkDrinkResult(Actor target, Int arousalBefore, Float requestedA
     MMEArousalEffects.RecordMilkDrinkCrossing(target, arousalBefore, arousalAfter)
 EndFunction
 
-; Actor-safe implementation shared by milk drinking and armor injections.
+; Older callers can use the drink amount without starting a drink reaction.
 Bool Function ApplyConfiguredMilkArousalForActor(Actor target, String sourceLabel, Bool showDiagnostic = False) Global
-    ; Phase 1: enforce master/feature/dependency/actor gates before resolving the
-    ; configured amount. A missing optional framework is a clean no-op.
-    String settingsFile = GetSettingsFile()
-    String actorName = GetActorName(target)
-    If target == None
-        Report(showDiagnostic, "skipped: actor not found | source=" + sourceLabel)
-        Return False
-    EndIf
-    If !IsAvailable()
-        Report(showDiagnostic, "skipped: SexLabAroused.esm not detected")
-        Return False
-    EndIf
-    If JsonUtil.GetIntValue(settingsFile, "enableMilkDrinkArousal", 1) != 1
-        Report(showDiagnostic, "skipped for " + actorName + ": Milk Raises Arousal is off")
-        Return False
-    EndIf
-
-    Float configuredAmount = JsonUtil.GetFloatValue(settingsFile, "milkDrinkArousal", 10.0)
-    Return ApplyArousalAmountForActor(target, configuredAmount, sourceLabel, showDiagnostic)
+    Return ApplyDrinkSetting(target, sourceLabel, showDiagnostic, False)
 EndFunction
 
-; Optional-arousal boundary for non-Milkmaids. Callers choose the sex-specific
-; amount, while this function preserves the same dependency, cap, and event contract.
+Bool Function ApplyDrinkSetting(Actor target, String sourceLabel, Bool showDiagnostic, Bool trackDrink) Global
+    String settingsFile = GetSettingsFile()
+    If JsonUtil.GetIntValue(settingsFile, "enableMilkDrinkArousal", 1) != 1
+        If MMELog.IsDiagnosticEnabled()
+            Report(showDiagnostic, "skipped for " + GetActorName(target) + ": Milk Raises Arousal is off")
+        EndIf
+        Return False
+    EndIf
+    Float amount = JsonUtil.GetFloatValue(settingsFile, "milkDrinkArousal", 10.0)
+    If amount <= 0.0
+        Report(showDiagnostic, "skipped: drink amount is zero")
+        Return False
+    EndIf
+    Return SendAmount(target, amount, sourceLabel, showDiagnostic, trackDrink)
+EndFunction
+
+; Armor and other effects supply their own amount.
 Bool Function ApplyArousalAmountForActor(Actor target, Float configuredAmount, String sourceLabel, Bool showDiagnostic = False) Global
+    Return SendAmount(target, configuredAmount, sourceLabel, showDiagnostic, False)
+EndFunction
+
+Bool Function SendAmount(Actor target, Float configuredAmount, String sourceLabel, Bool showDiagnostic, Bool trackDrink) Global
     String actorName = GetActorName(target)
     If target == None
         Report(showDiagnostic, "skipped: actor not found | source=" + sourceLabel)
@@ -193,7 +186,12 @@ Bool Function ApplyArousalAmountForActor(Actor target, Float configuredAmount, S
     slaFrameworkScr framework = Game.GetFormFromFile(0x04290F, "SexLabAroused.esm") as slaFrameworkScr
     If framework != None
         Int directResult = framework.UpdateActorExposure(target, amountToSend as Int)
-        If showDiagnostic
+        If trackDrink
+            RecordMilkDrinkResult(target, arousalBefore, amountToSend, True)
+            If MMELog.IsDiagnosticEnabled()
+                Report(True, "drink applied | " + actorName + " | before=" + arousalBefore + " | added=" + amountToSend + " | result=" + directResult)
+            EndIf
+        ElseIf showDiagnostic
             Int arousalAfterDirect = GetCurrentArousal(target)
             Report(True, "direct UpdateActorExposure result=" + directResult + ": " + actorName + " " + arousalBefore + " -> " + arousalAfterDirect + " | source=" + sourceLabel)
         Else

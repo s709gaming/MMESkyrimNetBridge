@@ -18,11 +18,15 @@ Bool Function IsEligible(Actor target, MilkQUEST milkController, Bool diagnostic
         MMELog.Alarm("[MME Extensions Universal Drink] FAILURE: non-Milkmaid route received a live MME Milkmaid")
         Return False
     EndIf
-    Int sex = baseInfo.GetSex()
+    Return AllowsAdult(baseInfo.GetSex())
+EndFunction
+
+; Both are on by default. Older MCP clients can still opt out.
+Bool Function AllowsAdult(Int sex) Global
     If sex == 0
-        Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNonMilkmaidMaleDrinking", 1) == 1
+        Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "allowAdultMaleDrink", 1) == 1
     ElseIf sex == 1
-        Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNonMilkmaidFemaleDrinking", 1) == 1
+        Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "allowAdultFemaleDrink", 1) == 1
     EndIf
     Return False
 EndFunction
@@ -42,15 +46,8 @@ String Function ApplyPostDrink(Actor target, Form drinkItem, Bool diagnostic = F
         MMELog.Alarm("[MME Extensions Universal Drink] FAILURE: post-drink effects could not resolve the receiver ActorBase")
         Return ""
     EndIf
-    Int sex = baseInfo.GetSex()
-    Float amount = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "nonMilkmaidFemaleArousal", 20.0)
-    If sex == 0
-        amount = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "nonMilkmaidMaleArousal", 20.0)
-    EndIf
     MMENPCDialog.TraceDialogueTiming("11A non-Milkmaid arousal dispatch", target)
-    Int arousalBefore = MMEArousalBridge.GetCurrentArousal(target)
-    Bool arousalSent = MMEArousalBridge.ApplyArousalAmountForActor(target, amount, "drank " + drinkItem.GetName(), diagnostic)
-    MMEArousalBridge.RecordMilkDrinkResult(target, arousalBefore, amount, arousalSent)
+    Bool arousalSent = MMEArousalBridge.ApplyMilkDrinkArousalForActor(target, drinkItem, diagnostic)
     MMENPCDialog.TraceDialogueTiming("11B non-Milkmaid arousal complete", target)
     MMENPCDialog.TraceDialogueTiming("11C non-Milkmaid reaction sound dispatch", target)
     MMEMilkDrinkEffects.PlayDrinkReaction(target, diagnostic)
@@ -67,7 +64,7 @@ String Function ApplyPostDrink(Actor target, Form drinkItem, Bool diagnostic = F
 EndFunction
 
 Function ShowNotification(Actor target, String renderedReaction) Global
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNonMilkmaidDrinkNotifications", 1) != 1
+    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableNPCDrinkNotifications", 1) != 1
         Return
     EndIf
     If renderedReaction == ""
@@ -78,19 +75,15 @@ Function ShowNotification(Actor target, String renderedReaction) Global
     MMENPCDialog.TraceDialogueTiming("11E6 HUD notification returned", target)
 EndFunction
 
-; Breastfeeding has no consumed inventory item, but its verified completion
-; reuses the same JSON renderer. Keep player, Milkmaid NPC, and ordinary-adult
-; notification preferences independent.
+; All NPC drinkers share one switch. Keep the older call signature.
 Function ShowBreastfeedingNotification(Actor target, Bool establishedMilkmaid, String renderedReaction) Global
     If target == None
         MMELog.Alarm("[MME Extensions BF Drink] FAILURE: notification received no drinker")
         Return
     EndIf
-    String setting = "enableNonMilkmaidDrinkNotifications"
+    String setting = "enableNPCDrinkNotifications"
     If target == Game.GetPlayer()
         setting = "enablePlayerDrinkNotifications"
-    ElseIf establishedMilkmaid
-        setting = "enableNPCDrinkNotifications"
     EndIf
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", setting, 1) != 1
         Return

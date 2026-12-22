@@ -30,14 +30,14 @@ for state in ('SetWorkIncome', 'SetWorkCooldown', 'SetWorkEncounters'):
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
 assert service.count('AddSliderOptionST(') == 12 and service.count('AddToggleOptionST(') == 3 and 'SetRandomPatronPoses' in service
 pages = function(MCM, 'SetPageNames')
-assert 'Pages[1] = "Prostitution"' in pages and 'Pages[11] = "Troubleshoot"' in pages
+assert 'Pages[1] = "Prostitution "' in pages and 'Pages[11] = "Troubleshoot "' in pages
 assert '"Sex "' in service and '"Recovery "' in MCM
 assert 'SetPatronRequireFullness' not in service
 reset = MCM.split('Event OnPageReset(String page)')[1].split('EndEvent')[0]
 assert 'If Pages.Length != 12' in reset and 'SetPageNames()' in reset
 assert 'Pages[4] = "Movement"' in pages and 'page == Pages[4] || page == "Movement"' in reset
 assert 'CurrentPage == Pages[9]' in MCM and 'Pages[9] = "Traps & Curses"' in pages
-for label in ('Milk Weight', 'Movement Speed', 'Breast Bounce Reactions', 'Jump Sounds', 'Movement Sounds', 'Shared Settings', 'Below Threshold', 'Threshold to Full', 'Full Capacity'):
+for label in ('Milk Weight', 'Movement Speed', 'Breast Bounce Reactions', 'Jump Sounds', 'Movement Sounds', 'Shared Settings', 'Below Threshold ', 'Threshold to Full', 'Full Capacity'):
     assert f'AddHeaderOption("{label}")' in builders['DrawMovementPage'], label
     assert f'AddHeaderOption("{label}")' not in builders['DrawBodyPage'], label
 assert 'followerRows = None' not in reset
@@ -79,7 +79,7 @@ assert 'regularChestMilkMaidChanceOption' not in assignments
 assert assignments['regressionOption'] == 'DrawTroubleshootPage'
 assert assignments['femaleVoiceOption'] == assignments['soundsOption']
 assert assignments['feedingAnimationOption'] == 'DrawMilkDrinkingPage'
-assert len(assignments) == 254
+assert len(assignments) == 249
 assert 'DrawDebugPage' not in MCM and 'Verbose Papyrus Logging' not in MCM
 trouble = builders['DrawTroubleshootPage']
 regular, gated = trouble.split('If MMEDevQuickStart.Enabled()', 1)
@@ -210,3 +210,18 @@ for setting in ('Allow Milk Maids to Find Patrons', 'Sound Volume', 'Papyrus Log
 for text in re.findall(r'(?:SetInfoText|Add\w+Option)\("([^"]*)"', MCM):
     for stale in ('Milk Maid Patron Offers', 'Moaning Sound Volume', 'Skyrim.Net', 'Dialogue Bus', 'Bus Stop', 'bus stop', 'Papyrus footprints'):
         assert stale not in text, text
+
+# The compiler corrupts curly apostrophes. Papyrus also reuses the first
+# spelling of a string, so shared captions need a distinct display key.
+for script in ("MMEAlertsMCM", "MMEOriginalSettings", "MMEMenuCatalog"):
+    source = (ROOT / "Source/Scripts" / (script + ".psc")).read_text(encoding="utf-8-sig")
+    for literal in re.findall(r'"([^"\n]+)"', source):
+        assert literal.isascii(), (script, literal)
+    compiled = ROOT / "Scripts" / (script + ".pex")
+    if compiled.exists():
+        binary = compiled.read_bytes()
+        assert "â€™".encode() not in binary, script
+for label in ("Economy", "General", "Below Threshold", "Breastfeeding", "Milk Show",
+              "Chest Trap Mix", "Milk Maid Curse", "Milk Drink", "Dungeon Worm",
+              "Notifications", "Shared Cooldown", "Prostitution", "SkyrimNet", "Troubleshoot"):
+    assert f'"{label} "' in MCM + FACADE, label

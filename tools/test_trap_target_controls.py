@@ -126,7 +126,7 @@ class TargetControls(unittest.TestCase):
         self.assertIn("mode = 5",activation)
         page = (SRC / "MMEAlertsMCM.psc").read_text().split("Function DrawTrapsPage()")[1].split("SetCursorPosition(1)")[0]
         controls = page.split('Text("Trap Targets & Effects")')[1]
-        labels = ["Target Player", "Target Nearby Allies", "Nearby Ally Range", "Traps Can Create Milk Maids", "Narrate Milk Maid Creation & Curses", "Trap Cooldown", "Chest Trap Mix"]
+        labels = ["Target Player", "Target Nearby Allies", "Nearby Ally Range", "Traps Can Create Milk Maids", "Narrate Milk Maid Creation & Curses", "Trap Cooldown", "Chest Trap Mix "]
         self.assertEqual(sorted(controls.index('Text("' + l + '")') for l in labels), [controls.index('Text("' + l + '")') for l in labels])
         self.assertIn("MMETrapTargetTests.Run()", (SRC / "MMERegressionTests.psc").read_text())
 

@@ -512,22 +512,10 @@ String Function ApplyExtensionEffects(Actor target, Form selectedItem, String se
     Float milkAdded = MMEMilkBoost.ApplyMilkDrinkBonusForActor(target, drinkKind, False)
     Float milkAfter = MME_Storage.getMilkCurrent(target)
 
-    Int arousalBefore = MMEArousalBridge.GetCurrentArousal(target)
     Bool arousalSent = MMEArousalBridge.ApplyMilkDrinkArousalForActor(target, selectedItem, False)
-    If arousalSent
-        Utility.Wait(0.25)
-    EndIf
-    Int arousalAfter = MMEArousalBridge.GetCurrentArousal(target)
-
     Int moanResult = MMEMilkDrinkEffects.PlayDrinkReaction(target, False)
     String renderedReaction = MMENPCDrinkDialogue.BuildDrinkReaction(target, selectedItem, True, milkAdded, arousalSent)
     MMEDrinkTracker.ShowNPCDrinkNotification(target, selectedItem, milkAdded, arousalSent, renderedReaction)
-    String arousalResult = "off/unavailable"
-    If arousalSent
-        arousalResult = arousalBefore + " -> " + arousalAfter
-    ElseIf MMEArousalBridge.IsAvailable() && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkDrinkArousal", 1) == 1
-        arousalResult = "not applied"
-    EndIf
     String moanResultText = "off"
     If moanResult > 0
         moanResultText = "played"
@@ -535,7 +523,7 @@ String Function ApplyExtensionEffects(Actor target, Form selectedItem, String se
         moanResultText = "failed"
     EndIf
 
-    Report(diagnostic, "effects " + GetActorName(target) + " | milk " + milkBefore + " -> " + milkAfter + " (+" + milkAdded + ") | arousal " + arousalResult + " | moan " + moanResultText)
+    Report(diagnostic, "effects " + GetActorName(target) + " | milk " + milkBefore + " -> " + milkAfter + " (+" + milkAdded + ") | arousal sent=" + arousalSent + " | moan " + moanResultText)
     Return renderedReaction
 EndFunction
 

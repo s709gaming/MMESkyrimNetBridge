@@ -168,11 +168,6 @@ Int playerDrinkNotificationsOption
 Int playerMilkMaidConversionOption
 Int playerMilkMaidConversionChanceOption
 Int giveMilkEasyModeOption
-Int nonMilkmaidFemaleDrinkingOption
-Int nonMilkmaidFemaleArousalOption
-Int nonMilkmaidMaleDrinkingOption
-Int nonMilkmaidMaleArousalOption
-Int nonMilkmaidDrinkNotificationsOption
 Int skyrimNetMilkStatusesOption
 Int skyrimNetMilkDrinksOption
 Int skyrimNetMilkingEventsOption
@@ -752,8 +747,8 @@ Function DrawProstitution()
     AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%")
     AddSliderOptionST("SetPatronMaleChance", MMELocalization.Text("Male Patron Chance"), JsonUtil.GetIntValue(SettingsFile, "patronMaleChance", 75), "{0}%")
     AddHeaderOption(MMELocalization.Text("Patron Services"))
-    AddSliderOptionST("SetPatronFeed", MMELocalization.Text("Breastfeeding"), JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50), "{0}%")
-    AddSliderOptionST("SetPatronShow", MMELocalization.Text("Milk Show"), JsonUtil.GetIntValue(SettingsFile, "patronShow", 25), "{0}%")
+    AddSliderOptionST("SetPatronFeed", MMELocalization.Text("Breastfeeding "), JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50), "{0}%")
+    AddSliderOptionST("SetPatronShow", MMELocalization.Text("Milk Show "), JsonUtil.GetIntValue(SettingsFile, "patronShow", 25), "{0}%")
     AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex "), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
     AddToggleOptionST("SetRandomPatronPoses", MMELocalization.Text("Random Patron Poses"), JsonUtil.GetIntValue(SettingsFile, "randomPatronPoses", 1) == 1)
     If MMEActorManagerAPI.Get()
@@ -1137,8 +1132,8 @@ EndFunction
 
 Function SetPageNames()
     Pages = new String[12]
-    Pages[0] = MMELocalization.Text("General")
-    Pages[1] = MMELocalization.Text("Prostitution")
+    Pages[0] = MMELocalization.Text("General ")
+    Pages[1] = MMELocalization.Text("Prostitution ")
     Pages[2] = MMELocalization.Text("Milk Drinking")
     ; Runtime spelling preserves SkyUI capitalization despite Papyrus interning.
     Pages[3] = MMELocalization.Text("Body ")
@@ -1148,8 +1143,8 @@ Function SetPageNames()
     Pages[7] = MMELocalization.Text("Armor Effects")
     Pages[8] = MMELocalization.Text("Armor Reactions")
     Pages[9] = MMELocalization.Text("Traps & Curses")
-    Pages[10] = MMELocalization.Text("SkyrimNet")
-    Pages[11] = MMELocalization.Text("Troubleshoot")
+    Pages[10] = MMELocalization.Text("SkyrimNet ")
+    Pages[11] = MMELocalization.Text("Troubleshoot ")
 EndFunction
 
 ; Creates the MCM pages and initializes controllers on first registration.
@@ -1389,8 +1384,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkDrinks", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingEvents", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkmaidCreated", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkArousal", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 10.0)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffects", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffectNotifications", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableArousalEffectSounds", 1)
@@ -1568,12 +1561,6 @@ Function EnsureDefaults()
     If JsonUtil.GetIntValue(SettingsFile, "npcDrinkAnimationMigration31", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkAnimation", 1)
         JsonUtil.SetIntValue(SettingsFile, "npcDrinkAnimationMigration31", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    If JsonUtil.GetIntValue(SettingsFile, "arousalIntegrationMigration27", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkArousal", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 20.0)
-        JsonUtil.SetIntValue(SettingsFile, "arousalIntegrationMigration27", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "milkBoostMigration16", 0) == 0
@@ -1896,16 +1883,6 @@ Function EnsureDefaults()
         JsonUtil.Save(SettingsFile, False)
     EndIf
     ; Universal Give Milk remains isolated from MME Milkmaid storage/effects.
-    ; These settings only govern eligible adult non-Milkmaid receivers.
-    If JsonUtil.GetIntValue(SettingsFile, "universalNPCDrinkMigration115", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableNonMilkmaidFemaleDrinking", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", 20.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNonMilkmaidMaleDrinking", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", 20.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNonMilkmaidDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "universalNPCDrinkMigration115", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
     ; Adds the static Skyrim.Net player-to-speaker Give Milk action. Its own
     ; cooldown is independent from drink narration and breastfeeding actions.
     If JsonUtil.GetIntValue(SettingsFile, "giveMilkActionMigration116", 0) == 0
@@ -1922,20 +1899,16 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "actorDrinkMigration117", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
-    ; Adopt the quieter repeat-action policy and stronger arousal defaults once,
-    ; without overwriting values a player already customized away from the old defaults.
+    ; Keep saved choices, including zero.
+    If !JsonUtil.HasIntValue(SettingsFile, "enableMilkDrinkArousal")
+        JsonUtil.SetIntValue(SettingsFile, "enableMilkDrinkArousal", 1)
+    EndIf
+    If !JsonUtil.HasFloatValue(SettingsFile, "milkDrinkArousal")
+        JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 10.0)
+    EndIf
     If JsonUtil.GetIntValue(SettingsFile, "drinkBalanceDefaultsMigration118", 0) == 0
         If JsonUtil.GetFloatValue(SettingsFile, "giveMilkActionCooldown", 45.0) == 45.0
             JsonUtil.SetFloatValue(SettingsFile, "giveMilkActionCooldown", 0.0)
-        EndIf
-        If JsonUtil.GetFloatValue(SettingsFile, "milkDrinkArousal", 10.0) == 10.0
-            JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 20.0)
-        EndIf
-        If JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", 10.0) == 10.0
-            JsonUtil.SetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", 20.0)
-        EndIf
-        If JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", 10.0) == 10.0
-            JsonUtil.SetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", 20.0)
         EndIf
         JsonUtil.SetIntValue(SettingsFile, "drinkBalanceDefaultsMigration118", 1)
         JsonUtil.Save(SettingsFile, False)
@@ -2169,22 +2142,6 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "arousalMediumThreshold", 50)
         JsonUtil.SetIntValue(SettingsFile, "arousalHighThreshold", 80)
         JsonUtil.SetIntValue(SettingsFile, "arousalEffectsMigration147", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Arousal Reactions is an observational monitor. Milk drinking retains its
-    ; separate, modest compatibility boost.
-    If JsonUtil.GetIntValue(SettingsFile, "arousalMonitorDefaultsMigration148", 0) == 0
-        JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 10.0)
-        JsonUtil.SetIntValue(SettingsFile, "arousalMonitorDefaultsMigration148", 1)
-        JsonUtil.Save(SettingsFile, False)
-    EndIf
-    ; Correct the short-lived zero-default build without changing any nonzero
-    ; value a player deliberately configured.
-    If JsonUtil.GetIntValue(SettingsFile, "milkDrinkArousalDefaultMigration149", 0) == 0
-        If JsonUtil.GetFloatValue(SettingsFile, "milkDrinkArousal", 10.0) == 0.0
-            JsonUtil.SetFloatValue(SettingsFile, "milkDrinkArousal", 10.0)
-        EndIf
-        JsonUtil.SetIntValue(SettingsFile, "milkDrinkArousalDefaultMigration149", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "repeatTrapArmorStoriesMigration150", 0) == 0
@@ -2500,11 +2457,6 @@ Event OnPageReset(String page)
     playerMilkMaidConversionOption = -1
     playerMilkMaidConversionChanceOption = -1
     giveMilkEasyModeOption = -1
-    nonMilkmaidFemaleDrinkingOption = -1
-    nonMilkmaidFemaleArousalOption = -1
-    nonMilkmaidMaleDrinkingOption = -1
-    nonMilkmaidMaleArousalOption = -1
-    nonMilkmaidDrinkNotificationsOption = -1
     skyrimNetMilkStatusesOption = -1
     skyrimNetMilkDrinksOption = -1
     skyrimNetMilkingEventsOption = -1
@@ -3074,9 +3026,9 @@ Event OnOptionHighlight(Int option)
     ElseIf option == ostimStatusOption
         SetInfoText(MMELocalization.Text("Shows whether OStim.esp is active. Individual scenes may still be unavailable."))
     ElseIf option == npcMilkEffectsOption
-        SetInfoText(MMELocalization.Text("Apply milk, arousal, and moan effects when an MME Milk Maid consumes recognized milk."))
+        SetInfoText(MMELocalization.Text("Apply drink effects to NPCs. Only Milk Maids gain milk."))
     ElseIf option == npcDrinkNotificationsOption
-        SetInfoText(MMELocalization.Text("Show a notification after an NPC Milk Maid drinks recognized milk."))
+        SetInfoText(MMELocalization.Text("Show a message when any NPC drinks milk."))
     ElseIf option == playerDrinkNotificationsOption
         SetInfoText(MMELocalization.Text("Show a notification after you drink recognized milk."))
     ElseIf option == playerMilkMaidConversionOption
@@ -3085,16 +3037,6 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Set the chance that a recognized ordinary milk drink transforms the eligible player into an MME Milk Maid."))
     ElseIf option == giveMilkEasyModeOption
         SetInfoText(MMELocalization.Text("When Give Milk finds no eligible milk, supply and immediately consume one temporary HearthFires Jug of Milk. Lactacid is never used. Default on."))
-    ElseIf option == nonMilkmaidFemaleDrinkingOption
-        SetInfoText(MMELocalization.Text("Allow eligible adult female non-Milk Maids to receive milk through Give Milk."))
-    ElseIf option == nonMilkmaidFemaleArousalOption
-        SetInfoText(MMELocalization.Text("Optional SexLab Aroused exposure added after an adult female non-Milk Maid successfully drinks. Zero disables it."))
-    ElseIf option == nonMilkmaidMaleDrinkingOption
-        SetInfoText(MMELocalization.Text("Allow eligible adult male non-Milk Maids to receive milk through Give Milk."))
-    ElseIf option == nonMilkmaidMaleArousalOption
-        SetInfoText(MMELocalization.Text("Optional SexLab Aroused exposure added after an adult male non-Milk Maid successfully drinks. Zero disables it."))
-    ElseIf option == nonMilkmaidDrinkNotificationsOption
-        SetInfoText(MMELocalization.Text("Show local flavor text after a non-Milk Maid drinks. This does not call SkyrimNet."))
     ElseIf option == selfMilkingActionOption
         SetInfoText(MMELocalization.Text("Allow SkyrimNet to start self-milking for a selected Milk Maid."))
     ElseIf option == pairedMilkingActionOption
@@ -3218,9 +3160,9 @@ Event OnOptionHighlight(Int option)
     ElseIf option == arousalStatusOption
         SetInfoText(MMELocalization.Text("Shows whether SexLabAroused.esm is active."))
     ElseIf option == milkDrinkArousalOption
-        SetInfoText(MMELocalization.Text("Raise arousal after drinking milk. Set the amount below. Armor effects have their own settings."))
+        SetInfoText(MMELocalization.Text("Drinking milk raises arousal for you and all eligible NPCs. Armor has separate settings."))
     ElseIf option == milkDrinkArousalAmountOption
-        SetInfoText(MMELocalization.Text("Set optional arousal added per recognized milk drink. Default 0; this does not control the observational Arousal Reactions monitor."))
+        SetInfoText(MMELocalization.Text("Arousal added per drink for everyone. Default 10. Set to 0 for none."))
     ElseIf option == arousalEffectsOption
         SetInfoText(MMELocalization.Text("Every five seconds, pick up to one nearby adult humanoid whose arousal just passed a threshold. You can be chosen too."))
     ElseIf option == arousalEffectNotificationsOption
@@ -3266,7 +3208,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == boundMilkMaidThoughtsChanceOption
         SetInfoText(MMELocalization.Text("Set the chance that a due bound Thought proceeds after at least one eligible restrained Milk Maid is found."))
     ElseIf option == boundMilkMaidThoughtNarrationOption
-        SetInfoText(MMELocalization.Text("Let SkyrimNet react to a restrained Milk Maid’s thoughts. Turning this off keeps the on-screen messages."))
+        SetInfoText(MMELocalization.Text("Let SkyrimNet react to a restrained Milk Maid's thoughts. Turning this off keeps the on-screen messages."))
     ElseIf option == boundMilkMaidThoughtNarrationChanceOption
         SetInfoText(MMELocalization.Text("Set the chance that a successful local bound Thought is also sent to SkyrimNet."))
     ElseIf option == boundMilkMaidThoughtSoundsOption
@@ -3898,15 +3840,6 @@ Event OnOptionSelect(Int option)
         ForcePageReset()
     ElseIf option == giveMilkEasyModeOption
         ToggleMenuSwitch(option, "drinking.enableGiveMilkEasyMode")
-        Return
-    ElseIf option == nonMilkmaidFemaleDrinkingOption
-        ToggleMenuSwitch(option, "drinking.enableNonMilkmaidFemaleDrinking")
-        Return
-    ElseIf option == nonMilkmaidMaleDrinkingOption
-        ToggleMenuSwitch(option, "drinking.enableNonMilkmaidMaleDrinking")
-        Return
-    ElseIf option == nonMilkmaidDrinkNotificationsOption
-        ToggleMenuSwitch(option, "drinking.enableNonMilkmaidDrinkNotifications")
         Return
     ElseIf option == selfMilkingActionOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableSelfMilkingAction", 1)
@@ -4798,16 +4731,6 @@ Event OnOptionSliderOpen(Int option)
         SetSliderDialogDefaultValue(1.0)
         SetSliderDialogRange(0.0, 10.0)
         SetSliderDialogInterval(1.0)
-    ElseIf option == nonMilkmaidFemaleArousalOption
-        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", 20.0))
-        SetSliderDialogDefaultValue(20.0)
-        SetSliderDialogRange(0.0, 100.0)
-        SetSliderDialogInterval(1.0)
-    ElseIf option == nonMilkmaidMaleArousalOption
-        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", 20.0))
-        SetSliderDialogDefaultValue(20.0)
-        SetSliderDialogRange(0.0, 100.0)
-        SetSliderDialogInterval(1.0)
     ElseIf option == milkFullNarrationCooldownOption
         SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "milkFullNarrationCooldown", 120.0))
         SetSliderDialogDefaultValue(120.0)
@@ -5374,14 +5297,6 @@ Event OnOptionSliderAccept(Int option, Float value)
         JsonUtil.Save(SettingsFile, False)
         SetSliderOptionValue(option, value, "{0}")
         PreferenceChanged("arousalHighThreshold")
-    ElseIf option == nonMilkmaidFemaleArousalOption
-        JsonUtil.SetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", value)
-        JsonUtil.Save(SettingsFile, False)
-        SetSliderOptionValue(option, value, "+{0}")
-    ElseIf option == nonMilkmaidMaleArousalOption
-        JsonUtil.SetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", value)
-        JsonUtil.Save(SettingsFile, False)
-        SetSliderOptionValue(option, value, "+{0}")
     ElseIf option == milkFullNarrationCooldownOption
         JsonUtil.SetFloatValue(SettingsFile, "milkFullNarrationCooldown", value)
         JsonUtil.Save(SettingsFile, False)
@@ -5840,7 +5755,7 @@ Function DrawMovementPage()
     SetCursorPosition(30)
     movementSlapNotificationCooldownOption = AddSliderOption(MMELocalization.Text("Notification Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "movementSlapNotificationCooldownHours", 8.0), MMELocalization.Text("{0} game hours"), movementNotificationFlags)
     SetCursorPosition(32)
-    AddHeaderOption(MMELocalization.Text("Below Threshold"))
+    AddHeaderOption(MMELocalization.Text("Below Threshold "))
     SetCursorPosition(33)
     AddHeaderOption(MMELocalization.Text("Threshold to Full"))
     SetCursorPosition(48)
@@ -5876,7 +5791,7 @@ EndFunction
 
 State enableNippleSoreness
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Milking and breastfeeding raise the giver’s soreness. Rest allows it to fade."))
+        SetInfoText(MMELocalization.Text("Milking and breastfeeding raise the giver's soreness. Rest allows it to fade."))
     EndEvent
     Event OnSelectST()
         JsonUtil.SetIntValue(SettingsFile, "enableNippleSoreness", 1 - JsonUtil.GetIntValue(SettingsFile, "enableNippleSoreness", 1))
@@ -5888,7 +5803,7 @@ EndState
 
 State sorenessNotifications
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Show a notification when a nearby Milk Maid’s soreness level changes."))
+        SetInfoText(MMELocalization.Text("Show a notification when a nearby Milk Maid's soreness level changes."))
     EndEvent
     Event OnSelectST()
         JsonUtil.SetIntValue(SettingsFile, "sorenessNotifications", 1 - JsonUtil.GetIntValue(SettingsFile, "sorenessNotifications", 1))
@@ -6052,8 +5967,8 @@ String[] Function TrapSections()
     labels[0] = MMELocalization.Text("Mimics")
     labels[1] = MMELocalization.Text("Armor Attachments")
     labels[2] = MMELocalization.Text("Modded Armor")
-    labels[3] = MMELocalization.Text("Milk Maid Curse")
-    labels[4] = MMELocalization.Text("Milk Drink")
+    labels[3] = MMELocalization.Text("Milk Maid Curse ")
+    labels[4] = MMELocalization.Text("Milk Drink ")
     labels[5] = MMELocalization.Text("Dungeon Worms")
     Return labels
 EndFunction
@@ -6081,7 +5996,7 @@ Function DrawTrapsPage()
     AddToggleOptionST("DungeonConversion", MMELocalization.Text("Traps Can Create Milk Maids"), JsonUtil.GetIntValue(SettingsFile, "enableDungeonTrapConversion", 1) == 1)
     forcedMilkMaidNarrationOption = AddToggleOption(MMELocalization.Text("Narrate Milk Maid Creation & Curses"), JsonUtil.GetIntValue(SettingsFile, "enableForcedMilkMaidNarration", 1) == 1)
     chestArmorTrapCooldownOption = AddSliderOption(MMELocalization.Text("Trap Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "chestArmorTrapCooldownHours", 4.0), MMELocalization.Text("{0} game hours"))
-    AddHeaderOption(MMELocalization.Text("Chest Trap Mix"))
+    AddHeaderOption(MMELocalization.Text("Chest Trap Mix "))
     Int[] preferences = MMEChestEventPool.MixWeights()
     trapMixEnabled = new Bool[5]
     Bool[] installed = new Bool[4]
@@ -6101,11 +6016,11 @@ Function DrawTrapsPage()
     trapMixEnabled[4] = MMEArmorTrapPool.Enabled(4, None, False) || MMEArmorTrapPool.Enabled(5, None, False) || MMEArmorTrapPool.Enabled(6, None, False)
     Int[] weights = MMEChestEventPool.DisplayMix(preferences, trapMixEnabled)
     trapMixOptions = new Int[5]
-    trapMixOptions[3] = AddSliderOption(MMELocalization.Text("Dungeon Worm"), weights[3], "{0}%", MixSliderFlags(3))
+    trapMixOptions[3] = AddSliderOption(MMELocalization.Text("Dungeon Worm "), weights[3], "{0}%", MixSliderFlags(3))
     trapMixOptions[4] = AddSliderOption(MMELocalization.Text("Armor Attachments"), weights[4], "{0}%", MixSliderFlags(4))
     trapMixOptions[0] = AddSliderOption(MMELocalization.Text("Modded Armor"), weights[0], "{0}%", MixSliderFlags(0))
-    trapMixOptions[1] = AddSliderOption(MMELocalization.Text("Milk Maid Curse"), weights[1], "{0}%", MixSliderFlags(1))
-    trapMixOptions[2] = AddSliderOption(MMELocalization.Text("Milk Drink"), weights[2], "{0}%", MixSliderFlags(2))
+    trapMixOptions[1] = AddSliderOption(MMELocalization.Text("Milk Maid Curse "), weights[1], "{0}%", MixSliderFlags(1))
+    trapMixOptions[2] = AddSliderOption(MMELocalization.Text("Milk Drink "), weights[2], "{0}%", MixSliderFlags(2))
     SetCursorPosition(1)
     String[] sections = TrapSections()
     AddMenuOptionST("TrapConfigure", MMELocalization.Text("Trap Settings"), sections[trapSection])
@@ -6205,7 +6120,7 @@ Function DrawTrapEffects(Int kind)
     EndIf
     AddToggleOptionST("DungeonStories", MMELocalization.Text("Stories"), MMEDungeonTrapReactions.EffectEnabled(kind, "Stories", 1))
     If kind != 3
-        AddToggleOptionST("DungeonNotifications", MMELocalization.Text("Notifications"), MMEDungeonTrapReactions.EffectEnabled(kind, "Notifications", 1))
+        AddToggleOptionST("DungeonNotifications", MMELocalization.Text("Notifications "), MMEDungeonTrapReactions.EffectEnabled(kind, "Notifications", 1))
     EndIf
     If kind != 3
         AddToggleOptionST("DungeonStripping", MMELocalization.Text("Stripping"), MMEDungeonTrapReactions.EffectEnabled(kind, "Stripping", 1))
@@ -6280,7 +6195,7 @@ Function DrawMilkDrinkingPage()
     EndIf
     innPalaceDrinkDelayOption = AddSliderOption(MMELocalization.Text("Drink Delay"), JsonUtil.GetFloatValue(SettingsFile, "innPalaceDrinkDelaySeconds", 11.0), MMELocalization.Text("{0} seconds"), sharedVenueFlags)
     innPalaceDrinkVariationOption = AddSliderOption(MMELocalization.Text("Delay Randomization"), JsonUtil.GetFloatValue(SettingsFile, "innPalaceDrinkDelayVariation", 10.0), MMELocalization.Text("+/-{0} seconds"), sharedVenueFlags)
-    innPalaceDrinkCooldownOption = AddSliderOption(MMELocalization.Text("Shared Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "innPalaceDrinkCooldownHours", 4.0), MMELocalization.Text("{0} game hours"), sharedVenueFlags)
+    innPalaceDrinkCooldownOption = AddSliderOption(MMELocalization.Text("Shared Cooldown "), JsonUtil.GetFloatValue(SettingsFile, "innPalaceDrinkCooldownHours", 4.0), MMELocalization.Text("{0} game hours"), sharedVenueFlags)
     AddHeaderOption(MMELocalization.Text("Milk Cravings"))
     milkCravingsOption = AddToggleOption(MMELocalization.Text("Enable Milk Cravings"), JsonUtil.GetIntValue(SettingsFile, "enableMilkCravings", 1) == 1)
     Int milkCravingFlags = OPTION_FLAG_NONE
@@ -6317,7 +6232,7 @@ Function DrawMilkDrinkingPage()
     newMilkMaidMoansOption = AddToggleOption(MMELocalization.Text("New Milk Maid Moans"), JsonUtil.GetIntValue(SettingsFile, "enableNewMilkMaidMoans", 1) == 1)
     drinkMoansOption = AddToggleOption(MMELocalization.Text("Drinking Moans"), JsonUtil.GetIntValue(SettingsFile, "enableDrinkMoans", 1) == 1)
     SetCursorPosition(1)
-    AddHeaderOption(MMELocalization.Text("Breastfeeding"))
+    AddHeaderOption(MMELocalization.Text("Breastfeeding "))
     breastfeedingMilkEffectsOption = AddToggleOption(MMELocalization.Text("Breastfeeding Gives Milk"), JsonUtil.GetIntValue(SettingsFile, "enableBreastfeedingMilkEffects", 1) == 1)
     feedingAnimationOption = AddMenuOption(MMELocalization.Text("Breastfeeding Animation"), MMELocalization.Text(MMEFeedingChoice.GetMode()))
     Bool elsieDetected = MMEElsieBreastfeeding.IsDetected()
@@ -6350,12 +6265,6 @@ Function DrawMilkDrinkingPage()
     npcDrinkNotificationsOption = AddToggleOption(MMELocalization.Text("NPC Drink Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNotifications", 1) == 1)
     npcDrinkAnimationOption = AddToggleOption(MMELocalization.Text("NPC Milk-Drink Animation"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkAnimation", 0) == 1)
     npcDrinkAnimationDurationOption = AddSliderOption(MMELocalization.Text("NPC Milk-Drink Animation Duration"), JsonUtil.GetFloatValue(SettingsFile, "npcDrinkAnimationDuration", 3.0), MMELocalization.Text("{0} seconds"))
-    AddHeaderOption(MMELocalization.Text("Drinking for Other NPCs"))
-    nonMilkmaidFemaleDrinkingOption = AddToggleOption(MMELocalization.Text("Allow Adult Women"), JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidFemaleDrinking", 1) == 1)
-    nonMilkmaidFemaleArousalOption = AddSliderOption(MMELocalization.Text("Women’s Arousal per Drink"), JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidFemaleArousal", 20.0), "+{0}")
-    nonMilkmaidMaleDrinkingOption = AddToggleOption(MMELocalization.Text("Allow Adult Men"), JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidMaleDrinking", 1) == 1)
-    nonMilkmaidMaleArousalOption = AddSliderOption(MMELocalization.Text("Men’s Arousal per Drink"), JsonUtil.GetFloatValue(SettingsFile, "nonMilkmaidMaleArousal", 20.0), "+{0}")
-    nonMilkmaidDrinkNotificationsOption = AddToggleOption(MMELocalization.Text("Flavor Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableNonMilkmaidDrinkNotifications", 1) == 1)
 EndFunction
 
 Function DrawArousalPage()
@@ -6586,7 +6495,7 @@ Function DrawArmorEffectsPage()
     livingEffectMilkOption = AddSliderOption(MMELocalization.Text("Milk Gain per Effect"), JsonUtil.GetFloatValue(SettingsFile, "livingEffectMilk", 1.0), MMELocalization.Text("+{1} milk"))
     livingEffectArousalOption = AddSliderOption(MMELocalization.Text("Arousal per Effect"), JsonUtil.GetFloatValue(SettingsFile, "livingEffectArousal", 10.0), "+{0}")
     livingEffectLevelOption = AddToggleOption(MMELocalization.Text("Milk Maid Level Bonus"), JsonUtil.GetIntValue(SettingsFile, "livingEffectLevel", 1) == 1)
-    AddHeaderOption(MMELocalization.Text("Notifications"))
+    AddHeaderOption(MMELocalization.Text("Notifications "))
     armorInjectionNotificationOption = AddToggleOption(MMELocalization.Text("Show Effect Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionNotifications", 1) == 1)
     armorInjectionSoundOption = AddToggleOption(MMELocalization.Text("Tentacle Effect Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableArmorInjectionSounds", 1) == 1)
     AddHeaderOption(MMELocalization.Text("SkyrimNet Narration"))
@@ -6602,7 +6511,7 @@ Function DrawArmorEffectsPage()
     dwemerEffectMilkOption = AddSliderOption(MMELocalization.Text("Milk Gain per Effect"), JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectMilk", 1.0), MMELocalization.Text("+{1} milk"))
     dwemerEffectArousalOption = AddSliderOption(MMELocalization.Text("Arousal per Effect"), JsonUtil.GetFloatValue(SettingsFile, "dwemerEffectArousal", 10.0), "+{0}")
     dwemerEffectLevelOption = AddToggleOption(MMELocalization.Text("Milk Maid Level Bonus"), JsonUtil.GetIntValue(SettingsFile, "dwemerEffectLevel", 1) == 1)
-    AddHeaderOption(MMELocalization.Text("Notifications"))
+    AddHeaderOption(MMELocalization.Text("Notifications "))
     dwemerEffectNotificationOption = AddToggleOption(MMELocalization.Text("Show Effect Notifications"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectNotifications", 1) == 1)
     dwemerEffectSoundOption = AddToggleOption(MMELocalization.Text("Dwemer Effect Sounds"), JsonUtil.GetIntValue(SettingsFile, "enableDwemerEffectSounds", 1) == 1)
     AddHeaderOption(MMELocalization.Text("SkyrimNet Narration"))

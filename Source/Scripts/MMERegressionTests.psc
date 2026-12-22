@@ -64,7 +64,26 @@ EndFunction
 
 Int[] Function RunDrinkRaceSuite() Global
     Int[] result = new Int[2]
-    result[0] = 2
+    result[0] = 6
+    If MMENPCDrinkDialogue.AllowsAdult(-1)
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] invalid adult accepted")
+    EndIf
+    String[] female = MMEMenuCatalog.FindRow("drinking.nonMilkmaidFemaleArousal")
+    String[] male = MMEMenuCatalog.FindRow("drinking.nonMilkmaidMaleArousal")
+    String[] notice = MMEMenuCatalog.FindRow("drinking.enableNonMilkmaidDrinkNotifications")
+    If female.Length != 4 || female[0] != "milkDrinkArousal"
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] women's drink alias failed")
+    EndIf
+    If male.Length != 4 || male[0] != "milkDrinkArousal"
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] men's drink alias failed")
+    EndIf
+    If notice.Length != 4 || notice[0] != "enableNPCDrinkNotifications"
+        result[1] = result[1] + 1
+        MMELog.MasterDiagnostic("[MME Regression] NPC drink notification alias failed")
+    EndIf
     Race mannequin = Game.GetFormFromFile(0x10760A, "Skyrim.esm") as Race
     Race nord = Game.GetFormFromFile(0x013746, "Skyrim.esm") as Race
     If mannequin == None || !MMEForcedMilkDrink.IsMannequinRace(mannequin)
