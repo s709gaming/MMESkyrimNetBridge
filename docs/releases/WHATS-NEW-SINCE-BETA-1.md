@@ -1,0 +1,16 @@
+# 🥛 MME Extensions v2.1.0 — What’s New Since Beta 1
+
+## 🔧 Minor Features
+
+- 🍼 **Collect All Milk:** Collect the milk bottles your Milk Maids are carrying with one click in Magelight. Finally, a milk run you can do sitting down!
+
+## ✨ Improvements
+
+- 🐄 **More Milk Maids:** Up to 19 Milk Maids can now follow you or work across Skyrim, up from 10. We’re going to need a bigger barn!
+- 👣 **Movement:** Milk weight, speed penalties and movement sounds have moved from Body to their own MCM page.
+- 🥛 **Milk Drinking:** Adult NPCs can drink milk by default. Use MCM → Arousal → Arousal Per Milk to set the increase for everyone, including yourself.
+
+## 🐛 Bug Fixes
+
+- 📢 **SkyrimNet Milk Chorus:** Fixed missing context that could make NPCs mistake your magical breastfeeding party for a hostile act. It’s a Thu’um, darling, not a declaration of war!
+- 🔤 **MCM Text:** Fixed garbled apostrophes, inconsistent capitalization and a tooltip that gave the wrong default for Arousal Per Milk.
