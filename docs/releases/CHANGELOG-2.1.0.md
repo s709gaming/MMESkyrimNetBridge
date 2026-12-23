@@ -60,12 +60,14 @@ Take your Milk Maids adventuring, put them to work in Skyrim’s oldest professi
 - ⚡ **Improved Chest Trap Logic:** Chests now decide what to do with you much faster. “90% faster, we swear!” said the same chest that promised it was safe to open.
 - 👀 **Armor and Arousal Checks:** In our test with seven people at the Bannered Mare, armor checks took 12% less time and arousal checks took 23% less. We swear we were there for research!
 - 🔊 **Movement Sounds:** MME skips unnecessary sound checks for bystanders. No bounce, no audition!
-- 💤 **Background Scripts:** MME does less work between milkings and skips unnecessary exhaustion checks. Even our scripts needed a lie-down!
+- 💤 **Background Scripts:** MME skips unnecessary checks at startup, in crowds and between milkings. Even our scripts needed a lie-down!
 - 🧠 **SkyrimNet:** MME skips extra checks when no group feeding is underway. Even the rumor mill gets a breather!
 - 📝 **Miscellaneous Improvements:** Polished various instructions, descriptions and notifications for better clarity. Some things are better spelled out than milked for interpretation!
 
 ## 🐛 Bug Fixes
 
+- 🥛 **SkyrimNet Milk Fullness:** SkyrimNet gets clearer cues when Milk Maids are full, empty or leaking. Fewer cries of “I’m bursting!” right after milking!
+- 💓 **Arousal Reactions:** Fixed a mix-up that could skip new Milk Maids and include former ones. Someone finally updated the guest list!
 - 📢 **SkyrimNet Milk Chorus:** Fixed missing context that could make NPCs mistake your magical breastfeeding party for a hostile act. It’s a Thu’um, darling, not a declaration of war!
 
 - 🪱 **Mimics and Worms:** Fixed a bug that reset your Lactacid to 10 after a mimic or worm milked you. They now add 10 to what you already have. A proper top-off for a change!
