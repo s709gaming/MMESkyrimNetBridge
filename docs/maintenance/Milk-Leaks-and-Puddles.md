@@ -51,7 +51,7 @@ Use the existing hidden [MMEMilkLeakAPI.psc](../../Source/Scripts/MMEMilkLeakAPI
 
 **Puddle prototype.** Start with Skyrim’s `Water\WaterPuddle01.nif` and test a small milk-white appearance. Check ground placement, slopes, stairs and cleanup. Skip unsafe placement. No flammable oil, collision, permanent save clutter, Baka assets or new dependency. Confirm the appearance in game before committing to that model.
 
-## Five notification drafts
+## Approved leak notifications
 
 Choose one at random per confirmed start. Use the leaking actor’s display name. Keep these player notifications separate from SkyrimNet narration.
 
