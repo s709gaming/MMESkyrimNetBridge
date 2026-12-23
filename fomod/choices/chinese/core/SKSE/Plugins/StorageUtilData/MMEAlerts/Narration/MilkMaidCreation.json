@@ -30,7 +30,7 @@
       }
     },
     "milkmaidCreatedMessage": {
-      "template": "{actor} 已成为奶娘！她的乳房现在感觉很重、很饱满，而且还有点轻微的颤抖。",
+      "template": "{actor}成为了奶娘，现在能产奶了。",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Tell SkyrimNet who became a Milk Maid."

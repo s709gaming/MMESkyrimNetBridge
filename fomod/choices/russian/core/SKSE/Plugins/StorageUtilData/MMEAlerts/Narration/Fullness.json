@@ -30,28 +30,28 @@
       }
     },
     "narrate_milk_full_1": {
-      "template": "Грудь {actor} до краёв полна молоком и уже подтекает.",
+      "template": "Грудь {actor} полна молока и ощущается тяжёлой.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the named Milk Maid reaching full milk capacity."
       }
     },
     "narrate_milk_half_full_1": {
-      "template": "Грудь {actor} наполовину полна молоком.",
+      "template": "Грудь {actor} наполнена молоком как минимум наполовину.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the named Milk Maid reaching half milk capacity."
       }
     },
     "build_restrained_capacity_content_1": {
-      "template": "Грудь {actor} полна и подтекает. Руки у неё связаны.",
+      "template": "Грудь {actor} полна молока. Руки связаны.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Guide a reaction to the affected Milk Maid becoming full while her arms are restrained."
       }
     },
     "build_restrained_capacity_content_2": {
-      "template": "Грудь {actor} наполовину полна молоком. Руки у неё связаны.",
+      "template": "Грудь {actor} наполнена молоком как минимум наполовину. Руки связаны.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Guide a reaction to the affected Milk Maid becoming half full while her arms are restrained."
@@ -107,10 +107,17 @@
       }
     },
     "full_event": {
-      "template": "{actor} достиг полной емкости молока и начал подтекать, наслаждаясь приятной наполненностью.",
+      "template": "Грудь {actor} полностью наполнилась молоком.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Record the character's full-capacity event as context for later narration."
+      }
+    },
+    "active_leak": {
+      "template": "Из груди {actor} сочится молоко.",
+      "_authoring": {
+        "format": "Narration. Describe the current milk effect.",
+        "intent": "Added to a fullness reaction only during a confirmed leak."
       }
     }
   }

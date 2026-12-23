@@ -292,11 +292,11 @@ Defaults are starting values. Add-ons and other settings can change availability
 
 | Setting and key | What it does | Default | Options | Scope |
 |---|---|---|---|---|
-| Track Full Capacity<br>`skyrimnet.enableSkyrimNetFullEvents` | Record when a Milk Maid becomes full and starts leaking. She must drop below full before it counts again. | On | Off / On | Shared |
+| Track Full Capacity<br>`skyrimnet.enableSkyrimNetFullEvents` | Remember when a Milk Maid reaches full capacity. | On | Off / On | Shared |
 | Track Milk Drinks<br>`skyrimnet.enableSkyrimNetMilkDrinks` | Send recognized player milk drinks to SkyrimNet. | On | Off / On | Shared |
 | Track Milking Start / Completion<br>`skyrimnet.enableSkyrimNetMilkingEvents` | Send nearby Milk Maid milking start and end events to SkyrimNet. | On | Off / On | Shared |
 | Track New Milk Maids<br>`skyrimnet.enableSkyrimNetMilkmaidCreated` | Record confirmed new Milk Maids in SkyrimNet event history. | On | Off / On | Shared |
-| Milk Status in Actor Prompts<br>`skyrimnet.enableSkyrimNetMilkStatuses` | Include current milk amounts, fullness and confirmed leaking in each Milk Maid's SkyrimNet prompt. Current state takes precedence over older memories. | On | Off / On | Shared |
+| Milk Status in Actor Prompts<br>`skyrimnet.enableSkyrimNetMilkStatuses` | Show each Milk Maid's current fullness and briefly note when she feels lighter. | On | Off / On | Shared |
 | Armor Status in Actor Prompts<br>`skyrimnet.enableNearbyMilkArmorStatus` | Include the currently worn living, parasite, milking or Dwemer body armor in each Milk Maid actor prompt. Dwemer attachments are described separately from full suits. | On | Off / On | Shared |
 | Player Milk Armor Equip Narration<br>`skyrimnet.enablePlayerMilkArmorEquipNarration` | Directly narrate supported Player Milk Armor equips through SkyrimNet. | On | Off / On | Shared |
 | NPC Milk Armor Equip Narration<br>`skyrimnet.enableNPCMilkArmorEquipNarration` | Directly narrate supported NPC Milk Maid armor equips through SkyrimNet. | On | Off / On | Shared |

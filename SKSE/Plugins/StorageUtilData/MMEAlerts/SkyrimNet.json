@@ -4,7 +4,7 @@
   "startMessage": "{actor} has started a milking session.",
   "endMessage": "{actor} has finished a milking session.",
   "drinkMessage": "{actor} just drank {item}.",
-  "milkmaidCreatedMessage": "{actor} has become a Milk Maid! Her breasts now feel pleasantly heavy, full, and faintly thrilling.",
+  "milkmaidCreatedMessage": "{actor} became a Milk Maid and can now produce milk.",
   "drinkTtlMs": 90000,
   "milkingTtlMs": 60000,
   "thoughtNarrationCooldownSeconds": 60.0,

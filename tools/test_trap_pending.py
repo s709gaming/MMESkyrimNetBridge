@@ -80,7 +80,13 @@ class FinishOnce(unittest.TestCase):
  def test_completion_is_once_per_current_session(self):
   store=Memory();calls=[]
   store.SetIntValue('a','MME.TrapMilk.Active',1);store.SetIntValue('a','MME.TrapMilk.Epoch',7);store.SetIntValue('a','MME.TrapMilk.MilkEffects',1)
+  notes=[];refresh=[]
+  store.SetFloatValue('a','MME.MilkMaid.MilkCount',0)
+  store.SetFloatValue('a','MME.MilkMaid.MilkMaximum',5)
   ns={'StorageUtil':store,'MMEExtensionsNative':NS(GetMovementSlapSession=lambda:7),
+   'MMEActorPromptState':NS(ClassifyFullness=lambda v,m:3 if v>=m else 0),
+   'MMEPostMilking':NS(SendDrop=lambda *a:notes.append(a)),
+   'MMEFullnessState':NS(Refresh=lambda actor:refresh.append(actor)),
    'Stop':lambda a:store.SetIntValue(a,'MME.TrapMilk.Active',0),'Complete':lambda *a:calls.append(a)}
   exec(translate('Finish','target,removed,completed=False,kind=2',MILK),ns)
   ns['Finish']('a',5,True);ns['Finish']('a',5,True);self.assertEqual(len(calls),1)
@@ -89,6 +95,7 @@ class FinishOnce(unittest.TestCase):
   store.SetIntValue('a','MME.TrapMilk.MilkEffects',1)
   store.SetIntValue('a','MME.TrapMilk.Active',1);store.SetIntValue('a','MME.TrapMilk.Epoch',6)
   ns['Finish']('a',5,True);self.assertEqual(len(calls),1)
+  self.assertEqual(notes,[('a',0,5)]);self.assertEqual(refresh,['a'])
 class Text(unittest.TestCase):
  def test_complete_authored_pools_fit_notifications(self):
   d=json.loads((ROOT/'SKSE/Plugins/StorageUtilData/MMEAlerts/DungeonTraps.json').read_text(encoding='utf-8'))

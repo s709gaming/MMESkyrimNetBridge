@@ -798,6 +798,11 @@ Function NarrateMilkFull(Actor milkMaid) Global
     If restrainedContent != ""
         content = restrainedContent
     EndIf
+    ; A full breast or a requested spray alone cannot confirm a leak.
+    If MMEExtensionsAPI.IsMilkLeaking(milkMaid)
+        content += " " + MMENarrationText.Text("Fullness", "active_leak", "actor", actorName)
+        MMELog.MasterDiagnostic("[MME Leaks] confirmed for narration | actor=" + milkMaid)
+    EndIf
     If diagnostic
         MMELog.Diagnostic("Milk Full Narration: sending general Milk Maid situation")
     EndIf
@@ -873,6 +878,11 @@ Function NarrateMilkHalfFull(Actor milkMaid) Global
     String restrainedContent = BuildRestrainedCapacityContent(milkMaid, 1)
     If restrainedContent != ""
         content = restrainedContent
+    EndIf
+    ; A full breast or a requested spray alone cannot confirm a leak.
+    If MMEExtensionsAPI.IsMilkLeaking(milkMaid)
+        content += " " + MMENarrationText.Text("Fullness", "active_leak", "actor", actorName)
+        MMELog.MasterDiagnostic("[MME Leaks] confirmed for narration | actor=" + milkMaid)
     EndIf
     If diagnostic
         MMELog.Diagnostic("Half-Full Narration: sending general Milk Maid situation")
@@ -1749,7 +1759,8 @@ Function SendMilkDrink(Actor drinker, Form drinkItem) Global
         content = restrainedContent
     EndIf
     Int ttlMs = JsonUtil.GetIntValue(settingsFile, "drinkTtlMs", 90000)
-    Int result = SkyrimNetApi.RegisterShortLivedEvent("milk_drink_player", "milk_drink", content, "{}", ttlMs, drinker, None)
+    ; SkyrimNet reads recent events from the data field. Repeat the text there.
+    Int result = SkyrimNetApi.RegisterShortLivedEvent("milk_drink_player", "milk_drink", content, content, ttlMs, drinker, None)
     If result != 0
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected milk drink event for " + actorName + " (code " + result + ")")
     ElseIf diagnostic
@@ -1758,7 +1769,7 @@ Function SendMilkDrink(Actor drinker, Form drinkItem) Global
 EndFunction
 
 Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
-    ; Start/end share one implementation but retain distinct stable event IDs.
+    ; Keep one recent session update per Maid.
     ; Validate all gates before rendering configurable templates or calling API.
     If !IsExtensionsEnabled()
         Return
@@ -1767,10 +1778,8 @@ Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSkyrimNetMilkingEvents", 1) != 1
         Return
     EndIf
-    String eventId = "milking_start"
     String eventType = "milking_start"
     If messageKey == "endMessage"
-        eventId = "milking_end"
         eventType = "milking_end"
     EndIf
     If diagnostic
@@ -1803,7 +1812,12 @@ Function SendMilkingEvent(Actor milkMaid, String messageKey) Global
 
     String content = RenderMessage(template, actorName)
     Int ttlMs = JsonUtil.GetIntValue(settingsFile, "milkingTtlMs", 60000)
-    Int result = SkyrimNetApi.RegisterShortLivedEvent(eventId, eventType, content, "{}", ttlMs, milkMaid, None)
+    ; The opening is brief. A minute-old start can outlive the whole session.
+    If eventType == "milking_start" && ttlMs > 8000
+        ttlMs = 8000
+    EndIf
+    String eventId = "mme_milking_" + milkMaid.GetFormID()
+    Int result = SkyrimNetApi.RegisterShortLivedEvent(eventId, eventType, content, content, ttlMs, milkMaid, None)
     If result != 0
         MMELog.Diagnostic("[MMEAlert SkyrimNet] SkyrimNet rejected " + messageKey + " for " + actorName + " (code " + result + ")")
     ElseIf diagnostic
@@ -2071,7 +2085,7 @@ Function ShareService(Actor speaker, Actor wearer, String request) Global
             text = helper + " removed the " + fitting + " fitting from " + client + "'s clothing. The garment stayed on."
         EndIf
     EndIf
-    Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_service_" + wearer.GetFormID() + "_" + speaker.GetFormID(), "mme_service", text, "{}", 120000, speaker, wearer)
+    Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_service_" + wearer.GetFormID() + "_" + speaker.GetFormID(), "mme_service", text, text, 120000, speaker, wearer)
     MMELog.MasterDiagnostic("[MME Vendor] shared outcome | result=" + result)
 EndFunction
 
@@ -2079,6 +2093,6 @@ Function PublishHiddenArmorTrap(Actor subject, String description) Global
     If subject == None || description == "" || !IsExtensionsEnabled() || !IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         Return
     EndIf
-    Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_hidden_armor_" + subject.GetFormID(), "mme_hidden_armor", description, "{}", 120000, subject, None)
+    Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_hidden_armor_" + subject.GetFormID(), "mme_hidden_armor", description, description, 120000, subject, None)
     MMELog.MasterDiagnostic("[MME Attachment Trap] SkyrimNet event | actor=" + subject + " | result=" + result)
 EndFunction

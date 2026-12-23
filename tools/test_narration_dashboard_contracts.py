@@ -6,12 +6,12 @@ class DashboardContracts(unittest.TestCase):
     def test_catalog_covers_authored_sources(self):
         header=(ROOT/'include/NarrationCatalog.h').read_text(encoding='utf-8')
         catalog=json.loads(''.join(re.findall(r'R"MMECATALOG\((.*?)\)MMECATALOG"',header,re.S)))['entries']
-        self.assertEqual(len(catalog),255)
+        self.assertEqual(len(catalog),259)
         self.assertEqual(sum(k.startswith('Pools.') for k in catalog),142)
         presentation=json.loads((ROOT/'tools/narration-presentation.json').read_text(encoding='utf-8'))
         self.assertEqual(set(presentation['entries']),set(catalog))
         visible=[m['presentation'] for m in catalog.values() if m['presentation']['visible']]
-        self.assertEqual(sum(m['section']=='skyrimnet' for m in visible),92)
+        self.assertEqual(sum(m['section']=='skyrimnet' for m in visible),96)
         self.assertEqual(sum(m['section']=='messages' for m in visible),123)
         self.assertEqual([k for k in catalog if k.startswith('ShoutBreastfeeding.') and catalog[k]['presentation']['visible']],
                          ['ShoutBreastfeeding.milk_chorus'])

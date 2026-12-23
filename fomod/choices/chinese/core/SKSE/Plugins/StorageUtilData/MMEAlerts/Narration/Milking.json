@@ -36,7 +36,7 @@
       }
     },
     "complete_pump": {
-      "template": "吸奶器完成从 {actor} 吸奶，让她感觉更轻盈、神清气爽。 {result}",
+      "template": "吸奶器刚为{actor}挤完奶。{result}",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the relief and erotic aftermath of the character finishing a milk pump."
@@ -71,14 +71,14 @@
       }
     },
     "complete_productive": {
-      "template": "{actor} 完成了高效的 {method} 挤奶过程。牛奶被提取，但生产或喂养并没有导致她的储备量净减少。",
+      "template": "{actor}结束了挤奶（{method}）。虽然挤出了奶，乳量却没有减少。",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe completed milking that extracted milk even though production or feeding prevented a net reduction."
       }
     },
     "result_empty": {
-      "template": "完成后她的母乳储备已空。",
+      "template": "她的双乳已排空，感觉很轻盈。",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Add the recorded fact that the character's milk reserves were empty when milking finished."
@@ -92,10 +92,31 @@
       }
     },
     "completion_instruction": {
-      "template": "以 {actor} 的身份对这种特定来源的挤奶经历及其后果做出反应。描述已完成的会话，而不是新的或正在进行的会话。",
+      "template": "以{actor}的口吻，用一句话说说挤奶后双乳的感受。",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her completed milking session, its method and recorded aftermath."
+      }
+    },
+    "result_light": {
+      "template": "她的双乳只剩不到一半的乳汁，感觉很轻盈。",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts still hold some milk and feel light."
+      }
+    },
+    "result_half": {
+      "template": "她的双乳轻了些，乳汁仍有一半以上。",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts are at least half full, with room for more milk."
+      }
+    },
+    "result_full": {
+      "template": "她的双乳仍然充满乳汁。",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts remain full even after milking."
       }
     }
   }

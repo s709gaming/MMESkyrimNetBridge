@@ -30,7 +30,7 @@
       }
     },
     "milkmaidCreatedMessage": {
-      "template": "{actor} has become a Milk Maid! Her breasts now feel pleasantly heavy, full, and faintly thrilling.",
+      "template": "{actor} became a Milk Maid and can now produce milk.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Tell SkyrimNet who became a Milk Maid."

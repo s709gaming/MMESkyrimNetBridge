@@ -97,7 +97,7 @@ int main(int argc,char** argv){
   const auto light="are less than half full of milk and feel light.";
   checkMilk(0,"feel light and contain no milk.");
   for(double value:{0.0001,0.24,0.8,1.6,3.99})checkMilk(value,light);
-  for(double value:{4.0,7.99})checkMilk(value,"are at least half full of milk and feel heavier.");
+  for(double value:{4.0,7.99})checkMilk(value,"are partly filled with milk, at least halfway, with room for more.");
   for(double value:{8.0,10.0})checkMilk(value,"are full of milk and feel heavy.");
   checkMilk(0,"feel light and contain no milk.");
   checkMilk(0.24,light);lacks(render(),"heavy");
@@ -106,7 +106,7 @@ int main(int argc,char** argv){
   reset(1);flavors=custom;
   has(render(),"NPC 1's breasts feel light and contain no milk. Empty flavor.");
   actor["milk"]=0.24;has(render(),"feel light. Low flavor.");lacks(render(),"Empty flavor.");
-  actor["milk"]=4.0;has(render(),"feel heavier. Half flavor.");
+  actor["milk"]=4.0;has(render(),"with room for more. Half flavor.");
   actor["milk"]=8.0;has(render(),"feel heavy. Full flavor.");
   flavors["full"]="Edited full flavor.";has(render(),"feel heavy. Edited full flavor.");
   flavors["full"]="";has(render(),"feel heavy.");lacks(render(),"Edited full flavor.");

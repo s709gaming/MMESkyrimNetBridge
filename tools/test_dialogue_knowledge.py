@@ -48,7 +48,8 @@ class Contracts(unittest.TestCase):
    self.assertNotIn(lore['milk_lore']['template'],output)
   full=json.loads((data/'Fullness.json').read_text())['routes']
   for key in ['narrate_milk_full_1','build_restrained_capacity_content_1']:
-   self.assertIn('leaking',full[key]['template'])
+   self.assertNotIn('leaking',full[key]['template'])
+  self.assertIn('leaking',full['active_leak']['template'])
   self.assertIn('"shared_guidance"', (ROOT/'Source/Scripts/MMENarrationDefaults.psc').read_text())
   presentation=json.loads((ROOT/'tools/narration-presentation.json').read_text(encoding='utf-8'))['entries']
   self.assertEqual(presentation['Lore.shared_guidance']['order'],presentation['Lore.milk_lore']['order']+1)

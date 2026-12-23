@@ -171,8 +171,19 @@ EndFunction
 
 Function Finish(Actor target, Float removed, Bool completed = False, Int kind = 2) Global
     Bool active = target != None && StorageUtil.GetIntValue(target, "MME.TrapMilk.Active", 0) == 1 && StorageUtil.GetIntValue(target, "MME.TrapMilk.MilkEffects", 0) > 0 && StorageUtil.GetIntValue(target, "MME.TrapMilk.Epoch", -1) == MMEExtensionsNative.GetMovementSlapSession()
+    ; Consume the last change while the trap still owns the drain.
+    If active && removed > 0.0
+        MMEFullnessState.Refresh(target)
+    EndIf
     Stop(target)
     If completed && active
         Complete(target, removed, kind)
+        If removed > 0.0
+            Float amount = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0)
+            Float capacity = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", -1.0)
+            If MMEActorPromptState.ClassifyFullness(amount + removed, capacity) > MMEActorPromptState.ClassifyFullness(amount, capacity)
+                MMEPostMilking.SendDrop(target, amount, capacity)
+            EndIf
+        EndIf
     EndIf
 EndFunction

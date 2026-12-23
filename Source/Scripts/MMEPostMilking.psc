@@ -90,6 +90,58 @@ String Function RouteForMethod(Int method) Global
     Return "complete_generic"
 EndFunction
 
+; A positive amount with unknown capacity only tells us that some milk remains.
+String Function ResultKey(Float amount, Float capacity) Global
+    If amount == 0.0
+        Return "result_empty"
+    EndIf
+    Int band = MMEActorPromptState.ClassifyFullness(amount, capacity)
+    If band == 1
+        Return "result_light"
+    ElseIf band == 2
+        Return "result_half"
+    ElseIf band >= 3
+        Return "result_full"
+    EndIf
+    Return "result_remaining"
+EndFunction
+
+; Native samples split exact half from above half. Both share one AI description.
+Bool Function Dropped(Int previous, Int nextState) Global
+    Return nextState >= 0 && previous > nextState && (previous == 4 || nextState < 2)
+EndFunction
+
+; A milking session reports its own final result. Other losses get one brief fact.
+Function ObserveDrop(Actor target, Float amount, Float capacity) Global
+    If StorageUtil.GetIntValue(target, "MME.Source.Active", 0) > 0 || StorageUtil.GetIntValue(target, "MME.TrapMilk.Active", 0) > 0
+        Return
+    EndIf
+    SendDrop(target, amount, capacity)
+EndFunction
+
+Function SendDrop(Actor target, Float amount, Float capacity) Global
+    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSkyrimNetMilkStatuses", 1) != 1 || IntegrationBlock(target) != ""
+        Return
+    EndIf
+    Int band = MMEActorPromptState.ClassifyFullness(amount, capacity)
+    If band < 0 || band >= 3 || MMEActorPromptState.GetFullnessState(target) != band
+        Return
+    EndIf
+    String fact = MMELocalization.Text("{actor}'s breasts went from full to partly full of milk.")
+    If band == 0
+        fact = MMELocalization.Text("{actor}'s breasts emptied of milk and felt light.")
+    ElseIf band == 1
+        fact = MMELocalization.Text("{actor}'s breasts fell below half full of milk and felt light.")
+    EndIf
+    fact = MMENarrationText.Render(fact, "actor", MMEAlertsSkyrimNet.ResolveActorName(target, "The Milk Maid"))
+    ; SkyrimNet shows the data field in recent events. Give it the same sentence.
+    Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_relief_" + target.GetFormID(), "mme_relief", fact, fact, 15000, target, None)
+    Trace("brief relief | actor=" + target + " | band=" + band + " | result=" + result)
+    If result != 0
+        AlarmOnce(target, "brief relief", "SkyrimNet rejected update " + result)
+    EndIf
+EndFunction
+
 ; Called with immutable completion values after MME cleanup and token publication.
 Function RecordCompletion(Actor target, Int sessionId, Int method, Float afterMilk, Float netRemoved, Int extracted) Global
     Trace("entry | actor=" + target + " | session=" + sessionId + " | method=" + method + " | after=" + afterMilk + " | net removed=" + netRemoved + " | extraction=" + extracted)
@@ -111,15 +163,15 @@ Function RecordCompletion(Actor target, Int sessionId, Int method, Float afterMi
         Return
     EndIf
     String actorName = MMEAlertsSkyrimNet.ResolveActorName(target, "The Milk Maid")
-    String resultKey = "result_remaining"
-    If afterMilk == 0.0
-        resultKey = "result_empty"
-    EndIf
-    String resultText = MMENarrationText.GetRaw("Milking", resultKey)
-    String content = MMENarrationText.Text("Milking", RouteForMethod(method), "actor", actorName, "result", resultText)
-    ; Extraction can coincide with production: do not claim relief without reduction.
+    String content = ""
+    ; Extraction can coincide with production. Only describe relief after a net loss.
     If netRemoved <= 0.0
         content = MMENarrationText.Text("Milking", "complete_productive", "actor", actorName, "method", MMEMilkingSource.MethodName(method))
+    Else
+        String resultKey = ResultKey(afterMilk, StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", -1.0))
+        String resultText = MMENarrationText.GetRaw("Milking", resultKey)
+        content = MMENarrationText.Text("Milking", RouteForMethod(method), "actor", actorName, "result", resultText)
+        Trace("final state | actor=" + target + " | session=" + sessionId + " | " + resultKey)
     EndIf
     If MMENarrationText.IsBlank(content)
         AlarmOnce(target, "record completion", "empty completion text after default resolution")

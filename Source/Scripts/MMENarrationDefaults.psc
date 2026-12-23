@@ -65,7 +65,7 @@ Int Function RouteCount(String fileKey) Global
         Return 23
     EndIf
     If fileKey == "Fullness"
-        Return 14
+        Return 15
     EndIf
     If fileKey == "Lore"
         Return 3
@@ -77,7 +77,7 @@ Int Function RouteCount(String fileKey) Global
         Return 11
     EndIf
     If fileKey == "Milking"
-        Return 12
+        Return 15
     EndIf
     If fileKey == "MilkMaidCreation"
         Return 5
@@ -245,6 +245,9 @@ String Function RouteKey(String fileKey, Int index) Global
     If fileKey == "Fullness" && index == 13
         Return "full_event"
     EndIf
+    If fileKey == "Fullness" && index == 14
+        Return "active_leak"
+    EndIf
     If fileKey == "Lore" && index == 0
         Return "milk_lore"
     EndIf
@@ -325,6 +328,15 @@ String Function RouteKey(String fileKey, Int index) Global
     EndIf
     If fileKey == "Milking" && index == 11
         Return "completion_instruction"
+    EndIf
+    If fileKey == "Milking" && index == 12
+        Return "result_light"
+    EndIf
+    If fileKey == "Milking" && index == 13
+        Return "result_half"
+    EndIf
+    If fileKey == "Milking" && index == 14
+        Return "result_full"
     EndIf
     If fileKey == "MilkMaidCreation" && index == 0
         Return "narrate_milkmaid_created_1"
@@ -574,16 +586,16 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
         Return MMELocalization.Text("{tag} {actor} is completely full of milk, deliciously swollen and savoring the ultimate pleasure.")
     EndIf
     If fileKey == "Fullness" && routeKey == "narrate_milk_full_1"
-        Return MMELocalization.Text("{actor} has reached full milk capacity and is leaking.")
+        Return MMELocalization.Text("{actor}'s breasts are full of milk and feel heavy.")
     EndIf
     If fileKey == "Fullness" && routeKey == "narrate_milk_half_full_1"
-        Return MMELocalization.Text("{actor} is halfway to full milk capacity.")
+        Return MMELocalization.Text("{actor}'s breasts are at least half full of milk.")
     EndIf
     If fileKey == "Fullness" && routeKey == "build_restrained_capacity_content_1"
-        Return MMELocalization.Text("{actor} is full of milk and leaking, with her arms restrained.")
+        Return MMELocalization.Text("{actor}'s breasts are full of milk. Her arms are restrained.")
     EndIf
     If fileKey == "Fullness" && routeKey == "build_restrained_capacity_content_2"
-        Return MMELocalization.Text("{actor} is halfway to full milk capacity, with her arms restrained.")
+        Return MMELocalization.Text("{actor}'s breasts are at least half full of milk. Her arms are restrained.")
     EndIf
     If fileKey == "Fullness" && routeKey == "build_milk_status_1"
         Return MMELocalization.Text("{actor} is completely full, deliciously heavy and savoring the pleasure near a boobgasm. Her arms are restrained, leaving her unable to freely touch or relieve her milk-heavy breasts, turning the fullness into prolonged erotic teasing and edging that she enjoys.")
@@ -607,13 +619,16 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
         Return MMELocalization.Text("**Current milk levels:** {statuses}")
     EndIf
     If fileKey == "Fullness" && routeKey == "full_event"
-        Return MMELocalization.Text("{actor} reached full milk capacity and began leaking, enjoying a pleasantly overflowing fullness.")
+        Return MMELocalization.Text("{actor}'s breasts filled to capacity with milk.")
+    EndIf
+    If fileKey == "Fullness" && routeKey == "active_leak"
+        Return MMELocalization.Text("Milk is leaking from {actor}'s breasts.")
     EndIf
     If fileKey == "Lore" && routeKey == "milk_lore"
-        Return MMELocalization.Text("## Skyrim Milk Maid Lore\n\nThis is general world knowledge. It does not establish that the speaker or listener is a Milk Maid, wears enchanted armor, or is experiencing these effects. Use current actor status and context to determine what applies.\n\n### Shared World Lore\n\n- Skyrim's milk comes from Milk Maids, not cows. This fine drink is a common staple with exotic aphrodisiac properties, guaranteed to get things flowing in all the fun ways.\n- Milk Maids are the socially valued backbone of Skyrim's milk supply.\n- Women may become Milk Maids through Lactacid sold by alchemists, drinking enough milk, magical curses, or unfortunate encounters with devious traps and enchanted armor.\n- Kinky living armor, parasites, and Dwemer milking contraptions are notorious for wrapping themselves around unsuspecting adult women, becoming living attire that pumps their wearers full of aphrodisiacs and milk-production stimulants.\n- Initial panic can give way to delirious, sublime ecstasy, leaving some wearers craving every relentless tease and caress. Such pleasures can become deliciously addictive.\n- Milk Maids love the satisfying heaviness of being full of milk.")
+        Return MMELocalization.Text("## Skyrim Milk Maid Lore\n\nThis is general world knowledge. It does not establish that the speaker or listener is a Milk Maid, wears enchanted armor, or is experiencing these effects. Use current actor status and context to determine what applies.\n\n### Shared World Lore\n\n- Skyrim's milk comes from Milk Maids, not cows. This fine drink is a common staple with exotic aphrodisiac properties, guaranteed to get things flowing in all the fun ways.\n- Milk Maids are the socially valued backbone of Skyrim's milk supply.\n- Women may become Milk Maids through Lactacid sold by alchemists, drinking enough milk, magical curses, or unfortunate encounters with devious traps and enchanted armor.\n- Kinky living armor, parasites, and Dwemer milking contraptions are notorious for wrapping themselves around unsuspecting adult women, becoming living attire that pumps their wearers full of aphrodisiacs and milk-production stimulants.\n- Initial panic can give way to delirious, sublime ecstasy, leaving some wearers craving every relentless tease and caress. Such pleasures can become deliciously addictive.\n- Milk Maids enjoy both fullness and the lightness after milking.")
     EndIf
     If fileKey == "Lore" && routeKey == "milkmaid_lore"
-        Return MMELocalization.Text("- {actor} is a Milk Maid and loves being one.\n- {actor} loves being milked and behaves as though it brings sublime ecstasy.\n- {actor} finds lighter breasts more manageable, yet they feel somehow wrong.\n- {actor} delights in heavy, milk-filled breasts despite their mild inconvenience.\n- If asked, {actor} describes being a Milk Maid as the best thing ever: pure pleasure, few downsides, and no regrets.\n- {actor} secretly craves having her milk drained by mimics and dungeon worms—a devious indulgence she finds divinely blissful and deliciously addictive.")
+        Return MMELocalization.Text("- {actor} is a Milk Maid and loves being one.\n- {actor} loves being milked and behaves as though it brings sublime ecstasy.\n- {actor} enjoys both the weight of full breasts and the lightness after milking.\n- If asked, {actor} describes being a Milk Maid as the best thing ever: pure pleasure, few downsides, and no regrets.\n- {actor} secretly craves having her milk drained by mimics and dungeon worms—a devious indulgence she finds divinely blissful and deliciously addictive.")
     EndIf
     If fileKey == "Lore" && routeKey == "shared_guidance"
         Return MMELocalization.Text("(Style) Be playful, erotic, and teasing. Favor innuendo, cheeky metaphors, and varied euphemisms over explicit sexual vocabulary.")
@@ -664,7 +679,7 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
         Return MMELocalization.Text("{actor} finishes a hands-on milking, pleasantly relieved and satisfied. {result}")
     EndIf
     If fileKey == "Milking" && routeKey == "complete_pump"
-        Return MMELocalization.Text("The pump finishes drawing milk from {actor}, leaving her lighter and pleasantly refreshed. {result}")
+        Return MMELocalization.Text("The pump finished drawing milk from {actor}. {result}")
     EndIf
     If fileKey == "Milking" && routeKey == "complete_equipment"
         Return MMELocalization.Text("The milking cups finish their work on {actor}, leaving her relieved and pleasantly sensitive. {result}")
@@ -679,16 +694,25 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
         Return MMELocalization.Text("{actor} finishes milking, pleasantly refreshed. {result}")
     EndIf
     If fileKey == "Milking" && routeKey == "complete_productive"
-        Return MMELocalization.Text("{actor} completed a productive {method} milking session. Milk was extracted, but production or feeding left no net reduction in her reserves.")
+        Return MMELocalization.Text("{actor} finished milking ({method}). Milk was drawn without reducing her supply.")
     EndIf
     If fileKey == "Milking" && routeKey == "result_empty"
-        Return MMELocalization.Text("Her milk reserves were empty at completion.")
+        Return MMELocalization.Text("Her breasts are empty of milk and feel light.")
     EndIf
     If fileKey == "Milking" && routeKey == "result_remaining"
         Return MMELocalization.Text("Some milk remained at completion.")
     EndIf
     If fileKey == "Milking" && routeKey == "completion_instruction"
-        Return MMELocalization.Text("React as {actor} to this source-specific milking experience and its aftermath. Describe the completed session, not a new or ongoing one.")
+        Return MMELocalization.Text("As {actor}, give one short reaction to how your breasts feel after milking.")
+    EndIf
+    If fileKey == "Milking" && routeKey == "result_light"
+        Return MMELocalization.Text("Her breasts are less than half full of milk and feel light.")
+    EndIf
+    If fileKey == "Milking" && routeKey == "result_half"
+        Return MMELocalization.Text("Her breasts feel lighter and are still at least half full of milk.")
+    EndIf
+    If fileKey == "Milking" && routeKey == "result_full"
+        Return MMELocalization.Text("Her breasts are still full of milk.")
     EndIf
     If fileKey == "MilkMaidCreation" && routeKey == "narrate_milkmaid_created_1"
         Return MMELocalization.Text("{actor} has become a Milk Maid and can now produce milk.")
@@ -697,7 +721,7 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
         Return MMELocalization.Text("Affected character: {actor}. {conversion} The cause of this transformation is unspecified; no drink was reported.")
     EndIf
     If fileKey == "MilkMaidCreation" && routeKey == "milkmaidCreatedMessage"
-        Return MMELocalization.Text("{actor} has become a Milk Maid! Her breasts now feel pleasantly heavy, full, and faintly thrilling.")
+        Return MMELocalization.Text("{actor} became a Milk Maid and can now produce milk.")
     EndIf
     If fileKey == "MilkMaidCreation" && routeKey == "narrate_milk_maid_curse_1"
         Return MMELocalization.Text("Affected character: {actor}, an existing Milk Maid. {conversion} Milk was added; no new conversion or drink occurred.")
@@ -1016,6 +1040,9 @@ String Function Tokens(String fileKey, String routeKey) Global
     If fileKey == "Fullness" && routeKey == "full_event"
         Return "|actor|"
     EndIf
+    If fileKey == "Fullness" && routeKey == "active_leak"
+        Return "|actor|"
+    EndIf
     If fileKey == "Lore" && routeKey == "milk_lore"
         Return "||"
     EndIf
@@ -1096,6 +1123,15 @@ String Function Tokens(String fileKey, String routeKey) Global
     EndIf
     If fileKey == "Milking" && routeKey == "completion_instruction"
         Return "|actor|"
+    EndIf
+    If fileKey == "Milking" && routeKey == "result_light"
+        Return "||"
+    EndIf
+    If fileKey == "Milking" && routeKey == "result_half"
+        Return "||"
+    EndIf
+    If fileKey == "Milking" && routeKey == "result_full"
+        Return "||"
     EndIf
     If fileKey == "MilkMaidCreation" && routeKey == "narrate_milkmaid_created_1"
         Return "|actor|"

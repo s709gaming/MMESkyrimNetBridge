@@ -30,7 +30,7 @@
       }
     },
     "milkmaidCreatedMessage": {
-      "template": "{actor} стал дояркой! Ее грудь теперь кажется приятно тяжелой, полной и слегка волнующей.",
+      "template": "{actor} стала дояркой и теперь может давать молоко.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Tell SkyrimNet who became a Milk Maid."

@@ -29,10 +29,13 @@ class ResourceTests(unittest.TestCase):
   milk=NS(MaidLevelCheck=noop,CurrentSize=noop,PostMilk=noop)
   events=[]
   state={}
+  drops=[]
   self.ns.update(Quest=NS(GetQuest=lambda _:milk),Silence=noop,
+   MMEFullnessState=NS(Refresh=noop),MMEActorPromptState=NS(ClassifyFullness=lambda v,m:int(v>0)),
+   MMEPostMilking=NS(SendDrop=lambda *a:drops.append(a)),
    MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
    StorageUtil=NS(GetIntValue=lambda a,k,d:state.get(k,d),UnsetIntValue=lambda a,k:state.pop(k,None),
-                  UnsetFloatValue=noop,AdjustFloatValue=noop),
+                  GetFloatValue=lambda a,k,d:0 if k.endswith("MilkCount") else 5,UnsetFloatValue=noop,AdjustFloatValue=noop),
    MMENippleSoreness=NS(Complete=lambda actor,source:events.append((actor,source))),
    MME_Storage=NS(setLactacidCurrent=set_amount,changeLactacidCurrent=lambda a,n:set_amount(a,self.lactacid+n)))
   code=translate('Complete','target,removed,kind=2',MILK)
@@ -42,13 +45,14 @@ class ResourceTests(unittest.TestCase):
   for kind in (1,2):
    for before,removed,completed in [(70,5,True),(5,0,True),(0,5,True),(70,5,False)]:
     with self.subTest(kind=kind,before=before,completed=completed):
-     self.lactacid=before
+     drops.clear();self.lactacid=before
      events.clear()
      state.update({'MME.TrapMilk.'+key:1 for key in ('Active','MilkEffects','Epoch')})
      self.ns['Finish'](self.actor,removed,completed,kind)
      self.ns['Finish'](self.actor,removed,True,kind)
      self.assertEqual(self.lactacid,before+10 if completed else before)
      self.assertEqual(events,[(self.actor,'DungeonTrap')] if completed else [])
+     self.assertEqual(drops,[(self.actor,0,5)] if completed and removed else [])
  def test_release_notification_requires_successful_exhaustion_start(self):
   body=SEQ.split('Function BeginAftermath()',1)[1].split('EndFunction',1)[0]
   self.assertLess(body.index('If ExhaustionRequest <= 0'),body.index('PublishReleaseText()'))

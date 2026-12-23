@@ -3,7 +3,7 @@ Scriptname MMEMilkFXTests Hidden
 ; No actors or live effects needed.
 Int[] Function Run() Global
     Int[] result = new Int[2]
-    result[0] = 20
+    result[0] = 27
     ; Neither scene trigger depends on the other. An absent framework
     ; cannot produce a SexLab event even when the INI default is on.
     If MMELeakTools.SceneTriggers(40, True) != 32
@@ -78,8 +78,29 @@ Int[] Function Run() Global
     If MMEMilkLeakAPI.FullnessStage(5.0, 10.0, 50.0, False) != 0
         result[1] = result[1] + 1
     EndIf
+    If !MMEPostMilking.Dropped(4, 0)
+        result[1] = result[1] + 1
+    EndIf
+    If !MMEPostMilking.Dropped(2, 1)
+        result[1] = result[1] + 1
+    EndIf
+    If MMEPostMilking.Dropped(3, 2)
+        result[1] = result[1] + 1
+    EndIf
+    If !(MMEPostMilking.ResultKey(0.0, 4.0) == "result_empty")
+        result[1] = result[1] + 1
+    EndIf
+    If !(MMEPostMilking.ResultKey(1.0, 4.0) == "result_light")
+        result[1] = result[1] + 1
+    EndIf
+    If !(MMEPostMilking.ResultKey(2.0, 4.0) == "result_half")
+        result[1] = result[1] + 1
+    EndIf
+    If !(MMEPostMilking.ResultKey(5.0, 4.0) == "result_full")
+        result[1] = result[1] + 1
+    EndIf
     If result[1] > 0
-        MMELog.MasterDiagnostic("[MME Regression] Milk FX fullness checks failed=" + result[1])
+        MMELog.MasterDiagnostic("[MME Regression] Milk effects and fullness checks failed=" + result[1])
     EndIf
     Return result
 EndFunction

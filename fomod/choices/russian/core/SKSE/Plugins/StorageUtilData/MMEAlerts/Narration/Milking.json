@@ -36,7 +36,7 @@
       }
     },
     "complete_pump": {
-      "template": "Насос завершает забор молока из {actor}, оставляя ее более легкой и приятно освеженной. {result}",
+      "template": "Насос закончил сцеживать молоко у {actor}. {result}",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the relief and erotic aftermath of the character finishing a milk pump."
@@ -71,14 +71,14 @@
       }
     },
     "complete_productive": {
-      "template": "{actor} завершил продуктивный сеанс доения {method}. Молоко было добыто, но производство или кормление не привели к чистому сокращению ее запасов.",
+      "template": "{actor} закончила дойку ({method}). Несмотря на дойку, молока меньше не стало.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe completed milking that extracted milk even though production or feeding prevented a net reduction."
       }
     },
     "result_empty": {
-      "template": "К моменту завершения ее запасы молока были пусты.",
+      "template": "Её грудь пуста и кажется лёгкой.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Add the recorded fact that the character's milk reserves were empty when milking finished."
@@ -92,10 +92,31 @@
       }
     },
     "completion_instruction": {
-      "template": "Реагируйте как {actor} на этот опыт доения и его последствия. Описывайте завершенную сессию, а не новую или текущую.",
+      "template": "От лица {actor} коротко скажи, как ощущается грудь после дойки.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her completed milking session, its method and recorded aftermath."
+      }
+    },
+    "result_light": {
+      "template": "Её грудь наполнена молоком меньше чем наполовину и кажется лёгкой.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts still hold some milk and feel light."
+      }
+    },
+    "result_half": {
+      "template": "Её грудь стала легче, но всё ещё наполнена молоком как минимум наполовину.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts are at least half full, with room for more milk."
+      }
+    },
+    "result_full": {
+      "template": "Её грудь всё ещё полна молока.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts remain full even after milking."
       }
     }
   }

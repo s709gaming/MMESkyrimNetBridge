@@ -36,7 +36,7 @@
       }
     },
     "complete_pump": {
-      "template": "펌프는 {actor}에서 우유 흡입을 완료하여 더 가볍고 기분 좋게 상쾌하게 만듭니다. {result}",
+      "template": "펌프가 {actor}의 젖을 다 짰다. {result}",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the relief and erotic aftermath of the character finishing a milk pump."
@@ -71,14 +71,14 @@
       }
     },
     "complete_productive": {
-      "template": "{actor}는 생산적인 {method} 착유 세션을 완료했습니다. 우유는 추출되었지만 생산이나 사료 공급으로 인해 그녀의 우유 보유량은 줄어들지 않았습니다.",
+      "template": "{actor}의 착유가 끝났다({method}). 젖을 짰지만 젖의 양은 줄지 않았다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe completed milking that extracted milk even though production or feeding prevented a net reduction."
       }
     },
     "result_empty": {
-      "template": "완료되었을 때 그녀의 우유 비축량은 비어 있었습니다.",
+      "template": "가슴에 젖이 남아 있지 않아 가볍다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Add the recorded fact that the character's milk reserves were empty when milking finished."
@@ -92,10 +92,31 @@
       }
     },
     "completion_instruction": {
-      "template": "이 소스별 착유 경험과 그 여파에 대해 {actor}로 반응하세요. 새 세션이나 진행 중인 세션이 아닌 완료된 세션을 설명하세요.",
+      "template": "{actor}의 입장에서 착유 후 가슴의 느낌을 한마디로 표현한다.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her completed milking session, its method and recorded aftermath."
+      }
+    },
+    "result_light": {
+      "template": "가슴에 젖이 절반 미만으로 남아 가볍다.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts still hold some milk and feel light."
+      }
+    },
+    "result_half": {
+      "template": "가슴이 더 가벼워졌고 젖은 아직 절반 이상 차 있다.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts are at least half full, with room for more milk."
+      }
+    },
+    "result_full": {
+      "template": "가슴에는 여전히 젖이 가득하다.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts remain full even after milking."
       }
     }
   }

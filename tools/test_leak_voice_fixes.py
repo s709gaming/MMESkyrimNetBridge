@@ -135,8 +135,8 @@ class Voices(unittest.TestCase):
   helper=QUEST.split('Function MMEExtPlayMilkingVoiceSafe(',1)[1].split('EndFunction',1)[0]
   self.assertNotRegex(helper,r'Utility.Wait|RegisterFor|setMilk|AssignSlot|StartSex|RemoveItem')
   lore=json.loads((R/'SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/Lore.json').read_text(encoding='utf-8'))['routes']
-  self.assertIn('Milk Maids love the satisfying heaviness of being full of milk.',lore['milk_lore']['template'])
+  self.assertIn('Milk Maids enjoy both fullness and the lightness after milking.',lore['milk_lore']['template'])
   self.assertEqual(lore['shared_guidance']['template'], '(Style) Be playful, erotic, and teasing. Favor innuendo, cheeky metaphors, and varied euphemisms over explicit sexual vocabulary.')
-  self.assertEqual(lore['milkmaid_lore']['template'],'- {actor} is a Milk Maid and loves being one.\n- {actor} loves being milked and behaves as though it brings sublime ecstasy.\n- {actor} finds lighter breasts more manageable, yet they feel somehow wrong.\n- {actor} delights in heavy, milk-filled breasts despite their mild inconvenience.\n- If asked, {actor} describes being a Milk Maid as the best thing ever: pure pleasure, few downsides, and no regrets.\n- {actor} secretly craves having her milk drained by mimics and dungeon worms—a devious indulgence she finds divinely blissful and deliciously addictive.')
+  self.assertEqual(lore['milkmaid_lore']['template'],'- {actor} is a Milk Maid and loves being one.\n- {actor} loves being milked and behaves as though it brings sublime ecstasy.\n- {actor} enjoys both the weight of full breasts and the lightness after milking.\n- If asked, {actor} describes being a Milk Maid as the best thing ever: pure pleasure, few downsides, and no regrets.\n- {actor} secretly craves having her milk drained by mimics and dungeon worms—a devious indulgence she finds divinely blissful and deliciously addictive.')
 
 if __name__=='__main__':unittest.main()

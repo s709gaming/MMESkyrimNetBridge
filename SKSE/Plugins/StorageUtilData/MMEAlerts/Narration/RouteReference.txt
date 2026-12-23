@@ -58,6 +58,7 @@ Fullness.json
   build_milk_status_6: {actor}
   nearby_status_summary: {statuses}
   full_event: {actor}
+  active_leak: {actor}
 
 Lore.json
   milk_lore: (no placeholders)
@@ -93,6 +94,9 @@ Milking.json
   result_empty: (no placeholders)
   result_remaining: (no placeholders)
   completion_instruction: {actor}
+  result_light: (no placeholders)
+  result_half: (no placeholders)
+  result_full: (no placeholders)
 
 MilkMaidCreation.json
   narrate_milkmaid_created_1: {actor}

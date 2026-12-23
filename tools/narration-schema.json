@@ -220,6 +220,11 @@
       "tokens": [
         "actor"
       ]
+    },
+    "active_leak": {
+      "tokens": [
+        "actor"
+      ]
     }
   },
   "Lore": {
@@ -366,6 +371,15 @@
       "tokens": [
         "actor"
       ]
+    },
+    "result_light": {
+      "tokens": []
+    },
+    "result_half": {
+      "tokens": []
+    },
+    "result_full": {
+      "tokens": []
     }
   },
   "MilkMaidCreation": {

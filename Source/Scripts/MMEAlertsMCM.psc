@@ -2676,7 +2676,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Set the chance of a spoken reaction. At 0%, SkyrimNet can still record the event."))
         Return
     ElseIf option == fullHistoryOption
-        SetInfoText(MMELocalization.Text("Record when a Milk Maid becomes full and starts leaking. She must drop below full before it counts again."))
+        SetInfoText(MMELocalization.Text("Remember when a Milk Maid reaches full capacity."))
         Return
     EndIf
     If option == installedBackendOption
@@ -3072,7 +3072,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == skyrimNetStatusOption
         SetInfoText(MMELocalization.Text("Shows whether SkyrimNet.esp is active."))
     ElseIf option == skyrimNetMilkStatusesOption
-        SetInfoText(MMELocalization.Text("Include current milk amounts, fullness and confirmed leaking in each Milk Maid's SkyrimNet prompt. Current state takes precedence over older memories."))
+        SetInfoText(MMELocalization.Text("Show each Milk Maid's current fullness and briefly note when she feels lighter."))
     ElseIf option == milkFullNarrationOption
         SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate Milk Maid reaction at full capacity. Uses AI tokens."))
     ElseIf option == milkFullNarrationCooldownOption

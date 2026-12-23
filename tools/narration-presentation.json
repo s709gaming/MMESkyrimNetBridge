@@ -3902,6 +3902,60 @@
         "actor": "Name of the player who shouted."
       },
       "formatBadge": "Narration"
+    },
+    "Milking.result_light": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milking & Fullness",
+      "order": 109,
+      "title": "Below Half After Milking",
+      "description": "Her breasts still hold some milk and feel light.",
+      "badge": "Completion Text",
+      "shared": false,
+      "note": "",
+      "tokenHelp": {},
+      "formatBadge": "Narration"
+    },
+    "Milking.result_half": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milking & Fullness",
+      "order": 110,
+      "title": "Half or More After Milking",
+      "description": "Her breasts are at least half full, with room for more milk.",
+      "badge": "Completion Text",
+      "shared": false,
+      "note": "",
+      "tokenHelp": {},
+      "formatBadge": "Narration"
+    },
+    "Milking.result_full": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milking & Fullness",
+      "order": 111,
+      "title": "Still Full After Milking",
+      "description": "Her breasts remain full even after milking.",
+      "badge": "Completion Text",
+      "shared": false,
+      "note": "",
+      "tokenHelp": {},
+      "formatBadge": "Narration"
+    },
+    "Fullness.active_leak": {
+      "visible": true,
+      "section": "skyrimnet",
+      "feature": "Milking & Fullness",
+      "order": 112,
+      "title": "Visible Milk Leak",
+      "description": "Added to a fullness reaction only during a confirmed leak.",
+      "badge": "Event Text",
+      "shared": false,
+      "note": "",
+      "tokenHelp": {
+        "actor": "Affected character’s name."
+      },
+      "formatBadge": "Narration"
     }
   }
 }

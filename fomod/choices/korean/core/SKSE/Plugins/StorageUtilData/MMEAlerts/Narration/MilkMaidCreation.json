@@ -30,7 +30,7 @@
       }
     },
     "milkmaidCreatedMessage": {
-      "template": "{actor}가 밀크 메이드가 되었습니다! 이제 그녀의 가슴은 기분 좋게 무겁고, 꽉 차고, 희미한 전율을 느낍니다.",
+      "template": "{actor}는 이제 젖을 생산하는 밀크 메이드가 되었다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Tell SkyrimNet who became a Milk Maid."

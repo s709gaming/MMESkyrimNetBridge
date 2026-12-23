@@ -80,8 +80,16 @@ Int Function PublishSample(Actor target, Int epoch, MilkQUEST milk, Float lifeti
             ModEvent.PushFloat(eventHandle, percent)
             ModEvent.Send(eventHandle)
         EndIf
+        ; Consume once, even on a refill. Reuse this sample instead of scanning twice.
+        Float reported = StorageUtil.GetFloatValue(target, "MME.Source.PendingSample", -1.0)
+        If reported >= 0.0
+            StorageUtil.UnsetFloatValue(target, "MME.Source.PendingSample")
+        EndIf
+        If reported != current && previous > fullnessState && MMEPostMilking.Dropped(previous, fullnessState)
+            MMEPostMilking.ObserveDrop(target, current, maximum)
+        EndIf
     EndIf
-    If maximum <= 0.0
+    If maximum <= 0.0 || current < 0.0
         Return -1
     ElseIf current >= maximum
         Return 2

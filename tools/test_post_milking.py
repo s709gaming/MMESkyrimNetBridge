@@ -18,6 +18,7 @@ class Storage(Store):
  UnsetStringValue=Store.UnsetFloatValue
 class Actor:
  def __init__(self,name):self.name=name;self.dead=False;self.loaded=True;self.combat=False;self.scene=None
+ def GetFormID(self):return CastInt(id(self))
  def IsDeleted(self):return False
  def IsChild(self):return False
  def IsDead(self):return self.dead
@@ -36,6 +37,8 @@ class Publisher(unittest.TestCase):
   def saveEvent(content,origin,target):self.events.append((content,origin,target));return CastInt(self.result)
   def speak(content,origin,target):self.lines.append((content,origin,target));return CastInt(self.result)
   def request(*args):self.playerRequests.append(args);return 1
+  self.brief=[]
+  self.band=1
   self.ns={'StorageUtil':self.store,'JsonUtil':NS(GetIntValue=lambda f,k,d=0:self.settings.get(k,d),GetFloatValue=lambda f,k,d=0:self.settings.get(k,d)),
    'Utility':NS(GetCurrentRealTime=lambda:self.now,RandomInt=lambda a,b:self.roll),
    'SKSE':NS(GetPluginVersion=lambda p:1 if self.available else -1),
@@ -47,10 +50,16 @@ class Publisher(unittest.TestCase):
    'MMEDialogueKnowledge':NS(IsInstructionEcho=lambda s:'Narration instructions:' in s,Append=lambda s,a:s+' SHARED',ForRequest=lambda *args:'SHARED'),
    'Game':NS(GetPlayer=lambda:self.player,GetFormFromFile=lambda *args:object()),
    'StringUtil':NS(Find=lambda s,x:s.find(x),GetLength=len,Substring=lambda s,start:s[start:]),
-   'SkyrimNetApi':NS(RegisterPersistentEvent=saveEvent,DirectNarration=speak,SendCustomPromptToLLM=request,TriggerPlayerTTS=lambda s:self.tts.append(s) or 0),
+   'MMEActorPromptState':NS(GetFullnessState=lambda a:self.band),
+   'MMELocalization':NS(Text=lambda s:s),
+   'SkyrimNetApi':NS(RegisterShortLivedEvent=lambda *args:self.brief.append(args) or CastInt(0),RegisterPersistentEvent=saveEvent,DirectNarration=speak,SendCustomPromptToLLM=request,TriggerPlayerTTS=lambda s:self.tts.append(s) or 0),
    'Noop':lambda:None,'AlarmOnce':lambda *args:self.alarms.append(args)}
   source=re.sub(r'(?m)^\s*Trace\(.*$','    Noop()',SOURCE).replace(' as MMEAlertsController','').replace('MMEAlertsController bridge =','Actor bridge =')
-  for name,args in [('IntegrationBlock','target'),('NarrationBlock','target'),('RouteForMethod','method'),('RecordCompletion','target,sessionId,method,afterMilk,netRemoved,extracted'),('RecordFull','target'),('AcquireNarrationGate',''),('ReleaseNarrationGate','lockKey'),('NarrateLast','target'),('PlayPlayerLine','response,success')]:
+  self.ns['MMENarrationText'].Render=lambda s,k,v:s.replace('{'+k+'}',v)
+  actor=(R/'Source/Scripts/MMEActorPromptState.psc').read_text()
+  exec(translate('ClassifyFullness','current,maximum',actor),self.ns)
+  self.ns['MMEActorPromptState'].ClassifyFullness=self.ns['ClassifyFullness']
+  for name,args in [('Dropped','previous,nextState'),('SendDrop','target,amount,capacity'),('ObserveDrop','target,amount,capacity'),('ResultKey','amount,capacity'),('IntegrationBlock','target'),('NarrationBlock','target'),('RouteForMethod','method'),('RecordCompletion','target,sessionId,method,afterMilk,netRemoved,extracted'),('RecordFull','target'),('AcquireNarrationGate',''),('ReleaseNarrationGate','lockKey'),('NarrateLast','target'),('PlayPlayerLine','response,success')]:
    exec(translate(name,args,source),self.ns)
  def record(self,a,method=4,after=0,delta=10,extracted=1,token=1):
   self.store.SetIntValue(a,'MME.Source.LastSession',token)
@@ -59,13 +68,13 @@ class Publisher(unittest.TestCase):
   for method in range(6):
    a=Actor('NPC'+str(method));self.record(a,method)
    content,origin,target=self.events[-1];self.assertIs(origin,a);self.assertIsNone(target)
-   self.assertIn('empty at completion',content)
+   self.assertIn('empty of milk',content)
    self.ns['NarrateLast'](a);self.assertIs(self.lines[-1][1],a)
    self.now+=120
   self.assertIn('Living tendrils',self.events[4][0]);self.assertIn('Dwemer mechanism',self.events[5][0])
  def test_partial_productive_failed_and_duplicate(self):
   a=Actor('Lydia');self.record(a,after=3);self.assertIn('Some milk remained',self.events[-1][0])
-  self.record(a,after=20,delta=-10,token=2);self.assertIn('no net reduction',self.events[-1][0]);self.assertNotIn('empty',self.events[-1][0])
+  self.record(a,after=20,delta=-10,token=2);self.assertIn('without reducing',self.events[-1][0]);self.assertNotIn('empty',self.events[-1][0])
   self.record(a,extracted=0,token=3);self.assertEqual(len(self.events),2)
   self.ns['NarrateLast'](a);self.assertEqual(self.lines,[])
   self.record(a,token=4);self.record(a,token=4);self.assertEqual(len(self.events),3)
@@ -81,8 +90,48 @@ class Publisher(unittest.TestCase):
   self.now+=120;self.record(a,token=5);self.ns['NarrateLast'](a);self.ns['NarrateLast'](a);self.assertEqual(len(self.lines),2)
  def test_full_history_does_not_require_narration(self):
   for a in [Actor('Player'),Actor('NPC')]:self.ns['RecordFull'](a)
-  self.assertEqual(len(self.events),2);self.assertTrue(all('began leaking' in e[0] for e in self.events));self.assertEqual(self.lines,[])
+  self.assertEqual(len(self.events),2);self.assertTrue(all('capacity' in e[0] and 'leak' not in e[0] for e in self.events));self.assertEqual(self.lines,[])
   self.settings['enableSkyrimNetFullEvents']=0;self.ns['RecordFull'](Actor('Third'));self.assertEqual(len(self.events),2)
+ def test_results_and_drop_boundaries(self):
+  for i,(amount,expected) in enumerate([(0,'empty'),(.01,'light'),(4.99,'light'),(5,'half'),(9.99,'half'),(10,'full'),(11,'full')]):
+   a=Actor(str(i));self.store.SetFloatValue(a,'MME.MilkMaid.MilkMaximum',10)
+   self.record(a,after=amount)
+   self.assertIn(self.data['Milking']['result_'+expected]['template'],self.events[-1][0])
+  pairs={(4,3),(4,2),(4,1),(4,0),(3,1),(3,0),(2,1),(2,0),(1,0)}
+  for old in range(-1,5):
+   for new in range(-1,5):self.assertEqual(self.ns['Dropped'](old,new),(old,new) in pairs)
+ def test_relief_is_brief_named_and_actor_local(self):
+  a=Actor('Hulda');b=Actor('Ysolda');observe=self.ns['ObserveDrop']
+  for actor,amount,band in [(a,5,2),(b,1,1),(a,0,0)]:
+   self.band=band;observe(actor,amount,10)
+   self.assertEqual(self.brief[-1][4:6],(15000,actor))
+   self.assertIn(actor.name,self.brief[-1][2])
+   self.assertEqual(self.brief[-1][3],self.brief[-1][2])
+  self.assertEqual(self.brief[0][0],self.brief[2][0]);self.assertNotEqual(self.brief[0][0],self.brief[1][0])
+  self.assertEqual(len(self.brief),3);self.assertEqual(self.lines+self.events,[])
+  observe(b,2,10)
+  for key in ('MME.Source.Active','MME.TrapMilk.Active'):
+   self.store.SetIntValue(b,key,1);observe(b,0,10);self.store.UnsetIntValue(b,key)
+  # A new drop soon after a completed session must still reach the scene.
+  self.record(a);self.store.SetFloatValue(a,'MME.Source.LastAfter',0);observe(a,0,10)
+  self.assertEqual(len(self.brief),4)
+  self.settings['enableSkyrimNetMilkStatuses']=0;observe(b,0,10)
+  self.assertEqual(len(self.brief),4)
+ def test_opening_is_short_and_local_to_one_maid(self):
+  bridge=(R/'Source/Scripts/MMEAlertsSkyrimNet.psc').read_text()
+  body=bridge.split('Function SendMilkingEvent(',1)[1].split('EndFunction',1)[0]
+  self.assertIn('"mme_milking_" + milkMaid.GetFormID()',body)
+  self.assertIn('eventType == "milking_start" && ttlMs > 8000',body)
+  self.assertIn('ttlMs = 8000',body)
+ def test_leak_claim_requires_effect(self):
+  bridge=(R/'Source/Scripts/MMEAlertsSkyrimNet.psc').read_text()
+  for fn in ('NarrateMilkFull','NarrateMilkHalfFull'):
+   body=bridge.split('Function '+fn+'(',1)[1].split('EndFunction',1)[0]
+   self.assertIn('"active_leak"',body.split('If MMEExtensionsAPI.IsMilkLeaking(milkMaid)',1)[1].split('EndIf',1)[0])
+   self.assertEqual(body.count('DirectNarration('),1)
+  for key,entry in self.data['Fullness'].items():
+   if key!='active_leak':self.assertNotIn('leaking',entry['template'])
+  self.assertNotIn('full',self.data['MilkMaidCreation']['milkmaidCreatedMessage']['template'])
  def test_optional_disabled_busy_stale_and_api_failure(self):
   for attr in ['available','master']:
    a=Actor(attr);setattr(self,attr,False);self.record(a);self.ns['NarrateLast'](a);self.assertEqual(self.events,[]);setattr(self,attr,True)

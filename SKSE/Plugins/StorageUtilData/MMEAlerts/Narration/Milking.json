@@ -36,7 +36,7 @@
       }
     },
     "complete_pump": {
-      "template": "The pump finishes drawing milk from {actor}, leaving her lighter and pleasantly refreshed. {result}",
+      "template": "The pump finished drawing milk from {actor}. {result}",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the relief and erotic aftermath of the character finishing a milk pump."
@@ -71,14 +71,14 @@
       }
     },
     "complete_productive": {
-      "template": "{actor} completed a productive {method} milking session. Milk was extracted, but production or feeding left no net reduction in her reserves.",
+      "template": "{actor} finished milking ({method}). Milk was drawn without reducing her supply.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe completed milking that extracted milk even though production or feeding prevented a net reduction."
       }
     },
     "result_empty": {
-      "template": "Her milk reserves were empty at completion.",
+      "template": "Her breasts are empty of milk and feel light.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Add the recorded fact that the character's milk reserves were empty when milking finished."
@@ -92,10 +92,31 @@
       }
     },
     "completion_instruction": {
-      "template": "React as {actor} to this source-specific milking experience and its aftermath. Describe the completed session, not a new or ongoing one.",
+      "template": "As {actor}, give one short reaction to how your breasts feel after milking.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her completed milking session, its method and recorded aftermath."
+      }
+    },
+    "result_light": {
+      "template": "Her breasts are less than half full of milk and feel light.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts still hold some milk and feel light."
+      }
+    },
+    "result_half": {
+      "template": "Her breasts feel lighter and are still at least half full of milk.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts are at least half full, with room for more milk."
+      }
+    },
+    "result_full": {
+      "template": "Her breasts are still full of milk.",
+      "_authoring": {
+        "format": "Narration. Describe the result of milking.",
+        "intent": "Her breasts remain full even after milking."
       }
     }
   }

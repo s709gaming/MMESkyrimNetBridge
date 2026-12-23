@@ -22,7 +22,7 @@ class KnowledgePack(unittest.TestCase):
         self.assertLessEqual(len(entry['content']), 4000)
         for label in ('Context', 'Tone', 'Milk', 'Society', 'Treatment', 'Becoming a Milk Maid',
                       'Enchanted Milking Armor', 'New Enchanted Milking Armor Reaction',
-                      'Being Milked', 'Fullness Paradox'):
+                      'Being Milked', 'Fullness and Relief'):
             self.assertIn('**' + label + ':**', entry['content'])
         self.assertIn('Silly, sexy, humorous.', entry['content'])
         self.assertNotIn('{actor}', entry['content'])

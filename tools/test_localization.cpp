@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
     const auto localized = L::Load(root);
     require(localized.language == language && localized.error.empty());
     require(localized.strings.at(L::Fold("General")) != "General");
-    require(localized.defaults.size() == 255);
+    require(localized.defaults.size() == 259);
     for (const auto* tier : {"empty", "below_half", "half_to_full", "full"})
         require(localized.defaults.at(std::string("ActorStatus.") + tier) == "");
     L::Current() = localized;

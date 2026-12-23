@@ -15,9 +15,9 @@ callback functions remain callable for compatibility, not used by templates.
 
 The character prompt names the Milk Maid and describes her current breast milk
 and weight in one sentence. Empty and below half both feel light. Half or more
-feels heavier. At capacity or above, the prompt says full. Missing amounts or
+leaves room for more milk. At capacity or above, the prompt says full. Missing amounts or
 invalid capacity omit the sentence. Optional flavor in ActorStatus.json follows
-the sentence and defaults to blank. This update adds no events or speech requests.
+the sentence and defaults to blank. The status itself asks for no speech.
 
 ## Initialization, update and cleanup
 
@@ -82,4 +82,7 @@ previews, conversion/removal, equipment, leaks and both optional scene backends.
 - This is request-content enrichment, not permanent biography editing or a pre-speech callback. DirectNarration content can remain in Skyrim.Net event history; there is no strict promise that the knowledge can never influence later conversation. No world-knowledge database writes or temporary global actor flags are used.
 - Existing narration switches/cooldowns and Skyrim.Net absence guards remain authoritative. Sparse master-gated traces identify route, known/automatic speaker and composed character count without logging full lore. Empty lore after normal fallback raises a deduplicated alarm independently of routine logging.
 - Runtime acceptance requires installed matched source/PEX/template files: actual NPC, automatic speaker, player-only custom generation, edited lore, identity preservation, queue overlap, disabled/absent dependency, save/reload and rendered request inspection. Text composition does not guarantee model compliance with the desired tone.
-- Existing saves with an older Lore.json resolve a missing shared_guidance entry through compiled defaults. Personal overrides remain authoritative: existing customized event prose is not silently replaced. Reset selected entries in the narration editor to adopt shorter defaults. Full-capacity narration says full and leaking, reflecting the current gameplay rule; half-full does not imply leaking. No leak mechanics were changed.
+- Existing saves with an older Lore.json resolve a missing shared_guidance entry through compiled defaults. Personal overrides remain authoritative: existing customized event prose is not silently replaced. Reset selected entries in the narration editor to adopt shorter defaults. Fullness history records the crossing. A spoken reaction mentions leaking only when an active spell or equipped spray confirms it. Milk FX requests alone cannot confirm a leak.
+- Each Maid’s session start stays in recent events for at most eight seconds.
+- Milking completion records the final milk level once. Other drops use a short update per Maid that expires after 15 seconds. The live status always reads the current amount and capacity.
+- SkyrimNet 1.4.2 shows event data in Recent Events. Supply the same plain sentence in both fields. Check the rendered prompt as well as the return code.

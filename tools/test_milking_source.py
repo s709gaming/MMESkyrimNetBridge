@@ -76,6 +76,8 @@ class Tracking(unittest.TestCase):
         self.assertEqual(self.store.GetFormValue(player,'MME.Source.LastEquipment'),'pump')
         self.assertTrue(self.ns['WasMilkRemoved'](player));self.assertEqual(self.ns['GetLastNetMilkRemoved'](player),8)
         self.assertEqual(self.store.GetFloatValue(player,'MME.Source.LastAfter'),2)
+        self.assertEqual(self.store.GetFloatValue(player,'MME.Source.PendingSample'),2)
+        self.assertFalse(self.store.HasFloatValue(npc,'MME.Source.PendingSample'))
         self.assertEqual(self.completions[-1],(player,p,2,2,8,1))
         self.ns['Complete'](npc,n,0,0,0);self.assertFalse(self.ns['WasMilkRemoved'](npc))
     def test_duplicate_late_and_interrupted(self):

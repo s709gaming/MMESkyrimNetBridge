@@ -38,13 +38,15 @@ class NarrationContracts(unittest.TestCase):
             if name == 'RegisterShortLivedEvent':
                 # Retire only milestone and polled milk/armor state, retaining drink/milking events.
                 self.assertEqual(len(calls),5)
-                calls=calls[3:]
+                # Recent events render the data argument as text.
+                calls=[c.replace('content, "{}",', 'content, content,') for c in calls[3:]]
             expected=re.findall(r'SkyrimNetApi\.'+name+r'\([^\n]*',baseline_source)
             if name=='RegisterShortLivedEvent':
+                self.assertTrue(all(', "{}",' not in call for call in expected))
                 expected=[call for call in expected if '"mme_hidden_armor_"' not in call]
                 # A verified service adds one short memory alongside the original drink and milking events.
                 calls=[call for call in calls if '"mme_hidden_armor_"' not in call]
-                calls.append('SkyrimNetApi.RegisterShortLivedEvent("mme_service_" + wearer.GetFormID() + "_" + speaker.GetFormID(), "mme_service", text, "{}", 120000, speaker, wearer)')
+                calls.append('SkyrimNetApi.RegisterShortLivedEvent("mme_service_" + wearer.GetFormID() + "_" + speaker.GetFormID(), "mme_service", text, text, 120000, speaker, wearer)')
             self.assertEqual(expected,calls,name)
     def test_patron_closing_line_voices_the_visible_text(self):
         body=self.source.split('Function VoicePatronClosingLine(',1)[1].split('EndFunction',1)[0]

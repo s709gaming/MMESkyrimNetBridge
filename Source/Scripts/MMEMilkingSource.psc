@@ -153,6 +153,10 @@ Function Finish(Actor target, Int sessionId, Int bottles, Int boobgasms, Int cum
     StorageUtil.SetFloatValue(target, "MME.Source.LastFinishedDays", finishedDay)
     StorageUtil.SetFormValue(target, "MME.Source.LastEquipment", StorageUtil.GetFormValue(target, "MME.Source.Equipment"))
     StorageUtil.SetIntValue(target, "MME.Source.LastSession", sessionId)
+    ; The next fullness change can already be covered by this completion.
+    If afterMilk < beforeMilk
+        StorageUtil.SetFloatValue(target, "MME.Source.PendingSample", afterMilk)
+    EndIf
     ClearActive(target)
     Trace("COMPLETE | actor=" + target + " | session=" + sessionId + " | method=" + MethodName(method) + " | bottles=" + bottles + " | milkRemoved=" + removed + " | before=" + beforeMilk + " | after=" + afterMilk)
     If journeyDay >= 0

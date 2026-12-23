@@ -30,28 +30,28 @@
       }
     },
     "narrate_milk_full_1": {
-      "template": "{actor}는 우유 용량이 가득 차서 우유가 새고 있습니다.",
+      "template": "{actor}의 가슴은 젖이 가득 차 무겁다.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the named Milk Maid reaching full milk capacity."
       }
     },
     "narrate_milk_half_full_1": {
-      "template": "{actor}는 전체 우유 용량의 절반입니다.",
+      "template": "{actor}의 가슴은 젖이 절반 이상 차 있다.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the named Milk Maid reaching half milk capacity."
       }
     },
     "build_restrained_capacity_content_1": {
-      "template": "{actor}는 팔을 묶은 채 우유가 가득 차고 새어 나옵니다.",
+      "template": "{actor}의 가슴은 젖으로 가득하고 양팔은 묶여 있다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Guide a reaction to the affected Milk Maid becoming full while her arms are restrained."
       }
     },
     "build_restrained_capacity_content_2": {
-      "template": "{actor}는 팔을 고정한 채 전체 우유 용량의 절반 정도입니다.",
+      "template": "{actor}의 가슴은 젖이 절반 이상 차 있고 양팔은 묶여 있다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Guide a reaction to the affected Milk Maid becoming half full while her arms are restrained."
@@ -107,10 +107,17 @@
       }
     },
     "full_event": {
-      "template": "{actor}는 우유 용량이 가득 차고 새기 시작하여 기분 좋게 넘치는 충만감을 즐겼습니다.",
+      "template": "{actor}의 가슴에 젖이 가득 찼다.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Record the character's full-capacity event as context for later narration."
+      }
+    },
+    "active_leak": {
+      "template": "{actor}의 가슴에서 젖이 새고 있다.",
+      "_authoring": {
+        "format": "Narration. Describe the current milk effect.",
+        "intent": "Added to a fullness reaction only during a confirmed leak."
       }
     }
   }
