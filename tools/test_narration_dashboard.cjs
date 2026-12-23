@@ -232,7 +232,11 @@ async function open(id){const card=elements['editor-list'].children.find(c=>c.at
  // Real editor controls save a blank flavor, reload it unchanged, then reset it.
  for(const id of ['ActorStatus.empty','ActorStatus.below_half','ActorStatus.half_to_full','ActorStatus.full']){
   elements['editor-search'].value=id;elements['editor-search'].listeners.input();
-  let flavor=await open(id),input=descendants(flavor,'textarea')[0];input.value='';input.listeners.input();
+  assert.strictEqual(bases[id],'');
+  // A player may still supply their own base text and clear it in the editor.
+  bases[id]='Custom status flavor.';
+  let flavor=await open(id),input=descendants(flavor,'textarea')[0];assert.strictEqual(input.value,bases[id]);
+  input.value='';input.listeners.input();
   assert(!elements['editor-save'].disabled);elements['editor-save'].listeners.click();await settle();assert.strictEqual(saved[id],'');
   elements['editor-reload'].listeners.click();elements['confirm-accept'].listeners.click();await settle();
   flavor=await open(id);assert.strictEqual(descendants(flavor,'textarea')[0].value,'');

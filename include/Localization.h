@@ -65,7 +65,12 @@ namespace MME::Localization {
             for (auto part : MME::Narration::kCatalogParts) bytes += part;
             const auto entries = nlohmann::json::parse(bytes).at("entries");
             if (entries.size() != data.defaults.size()) throw std::runtime_error("Incomplete Localized narration defaults");
-            for (const auto& [id, meta] : entries.items()) ValidateValue(meta.at("default"), data.defaults.at(id));
+            for (const auto& [id, meta] : entries.items()) {
+                const auto& value = data.defaults.at(id);
+                // Optional flavor can be blank. Required translations still need text.
+                if (value == "" && meta.value("allowEmpty", false)) continue;
+                ValidateValue(meta.at("default"), value);
+            }
             data.language = language;
         } catch (const std::exception& error) {
             data = Data{};

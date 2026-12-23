@@ -12,28 +12,28 @@
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for empty breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "Когда грудь легче, двигаться проще, но ей не хватает прежней пышности."
+      "template": ""
     },
     "below_half": {
       "_authoring": {
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for below half breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "Пока совсем немного. Места ещё вдоволь."
+      "template": ""
     },
     "half_to_full": {
       "_authoring": {
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for half to full breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "Молока всё больше. Грудь наливается приятной, успокаивающей тяжестью."
+      "template": ""
     },
     "full": {
       "_authoring": {
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for full breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "Приятная тяжесть в груди — вот бы теперь стало полегче…"
+      "template": ""
     },
     "soreness_1": {
       "_authoring": {

@@ -781,16 +781,16 @@ String Function Template(String fileKey, String routeKey, Int index = 0) Global
         Return MMELocalization.Text("The Milk Chorus thunders from {actor}'s lips! This rollicking Nordic Thu'um magically stirs a mischievous thirst for milk, and a giggling, bawdy breastfeeding party begins!")
     EndIf
     If fileKey == "ActorStatus" && routeKey == "empty"
-        Return MMELocalization.Text("Their lighter weight feels manageable, though she misses her generous bounty.")
+        Return ""
     EndIf
     If fileKey == "ActorStatus" && routeKey == "below_half"
-        Return MMELocalization.Text("A modest little bounty, with room for more.")
+        Return ""
     EndIf
     If fileKey == "ActorStatus" && routeKey == "half_to_full"
-        Return MMELocalization.Text("Her growing bounty carries a delicious, comforting weight.")
+        Return ""
     EndIf
     If fileKey == "ActorStatus" && routeKey == "full"
-        Return MMELocalization.Text("A delightfully heavy bounty, ready for sweet relief.")
+        Return ""
     EndIf
     If fileKey == "ActorStatus" && routeKey == "soreness_1"
         Return MMELocalization.Text("{actor}'s breasts feel comfortable. Her girls have had their beauty sleep.")

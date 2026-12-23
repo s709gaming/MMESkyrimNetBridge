@@ -18,6 +18,8 @@ int main(int argc, char** argv) {
     require(localized.language == language && localized.error.empty());
     require(localized.strings.at(L::Fold("General")) != "General");
     require(localized.defaults.size() == 255);
+    for (const auto* tier : {"empty", "below_half", "half_to_full", "full"})
+        require(localized.defaults.at(std::string("ActorStatus.") + tier) == "");
     L::Current() = localized;
     MME::Narration::Store store(fixture / "personal", fs::path(root).parent_path().parent_path() / "Narration/Lore.json", "English fallback");
     auto call = [&](nlohmann::json request) {
@@ -39,7 +41,12 @@ int main(int argc, char** argv) {
     { std::ofstream out(fixture / "Active.json"); out << nlohmann::json{{"schemaVersion",1},{"language",language}}; }
     require(!L::Load(fixture.string() + "/").error.empty());
     fs::copy_file(fs::path(root) / (language + ".json"), fixture / (language + ".json"), fs::copy_options::overwrite_existing);
-    fs::copy_file(fs::path(root) / (language + ".catalog.json"), fixture / (language + ".catalog.json"), fs::copy_options::overwrite_existing);
+    const auto catalogPath = fixture / (language + ".catalog.json");
+    auto broken = localized.defaults;
+    broken["Lore.shared_guidance"] = "";
+    { std::ofstream out(catalogPath); out << broken; }
+    require(!L::Load(fixture.string() + "/").error.empty());
+    { std::ofstream out(catalogPath); out << localized.defaults; }
     auto invalid = L::Read((fixture / (language + ".json")).string());
     invalid["strings"]["Hello {actor}"] = "Привет";
     { std::ofstream out(fixture / (language + ".json")); out << invalid; }

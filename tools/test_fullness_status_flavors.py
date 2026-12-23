@@ -5,6 +5,18 @@ import sys,unittest,json,re
 R=Path(__file__).resolve().parents[1];sys.path.insert(0,str(R/'tools'))
 from test_tentacle_tiers import translate
 class Tests(unittest.TestCase):
+ def test_stock_status_uses_only_the_named_live_sentence(self):
+  path='SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/ActorStatus.json'
+  packs=[R/'fomod/choices'/lang/'core' for lang in ('chinese','korean','russian')]
+  for root in [R,*packs]:
+   routes=json.loads((root/path).read_text(encoding='utf-8-sig'))['routes']
+   for key in ['empty','below_half','half_to_full','full']:
+    self.assertEqual(routes[key]['template'],'',(root,key))
+
+ def test_blank_fallback_skips_translation(self):
+  from generate_narration_defaults import localized
+  self.assertEqual(localized(''),'""')
+  self.assertEqual(localized('Text.'),'MMELocalization.Text("Text.")')
  def test_all_flavors_publish_and_clear_without_actor_state_mutation(self):
   store={};values={k:k+' flavor' for k in ['empty','below_half','half_to_full','full']}
   ns=dict(StorageUtil=NS(SetStringValue=lambda actor,key,v:store.update({(actor,key):v})),MMENarrationText=NS(GetRaw=lambda f,k:values[k]),MMELog=NS(MasterDiagnostic=lambda *a:None))

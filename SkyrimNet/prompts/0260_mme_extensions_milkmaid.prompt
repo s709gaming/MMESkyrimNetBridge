@@ -39,13 +39,13 @@ Use MMEShare when handing over all unpaid earnings to the player.
 {% set milk_max = papyrus_util("GetFloatValue", actorUUID, "MME.MilkMaid.MilkMaximum", -1.0) %}
 {% if milk_known and capacity_known and milk_now >= 0 and milk_max > 0 %}
 {% if milk_now == 0 %}
-{{ actor_name }}'s breasts are empty. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.empty", "") }}
+{{ actor_name }}'s breasts feel light and contain no milk. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.empty", "") }}
 {% else if milk_now >= milk_max %}
-{{ actor_name }}'s breasts are full. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.full", "") }}
+{{ actor_name }}'s breasts are full of milk and feel heavy. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.full", "") }}
 {% else if milk_now >= milk_max * 0.5 %}
-{{ actor_name }}'s breasts are at least half full. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.half_to_full", "") }}
+{{ actor_name }}'s breasts are at least half full of milk and feel heavier. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.half_to_full", "") }}
 {% else %}
-{{ actor_name }}'s breasts are under half full. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.below_half", "") }}
+{{ actor_name }}'s breasts are less than half full of milk and feel light. {{ papyrus_util("GetStringValue", "none", "MME.Prompt.FullnessFlavor.below_half", "") }}
 {% endif %}
 {% endif %}
 {% endif %}

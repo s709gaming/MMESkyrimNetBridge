@@ -13,6 +13,12 @@ Registration's old public function name remains as a compatibility entry point,
 but now initializes direct state and never calls RegisterDecorator. Legacy public
 callback functions remain callable for compatibility, not used by templates.
 
+The character prompt names the Milk Maid and describes her current breast milk
+and weight in one sentence. Empty and below half both feel light. Half or more
+feels heavier. At capacity or above, the prompt says full. Missing amounts or
+invalid capacity omit the sentence. Optional flavor in ActorStatus.json follows
+the sentence and defaults to blank. This update adds no events or speech requests.
+
 ## Initialization, update and cleanup
 
 - Initialization/save load increments a global generation, invalidating prior

@@ -12,28 +12,28 @@
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for empty breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "胸前轻了，行动倒是方便，她却有点怀念那沉甸甸的分量。"
+      "template": ""
     },
     "below_half": {
       "_authoring": {
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for below half breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "眼下只是小有收获，还装得下更多。"
+      "template": ""
     },
     "half_to_full": {
       "_authoring": {
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for half to full breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "乳汁渐丰，胸前添了一份令人安心的沉甸甸的暖意。"
+      "template": ""
     },
     "full": {
       "_authoring": {
         "format": "Narration. Third-person actor status flavor after a fixed current-fullness sentence; not spoken dialogue or instructions.",
         "intent": "Brief, playful flavor for full breasts. Do not contradict fullness or invent leaking, milking, growth, or a need for attention. Blank is allowed."
       },
-      "template": "胸前沉甸甸的，真盼着那一阵舒畅。"
+      "template": ""
     },
     "soreness_1": {
       "_authoring": {

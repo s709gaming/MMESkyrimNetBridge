@@ -80,13 +80,37 @@ int main(int argc,char** argv){
   }
   controls=false;lacks(render(),"Milk Maid duty:");controls=true;
   order=-1;lacks(render(),"Milk Maid duty:");order=0;
-  has(render(),"NPC 1's breasts are empty. Empty flavor.");lacks(render(),"0.0/8.0");lacks(render(),"Decorator metadata");
-  for(double value:{0.0001,0.25,3.99}){actor["milk"]=value;has(render(),"are under half full. Low flavor.");lacks(render(),"Empty flavor.");}
-  for(double value:{4.0,7.99}){actor["milk"]=value;has(render(),"are at least half full. Half flavor.");}
-  for(double value:{8.0,10.0}){actor["milk"]=value;has(render(),"are full. Full flavor.");lacks(render(),"%");lacks(render(),"leaking");}
-  flavors["full"]="Edited full flavor.";has(render(),"are full. Edited full flavor.");
-  flavors["full"]="";has(render(),"breasts are full.");lacks(render(),"Edited full flavor.");
-  actor["milk"]=0.0;has(render(),"are empty. Empty flavor.");lacks(render(),"are full.");
+  // Follow one actor through filling, milking and the first trace of milk.
+  auto custom=flavors;
+  for(auto& value:flavors)value="";
+  actor["context"]["name"]="Hulda";
+  auto checkMilk=[&](double milk,const std::string& status){
+   actor["milk"]=milk;reads=0;
+   auto text=render();
+   const std::string prefix="Hulda's breasts ";
+   auto pos=text.find(prefix);
+   has(text,prefix+status);
+   if(reads!=2 || text.find(prefix,pos+1)!=std::string::npos)
+    throw std::runtime_error("expected one current status and one milk/capacity pair");
+   lacks(text,"%");lacks(text,"leaking");lacks(text,"Decorator metadata");
+  };
+  const auto light="are less than half full of milk and feel light.";
+  checkMilk(0,"feel light and contain no milk.");
+  for(double value:{0.0001,0.24,0.8,1.6,3.99})checkMilk(value,light);
+  for(double value:{4.0,7.99})checkMilk(value,"are at least half full of milk and feel heavier.");
+  for(double value:{8.0,10.0})checkMilk(value,"are full of milk and feel heavy.");
+  checkMilk(0,"feel light and contain no milk.");
+  checkMilk(0.24,light);lacks(render(),"heavy");
+  actor["max"]=20.0;checkMilk(8.0,light);
+  actor.erase("max");lacks(render(),"breasts");
+  reset(1);flavors=custom;
+  has(render(),"NPC 1's breasts feel light and contain no milk. Empty flavor.");
+  actor["milk"]=0.24;has(render(),"feel light. Low flavor.");lacks(render(),"Empty flavor.");
+  actor["milk"]=4.0;has(render(),"feel heavier. Half flavor.");
+  actor["milk"]=8.0;has(render(),"feel heavy. Full flavor.");
+  flavors["full"]="Edited full flavor.";has(render(),"feel heavy. Edited full flavor.");
+  flavors["full"]="";has(render(),"feel heavy.");lacks(render(),"Edited full flavor.");
+  actor["milk"]=0.0;has(render(),"contain no milk. Empty flavor.");lacks(render(),"are full.");
   actor.erase("milk");lacks(render(),"breasts");
   actor["milk"]=0.0;actor["max"]=0.0;lacks(render(),"breasts");
   actor["max"]=8.0;actor["milk"]=-1.0;lacks(render(),"breasts");

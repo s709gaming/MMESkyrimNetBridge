@@ -145,7 +145,9 @@ int main(int argc, char** argv)
             auto values=store.Values(id);Check(values.size()==2 && values[1].empty(),"blank override retained as value, not reset");
             Call(store,{{"operation","load"}});values=store.Values(id);Check(values.size()==2 && values[1].empty(),"blank flavor survives reload");
             flavorStart=Call(store,{{"operation","saveBatch"},{"revision",Call(store,{{"operation","load"}})["revision"]},{"changes",{{id,nullptr}}}});
-            auto restored=store.Values(id);Check(flavorStart["ok"]==true && restored.size()==2 && !restored[1].empty(),"reset restores base flavor");
+            auto restored=store.Values(id);
+            const std::string expected=id=="ActorStatus.full" ? "Custom base full flavor." : "";
+            Check(flavorStart["ok"]==true && restored==std::vector<std::string>{"string",expected},"reset restores custom or blank base flavor");
             std::string mixed=id;std::transform(mixed.begin(),mixed.end(),mixed.begin(),[](unsigned char ch){return static_cast<char>(std::toupper(ch));});
             Check(store.Values(mixed)==restored,"Papyrus case folding resolves exact flavor entry");
         }

@@ -83,7 +83,8 @@ class NarrationContracts(unittest.TestCase):
                 for text in value if isinstance(value,list) else [value]:
                     self.assertEqual(defaults.tokens(text),set(meta['tokens']))
                     self.assertFalse(re.search(r'[{}]',re.sub(r'\{[^{}]+\}','',text)))
-                    self.assertTrue(text.strip())
+                    if not meta.get('allowEmpty', False):
+                        self.assertTrue(text.strip(), f'{file}.{route}')
     def test_read_only_normal_path_and_single_pass(self):
         normal=self.helper
         self.assertNotIn('ImportLegacy(',normal)
