@@ -1,3 +1,4 @@
+#include "../include/MilkSurvival.h"
 #include "../include/ToolBridge.h"
 #include <RE/B/BSAudioManager.h>
 #include <RE/B/BGSSoundDescriptorForm.h>
@@ -1859,6 +1860,7 @@ namespace
         if (message->type == SKSE::MessagingInterface::kDataLoaded) {
             MME::NarrationEditor::Invalidate();
             InitializeSocialVenueForms();
+            MME::MilkSurvival::Initialize(gMasterTraceEnabled.load());
             MME::MovementPlayback::Initialize();
             LifecycleEventSink::GetSingleton()->Register();
             MME::DwemerAttachments::Initialize();

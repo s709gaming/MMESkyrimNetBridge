@@ -1,6 +1,7 @@
 """Build the SE copies the installer selects automatically. Never edit the inputs."""
 from hashlib import sha256
 from pathlib import Path
+from milk_recipes import milk_ids, pasteurize
 import argparse
 import struct
 
@@ -79,6 +80,12 @@ if __name__ == '__main__':
         if target.resolve() == source.resolve():
             raise ValueError('Refusing to replace the original')
         converted = convert(key, source.read_bytes())
+        if key == HF:
+            ids = milk_ids((args.original / MAIN).read_bytes())
+            if set(ids) != set(milk_ids((args.stage / 'fomod/choices' / OSTIM).read_bytes())):
+                raise ValueError('Milk lists differ between frameworks')
+            converted = pasteurize(converted, ids)
+            print(f'[Pasteurization] {len(ids)} milks, 4 original recipes, {len(ids)-4} added')
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(converted)
         print('SE copy ready:', key)

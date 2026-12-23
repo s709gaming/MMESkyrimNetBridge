@@ -1,5 +1,6 @@
 """Check the files players actually get, including upgrades with the patch disabled."""
 from itertools import product
+from milk_recipes import pasteurize, milk_ids
 from pathlib import Path
 import struct
 import sys
@@ -53,6 +54,45 @@ def check_plugin(key, original, result):
     assert changes == (10 if key == PUMPS else int(key != HF)), key
 
 
+def check_recipes(original, result, variants):
+    ids = milk_ids(variants[0])
+    assert len(ids) == 197 and set(ids) == set(milk_ids(variants[1]))
+    # Survival recognizes food. Check every bottle on both animation setups.
+    for data in variants:
+        foods = {fid for sig, fid, body in records(data) if sig == b'ALCH'
+                 and struct.unpack_from('<I', dict(fields(body))[b'ENIT'], 4)[0] & 2}
+        assert set(ids) <= foods, set(ids) - foods
+    assert result == pasteurize(convert(HF, original), ids)
+    # Only the record count and next free ID change in the file header data.
+    assert next(records(result))[2][18:] == next(records(original))[2][18:]
+    list(headers(result, True))
+    assert struct.unpack_from('<I', result, 34)[0] == len(ids) + 1
+    old = {fid: dict(fields(body)) for sig, fid, body in records(original) if sig == b'COBJ'}
+    assert len(old) == 4
+    seen, ingredients = set(), set()
+    for sig, fid, body in records(result):
+        if sig == b'TES4':
+            continue
+        assert sig == b'COBJ' and fid not in seen
+        seen.add(fid)
+        parts = list(fields(body))
+        recipe = dict(parts)
+        assert len(parts) == len(recipe) == 7
+        if fid in old:
+            assert all(recipe[k] == v for k,v in old[fid].items())
+        item, qty = struct.unpack('<II', recipe[b'CNTO'])
+        assert item >> 24 == 2 and qty == 1
+        ingredients.add(item & 0xffffff)
+        assert struct.unpack('<I', recipe[b'COCT']) == (1,)
+        assert struct.unpack('<I', recipe[b'CNAM']) == (0x01003534,)
+        assert struct.unpack('<H', recipe[b'NAM1']) == (1,)
+        assert struct.unpack('<I', recipe[b'BNAM']) == (0xa5cb3,)
+        assert struct.unpack('<B3xfH2xIIIII', recipe[b'CTDA']) == (96, 1., 47, item, 0, 0, 0, 0xffffffff)
+    assert old.keys() <= seen and len(seen) == len(ids) and ingredients == set(ids)
+    assert struct.unpack_from('<I', result, 38)[0] > max(seen)
+    print('PASS: 197 inventory-gated recipes, including the original four')
+
+
 def applies(node, flags, files):
     if node.tag == 'flagDependency':
         return flags.get(node.get('flag')) == node.get('value')
@@ -82,7 +122,10 @@ def check_archive(path):
         root = ET.fromstring(z.read('fomod/ModuleConfig.xml'))
         for key in (MAIN, OSTIM, PUMPS, HF):
             original = z.read('fomod/choices/' + OSTIM) if key == OSTIM else (ORIGINAL / key).read_bytes()
-            check_plugin(key, original, z.read(BASE + key))
+            if key == HF:
+                check_recipes(original, z.read(BASE + key), [z.read(BASE + k) for k in (MAIN, OSTIM)])
+            else:
+                check_plugin(key, original, z.read(BASE + key))
         try:
             convert(MAIN, (ORIGINAL / MAIN).read_bytes() + b'changed')
         except ValueError:
