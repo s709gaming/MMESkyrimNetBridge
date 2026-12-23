@@ -1153,8 +1153,7 @@ Event OnConfigInit()
     SetPageNames()
     EnsureDefaults()
     ApplyDevelopmentSetup()
-    (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).InitializeController()
-    (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug).UpdateDebugLoop()
+    (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).StartControllerOnce()
 EndEvent
 
 ; Reapplies page metadata and safe migrations after an MCM version increase.
@@ -1164,8 +1163,7 @@ Event OnVersionUpdate(Int newVersion)
     RefreshRegisteredName()
     EnsureDefaults()
     ApplyDevelopmentSetup()
-    (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).InitializeController()
-    (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEDebug).UpdateDebugLoop()
+    (Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController).StartControllerOnce()
 EndEvent
 
 ; Refreshes exact capitalization whenever SkyUI opens this menu.

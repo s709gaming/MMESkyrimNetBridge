@@ -171,7 +171,6 @@ Event OnInit()
     RegisterForModEvent("MMEExtensionsBFLaunch", "OnBFLaunch")
     EnsureNewMilkMaidSexLabListeners()
     EnsureBreastfeedingAnimationListener()
-    UpdateDebugLoop()
 EndEvent
 
 ; The controller already updates this quest. Finish a pending gift here if the dialogue close was missed.

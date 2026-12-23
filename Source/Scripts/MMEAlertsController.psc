@@ -133,8 +133,26 @@ EndFunction
 ; Quest startup registers MME events and initializes the player monitor/poller.
 Event OnInit()
     MMETrapArmorDialogue.SyncVendorSwitch()
-    InitializeController(True)
+    StartControllerOnce(True)
 EndEvent
+
+; Quest startup, SkyUI and the player effect can arrive together. One owns this load.
+; Manual re-enabling and the save recovery callback remain independent.
+Function StartControllerOnce(Bool reportStatus = False)
+    String startupKey = "MME.Startup." + MMEExtensionsNative.GetMovementSlapSession()
+    If StorageUtil.AdjustIntValue(None, startupKey, 1) != 1
+        MMELog.MasterDiagnostic("[MME Startup] shared existing controller setup")
+        Return
+    EndIf
+    String previous = StorageUtil.GetStringValue(None, "MME.Startup.LastKey", "")
+    If previous != "" && previous != startupKey
+        StorageUtil.UnsetIntValue(None, previous)
+    EndIf
+    StorageUtil.SetStringValue(None, "MME.Startup.LastKey", startupKey)
+    MMELog.MasterDiagnostic("[MME Startup] starting controller setup")
+    InitializeController(reportStatus)
+    MMELog.MasterDiagnostic("[MME Startup] controller setup complete")
+EndFunction
 
 ; Restores event registrations and abilities; called at startup and after load.
 ; Internal MCM refreshes remain silent; true launch/load entry points request

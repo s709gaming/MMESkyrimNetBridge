@@ -17,6 +17,9 @@ class Guards(unittest.TestCase):
         self.legacy = True
         self.now = 0.0
         self.session = 1
+        self.maids = None
+        self.routes = {}
+        self.pending = []
         self.lookups = []
         self.reads = []
         self.alarms = []
@@ -52,20 +55,92 @@ class Guards(unittest.TestCase):
     def scan(self, actors):
         # Exercise the production loop up to the point where a reaction is chosen.
         src=(ROOT/'Source/Scripts/MMEArousalEffects.psc').read_text()
-        src=src.split('    If eligibleCount == 0',1)[0]+'    Return selectedActor, selectedTier, selectedArousal\nEndFunction'
-        src=src.replace('Quest provider =','Actor provider =')
-        src=re.sub(r'(?m)^ +MMELog\\..*',lambda m:m[0].split("MMELog")[0]+"Return False",src)
+        tier = translate('DetermineTier','arousal,thresholds',src)
+        src=src.split('    If MMELog.IsDiagnosticEnabled()',1)[0]+'    Return selectedActor, selectedTier, selectedArousal\nEndFunction'
+        src=src.replace('Quest provider =','Actor provider =').replace('Faction maidFaction =','Actor maidFaction =')
+        src=re.sub(r'(?m)^( +)MMELog\..*',r'\1pass',src)
         store=self.ns['StorageUtil']
         store.GetStringValue=store.GetFloatValue
-        env=dict(self.ns, IsEnabled=lambda:True, ClearAlarm=lambda k:None, GetNormalizedThresholds=lambda:[],
-                 IsValidCandidate=lambda a:a is not None, DetermineTier=lambda v,t:v//10, GetSettingsFile=lambda:'',
-                 MMEAlertsController=NS(IsKnownMilkmaid=lambda a:True), JsonUtil=NS(GetIntValue=lambda f,k,d:d),
+        def in_faction(a):
+            return self.maids is None or a in self.maids
+        self.ns['MMEExtensionsNative'].RoomMaidFacts=lambda actors,faction:[
+            -1 if a is None else int(in_faction(a)) for a in actors]
+        env=dict(self.ns, IsEnabled=lambda:True, ClearAlarm=lambda k:None, GetNormalizedThresholds=lambda:[20,50,80],
+                 IsValidCandidate=lambda a:a is not None, GetSettingsFile=lambda:'',
+                 MMEState=NS(Milk=lambda:NS(MilkMaidFaction=object())),
+                 MMEArmorScript=NS(IsMMEMilkMaid=lambda a,m:in_faction(a) or store.HasFloatValue(a,'MME.MilkMaid.Level')),
+                 JsonUtil=NS(GetIntValue=lambda f,k,d:self.routes.get(k,d)),
                  QueueReaction=lambda *args:self.pending.append(args),
                  ClearPendingReaction=lambda a:store.UnsetIntValue(a,'MMEExtensions.ArousalEffects.PendingTier'),
                  MMEArousalBridge=NS(ResolveFramework=self.ns['ResolveFramework'],ReadArousal=self.ns['ReadArousal']))
         env['Utility'].RandomInt=lambda *a:1
+        exec(tier,env)
+        exec(translate('NeedsReading','maid,everyone,pendingTier,suppressed',src),env)
         exec(translate('ProcessScan','scannedActors,background',src),env)
         return env['ProcessScan'](actors,True)
+
+    def test_current_membership_and_quiet_reentry(self):
+        store = self.ns['StorageUtil']
+        key = 'MMEExtensions.ArousalEffects.'
+        self.maids = set()
+        store.SetIntValue(1, 'MMEExtensions.KnownMilkmaid', 1)
+        store.SetIntValue(1, key+'Tier', 1)
+        self.scan([1,2,None])
+        self.assertEqual((self.lookups,self.reads), ([],[]))
+        self.maids.add(1)
+        store.SetFloatValue(2, 'MME.MilkMaid.Level', 0.)
+        self.scan([1,2,3])
+        self.assertEqual(self.reads, [1,2])
+        self.assertEqual(self.pending, [])
+        self.framework.GetActorArousal = lambda a:85
+        self.scan([1,2,3])
+        self.assertEqual(self.pending, [(1,3,'Milk Maid'),(2,3,'Milk Maid')])
+        self.maids.clear()
+        store.SetIntValue(1, key+'PendingTier', 2)
+        store.SetFloatValue(1, key+'PendingRoute', 'Milk Maid')
+        self.assertIsNone(self.scan([1])[0])
+        self.assertEqual(store.GetIntValue(1,key+'PendingTier'), 0)
+        self.scan([1])
+        self.maids.add(1)
+        self.pending.clear()
+        self.scan([1])
+        self.assertEqual(self.pending, [])
+
+    def test_bystander_drink_armor_and_route_settings(self):
+        store = self.ns['StorageUtil']
+        key = 'MMEExtensions.ArousalEffects.'
+        self.maids = {3}
+        self.routes['enableArousalMilkMaidRoute'] = 0
+        store.SetIntValue(1,key+'PendingTier',2)
+        store.SetFloatValue(1,key+'PendingRoute','milk drink')
+        store.SetIntValue(2,'MMEExtensions.Tentacle.SuppressCrossing',1)
+        self.assertEqual(self.scan([1,2,3]), (1,2,65))
+        self.assertEqual(self.reads, [1,2])
+        self.reads.clear()
+        self.scan([1,2,3])
+        self.assertEqual(self.reads, [])
+        self.routes['enableArousalEveryoneRoute'] = 1
+        self.scan([1,2,3])
+        self.assertEqual(self.reads, [1,2,3])
+
+    def test_startup_shares_inflight_work_and_resets_on_load(self):
+        src = (ROOT/'Source/Scripts/MMEAlertsController.psc').read_text()
+        store = self.ns['StorageUtil']
+        store.GetStringValue = store.GetFloatValue
+        store.SetStringValue = store.SetFloatValue
+        self.ns['MMEExtensionsNative'].GetMovementSlapSession = lambda:str(self.session)
+        calls = []
+        def initialize(report):
+            calls.append(self.session)
+            if len(calls) == 1:
+                self.ns['StartControllerOnce'](False)
+        self.ns['InitializeController'] = initialize
+        exec(translate('StartControllerOnce','reportStatus',src),self.ns)
+        for session in (1,1,1,2,2):
+            self.session = session
+            self.ns['StartControllerOnce'](True)
+        self.assertEqual(calls, [1,2])
+        self.assertNotIn((None,'MME.Startup.1'), store.values)
 
     def test_scan_one_quest_individual_reads_and_no_repeat_writes(self):
         self.pending=[]
@@ -78,7 +153,7 @@ class Guards(unittest.TestCase):
         self.assertEqual(len(self.lookups),1)
         store=self.ns['StorageUtil']
         key='MMEExtensions.ArousalEffects.'
-        self.assertEqual([store.GetIntValue(a,key+'Tier') for a in actors],list(range(7)))
+        self.assertEqual([store.GetIntValue(a,key+'Tier') for a in actors],[0,0,1,1,1,2,2])
         writes=[]
         original=store.SetIntValue
         store.SetIntValue=lambda a,k,v:writes.append(k) or original(a,k,v)
@@ -93,7 +168,7 @@ class Guards(unittest.TestCase):
         store.SetIntValue(5,'MMEExtensions.Tentacle.SuppressCrossing',1)
         self.framework.GetActorArousal=lambda a:90
         self.scan([5,15])
-        self.assertEqual(self.pending,[(15,9,'Milk Maid')])
+        self.assertEqual(self.pending,[(15,3,'Milk Maid')])
 
     def test_scan_rechecks_session_and_retries_unavailable_provider(self):
         self.pending=[]
