@@ -680,7 +680,12 @@ Bool Function IsMilkLeaking(Actor target) Global
     If !target || !target.Is3DLoaded()
         Return False
     EndIf
-    Return MMEMilkLeakAPI.IsLeaking(target) || MMEMilkLeakAPI.OninusActive(target) || MMEMilkLeakAPI.OriginalActive(target) || MMEMilkLeakAPI.DWActive(target)
+    Return MMEMilkLeakAPI.IsLeaking(target)
+EndFunction
+
+; Ask for one visual leak. Use IsMilkLeaking to confirm visible effects.
+Bool Function RequestMilkLeak(Actor target) Global
+    Return MMEMilkLeakAPI.RequestLeak(target, "manual", 1, MMEMilkLeakAPI.Duration())
 EndFunction
 
 ; Read stored values for a living, registered actor. Missing values return -1.

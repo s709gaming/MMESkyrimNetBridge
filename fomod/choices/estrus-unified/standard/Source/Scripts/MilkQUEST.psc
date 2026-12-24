@@ -578,7 +578,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					AddMilkFx(akActor, 1)
 					If MMEAlertsController.IsExtensionsEnabled()
-						MMEMilkLeakAPI.RequestLeak(akActor, "lactation", 1, 10.0)
+						MMEMilkLeakAPI.RequestLeak(akActor, "lactation", 1, MMEMilkLeakAPI.Duration())
 					Else
 						AddLeak(akActor)
 					EndIf
@@ -1273,6 +1273,7 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 	Armor Shield = akActor.GetEquippedShield()
 	Form maidArmor
 	Form cuirass = akActor.GetWornForm(Armor.GetMaskForSlot(32))
+	Bool collectedAtStart = MMEAlertsController.IsExtensionsEnabled() && MMEMilkLeakAPI.Collecting(akActor)
 	; Remember the original fitting before MME removes any clothing.
 	Int MMEExtMilkingClass = MMEItemAttachments.GetClass(akActor, cuirass as Armor)
 	String CuirassName
@@ -1651,6 +1652,7 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 	endif
 
 	; Record the method after equipment and pump checks have finished.
+	Bool finishedUncollected = False
 	Int mmeSourceSession = MMEMilkingSource.Begin(akActor, Mode, akActor.GetWornForm(Armor.GetMaskForSlot(32)) as Armor)
 	sendVibrationEvent("StartMilkingMachine", akActor, mpas, MilkingType)
 
@@ -1840,7 +1842,9 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 					endif
 					if mode == 1 || akActor.GetWornForm(Armor.GetMaskForSlot(32)) == (None || TITS4 || TITS6 || TITS8)
 						AddMilkFx(akActor, 1)
-						AddLeak(akActor)
+						If !MMEAlertsController.IsExtensionsEnabled()
+							AddLeak(akActor)
+						EndIf
 					endif
 				endif
 
@@ -1974,7 +1978,9 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 			if akActor.HasSpell(MilkingStage)
 				PainCnt *= 0.8
 				if IsMilkMaid == true
-					AddLeak(akActor)
+					If !MMEAlertsController.IsExtensionsEnabled()
+						AddLeak(akActor)
+					EndIf
 					MME_Storage.setPainCurrent(akActor, PainCnt)
 				endif
 				boobgasmcount += 1
@@ -2099,8 +2105,11 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 
 				LevelCheck()
 				PostMilk(akActor)
+				finishedUncollected = Mode < 2 && !collectedAtStart && akActor.HasSpell(BeingMilkedPassive)
 				AddMilkFx(akActor, 2)
-				AddLeak(akActor)
+				If !MMEAlertsController.IsExtensionsEnabled()
+					AddLeak(akActor)
+				EndIf
 
 				if MilkBarrel == none
 					if Mode == 0 || Mode == 2
@@ -2197,6 +2206,10 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 		ModEvent.PushInt(handle, cumcount)
 		ModEvent.Send(handle)
 	endif
+
+	If finishedUncollected && mmeSourceSession > 0
+        MMEMilkLeakAPI.QueueAfter(akActor)
+    EndIf
 
 	If PlayerREF == akActor
         SendModEvent("dhlp-Resume")
@@ -3057,7 +3070,7 @@ Function AddLeak(Actor akActor)
     ; Overflow is observed by the shared threshold scan. Other original events
     ; can still request one short visual, independently of the fullness switch.
     If MMEAlertsController.IsExtensionsEnabled()
-        MMEMilkLeakAPI.RequestLeak(akActor, "milking", 1, 10.0)
+        MMEMilkLeakAPI.RequestLeak(akActor, "original", 1, MMEMilkLeakAPI.Duration())
         Return
     EndIf
 	if MilkLeakToggle == true && MMEExtDDCheck(akActor, "IsMilkingBlocked_Bra") == false && PiercingCheck(akActor) != 2

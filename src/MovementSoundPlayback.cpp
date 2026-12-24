@@ -1,6 +1,9 @@
 #include "../include/MovementSoundPlayback.h"
 #include "../include/MovementPlaybackPolicy.h"
 #include "../include/MovementSoundCatalog.h"
+#include <RE/B/BSModelDB.h>
+#include <RE/B/bhkWorld.h>
+#include <RE/B/bhkPickData.h>
 #include <string_view>
 #include <fstream>
 #include <SKSE/SKSE.h>
@@ -68,11 +71,27 @@ namespace MME::MovementPlayback
             bool checkingWalk = false;
             bool polling = true, trace = false, playing = false, alarm = false, stepPending = false;
         };
+        struct ImpactWatch
+        {
+            RE::ActorHandle actor;
+            bool reacting = false;
+        };
+        struct Spill
+        {
+            RE::NiPointer<RE::NiNode> model;
+            double end;
+            bool trace;
+        };
         struct State
         {
             std::mutex mutex;
             std::condition_variable wake;
             std::unordered_map<RE::FormID, Slot> actors;
+            std::unordered_map<RE::FormID, ImpactWatch> maids;
+            std::unordered_map<RE::FormID, Spill> puddles;
+            double cleanupDue = 0;
+            double impactDue = 0, impactExpiry = 0;
+
             std::unordered_set<RE::FormID> configAlarms;
             std::uint64_t generation = 0;
             bool pending = false, catalogReported = false, landingAlarm = false;
@@ -252,6 +271,70 @@ namespace MME::MovementPlayback
                 Trace(id, slot, "start");
             } else slot.sound.SetVolume(gain);
         }
+        // Sample only nearby Maids on the existing movement timer. One event per reaction.
+        void CheckImpacts(State& state, double now, std::unique_lock<std::mutex>& guard)
+        {
+            if (state.maids.empty() || now < state.impactDue) return;
+            state.impactDue = now + 0.12;
+            if (now >= state.impactExpiry) { state.maids.clear(); return; }
+            const auto epoch = state.generation;
+            std::vector<std::pair<RE::FormID, ImpactWatch>> samples(state.maids.begin(), state.maids.end());
+            guard.unlock();
+            auto* ui = RE::UI::GetSingleton();
+            for (auto& [id, watch] : samples) {
+                if (!ui || ui->GameIsPaused()) break;
+                auto actor = watch.actor.get();
+                if (!actor || !actor->Is3DLoaded() || actor->IsDead()) continue;
+                auto* posture = actor->AsActorState();
+                if (!posture) continue;
+                const auto knock = posture->GetKnockState();
+                const bool thrown = knock == RE::KNOCK_STATE_ENUM::kOut || knock == RE::KNOCK_STATE_ENUM::kOutLeadIn ||
+                    knock == RE::KNOCK_STATE_ENUM::kExplode || knock == RE::KNOCK_STATE_ENUM::kExplodeLeadIn;
+                const bool stagger = posture->IsStaggered() || actor->IsStaggering();
+                if (!thrown && !stagger) {
+                    if (knock == RE::KNOCK_STATE_ENUM::kNormal) watch.reacting = false;
+                    continue;
+                }
+                if (watch.reacting) continue;
+                float magnitude = 0;
+                actor->GetGraphVariableFloat("staggerMagnitude", magnitude);
+                if (!thrown && !(magnitude >= 0.5f)) continue;
+                watch.reacting = true;
+                if (auto* source = SKSE::GetModCallbackEventSource()) {
+                    SKSE::ModCallbackEvent event{ RE::BSFixedString("MMEExtensions_MilkImpact"),
+                        RE::BSFixedString(thrown ? "knockback" : "stagger"), magnitude, actor.get() };
+                    source->SendEvent(&event);
+                }
+            }
+            guard.lock();
+            if (state.generation != epoch) return;
+            for (const auto& [id, watch] : samples) {
+                if (auto it = state.maids.find(id); it != state.maids.end()) it->second.reacting = watch.reacting;
+            }
+        }
+
+        double GameSeconds()
+        {
+            auto* vm = RE::SkyrimVM::GetSingleton();
+            if (!vm) return 0;
+            auto& runtime = vm->GetVMRuntimeData();
+            const RE::BSSpinLockGuard timeLock(runtime.currentVMTimeLock);
+            return runtime.currentVMMenuModeTime * 0.001;
+        }
+
+        void CleanupSpills(State& state, bool reset)
+        {
+            const double now = reset ? 0 : GameSeconds();
+            std::erase_if(state.puddles, [now, reset](const auto& item) {
+                const auto& spill = item.second;
+                auto* parent = spill.model->parent;
+                if (!reset && parent && now < spill.end) return false;
+                if (parent) parent->DetachChild(spill.model.get());
+                if (spill.trace) SKSE::log::info("[MME Leaks] puddle cleared | actor={:08X}", item.first);
+                return true;
+            });
+        }
+
         // Worker does not touch the engine. At most one timer task is outstanding.
         void Worker()
         {
@@ -266,16 +349,24 @@ namespace MME::MovementPlayback
                     if (slot.polling || slot.HasLanding()) deadline = std::min(deadline, slot.nextPoll);
                     else if (slot.playing) deadline = std::min(deadline, slot.footstep + FootstepHold);
                 }
-                if (data.pending || data.actors.empty()) { data.wake.wait(lock); continue; }
+                if (!data.maids.empty()) deadline = std::min(deadline, data.impactDue);
+                if (!data.puddles.empty()) deadline = std::min(deadline, data.cleanupDue);
+                if (data.pending || (data.actors.empty() && data.maids.empty() && data.puddles.empty())) { data.wake.wait(lock); continue; }
                 if (data.wake.wait_for(lock, std::chrono::duration<double>(std::max(0.001, deadline - now))) != std::cv_status::timeout) continue;
                 data.pending = true;
                 const auto epoch = data.generation;
                 lock.unlock();
                 SKSE::GetTaskInterface()->AddTask([epoch] {
                     auto& state = Data();
-                    std::scoped_lock guard(state.mutex);
+                    std::unique_lock guard(state.mutex);
                     if (epoch != state.generation) return;
                     const double current = Now();
+                    if (!state.puddles.empty() && current >= state.cleanupDue) {
+                        CleanupSpills(state, false);
+                        state.cleanupDue = current + 0.5;
+                    }
+                    CheckImpacts(state, current, guard);
+                    if (epoch != state.generation) return;
                     for (auto it = state.actors.begin(); it != state.actors.end();) {
                         auto& slot = it->second;
                         if (current >= slot.lease) Stop(it->first, slot, "stop: permission expired");
@@ -350,6 +441,92 @@ namespace MME::MovementPlayback
         return "Unavailable sound";
     }
     RE::TESSound* SoundForm(RE::StaticFunctionTag*, std::int32_t id) { return LookupSound(id); }
+    void WatchImpacts(RE::StaticFunctionTag*, std::vector<RE::Actor*> actors)
+    {
+        auto& data = Data();
+        std::scoped_lock lock(data.mutex);
+        decltype(data.maids) next;
+        for (auto* actor : actors) {
+            if (!actor) continue;
+            auto id = actor->GetFormID();
+            auto it = data.maids.find(id);
+            next.emplace(id, ImpactWatch{ actor->GetHandle(), it != data.maids.end() && it->second.reacting });
+        }
+        data.maids.swap(next);
+        data.impactExpiry = Now() + 12;
+        data.wake.notify_one();
+    }
+
+    // Probe the footprint once. Skip edges, steps and slopes that would leave milk in the air.
+    static bool Floor(RE::TESObjectCELL* cell, RE::NiPoint3& point)
+    {
+        auto* world = cell->GetbhkWorld();
+        if (!world) return false;
+        const float scale = RE::bhkWorld::GetWorldScale();
+        float height = 0;
+        for (const auto& offset : { RE::NiPoint3{}, RE::NiPoint3(14,0,0), RE::NiPoint3(-14,0,0),
+                                    RE::NiPoint3(0,14,0), RE::NiPoint3(0,-14,0) }) {
+            auto start = point + offset;
+            start.z += 10;
+            RE::bhkPickData hit{};
+            hit.rayInput.from = RE::hkVector4(start * scale);
+            hit.rayInput.to = RE::hkVector4((start - RE::NiPoint3(0,0,24)) * scale);
+            hit.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
+            world->PickObject(hit);
+            if (!hit.rayOutput.HasHit()) return false;
+            const float z = start.z - hit.rayOutput.hitFraction * 24;
+            if (offset.x == 0 && offset.y == 0) height = z;
+            else if (std::abs(z - height) > 0.75f) return false;
+        }
+        point.z = height + 1.4f;
+        return true;
+    }
+
+    // Temporary visuals expire with the game clock and never create a saved reference.
+    void Puddle(RE::StaticFunctionTag*, RE::Actor* actor, float lifetime, bool trace)
+    {
+        if (!actor || !(lifetime >= 5 && lifetime <= 300)) return;
+        auto& data = Data();
+        std::scoped_lock lock(data.mutex);
+        SKSE::GetTaskInterface()->AddTask([handle = actor->GetHandle(), lifetime, trace, epoch = data.generation] {
+            auto target = handle.get();
+            if (!target || !target->Is3DLoaded() || target->IsDead() || target->IsInMidair() ||
+                target->IsOnMount() || target->AsActorState()->IsSwimming() || !target->GetParentCell()) return;
+            auto id = target->GetFormID();
+            auto& state = Data();
+            {
+                std::scoped_lock guard(state.mutex);
+                if (epoch != state.generation || state.puddles.contains(id)) return;
+            }
+            auto point = target->GetPosition();
+            if (!Floor(target->GetParentCell(), point)) {
+                if (trace) SKSE::log::info("[MME Leaks] skipped uneven ground | actor={:08X}", id);
+                return;
+            }
+            auto* loaded = target->GetParentCell()->GetRuntimeData().loadedData;
+            if (!loaded || !loaded->cell3D) return;
+            RE::NiPointer<RE::NiNode> base;
+            RE::BSModelDB::Demand("meshes\\MMEExtensions\\MilkSpill.nif", base, {});
+            if (!base) {
+                SKSE::log::error("[MME Leaks] puddle model missing | actor={:08X}", id);
+                return;
+            }
+            RE::NiPointer<RE::NiObject> clone(base->Clone());
+            if (!clone || !clone->AsNode()) return;
+            RE::NiPointer<RE::NiNode> model(clone->AsNode());
+            model->local.translate = point;
+            model->SetAppCulled(false);
+            std::scoped_lock guard(state.mutex);
+            if (epoch != state.generation || state.puddles.contains(id)) return;
+            loaded->cell3D->AttachChild(model.get(), true);
+            RE::NiUpdateData update{};
+            model->Update(update);
+            if (trace) SKSE::log::info("[MME Leaks] puddle | actor={:08X} | z={} | seconds={}", id, model->world.translate.z, lifetime);
+            state.puddles.emplace(id, Spill{ model, GameSeconds() + lifetime, trace });
+            state.wake.notify_one();
+        });
+    }
+
     void Initialize()
     {
         static bool initialized = false;
@@ -448,6 +625,7 @@ namespace MME::MovementPlayback
     {
         Pause();
         auto& data = Data(); std::scoped_lock lock(data.mutex);
+        data.maids.clear(); CleanupSpills(data, true); data.impactDue = 0;
         ++data.generation; data.landingAlarm = false; data.configAlarms.clear(); data.actors.clear(); data.pending = false; data.wake.notify_one();
     }
 }

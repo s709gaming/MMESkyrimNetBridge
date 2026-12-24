@@ -136,6 +136,7 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | `mme_follower_status` | Omit `actor` for the roster. Pass an NPC reference to check the saved order, wait point, protection, movement, combat pose, gold, earnings and timing. |
 | `mme_follower` | See [Milk Maid Followers](Milk-Maid-Followers.md) for orders, trade, teleport, collection and rechecks. Both collection commands take all carried gold. Use the latest stamp and confirmation. |
 | `mme_leak_status` | Pass `actor` or omit it for the player. Check the provider, fullness percentage, threshold, clothing, last request, active effects and NPC overrides. Check `ostimConflict` and `sexLabConflict` separately. Milk FX rendering is unknown. |
+| `mme_start_leak` | Request a leak with `actor` and `confirm=true`. Check `mme_leak_status` for actual effects. Milk FX playback is unknown. |
 | `mme_leak_trigger` | Set one `trigger` to `value` (`on` or `off`) with `confirm=true`. DW uses `dw_player` and `dw_npc` in this save. Milk FX uses `fx_climax`, `fx_sexlab`, `fx_spank` and `fx_breastplay` across saves. Disable both `fx_climax` and `fx_sexlab` before enabling DW. |
 | `mme_armor_status` | Inspect the player's chest armor or pass an actor reference. Check the timed lock and whether dungeon traps may strip this item. |
 | `mme_event_stats` | Count recent armor detections, trap failures and releases in the local Skyrim SE log. Use SkyLink's `stack_report` for live stacks. |

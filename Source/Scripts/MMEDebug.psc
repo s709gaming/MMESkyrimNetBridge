@@ -1347,6 +1347,8 @@ Bool Function ShouldSuppressBreastfeedingDrink(Actor drinker)
 EndFunction
 
 ; Apply the drink effects once at scene end. The milk equipped at the start was already handled separately.
+Bool BFCollectionGear = False
+
 Bool Function CompleteBreastfeedingDrink(Actor milkSource, Actor drinker, String backend, Int threadID, String semanticIntent = "")
     String configFile = "/MMEAlerts/Settings"
     Bool diagnostic = MMELog.IsDiagnosticEnabled()
@@ -1382,6 +1384,9 @@ Bool Function CompleteBreastfeedingDrink(Actor milkSource, Actor drinker, String
         Return False
     EndIf
     MMENippleSoreness.SceneDone(milkSource, threadID)
+    If milkSource != BFSource || !BFCollectionGear
+        MMEMilkLeakAPI.QueueAfter(milkSource)
+    EndIf
     If JsonUtil.GetIntValue(configFile, "enableBreastfeedingMilkEffects", 1) != 1
         BreastfeedingDrinkReport(diagnostic, "skipped | toggle off | backend=" + backend + " | thread=" + threadID)
         Return False
@@ -2354,6 +2359,7 @@ Int Function RequestBreastfeeding(Actor milkSource, Actor drinker, String caller
     BFEpoch = MMEExtensionsNative.GetMovementSlapSession()
     BFThread = -1
     BFSource = milkSource
+    BFCollectionGear = MMEMilkLeakAPI.Collecting(milkSource)
     BFDrinker = drinker
     BFState = "accepted"
     MMEFullnessState.Block(BFSource, "bf:" + BFRequest, True)

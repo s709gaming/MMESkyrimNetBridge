@@ -3,7 +3,7 @@ Scriptname MMEMilkFXTests Hidden
 ; No actors or live effects needed.
 Int[] Function Run() Global
     Int[] result = new Int[2]
-    result[0] = 27
+    result[0] = 32
     ; Neither scene trigger depends on the other. An absent framework
     ; cannot produce a SexLab event even when the INI default is on.
     If MMELeakTools.SceneTriggers(40, True) != 32
@@ -97,6 +97,21 @@ Int[] Function Run() Global
         result[1] = result[1] + 1
     EndIf
     If !(MMEPostMilking.ResultKey(5.0, 4.0) == "result_full")
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMilkLeakAPI.ImpactReady("stagger", 14.9, 15.0)
+        result[1] = result[1] + 1
+    EndIf
+    If !MMEMilkLeakAPI.ImpactReady("stagger", 15.0, 15.0)
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMilkLeakAPI.ImpactReady("knockback", 0.2, 15.0, True)
+        result[1] = result[1] + 1
+    EndIf
+    If MMEMilkLeakAPI.ImpactReady("knockback", 4.0, 15.0)
+        result[1] = result[1] + 1
+    EndIf
+    If !MMEMilkLeakAPI.ImpactReady("knockback", 4.0, 15.0, True)
         result[1] = result[1] + 1
     EndIf
     If result[1] > 0

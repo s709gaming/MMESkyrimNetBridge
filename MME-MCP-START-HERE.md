@@ -15,6 +15,7 @@ Load a save and use SkyLink or SkyrimNet. No extra server is needed.
 | Fix stuck armor | Check `mme_armor_status`. In `mme_recover`, `unlock` ends a timed lock and `armor` requests removal. |
 | Check Milk Maid Followers | Run `mme_follower_status` with no actor for the roster or pass an NPC reference to check protection, movement and conflicts. |
 | Check leak conflicts | Run `mme_leak_status` for the player or a loaded NPC. Compare active effects, pending requests, `ostimConflict` and `sexLabConflict`. |
+| Request a milk leak | Use `mme_start_leak` with `actor` and `confirm=true`. A request alone cannot confirm Milk FX playback. |
 | Change a scene trigger | Use `mme_leak_trigger` with one trigger, `on` or `off` and confirmation. For DW, first turn off both `fx_climax` and `fx_sexlab`. See [trigger scopes](docs/compatibility/Milk-Leaks-Compatibility.md#checking-leaks-through-mcp) before changing another mod. |
 | Check the roster | Set `include_summary` to true in `mme_roster`. Use `mme_status` for the next slot. |
 | Check one Maid | In `mme_actor_status`, choose `body`, `equipment`, `milk_type` or `production`. |

@@ -18,12 +18,11 @@ The same settings apply to the player and nearby adult Milk Maids across saves.
 effects can still have their own clothing restrictions. These controls change
 visuals only. Original MME still owns milk amounts, inventory and progression.
 
-A shared five-second check watches the roster while automatic leaks are enabled.
-Seeing a Maid go from below the limit to the limit or higher requests a strong
-leak. Loading already full, switching effects or returning to range starts light.
-Remaining above the limit allows occasional light leaks. Falling below it rearms
-the next crossing. Changing providers ends owned effects. Milk FX bursts already
-sent can finish. Disabling Extensions restores original MME behavior.
+The shared five-second roster check requests one strong leak when a Maid reaches the threshold from below. Loading full, returning to range or changing providers stays quiet. She must fall below the threshold before it can happen again.
+
+**Movement → Puddles** controls impact leaks, drips after milking or breastfeeding, notifications and puddles. Collection gear and attachments prevent these leaks even when leaking through clothing is allowed. A strong stagger or knockback can cause a leak in combat. Each Maid has her own cooldown. A separate knockback can bypass a stagger cooldown.
+
+By default an Extensions leak lasts 15 seconds and a puddle lasts a minute. Only a confirmed start gets a message or puddle. Milk FX controls its own timing and puddles. Disabling Extensions restores original MME behavior.
 
 Before the first explicit selection, enabled fullness effects prefer Milk FX,
 then Oninus, then Original MME. If the chosen add-on is missing, new effects
@@ -60,6 +59,8 @@ remain specific to equipped visuals.
 Run `mme_leak_status` with no arguments for the player or pass a loaded
 NPC reference as `actor`. No change is made. Use `mme_mcm` with
 `body.milkLeakProvider` to change the effect for all Extensions requests.
+
+Use `mme_start_leak` with `actor` and `confirm=true` to request one leak. Read back the status to check playback. A Milk FX request has unknown playback.
 
 - `climaxConflict` flags a potential DW and Milk FX collision for this actor.
   Check `ostimConflict` for the Climax trigger and `sexLabConflict` for the
@@ -116,7 +117,7 @@ These effects cost no milk. Milk FX controls clothing, sound and duration.
 The guard for a light leak reads `[Leak] Seconds` from Milk FX, including the
 Documents override. It rounds up and adds one second for the final particles,
 with a six-second minimum. Extensions ignores new requests while the game is
-paused. Combat and active scenes can interrupt the checks. An effect already playing
+paused. Active scenes can interrupt the checks. An effect already playing
 can finish after fullness drops. Milk FX has its own scene effects too.
 
 ## Oninus Lactis
@@ -140,9 +141,11 @@ The optional Oninus leak skin shader is not added by our route.
 
 ## Public API
 
-Call `MMEMilkLeakAPI.RequestLeak(target, cause, intensity, duration)`.
+For a manual leak use `MMEExtensionsAPI.RequestMilkLeak(target)`. Check `MMEExtensionsAPI.IsMilkLeaking(target)` separately for an observed effect.
+
+Internal calls use `MMEMilkLeakAPI.RequestLeak(target, cause, intensity, duration)`.
 Use a short cause name. The manager reserves `fullness` for its threshold
-check and `milking` for an active milking event. Other names use the normal
+check and `milking` after a completed milking. Other names use the normal
 safety checks. Intensities 0, 1 and 2 mean light, medium and strong. Duration
 is in seconds, greater than zero and at most 60. Providers approximate intensity
 and duration according to their capabilities. A true result means a request
@@ -150,13 +153,12 @@ was accepted. Milk FX rendering cannot be confirmed by Papyrus.
 
 
 MMEMilkLeakAPI.IsDetected(): plugin detection only.
-IsLeaking(actor): currently equipped owned or external Oninus spray.
+IsLeaking(actor): observed Original MME, Oninus or DW effect.
 GetLeakSource(actor): 0 none, 1 Extensions, 2 External.
 GetLeakIntensity(actor): 0 Low, 1 Medium, 2 High, -1 absent/external unknown.
 GetLeakingActors(): fresh nearby loaded snapshot; fixed 128 slots, unused
 entries are None. It does not identify external callers as DW without proof.
-The API is available in the core; without the optional integration it returns
-no tracked leaks. No global tracking of unloaded NPCs is claimed.
+The API is available in the core; the spray source and intensity helpers are specific to Oninus. No global tracking of unloaded NPCs is claimed.
 
 ## Settings and editable text
 
@@ -178,14 +180,7 @@ milkLeakNarration/milkLeakNarrationCooldown values and personal text overrides
 are preserved but unused. Install using Replace to remove the retired base JSON.
 The editor retains unknown personal entries internally without making requests.
 
-Sustained Low checks fullness/eligibility once per second while active; it does
-not recreate the visual each tick. Hot checks read the verified original MME
-storage keys without its unconditional getter traces; missing capacity still
-uses the original MME initialization. Combat/scenes, milking, disabled features,
-unloading/range exit and external effects still stop only our own visual.
-Interrupted leaks resume Low on the next eligible shared scan if still full;
-falling below threshold or loading a save permits a fresh taper. Exact threshold
-continues leaking. No milk is consumed. Clothing rules still apply.
+An active fullness leak ends early if milk falls below the threshold. Removing collection gear or ending combat does not repeat a missed crossing. No milk is consumed by the visual.
 
 Visual positioning now resolves the verified OninusLactis quest editor ID
 instead of the obsolete name in a commented-out reference script.
@@ -213,7 +208,7 @@ owned effects to clean up before removing the dependency in a live save.
 The legacy milkLeakIntensity value is preserved but ignored. Logging records changes in the per-actor decision.
 
 Ordinary sitting and leaning are allowed for visual-only leaks. Furniture is
-not a blocking condition; combat/scenes/framework milking guards remain.
+not a blocking condition; scene and milking guards remain.
 Eligibility changes include actor, exact reason, sit state and furniture
 reference only behind master logging, once per changed result. No animation
 graph variable named bInFurniture is queried.

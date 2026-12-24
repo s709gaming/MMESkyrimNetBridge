@@ -21,7 +21,7 @@ Int Function GetLeakSource(Actor target) Global
 EndFunction
 
 Bool Function IsLeaking(Actor target) Global
-    Return GetLeakSource(target) > 0
+    Return target != None && target.Is3DLoaded() && (GetLeakSource(target) > 0 || OninusActive(target) || OriginalActive(target) || DWActive(target))
 EndFunction
 
 ; -1=none/unknown, 0=Low, 1=Medium, 2=High. External intensity is unknown.
@@ -246,7 +246,7 @@ Bool Function AllowOriginal(Actor target, Bool particles) Global
     If !MMEAlertsController.IsExtensionsEnabled()
         Return True
     EndIf
-    If !ThroughClothing() && target.GetWornForm(4) != None
+    If Collecting(target) || (!ThroughClothing() && target.GetWornForm(4) != None)
         Return False
     EndIf
     If Provider() != 1
@@ -325,32 +325,96 @@ Float Function Percent(Actor target) Global
     Return 100.0 * amount / capacity
 EndFunction
 
-; A timed request allows the original milking event to play during milking.
-; Fullness checks must yield to milking, combat and independent scene effects.
-String Function BlockReason(Actor target, Bool duringMilking = False) Global
+Bool Function ImpactEnabled() Global
+    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "leakOnImpact", 1) == 1
+EndFunction
+
+Bool Function NeedsWatch() Global
+    Return Automatic() || ImpactEnabled()
+EndFunction
+
+Float Function Duration() Global
+    Return JsonUtil.GetFloatValue("/MMEAlerts/Settings", "milkLeakDuration", 15.0)
+EndFunction
+
+; Fittings belong to the worn copy. Also honor original MME's registered names.
+Bool Function Collecting(Actor target) Global
+    If !target
+        Return False
+    EndIf
+    Armor item = target.GetWornForm(4) as Armor
+    If !item
+        Return False
+    EndIf
+    MilkQUEST milk = MMEState.Milk()
+    If MMEArmorScript.ClassifyArmorQuiet(milk, item, target) > 0
+        Return True
+    EndIf
+    String label = item.GetName()
+    Return MMEArmorScript.FindMilkingEquipmentNameDirect(milk, label) >= 0 || MMEArmorScript.FindBasicLivingArmorNameDirect(milk, label) >= 0 || MMEArmorScript.FindParasiteLivingArmorNameDirect(milk, label) >= 0
+EndFunction
+
+; Being hit during combat is a valid trigger. Leaks don't require the MilkSelf spell.
+String Function BlockReason(Actor target, Bool afterMilking = False) Global
     If target == None
         Return "missing actor"
     ElseIf target.IsChild() || target.IsDead() || target.IsDisabled() || !target.Is3DLoaded() || target.GetDistance(Game.GetPlayer()) > 2000.0
         Return "actor unavailable"
-    ElseIf target.IsInCombat()
-        Return "in combat"
     ElseIf target.GetCurrentScene() != None || MMEOStimIntegration.IsActorBusy(target)
         Return "scene active"
     ElseIf !ThroughClothing() && target.GetWornForm(4) != None
         Return "covered"
+    ElseIf Collecting(target)
+        Return "milk collected by equipment"
     EndIf
-    If duringMilking
-        If !MMEArmorScript.IsMMEMilkMaid(target, MMEState.Milk())
-            Return "not a Milk Maid"
-        EndIf
-        Return ""
+    MilkQUEST milk = MMEState.Milk()
+    If !milk || !MMEArmorScript.IsMMEMilkMaid(target, milk)
+        Return "not a Milk Maid"
+    ElseIf (milk.BeingMilkedPassive && target.HasSpell(milk.BeingMilkedPassive)) || (!afterMilking && StorageUtil.GetIntValue(target, "MMEAlerts.IsMilking", 0) == 1)
+        Return "actor is already milking"
     EndIf
-    Return MMESelfMilking.GetInvalidReason(target, True, False, True)
+    Return ""
+EndFunction
+
+; The original session can finish while the framework is still playing.
+; Its own completion callback handles breastfeeding once both actors are free.
+Function QueueAfter(Actor target) Global
+    If target && MMEAlertsController.IsExtensionsEnabled() && JsonUtil.GetIntValue("/MMEAlerts/Settings", "leakAfterMilking", 1) == 1 && Provider() > 0
+        target.SendModEvent("MMEExtensions_MilkAfter", MMEExtensionsNative.GetMovementSlapSession() as String)
+    EndIf
+EndFunction
+
+Bool Function ImpactReady(String cause, Float elapsed, Float cooldown, Bool lastWasStagger = False) Global
+    Return elapsed >= cooldown || (lastWasStagger && cause == "knockback" && elapsed >= 1.0)
+EndFunction
+
+String Function Notice(Int pick) Global
+    If pick == 0
+        Return MMELocalization.Text("Oh dear, {actor} is leaking milk! Someone fetch a teacup!")
+    ElseIf pick == 1
+        Return MMELocalization.Text("{actor} is leaking milk. Who ordered an extra splash of cream?")
+    ElseIf pick == 2
+        Return MMELocalization.Text("{actor} just sprang a leak. Fresh milk, straight from the source!")
+    ElseIf pick == 3
+        Return MMELocalization.Text("{actor} is dripping milk. There goes the secret family recipe!")
+    EndIf
+    Return MMELocalization.Text("{actor} has sprung a milk leak. How udderly indiscreet!")
+EndFunction
+
+Function Confirmed(Actor target, String cause) Global
+    String config = "/MMEAlerts/Settings"
+    If JsonUtil.GetIntValue(config, "milkLeakNotices", 1) == 1
+        Debug.Notification(MMENarrationText.Render(Notice(Utility.RandomInt(0, 4)), "actor", MMEThoughts.ResolveActorName(target)))
+    EndIf
+    If JsonUtil.GetIntValue(config, "milkPuddles", 1) == 1
+        MMEExtensionsNative.PlaceMilkPuddle(target, JsonUtil.GetFloatValue(config, "milkPuddleLifetime", 60.0), MMELog.IsDiagnosticEnabled())
+    EndIf
+    MMELog.MasterDiagnostic("[MME Leaks] confirmed | actor=" + target + " | trigger=" + cause)
 EndFunction
 
 ; Public visual-only entry point. Intensity 0/1/2 = light/medium/strong.
 ; Duration is a maximum for managed effects. Milk FX owns its short bursts.
-Bool Function RequestLeak(Actor target, String cause, Int intensity = 0, Float duration = 10.0) Global
+Bool Function RequestLeak(Actor target, String cause, Int intensity = 0, Float duration = 15.0) Global
     If target == None || cause == "" || intensity < 0 || intensity > 2 || duration <= 0.0 || duration > 60.0
         Return False
     EndIf
@@ -372,12 +436,29 @@ EndFunction
 String Function Dispatch(Actor target, String cause, Int intensity, Float duration, Int session) Global
     Int choice = Provider()
     Bool fullness = cause == "fullness"
+    Bool impact = cause == "stagger" || cause == "knockback"
+    Float now = MMEExtensionsNative.MilkLeakTime()
     If choice == 0 || !MMEAlertsController.IsExtensionsEnabled()
         Return "disabled"
     ElseIf fullness && !Automatic()
         Return "fullness disabled"
     ElseIf Reserved(target)
         Return "effect pending"
+    EndIf
+    If impact
+        If !ImpactEnabled()
+            Return "impacts disabled"
+        EndIf
+        If StorageUtil.GetIntValue(target, "MMELeaks.ImpactSession", -1) == session && !ImpactReady(cause, now - StorageUtil.GetFloatValue(target, "MMELeaks.ImpactAt"), JsonUtil.GetFloatValue("/MMEAlerts/Settings", "milkImpactCooldown", 15.0), StorageUtil.GetIntValue(target, "MMELeaks.LastStagger") == 1)
+            Return "impact cooldown"
+        EndIf
+    EndIf
+    If cause == "milking"
+        If JsonUtil.GetIntValue("/MMEAlerts/Settings", "leakAfterMilking", 1) != 1
+            Return "aftermath disabled"
+        EndIf
+    ElseIf !fullness && StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", 0.0) <= 0.0
+        Return "no milk"
     EndIf
     String reason = BlockReason(target, cause == "milking")
     If reason == ""
@@ -407,6 +488,12 @@ String Function Dispatch(Actor target, String cause, Int intensity, Float durati
         StorageUtil.SetFloatValue(target, "MMELeaks.End", MMEExtensionsNative.MilkLeakTime() + duration)
         StorageUtil.FormListAdd(None, "MMELeaks.Originals", target, False)
         milk.MilkLeak.Cast(target)
+        ; Casting is asynchronous. Keep the actor reserved until we have evidence.
+        Int attempts = 0
+        While attempts < 5 && !OriginalActive(target) && session == MMEExtensionsNative.GetMovementSlapSession()
+            Utility.Wait(0.12)
+            attempts += 1
+        EndWhile
     ElseIf choice == 2
         MMEMilkLeaks service = Manager()
         If service == None || !service.StartLeak(target, intensity, duration, cause)
@@ -421,12 +508,26 @@ String Function Dispatch(Actor target, String cause, Int intensity, Float durati
     StorageUtil.SetIntValue(target, "MMELeaks.Provider", choice)
     StorageUtil.SetIntValue(target, "MMELeaks.Intensity", intensity)
     StorageUtil.SetIntValue(target, "MMELeaks.LastSession", session)
-    StorageUtil.SetFloatValue(target, "MMELeaks.Next", MMEExtensionsNative.MilkLeakTime() + duration + 5.0)
+    ; A Milk FX request does not confirm particles on screen.
+    If session != MMEExtensionsNative.GetMovementSlapSession()
+        Return "save changed"
+    EndIf
     If choice == 1
         MMEAlertsController controller = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEAlertsController
         If controller != None
             controller.ArmLeakCleanup()
         EndIf
+    EndIf
+    If choice == 1 && !OriginalActive(target)
+        Return "original cast unconfirmed"
+    EndIf
+    If impact
+        StorageUtil.SetIntValue(target, "MMELeaks.LastStagger", (cause == "stagger") as Int)
+        StorageUtil.SetFloatValue(target, "MMELeaks.ImpactAt", now)
+        StorageUtil.SetIntValue(target, "MMELeaks.ImpactSession", session)
+    EndIf
+    If choice != 3 && choice == Provider() && MMEAlertsController.IsExtensionsEnabled() && !Collecting(target)
+        Confirmed(target, cause)
     EndIf
     Return ""
 EndFunction
@@ -444,7 +545,9 @@ Function CheckOriginals() Global
         If target == None
             StorageUtil.FormListRemoveAt(None, keyName, i)
         Else
-            Bool stale = StorageUtil.GetIntValue(target, "MMELeaks.OriginalSession", -1) != MMEExtensionsNative.GetMovementSlapSession()
+            Int owner = StorageUtil.GetIntValue(target, "MMELeaks.OriginalSession", -1)
+            Int session = MMEExtensionsNative.GetMovementSlapSession()
+            Bool stale = owner != session
             String cause = StorageUtil.GetStringValue(target, "MMELeaks.Trigger")
             Bool stop = stale || !MMEAlertsController.IsExtensionsEnabled() || Provider() != 1 || MMEExtensionsNative.MilkLeakTime() >= StorageUtil.GetFloatValue(target, "MMELeaks.End")
             If !stop
@@ -454,7 +557,11 @@ Function CheckOriginals() Global
                 stop = !Automatic() || Percent(target) < Threshold()
             EndIf
             If stop || (!Reserved(target) && !OriginalActive(target))
-                If !stale && stop
+                ; Skyrim restores the spell on reload. Only reclaim a cast still in our owned list.
+                If stale && owner != -1 && OriginalActive(target) && StorageUtil.GetIntValue(target, "MMELeaks.OriginalSession", -1) == owner
+                    StorageUtil.SetIntValue(target, "MMELeaks.OriginalSession", session)
+                EndIf
+                If stop
                     YieldOriginal(target)
                 EndIf
                 StorageUtil.FormListRemove(None, keyName, target, True)
@@ -464,38 +571,46 @@ Function CheckOriginals() Global
     EndWhile
 EndFunction
 
-; One pass for all providers. Returning to range or loading above the limit
-; starts light. A strong leak needs a witnessed crossing.
+; One roster pass. Load, range entry and provider changes never count as a crossing.
 Actor[] Function Observe(Actor[] below, Float radius) Global
     Actor[] nextBelow = new Actor[128]
+    Actor[] watched = new Actor[128]
     MilkQUEST milk = MMEState.Milk()
-    Int selected = Provider()
-    If milk == None || !Automatic() || selected == 0 || !MMEAlertsController.IsExtensionsEnabled()
+    If milk == None || Provider() == 0 || !MMEAlertsController.IsExtensionsEnabled()
+        MMEExtensionsNative.WatchMilkImpacts(watched)
         Return nextBelow
     EndIf
+    Bool impacts = ImpactEnabled()
+    Bool automaticLeaks = Automatic()
     Actor player = Game.GetPlayer()
     Actor[] roster = milk.MilkMaid
     Int i = 0
     Int count = 0
+    Int watchCount = 0
     Float limit = Threshold()
-    Float now = MMEExtensionsNative.MilkLeakTime()
-    Int session = MMEExtensionsNative.GetMovementSlapSession()
-    While i < roster.Length && count < nextBelow.Length
+    While i < roster.Length && watchCount < watched.Length && count < nextBelow.Length
         Actor target = roster[i]
-        If target != None && roster.Find(target) == i && target.Is3DLoaded() && !target.IsDead() && !target.IsDisabled() && !target.IsChild() && target.GetDistance(player) <= radius && MMEArmorScript.IsMMEMilkMaid(target, milk)
-            Float amount = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0)
-            Float capacity = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", 0.0)
-            If capacity > 0.0 && amount >= 0.0
-                Int intensity = FullnessStage(amount, capacity, limit, below.Length > 0 && below.Find(target) >= 0)
-                If intensity < 0
-                    nextBelow[count] = target
-                    count += 1
-                ElseIf intensity == 2 || StorageUtil.GetIntValue(target, "MMELeaks.LastSession", -1) != session || StorageUtil.GetIntValue(target, "MMELeaks.Provider") != selected || now >= StorageUtil.GetFloatValue(target, "MMELeaks.Next")
-                    RequestLeak(target, "fullness", intensity, 15.0)
+        If target && roster.Find(target) == i && target.Is3DLoaded() && !target.IsDead() && !target.IsDisabled() && !target.IsChild() && target.GetDistance(player) <= radius
+            If impacts
+                watched[watchCount] = target
+                watchCount += 1
+            EndIf
+            If automaticLeaks
+                Float amount = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0)
+                Float capacity = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", 0.0)
+                If capacity > 0.0 && amount >= 0.0
+                    Int intensity = FullnessStage(amount, capacity, limit, below.Length > 0 && below.Find(target) >= 0)
+                    If intensity < 0
+                        nextBelow[count] = target
+                        count += 1
+                    ElseIf intensity == 2
+                        RequestLeak(target, "fullness", intensity, Duration())
+                    EndIf
                 EndIf
             EndIf
         EndIf
         i += 1
     EndWhile
+    MMEExtensionsNative.WatchMilkImpacts(watched)
     Return nextBelow
 EndFunction

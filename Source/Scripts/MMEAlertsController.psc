@@ -2319,14 +2319,40 @@ Function ConfigureLeakDeadline(Float now)
         Else
             StorageUtil.UnsetIntValue(Self, "MMELeaks.Missing")
         EndIf
-        If provider > 0 && MMEMilkLeakAPI.Automatic()
+        If provider > 0 && MMEMilkLeakAPI.NeedsWatch()
             NextMilkLeakUpdate = now + 5.0
         EndIf
     EndIf
     MMELog.MasterDiagnostic("[MME Leaks] provider=" + provider + " | next=" + NextMilkLeakUpdate)
 EndFunction
 
+Event OnMilkImpact(String eventName, String cause, Float strength, Form sender)
+    Actor target = sender as Actor
+    If target && (cause == "stagger" || cause == "knockback")
+        MMELog.MasterDiagnostic("[MME Leaks] impact | actor=" + target + " | cause=" + cause + " | magnitude=" + strength)
+        MMEMilkLeakAPI.RequestLeak(target, cause, 1, MMEMilkLeakAPI.Duration())
+    EndIf
+EndEvent
+
+Event OnMilkAfter(String eventName, String session, Float value, Form sender)
+    Actor target = sender as Actor
+    If !target
+        Return
+    EndIf
+    ; Allow framework cleanup without holding the original milking script open.
+    Int retries = 0
+    While retries < 6 && (MMEOStimIntegration.IsActorBusy(target) || MMEMilkingSource.IsMilking(target))
+        Utility.Wait(0.5)
+        retries += 1
+    EndWhile
+    If (session as Int) == MMEExtensionsNative.GetMovementSlapSession()
+        MMEMilkLeakAPI.RequestLeak(target, "milking", 1, MMEMilkLeakAPI.Duration())
+    EndIf
+EndEvent
+
 Function RegisterLeakEvents()
+    RegisterForModEvent("MMEExtensions_MilkImpact", "OnMilkImpact")
+    RegisterForModEvent("MMEExtensions_MilkAfter", "OnMilkAfter")
     UnregisterForModEvent("MMEExtensions_DWMilk")
     If MMEMilkLeakAPI.HasDW()
         RegisterForModEvent("MMEExtensions_DWMilk", "OnDWMilk")
@@ -2746,10 +2772,10 @@ Event OnUpdate()
     EndIf
     If milkLeakDue
         NextMilkLeakUpdate = 0.0
-        If MMEMilkLeakAPI.Automatic() && MMEMilkLeakAPI.Provider() > 0
+        If MMEMilkLeakAPI.NeedsWatch() && MMEMilkLeakAPI.Provider() > 0
             MilkFXBelow = MMEMilkLeakAPI.Observe(MilkFXBelow, NearbyRange)
         EndIf
-        If IsExtensionsEnabled() && MMEMilkLeakAPI.Automatic() && MMEMilkLeakAPI.Provider() > 0
+        If IsExtensionsEnabled() && MMEMilkLeakAPI.NeedsWatch() && MMEMilkLeakAPI.Provider() > 0
             NextMilkLeakUpdate = Utility.GetCurrentRealTime() + 5.0
         EndIf
     EndIf

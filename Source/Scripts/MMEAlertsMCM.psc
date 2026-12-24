@@ -5785,6 +5785,22 @@ Function DrawMovementPage()
         movementSoundVolumes[movementRoute] = AddSliderOption(MovementRouteLabel(movementRoute, True), JsonUtil.GetFloatValue(SettingsFile, MMEMovementSounds.Key(movementRoute, "Volume"), legacyVolume), "{0}%", movementSoundFlags)
         movementRow += 1
     EndWhile
+    SetCursorPosition(49)
+    AddHeaderOption(MMELocalization.Text("Puddles"))
+    SetCursorPosition(51)
+    AddToggleOptionST("MilkPuddlesControl", MMELocalization.Text("Enable Milk Puddles"), JsonUtil.GetIntValue(SettingsFile, "milkPuddles", 1) == 1)
+    SetCursorPosition(53)
+    AddToggleOptionST("LeakAfterMilkingControl", MMELocalization.Text("Leak After Milking"), JsonUtil.GetIntValue(SettingsFile, "leakAfterMilking", 1) == 1)
+    SetCursorPosition(55)
+    AddToggleOptionST("LeakOnImpactControl", MMELocalization.Text("Leak on Stagger or Knockback"), JsonUtil.GetIntValue(SettingsFile, "leakOnImpact", 1) == 1)
+    SetCursorPosition(57)
+    AddToggleOptionST("MilkLeakNoticesControl", MMELocalization.Text("Leak Notifications"), JsonUtil.GetIntValue(SettingsFile, "milkLeakNotices", 1) == 1)
+    SetCursorPosition(59)
+    AddSliderOptionST("MilkImpactCooldownControl", MMELocalization.Text("Impact Leak Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "milkImpactCooldown", 15.0), MMELocalization.Text("{0} seconds"))
+    SetCursorPosition(61)
+    AddSliderOptionST("MilkLeakDurationControl", MMELocalization.Text("Leak Duration"), JsonUtil.GetFloatValue(SettingsFile, "milkLeakDuration", 15.0), MMELocalization.Text("{0} seconds"))
+    SetCursorPosition(63)
+    AddSliderOptionST("MilkPuddleLifetimeControl", MMELocalization.Text("Puddle Lifetime"), JsonUtil.GetFloatValue(SettingsFile, "milkPuddleLifetime", 60.0), MMELocalization.Text("{0} seconds"))
 EndFunction
 
 State enableNippleSoreness
@@ -6765,6 +6781,94 @@ State LeakProviderMenu
 
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods."))
+    EndEvent
+EndState
+
+State MilkPuddlesControl
+    Event OnSelectST()
+        MMEMenuCatalog.Request("body.milkPuddles", "flip", "", "MCM")
+        SetToggleOptionValueST(JsonUtil.GetIntValue(SettingsFile, "milkPuddles", 1) == 1)
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Leave a puddle when a leak starts. Other mods control their own puddles."))
+    EndEvent
+EndState
+
+State LeakAfterMilkingControl
+    Event OnSelectST()
+        MMEMenuCatalog.Request("body.leakAfterMilking", "flip", "", "MCM")
+        SetToggleOptionValueST(JsonUtil.GetIntValue(SettingsFile, "leakAfterMilking", 1) == 1)
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Allow a brief drip after milking or breastfeeding without collection gear."))
+    EndEvent
+EndState
+
+State LeakOnImpactControl
+    Event OnSelectST()
+        MMEMenuCatalog.Request("body.leakOnImpact", "flip", "", "MCM")
+        SetToggleOptionValueST(JsonUtil.GetIntValue(SettingsFile, "leakOnImpact", 1) == 1)
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("A hard knock can spill milk, even in combat."))
+    EndEvent
+EndState
+
+State MilkLeakNoticesControl
+    Event OnSelectST()
+        MMEMenuCatalog.Request("body.milkLeakNotices", "flip", "", "MCM")
+        SetToggleOptionValueST(JsonUtil.GetIntValue(SettingsFile, "milkLeakNotices", 1) == 1)
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Show one playful message when a leak is confirmed."))
+    EndEvent
+EndState
+
+State MilkImpactCooldownControl
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "milkImpactCooldown", 15.0))
+        SetSliderDialogDefaultValue(15.0)
+        SetSliderDialogRange(5.0, 120.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("body.milkImpactCooldown", "set", (value as Int) as String, "MCM")
+        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "milkImpactCooldown", 15.0), MMELocalization.Text("{0} seconds"))
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Time between stagger leaks for each Maid. A new knockback can interrupt the cooldown."))
+    EndEvent
+EndState
+
+State MilkLeakDurationControl
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "milkLeakDuration", 15.0))
+        SetSliderDialogDefaultValue(15.0)
+        SetSliderDialogRange(5.0, 60.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("body.milkLeakDuration", "set", (value as Int) as String, "MCM")
+        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "milkLeakDuration", 15.0), MMELocalization.Text("{0} seconds"))
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("How long a leak lasts. Milk FX controls its own timing."))
+    EndEvent
+EndState
+
+State MilkPuddleLifetimeControl
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetFloatValue(SettingsFile, "milkPuddleLifetime", 60.0))
+        SetSliderDialogDefaultValue(60.0)
+        SetSliderDialogRange(5.0, 300.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("body.milkPuddleLifetime", "set", (value as Int) as String, "MCM")
+        SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "milkPuddleLifetime", 60.0), MMELocalization.Text("{0} seconds"))
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("How long an MME puddle stays on the ground."))
     EndEvent
 EndState
 

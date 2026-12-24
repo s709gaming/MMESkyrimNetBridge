@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 340 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 347 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -134,6 +134,13 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Leak at Fullness<br>`body.leakAtFullness` | Milk Maids leak when they reach the chosen fullness level. | On | Off / On | Shared |
 | Milk Fullness Threshold<br>`body.milkLeakThreshold` | Choose how full a Milk Maid must be before leaking. 100% means completely full. | 100.0 | 1–100 %, step 1 | Shared |
 | Leak Through Clothing<br>`body.milkLeakThroughClothing` | Allow milk to leak even when wearing clothing or armor. | On | Off / On | Shared |
+| Enable Milk Puddles<br>`body.milkPuddles` | Leave a puddle when a leak starts. Other mods control their own puddles. | On | Off / On | Shared |
+| Leak After Milking<br>`body.leakAfterMilking` | Allow a brief drip after milking or breastfeeding without collection gear. | On | Off / On | Shared |
+| Leak on Stagger or Knockback<br>`body.leakOnImpact` | A hard knock can spill milk, even in combat. | On | Off / On | Shared |
+| Leak Notifications<br>`body.milkLeakNotices` | Show one playful message when a leak is confirmed. | On | Off / On | Shared |
+| Impact Leak Cooldown<br>`body.milkImpactCooldown` | Time between stagger leaks for each Maid. A new knockback can interrupt the cooldown. | 15.0 | 5–120 seconds, step 5 | Shared |
+| Leak Duration<br>`body.milkLeakDuration` | How long a leak lasts. Milk FX controls its own timing. | 15.0 | 5–60 seconds, step 5 | Shared |
+| Puddle Lifetime<br>`body.milkPuddleLifetime` | How long an MME puddle stays on the ground. | 60.0 | 5–300 seconds, step 5 | Shared |
 | Enable Milk Leaking<br>`body.enableMilkLeaks` | Legacy provider shortcut. Use Milk Leak Effect and Leak at Fullness instead. | On | Off / On | Shared |
 | Milk Leak Effect<br>`body.milkLeakProvider` | Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods. | Original MME | Off / Original MME / Oninus Lactis NG / Milk FX | Shared |
 | Landing Sound<br>`body.landingSound` | Plays once when you land after a jump or fall. Only affects your character. | Moan Slap (Random) | Off / Slap / Flop / Plop / Moan Slap (Random) | Shared |

@@ -2,6 +2,8 @@
 #include <RE/Skyrim.h>
 namespace MME::MovementPlayback
 {
+    void WatchImpacts(RE::StaticFunctionTag*, std::vector<RE::Actor*> actors);
+    void Puddle(RE::StaticFunctionTag*, RE::Actor* actor, float lifetime, bool trace);
     void Initialize();
     std::int32_t APIVersion(RE::StaticFunctionTag*);
     std::vector<std::int32_t> SoundIDs(RE::StaticFunctionTag*);

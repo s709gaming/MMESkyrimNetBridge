@@ -798,11 +798,6 @@ Function NarrateMilkFull(Actor milkMaid) Global
     If restrainedContent != ""
         content = restrainedContent
     EndIf
-    ; A full breast or a requested spray alone cannot confirm a leak.
-    If MMEExtensionsAPI.IsMilkLeaking(milkMaid)
-        content += " " + MMENarrationText.Text("Fullness", "active_leak", "actor", actorName)
-        MMELog.MasterDiagnostic("[MME Leaks] confirmed for narration | actor=" + milkMaid)
-    EndIf
     If diagnostic
         MMELog.Diagnostic("Milk Full Narration: sending general Milk Maid situation")
     EndIf
@@ -878,11 +873,6 @@ Function NarrateMilkHalfFull(Actor milkMaid) Global
     String restrainedContent = BuildRestrainedCapacityContent(milkMaid, 1)
     If restrainedContent != ""
         content = restrainedContent
-    EndIf
-    ; A full breast or a requested spray alone cannot confirm a leak.
-    If MMEExtensionsAPI.IsMilkLeaking(milkMaid)
-        content += " " + MMENarrationText.Text("Fullness", "active_leak", "actor", actorName)
-        MMELog.MasterDiagnostic("[MME Leaks] confirmed for narration | actor=" + milkMaid)
     EndIf
     If diagnostic
         MMELog.Diagnostic("Half-Full Narration: sending general Milk Maid situation")

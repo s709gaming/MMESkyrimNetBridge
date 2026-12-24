@@ -115,6 +115,8 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return MMEMaidDetails.Report(MMEActions.Resolve(settingKey), operation)
     ElseIf origin == "Tool" && (operation == "follower_status" || operation == "follower_follow" || operation == "follower_dismiss" || operation == "follower_dismiss_all" || operation == "follower_work" || operation == "follower_wait" || operation == "follower_resume" || operation == "follower_recheck" || operation == "follower_collect" || operation == "follower_collect_all" || operation == "follower_collect_all_milk" || operation == "follower_teleport" || operation == "follower_trade")
         Return MMEActorManagerAPI.Tool(settingKey, StringUtil.Substring(operation, 9), value)
+    ElseIf operation == "leak_start" && origin == "Tool"
+        Return MMELeakTools.Start(MMEActions.Resolve(settingKey))
     ElseIf operation == "leak_status" && origin == "Tool"
         Return MMELeakTools.Status(MMEActions.Resolve(settingKey))
     ElseIf operation == "leak_trigger" && origin == "Tool"

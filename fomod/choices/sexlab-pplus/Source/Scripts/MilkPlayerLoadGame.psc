@@ -324,7 +324,7 @@ Function Orgasm(Actor akActor, String _args)
 					MilkQ.PostMilk(akActor)
 					MilkQ.AddMilkFx(akActor, 2)
 					MilkQ.AddLeak(akActor)
-					If MilkQ.MilkMsgs == true
+					If MilkQ.MilkMsgs == true && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) != 1
 						String MaidName = akActor.GetLeveledActorBase().GetName()
 						Debug.Notification(MilkQ.formatString(JsonUtil.GetStringValue("/MME/Strings", "orgasmmilkleak"), MaidName))
 					EndIf

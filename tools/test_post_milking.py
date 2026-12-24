@@ -127,7 +127,8 @@ class Publisher(unittest.TestCase):
   bridge=(R/'Source/Scripts/MMEAlertsSkyrimNet.psc').read_text()
   for fn in ('NarrateMilkFull','NarrateMilkHalfFull'):
    body=bridge.split('Function '+fn+'(',1)[1].split('EndFunction',1)[0]
-   self.assertIn('"active_leak"',body.split('If MMEExtensionsAPI.IsMilkLeaking(milkMaid)',1)[1].split('EndIf',1)[0])
+   self.assertNotIn('"active_leak"',body)
+   self.assertNotIn('IsMilkLeaking',body)
    self.assertEqual(body.count('DirectNarration('),1)
   for key,entry in self.data['Fullness'].items():
    if key!='active_leak':self.assertNotIn('leaking',entry['template'])

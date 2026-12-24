@@ -814,6 +814,11 @@ def build_server(server):
         return await support("mme_leak_status", actor=actor)
 
     @mcp.tool(annotations=ACTION)
+    async def mme_start_leak(confirm: Confirm, actor: Character = "player") -> dict[str, Any]:
+        """Request one visual leak for a nearby Milk Maid. Uses no milk. Check mme_leak_status for playback."""
+        return await support("mme_start_leak", actor=actor, confirm=confirm)
+
+    @mcp.tool(annotations=ACTION)
     async def mme_leak_trigger(
         trigger: Annotated[Literal["dw_player","dw_npc","fx_climax","fx_sexlab","fx_spank","fx_breastplay"], Field(description="DW affects this save. Milk FX affects all saves and reloads its tuning file in about a second.")],
         value: Annotated[Literal["on","off"], Field(description="Turn one trigger on or off. Disable fx_climax and fx_sexlab before enabling DW. Disable DW and check NPC overrides before enabling either.")],

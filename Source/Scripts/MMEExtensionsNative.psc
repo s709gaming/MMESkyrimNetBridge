@@ -205,6 +205,8 @@ Function EndNearbyScan(Int token) Global Native
 Int Function BeginActorPromptRefresh(Actor target) Global Native
 Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global Native
 
+Function WatchMilkImpacts(Actor[] maids) Global Native
+Function PlaceMilkPuddle(Actor target, Float lifetime, Bool trace) Global Native
 Float Function MilkLeakTime() Global Native
 Int Function BeginMilkLeak(Actor target) Global Native
 Function EndMilkLeak(Actor target, Int token) Global Native

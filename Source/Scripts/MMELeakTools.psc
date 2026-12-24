@@ -1,6 +1,6 @@
 Scriptname MMELeakTools Hidden
 
-; On-demand only. Never start, stop or claim a third-party visual from a tool.
+; Manual requests follow the same provider and equipment checks as gameplay.
 Int Function FXFlags() Global
     If SKSE.GetPluginVersion("MilkFX") < 0
         Return -1
@@ -71,6 +71,13 @@ Bool Function IsOn(GlobalVariable setting) Global
     Return setting != None && setting.GetValue() == 1.0
 EndFunction
 
+String Function Start(Actor target) Global
+    If MMEExtensionsAPI.RequestMilkLeak(target)
+        Return "stage=requested|id=" + target.GetFormID() + "|confirmed=" + MMEExtensionsAPI.IsMilkLeaking(target)
+    EndIf
+    Return "stage=blocked|reason=Check milk, collection gear and active effects"
+EndFunction
+
 String Function Status(Actor target) Global
     String problem = MMEState.Unavailable(target)
     If problem != ""
@@ -115,6 +122,17 @@ String Function Status(Actor target) Global
     result += "|requestedProviderId=" + JsonUtil.GetIntValue("/MMEAlerts/Settings", "milkLeakProvider", -1)
     result += "|oninusAvailable=" + MMEMilkLeakAPI.HasOninus() + "|milkFXAvailable=" + MMEMilkLeakAPI.HasFX()
     result += "|originalEffect=" + original + "|extensionsArmor=" + owned + "|oninusArmor=" + oninus + "|dwEffect=" + dw + "|estrusSignal=" + estrus
+    String stateLabel = "inactive"
+    If observed > 0
+        stateLabel = "active"
+    ElseIf pending == "MilkFX_Leak" || pending == "MilkFX_Spurt" || estrus
+        stateLabel = "unknown"
+    ElseIf pending != "none"
+        stateLabel = "pending"
+    ElseIf MMEMilkLeakAPI.Provider() == 3
+        stateLabel = "unknown"
+    EndIf
+    result += "|leakState=" + stateLabel
     result += "|pending=" + pending + "|fxRendering=unknown|observedCount=" + observed + "|observedOverlap=" + (observed > 1)
     result += "|dwInstalled=" + MMEMilkLeakAPI.HasDW() + "|dwPlayer=" + IsOn(pc) + "|dwNpc=" + IsOn(npc) + "|dwOverride=" + overrideValue + "|dwActorEnabled=" + dwEnabled + "|dwAnyOverrideOn=" + AnyOverride()
     result += "|fxInstalled=" + (flags != -1) + "|fxConfigReadable=" + (flags >= 0)

@@ -705,6 +705,11 @@ $packageConfig = Join-Path $stageDir "SKSE\Plugins\StorageUtilData\MMEAlerts"
 New-Item -ItemType Directory -Force -Path $packageConfig | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot "SKSE\Plugins\StorageUtilData\MMEAlerts\Narration") -Destination $packageConfig -Recurse -Force
 
+foreach ($asset in @('meshes/MMEExtensions/MilkSpill.nif','textures/MMEExtensions/MilkSpill.dds','textures/MMEExtensions/MilkSpill_n.dds')) {
+    $target = Join-Path $stageDir $asset
+    New-Item -ItemType Directory -Path (Split-Path $target) -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $projectRoot $asset) -Destination $target
+}
 $sorenessTextures = Join-Path $stageDir "textures/MMEExtensions"
 New-Item -ItemType Directory -Force -Path $sorenessTextures | Out-Null
 foreach ($mask in "soreness.dds","soreness25.dds","soreness50.dds","soreness75.dds") {

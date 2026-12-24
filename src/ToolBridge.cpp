@@ -33,6 +33,7 @@ constexpr Tool tools[] = {
     {"mme_armor_service", "actor action days?", "Use refit, unlock, remove or lock. Only lock takes days (0.1 to 30 game days). Remove takes off special armor. To detach a fitting use mme_armor_conversion.", true},
     {"mme_follower_status", "actor=all", "Read the roster and stamp, or check one NPC for movement ownership, protection and delays. Negative times mean no sample."},
     {"mme_follower", "action stamp actor?", "Copy the stamp from mme_follower_status. Use follow, wait, work, resume, trade, teleport, collect, dismiss or recheck. Collect takes all inventory gold. Omit actor for dismiss_all, collect_all (gold) or collect_all_milk (carried milk bottles from all NPC Maids, even far away).", true},
+    {"mme_start_leak", "actor=player", "Request one visual leak for a nearby Milk Maid with milk and no collection gear. No milk spent. Check mme_leak_status for playback.", true},
     {"mme_leak_status", "actor=player", "Check one loaded actor for equipped leaks, DW overrides, pending requests and duplicate risks. Milk FX rendering is unknown."},
     {"mme_leak_trigger", "trigger value", "Set dw_player or dw_npc for this save, or fx_climax, fx_sexlab, fx_spank or fx_breastplay for all saves. Use on or off. Check mme_leak_status first. Before enabling DW, disable fx_climax and fx_sexlab.", true},
     {"mme_milk_craze", "market? actor=player", "Read demand, favored milk and daily updates left. Omit market for all ten. Bonus uses the selected market or the actor's location."},
@@ -275,6 +276,8 @@ Strings plan(const Text& name, const Json& a) {
         const auto who = a.contains("actor") ? reference(arg("actor")) : "all";
         require(who != "player", "Select a Milk Maid NPC.");
         add(who, "follower_" + action, arg("stamp"));
+    } else if (name == "mme_start_leak") {
+        add(reference(arg("actor")), "leak_start");
     } else if (name == "mme_leak_trigger") {
         const auto key=lower(arg("trigger")), value=lower(arg("value"));
         require(key=="dw_player" || key=="dw_npc" || key=="fx_climax" || key=="fx_sexlab" || key=="fx_spank" || key=="fx_breastplay", "Unknown scene trigger.");

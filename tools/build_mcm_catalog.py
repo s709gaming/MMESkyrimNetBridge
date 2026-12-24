@@ -93,6 +93,7 @@ movementSoundNPCVolume movementSoundSneakVolume landingVolume enableMovementSlap
 movementSlapNotificationCooldownHours enableNippleSoreness sorenessNotifications sorenessMoans
 sorenessHourlyCap sorenessNippleLength sorenessRecoveryHours sorenessDelay sorenessRadius
 sorenessOpacity2 sorenessOpacity3 sorenessOpacity4 leakAtFullness milkLeakThroughClothing
+milkPuddles leakOnImpact leakAfterMilking milkLeakNotices milkImpactCooldown milkLeakDuration milkPuddleLifetime
 milkLeakThreshold enableMilkDrinkArousal milkDrinkArousal enableArousalEffects
 enableArousalMilkMaidRoute enableArousalMilkDrinkRoute enableArousalEveryoneRoute arousalEffectDelay
 arousalEffectCooldown arousalEffectCooldownVariation arousalLowThreshold arousalMediumThreshold
@@ -153,7 +154,7 @@ def slider(menu, line, field, number, default):
     setter = f'JsonUtil.Set{number}Value(SettingsFile, "{field}", value'
     if field in ("patronMaleChance", "patronFeed", "patronShow", "patronSex", "workCooldown", "workEncounters"):
         assert f'MMEMenuCatalog.Request("prostitution.{field}", "set"' in accept
-    elif field in ("landingVolume", "milkLeakThreshold"):
+    elif field in ("landingVolume", "milkLeakThreshold", "milkImpactCooldown", "milkLeakDuration", "milkPuddleLifetime"):
         assert f'MMEMenuCatalog.Request("body.{field}", "set"' in accept
     elif setter not in accept and field not in {
             "autoSelfMilkingPatronChance", "trapMilkFullnessBonusPercent",

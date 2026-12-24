@@ -323,7 +323,7 @@ String Function Request(String settingKey, String operation, String value, Strin
             If workers
                 workers.IncomeChanged()
             EndIf
-        ElseIf field == "milkLeakProvider" || field == "leakAtFullness" || field == "milkLeakThreshold" || field == "milkLeakThroughClothing"
+        ElseIf field == "milkLeakProvider" || field == "leakAtFullness" || field == "milkLeakThreshold" || field == "milkLeakThroughClothing" || field == "leakOnImpact"
             MMEAlertsController controller = Game.GetFormFromFile(0x800, "MMEAlert.esp") as MMEAlertsController
             If controller != None
                 controller.RefreshLeakProvider()
@@ -363,7 +363,7 @@ String Function SliderChoices(String field) Global
         Return "range|0|10|1|milk"
     ElseIf field == "lactacidFlatMultiplier"
         Return "range|0|2|1|x"
-    ElseIf field == "ostimBreastfeedingDuration"
+    ElseIf field == "ostimBreastfeedingDuration" || field == "milkLeakDuration"
         Return "range|5|60|5|seconds"
     ElseIf field == "playerDrinkAnimationDuration" || field == "npcDrinkAnimationDuration" || field == "playerFullnessSelfMilkAnimationDuration" || field == "npcFullnessSelfMilkAnimationDuration"
         Return "range|0|10|1|seconds"
@@ -389,6 +389,10 @@ String Function SliderChoices(String field) Global
         Return "range|25|100|25|%"
     ElseIf field == "milkLeakThreshold"
         Return "range|1|100|1|%"
+    ElseIf field == "milkImpactCooldown"
+        Return "range|5|120|5|seconds"
+    ElseIf field == "milkPuddleLifetime" || field == "breastfeedingActionCooldown"
+        Return "range|5|300|5|seconds"
     ElseIf field == "milkDrinkArousal" || field == "livingEffectArousal" || field == "dwemerEffectArousal"
         Return "range|0|100|1|points"
     ElseIf field == "arousalEffectCooldown" || field == "arousalEffectCooldownVariation"
@@ -411,8 +415,6 @@ String Function SliderChoices(String field) Global
         Return "range|0|100|5|% of capacity"
     ElseIf field == "playerMilkingArmorNarrationCooldown" || field == "npcMilkingArmorNarrationCooldown" || field == "milkFullNarrationCooldown" || field == "milkHalfFullNarrationCooldown" || field == "playerDrinkNarrationCooldown" || field == "milkmaidCreatedNarrationCooldown" || field == "npcDrinkNarrationCooldown"
         Return "range|10|3600|10|seconds"
-    ElseIf field == "breastfeedingActionCooldown"
-        Return "range|5|300|5|seconds"
     ElseIf field == "postMilkingNarrationCooldown"
         Return "range|0|3600|10|seconds"
     ElseIf field == "patronPlayerPay" || field == "patronNPCPay"
@@ -459,8 +461,9 @@ String Function Page(String section) Global
         entries += "|movementSoundSneakVolume~float_slider~50.0~Sneak Volume Multiplier|landingVolume~float_slider~200.0~Landing Volume|enableMovementSlapNotifications~switch~1~Movement Sound Notifications|movementSlapNotificationCooldownHours~float_slider~8.0~Notification Cooldown|enableNippleSoreness~switch~1~Track Nipple Soreness"
         entries += "|sorenessNotifications~switch~1~Soreness Notifications|sorenessMoans~switch~1~Soreness Moans|sorenessHourlyCap~switch~1~One Maid per Game Hour|sorenessNippleLength~switch~0~Scale Nipple Length with Soreness|sorenessRecoveryHours~int_slider~1~Recovery Interval"
         entries += "|sorenessDelay~int_slider~5~Feedback Delay|sorenessRadius~int_slider~100~Soreness Radius|sorenessOpacity2~int_slider~25~Level 2 Redness|sorenessOpacity3~int_slider~50~Level 3 Redness|sorenessOpacity4~int_slider~75~Level 4 Redness"
-        entries += "|leakAtFullness~switch~1~Leak at Fullness|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold|milkLeakThroughClothing~switch~1~Leak Through Clothing|enableMilkLeaks~switch~1~Enable Milk Leaking|milkLeakProvider~enum~Original MME~Milk Leak Effect"
-        entries += "|landingSound~enum~Moan Slap (Random)~Landing Sound"
+        entries += "|leakAtFullness~switch~1~Leak at Fullness|milkLeakThreshold~float_slider~100.0~Milk Fullness Threshold|milkLeakThroughClothing~switch~1~Leak Through Clothing|milkPuddles~switch~1~Enable Milk Puddles|leakAfterMilking~switch~1~Leak After Milking"
+        entries += "|leakOnImpact~switch~1~Leak on Stagger or Knockback|milkLeakNotices~switch~1~Leak Notifications|milkImpactCooldown~float_slider~15.0~Impact Leak Cooldown|milkLeakDuration~float_slider~15.0~Leak Duration|milkPuddleLifetime~float_slider~60.0~Puddle Lifetime"
+        entries += "|enableMilkLeaks~switch~1~Enable Milk Leaking|milkLeakProvider~enum~Original MME~Milk Leak Effect|landingSound~enum~Moan Slap (Random)~Landing Sound"
         Return entries
     ElseIf section == "arousal"
         String entries = "enableMilkDrinkArousal~switch~1~Milk Raises Arousal|milkDrinkArousal~float_slider~10.0~Arousal Per Milk|enableArousalEffects~switch~1~Enable Arousal Reactions|enableArousalEffectNotifications~switch~1~Show Arousal Notifications|enableArousalEffectSounds~switch~1~Arousal Sounds"
