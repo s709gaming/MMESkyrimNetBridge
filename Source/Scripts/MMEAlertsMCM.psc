@@ -6852,7 +6852,7 @@ State MilkLeakDurationControl
         SetSliderOptionValueST(JsonUtil.GetFloatValue(SettingsFile, "milkLeakDuration", 15.0), MMELocalization.Text("{0} seconds"))
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("How long a leak lasts. Milk FX controls its own timing."))
+        SetInfoText(MMELocalization.Text("How long drips last. The Milk FX fullness spurt stays brief."))
     EndEvent
 EndState
 

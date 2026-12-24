@@ -810,7 +810,7 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_leak_status(actor: Character = "player") -> dict[str, Any]:
-        """Check active leaks, pending effects, clothing and trigger conflicts. Milk FX rendering is unknown."""
+        """Check leaks, clothing and trigger conflicts. fxEmission reports Milk FX output on supported builds."""
         return await support("mme_leak_status", actor=actor)
 
     @mcp.tool(annotations=ACTION)

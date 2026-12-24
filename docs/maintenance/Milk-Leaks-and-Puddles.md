@@ -48,7 +48,7 @@ Use the existing hidden [MMEMilkLeakAPI.psc](../../Source/Scripts/MMEMilkLeakAPI
 | --- | --- |
 | Original MME | Check the active leak spell effect. A cast can fail. |
 | Oninus Lactis NG | Check the equipped spray. Distinguish our managed effect from an external spray. |
-| Milk FX | The current event requests a burst without confirming playback. Audit the SKSE interface for a reliable start and stop signal. Delayed logs are useful for testing only. Until then report unknown, skip unverified notices and let Milk FX own its puddles. |
+| Milk FX | Check droplets and milk on skin in the verified 1.0.0 desktop build. Skip unverified notices and let Milk FX own its puddles. Other builds still receive requests. |
 
 **Puddle placement.** Skyrim's water puddle includes collision and uses a water shader. The original milk mesh instead attaches temporarily to the cell. Five floor checks skip sharp slopes and ledges. It has no physics, saved reference or external dependency. A Maid can leave one puddle at a time. The timer follows game time outside menus.
 
@@ -86,5 +86,15 @@ Use the public `RequestMilkLeak(actor)` wrapper and an explicit `mme_start_leak`
 - A light stagger (0.15) stayed dry. A hard stagger (0.9) worked during combat. A repeat during cooldown was blocked. A separate push triggered Oninus on Uthgerd.
 - The original MME effect stopped after equipping a milking cuirass and after loading a test save that had an active cast. An expired puddle disappeared, including after a cell change.
 - Staying full produced one leak. Turning puddles off kept the visual leak. An empty Maid could drip after milking but could not start a manual leak.
-- Hulda's OStim feeding ended before her drip began. The canceled request produced no drip. The Milk FX request reported unknown playback and did not create a second puddle.
-- Other animation backends and every gear variation still need separate live coverage. Milk FX does not expose particle confirmation.
+- Hulda's OStim feeding ended before her drip began. The canceled request produced no drip. Milk FX creates its own puddles.
+- Other animation backends and every gear variation still need separate live coverage. Milk FX has no public playback callback.
+
+## Milk FX observer
+
+MME only reads the verified desktop DLL. A missing or different DLL leaves the detector off. No Milk FX files, hooks or new player requirements are needed. The detector checks the actor's simulated output, which can be off camera.
+
+- `src/MilkFXObserver.cpp` checks the DLL hash once and samples its report list on the game thread at most ten times per second. `include/MilkFXEvidence.h` describes the 1.0.0 report layout. Verify both against a new release before adding support.
+- A request alone is pending. Droplets or milk on skin confirm output. The end of a report clears it. A pause between drops of up to 0.35 seconds avoids flicker.
+- Only a matching, freshly requested effect can produce a notice. A shared emitter tracks total output on the actor. Two mods sending the same event cannot always be distinguished.
+- Default testing matched six sessions and four rejected requests against Milk FX's own log. Five MME starts produced five confirmations. An independent start and a second request extending an existing effect produced none. The unmodified game integration also passed the original MME leak check with Milk FX absent.
+- In the final test, 100 checks each averaged 4.84 microseconds idle and 7.00 microseconds with reports present. These timings cover sampling and exclude scheduling, rendering and notification delivery.

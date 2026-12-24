@@ -6,6 +6,7 @@
 #include "../include/FittingReply.h"
 #include "../include/FollowerTrade.h"
 #include "../include/MilkFXTriggers.h"
+#include "../include/MilkFXObserver.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
 #include "../include/ArmorEventGate.h"
@@ -1437,6 +1438,8 @@ namespace
         vm->RegisterFunction("IsSafeWormChest", "MMEExtensionsNative", MME::MimicSafety::WormEligible);
         vm->RegisterFunction("InspectFeeding", "MMEExtensionsNative", MME::Feeding::Inspect);
         // A session check only reads the atomic counter. It doesn't need the game thread.
+        vm->RegisterFunction("MilkFXState", "MMEExtensionsNative", MME::MilkFXObserver::State);
+        vm->RegisterFunction("ExpectMilkFX", "MMEExtensionsNative", MME::MilkFXObserver::Expect);
         vm->RegisterFunction("MilkFXTriggers", "MMEExtensionsNative", MilkFXTriggers);
         vm->RegisterFunction("RosterText", "MMEExtensionsNative", RosterText, true);
         vm->RegisterFunction("BodyMaid", "MMEExtensionsNative", BodyMaid);
@@ -1844,6 +1847,7 @@ namespace
             gSkippedArmorEvents.store(0);
             MME::ActorPreparation::Reset();
             MME::Fullness::Reset();
+            MME::MilkFXObserver::Reset();
             MME::MovementPlayback::Reset();
             MME::DwemerAttachments::Invalidate();
             MME::FittingReply::Reset();
@@ -1863,6 +1867,7 @@ namespace
             MME::NarrationEditor::Invalidate();
             InitializeSocialVenueForms();
             MME::MilkSurvival::Initialize(gMasterTraceEnabled.load());
+            MME::MilkFXObserver::Initialize(gMasterTraceEnabled);
             MME::MovementPlayback::Initialize();
             LifecycleEventSink::GetSingleton()->Register();
             MME::DwemerAttachments::Initialize();

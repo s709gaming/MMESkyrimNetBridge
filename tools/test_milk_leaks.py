@@ -82,13 +82,17 @@ Function Orgasm(Actor akActor, String _args)
         active=set()
         actor=NS(HasMagicEffect=lambda effect:effect in active,IsEquipped=lambda item:item in active)
         other=NS(HasMagicEffect=lambda effect:False,IsEquipped=lambda item:False)
-        ns=dict(OriginalActive=lambda a:False,Game=NS(GetModByName=lambda name:255,GetFormFromFile=lookup),
+        ns=dict(MMEExtensionsNative=NS(MilkFXState=lambda a:-1),OriginalActive=lambda a:False,Game=NS(GetModByName=lambda name:255,GetFormFromFile=lookup),
                 StorageUtil=NS(GetIntValue=lambda *args:0))
         for name in ['IsDetected','HasDW','DWActive','OninusActive','ExternalReason','ExternalBusy']:
             args='' if name in ('IsDetected','HasDW') else 'target'
             exec(translate(name,args,code),ns)
         self.assertFalse(ns['ExternalBusy'](actor))
         self.assertEqual(lookups,[])
+        ns['MMEExtensionsNative'].MilkFXState=lambda a:int(a is actor)
+        self.assertEqual(ns['ExternalReason'](actor),'Milk FX active')
+        self.assertFalse(ns['ExternalBusy'](other))
+        ns['MMEExtensionsNative'].MilkFXState=lambda a:0
         ns['Game'].GetModByName=lambda name:1 if name=='DW.esp' else 255
         for side in ('left','right'):
             active.add(side)
@@ -477,12 +481,18 @@ Function Orgasm(Actor akActor, String _args)
         fx=read('Source/Scripts/MMEMilkFX.psc')
         sent=[]
         guards=[]
-        ns['MMEExtensionsNative']=NS(MilkFXTriggers=lambda index,state:12 if (index,state)==(-2,-1) else -2)
+        watched=[]
+        ns['MMEExtensionsNative']=NS(ExpectMilkFX=lambda actor,spurt:watched.append(spurt),MilkFXState=lambda a:-1)
         ns['MMEMilkLeakAPI']=NS(ReserveRequest=lambda actor,seconds,event:guards.append(seconds))
-        exec(translate('Play','target,intensity',fx),ns)
-        for level in (0,1,2):ns['Play'](NS(SendModEvent=sent.append),level)
-        self.assertEqual(sent,['MilkFX_Leak','MilkFX_Spurt','MilkFX_Spurt'])
-        self.assertEqual(guards,[12,6,6])
+        exec(translate('Play','target,intensity,duration',fx),ns)
+        for level in (0,1,2):ns['Play'](NS(SendModEvent=lambda *a:sent.append(a)),level,5+10*level)
+        self.assertEqual(sent,[('MilkFX_Leak','',5),('MilkFX_Leak','',15),('MilkFX_Spurt','',0)])
+        self.assertEqual(guards,[5,15,6])
+        self.assertEqual(watched,[False,False,True])
+        ns['MMEExtensionsNative'].MilkFXState=lambda a:0
+        ns['Play'](NS(SendModEvent=lambda *a:sent.append(a)),1,60)
+        self.assertEqual(guards[-1],2)
+        self.assertEqual(sent[-1],('MilkFX_Leak','',60))
         self.assertNotIn('MilkFX_Stop',fx)
         self.assertNotIn('setMilkCurrent',fx)
 

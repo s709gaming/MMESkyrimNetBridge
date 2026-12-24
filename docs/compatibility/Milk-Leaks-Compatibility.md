@@ -22,7 +22,7 @@ The shared five-second roster check requests one strong leak when a Maid reaches
 
 **Movement → Puddles** controls impact leaks, drips after milking or breastfeeding, notifications and puddles. Collection gear and attachments prevent these leaks even when leaking through clothing is allowed. A strong stagger or knockback can cause a leak in combat. Each Maid has her own cooldown. A separate knockback can bypass a stagger cooldown.
 
-By default an Extensions leak lasts 15 seconds and a puddle lasts a minute. Only a confirmed start gets a message or puddle. Milk FX controls its own timing and puddles. Disabling Extensions restores original MME behavior.
+By default an Extensions leak lasts 15 seconds and a puddle lasts a minute. Only a confirmed start gets a message or puddle. Milk FX keeps its own puddles and short fullness spurt. Other drips use Leak Duration. On supported builds MME checks actual milk output before showing a notice. Disabling Extensions restores original MME behavior.
 
 Before the first explicit selection, enabled fullness effects prefer Milk FX,
 then Oninus, then Original MME. If the chosen add-on is missing, new effects
@@ -60,7 +60,7 @@ Run `mme_leak_status` with no arguments for the player or pass a loaded
 NPC reference as `actor`. No change is made. Use `mme_mcm` with
 `body.milkLeakProvider` to change the effect for all Extensions requests.
 
-Use `mme_start_leak` with `actor` and `confirm=true` to request one leak. Read back the status to check playback. A Milk FX request has unknown playback.
+Use `mme_start_leak` with `actor` and `confirm=true` to request one leak. Read back the status to check playback. Check `fxEmission` for Milk FX output. It can be active, inactive, pending or unknown.
 
 - `climaxConflict` flags a potential DW and Milk FX collision for this actor.
   Check `ostimConflict` for the Climax trigger and `sexLabConflict` for the
@@ -69,11 +69,9 @@ Use `mme_start_leak` with `actor` and `confirm=true` to request one leak. Read b
   default, 0 for disabled or 1 for enabled. Conditions such as chance, clothing
   and scene type can still prevent either effect.
 - `observedOverlap` counts simultaneous original MME particles, DW milk
-  effects, Oninus spray armor and Extensions armor. Each pair of left and
-  right effects counts once. A request, an Estrus signal and Milk FX
-  rendering are separate. Milk FX does not expose live rendering status.
-  Check MilkFX.log when verifying requests. A false `observedOverlap`
-  cannot rule out an emitter that only Milk FX can see.
+  effects, Oninus spray armor, Extensions armor and confirmed Milk FX output.
+  Each pair of left and right effects counts once. Screen visibility
+  (`fxRendering`) is separate and stays unknown.
 - Original particles can persist for 60 seconds. Extensions checks the
   actual effect before starting another leak. When DW takes over or Oninus
   requests a spray, Extensions can end its own original MME particle cast.
@@ -113,10 +111,12 @@ no DW scripts.
 ## Milk FX
 
 Install Milk FX separately and tick **Milk FX compatibility** beside Oninus in the installer.
-These effects cost no milk. Milk FX controls clothing, sound and duration.
-The guard for a light leak reads `[Leak] Seconds` from Milk FX, including the
-Documents override. It rounds up and adds one second for the final particles,
-with a six-second minimum. Extensions ignores new requests while the game is
+These effects cost no milk. Milk FX controls clothing, sound and puddles.
+The desktop 1.0.0 release supports read-only detection of droplets and milk
+on skin. Other builds still receive requests. MME skips unverified notices.
+A pending request holds the actor for two seconds on the verified build.
+Other builds reserve the requested duration or six seconds for a spurt.
+Extensions ignores new requests while the game is
 paused. Active scenes can interrupt the checks. An effect already playing
 can finish after fullness drops. Milk FX has its own scene effects too.
 
@@ -149,11 +149,11 @@ check and `milking` after a completed milking. Other names use the normal
 safety checks. Intensities 0, 1 and 2 mean light, medium and strong. Duration
 is in seconds, greater than zero and at most 60. Providers approximate intensity
 and duration according to their capabilities. A true result means a request
-was accepted. Milk FX rendering cannot be confirmed by Papyrus.
+was accepted. Check for output separately.
 
 
 MMEMilkLeakAPI.IsDetected(): plugin detection only.
-IsLeaking(actor): observed Original MME, Oninus or DW effect.
+IsLeaking(actor): observed Original MME, Oninus, DW or Milk FX output.
 GetLeakSource(actor): 0 none, 1 Extensions, 2 External.
 GetLeakIntensity(actor): 0 Low, 1 Medium, 2 High, -1 absent/external unknown.
 GetLeakingActors(): fresh nearby loaded snapshot; fixed 128 slots, unused

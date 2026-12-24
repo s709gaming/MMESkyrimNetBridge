@@ -4123,7 +4123,7 @@
     "A hard knock can spill milk, even in combat.": "전투 중에도 큰 충격을 받으면 우유가 샐 수 있어요.",
     "Show one playful message when a leak is confirmed.": "우유가 새는 것이 확인되면 장난스러운 알림을 한 번 표시해요.",
     "Time between stagger leaks for each Maid. A new knockback can interrupt the cooldown.": "메이드마다 휘청여 우유가 새기까지의 대기 시간이에요. 밀려나면 더 일찍 샐 수 있어요.",
-    "How long a leak lasts. Milk FX controls its own timing.": "우유가 새는 시간이에요. Milk FX는 자체 시간을 사용해요.",
+    "How long drips last. The Milk FX fullness spurt stays brief.": "우유가 떨어지는 시간이에요. Milk FX의 가득 찼을 때 분출은 짧게 유지돼요.",
     "How long an MME puddle stays on the ground.": "MME 웅덩이가 바닥에 남는 시간이에요.",
     "Oh dear, {actor} is leaking milk! Someone fetch a teacup!": "이런, {actor}의 우유가 새요! 찻잔 좀 가져와요!",
     "{actor} is leaking milk. Who ordered an extra splash of cream?": "{actor}의 우유가 새요. 크림 추가하신 분?",

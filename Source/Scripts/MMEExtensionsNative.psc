@@ -3,6 +3,9 @@ Scriptname MMEExtensionsNative Hidden
 ; Use MMEExtensionsAPI.GetToolCatalog and RunTool from other mods.
 Bool Function SameToolValue(String left, String right) Global Native
 Bool Function ToolValueAllowed(String value, String choices) Global Native
+; Observed Milk FX output. -1 unknown, 0 dry, 1 emitting, 2 awaiting output.
+Int Function MilkFXState(Actor target) Global Native
+Function ExpectMilkFX(Actor target, Bool spurt) Global Native
 ; Read flags with (-1,-1) or leak guard seconds with (-2,-1). Writes change only Climax (0), Spank (1), BreastPlay (2) or SexLab (5).
 Int Function MilkFXTriggers(Int index, Int newValue) Global Native
 String Function ToolCatalog() Global Native

@@ -3,7 +3,10 @@ Scriptname MMEMilkFXTests Hidden
 ; No actors or live effects needed.
 Int[] Function Run() Global
     Int[] result = new Int[2]
-    result[0] = 32
+    result[0] = 33
+    If MMEExtensionsNative.MilkFXState(None) != -1
+        result[1] = result[1] + 1
+    EndIf
     ; Neither scene trigger depends on the other. An absent framework
     ; cannot produce a SexLab event even when the INI default is on.
     If MMELeakTools.SceneTriggers(40, True) != 32

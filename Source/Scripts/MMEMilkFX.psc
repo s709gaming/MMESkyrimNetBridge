@@ -13,18 +13,20 @@ Bool Function Detect() Global
     Return True
 EndFunction
 
-; Milk FX controls the particles' lifetime. Never stop a burst owned by another mod.
-Function Play(Actor target, Int intensity) Global
+; Milk FX controls its own puddles and stop time. A fullness spurt has a short tail.
+Function Play(Actor target, Int intensity, Float duration = 15.0) Global
     String request = "MilkFX_Leak"
-    Int guard = 6
-    If intensity > 0
+    Float guard = duration
+    If intensity == 2
         request = "MilkFX_Spurt"
-    Else
-        Int configured = MMEExtensionsNative.MilkFXTriggers(-2, -1)
-        If configured > guard
-            guard = configured
-        EndIf
+        duration = 0.0
+        guard = 6.0
+    EndIf
+    ; Once the observer takes over, actual output keeps overlapping requests out.
+    If MMEExtensionsNative.MilkFXState(target) == 0
+        guard = 2.0
     EndIf
     MMEMilkLeakAPI.ReserveRequest(target, guard, request)
-    target.SendModEvent(request)
+    MMEExtensionsNative.ExpectMilkFX(target, intensity == 2)
+    target.SendModEvent(request, "", duration)
 EndFunction

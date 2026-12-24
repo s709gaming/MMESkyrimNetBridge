@@ -2326,6 +2326,13 @@ Function ConfigureLeakDeadline(Float now)
     MMELog.MasterDiagnostic("[MME Leaks] provider=" + provider + " | next=" + NextMilkLeakUpdate)
 EndFunction
 
+Event OnMilkFXConfirmed(String eventName, String text, Float number, Form sender)
+    Actor target = sender as Actor
+    If target && target.Is3DLoaded() && MMEExtensionsNative.MilkFXState(target) == 1 && IsExtensionsEnabled() && MMEMilkLeakAPI.Provider() == 3
+        MMEMilkLeakAPI.Confirmed(target, "Milk FX", True)
+    EndIf
+EndEvent
+
 Event OnMilkImpact(String eventName, String cause, Float strength, Form sender)
     Actor target = sender as Actor
     If target && (cause == "stagger" || cause == "knockback")
@@ -2351,6 +2358,7 @@ Event OnMilkAfter(String eventName, String session, Float value, Form sender)
 EndEvent
 
 Function RegisterLeakEvents()
+    RegisterForModEvent("MMEExtensions_MilkFXConfirmed", "OnMilkFXConfirmed")
     RegisterForModEvent("MMEExtensions_MilkImpact", "OnMilkImpact")
     RegisterForModEvent("MMEExtensions_MilkAfter", "OnMilkAfter")
     UnregisterForModEvent("MMEExtensions_DWMilk")

@@ -675,7 +675,7 @@ String Function GetMilkLeakProvider() Global
     Return MMEMilkLeakAPI.ProviderName()
 EndFunction
 
-; Check equipped sprays and active MME or DW effects. Milk FX rendering is unknown.
+; Check active sprays, spells and verified Milk FX output on a loaded actor.
 Bool Function IsMilkLeaking(Actor target) Global
     If !target || !target.Is3DLoaded()
         Return False

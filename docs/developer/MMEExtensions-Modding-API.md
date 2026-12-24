@@ -83,7 +83,7 @@ They read game state without issuing orders or starting effects.
 | `GetFollowerBlockReason(actor)` | An empty string when a remote invitation is allowed. Otherwise a reason such as `not_maid`, `no_sight`, `busy_actor`, `already_following` or `full`. |
 | `GetMilkLeakProvider()` | Effective selection after availability checks. Returns `Off`, `Original MME`, `Oninus Lactis NG` or `Milk FX`. |
 | `RequestMilkLeak(actor)` | Request one leak with the selected effect. Requires milk and no collection gear. Check playback separately. |
-| `IsMilkLeaking(actor)` | Checks equipped sprays and active Original MME or DW effects on a loaded actor. A pending request does not count. Milk FX rendering cannot be confirmed. |
+| `IsMilkLeaking(actor)` | Checks active sprays, spells and verified Milk FX output on a loaded actor. A pending request does not count. |
 
 [Milk Maid Followers](Milk-Maid-Followers.md) is optional. If missing, loading or changing,
 the roster can return an empty array and membership checks can return false.

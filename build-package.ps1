@@ -8,6 +8,7 @@ $env:MME_MO2_ROOT = & (Join-Path $PSScriptRoot 'tools/Get-BuildInput.ps1') mo2
 
 & (Join-Path $PSScriptRoot 'tools/Test-ArousalFramework.ps1')
 & (Join-Path $PSScriptRoot 'tools/Test-ArmorEvents.ps1')
+& (Join-Path $PSScriptRoot 'tools/Test-MilkFXEvidence.ps1')
 & (Join-Path $PSScriptRoot 'tools/Test-ToolBridge.ps1')
 & python -B (Join-Path $PSScriptRoot "tools/test_trap_target_controls.py")
 if ($LASTEXITCODE) { throw "Trap targeting regression failed" }

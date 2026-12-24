@@ -34,7 +34,7 @@ constexpr Tool tools[] = {
     {"mme_follower_status", "actor=all", "Read the roster and stamp, or check one NPC for movement ownership, protection and delays. Negative times mean no sample."},
     {"mme_follower", "action stamp actor?", "Copy the stamp from mme_follower_status. Use follow, wait, work, resume, trade, teleport, collect, dismiss or recheck. Collect takes all inventory gold. Omit actor for dismiss_all, collect_all (gold) or collect_all_milk (carried milk bottles from all NPC Maids, even far away).", true},
     {"mme_start_leak", "actor=player", "Request one visual leak for a nearby Milk Maid with milk and no collection gear. No milk spent. Check mme_leak_status for playback.", true},
-    {"mme_leak_status", "actor=player", "Check one loaded actor for equipped leaks, DW overrides, pending requests and duplicate risks. Milk FX rendering is unknown."},
+    {"mme_leak_status", "actor=player", "Check one loaded actor for leaks, pending requests and conflicts. fxEmission reports Milk FX output on supported builds."},
     {"mme_leak_trigger", "trigger value", "Set dw_player or dw_npc for this save, or fx_climax, fx_sexlab, fx_spank or fx_breastplay for all saves. Use on or off. Check mme_leak_status first. Before enabling DW, disable fx_climax and fx_sexlab.", true},
     {"mme_milk_craze", "market? actor=player", "Read demand, favored milk and daily updates left. Omit market for all ten. Bonus uses the selected market or the actor's location."},
     {"mme_set_milk_craze", "action market milk? days?", "Set a milk craze for 1-30 days (default 6), extend an active one up to 30, or clear. Use names from mme_milk_craze.", true},

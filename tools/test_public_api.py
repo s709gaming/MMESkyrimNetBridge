@@ -255,12 +255,13 @@ class Followers(unittest.TestCase):
         target = NS(Is3DLoaded=lambda: True)
         sources = ("GetLeakSource", "OninusActive", "OriginalActive", "DWActive")
         impl = (SCRIPTS / "MMEMilkLeakAPI.psc").read_text()
-        for name in (*sources, "pending"):
+        for name in (*sources, "pending", "fx", "dry", "unsupported"):
             checks = {key: (lambda who, k=key: k == name) for key in sources}
+            checks["MMEExtensionsNative"] = NS(MilkFXState=lambda who: {"fx":1, "pending":2, "unsupported":-1}.get(name,0))
             exec(translate("IsLeaking", "target", impl), checks)
             self.env["MMEMilkLeakAPI"] = NS(IsLeaking=checks["IsLeaking"], ProviderName=lambda: "Milk FX")
             self.assertEqual(api.GetMilkLeakProvider(), "Milk FX")
-            self.assertEqual(api.IsMilkLeaking(target), name != "pending")
+            self.assertEqual(api.IsMilkLeaking(target), name in (*sources, "fx"))
         self.assertFalse(api.IsMilkLeaking(None))
         self.assertFalse(api.IsMilkLeaking(NS(Is3DLoaded=lambda: False)))
 

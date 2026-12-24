@@ -127,7 +127,7 @@ Install **Oninus Lactis NG 2.1** and its requirements first, enable `OninusLacti
 
 ### Milk FX (3D Milk Leaking)
 
-[Milk FX](https://www.nexusmods.com/skyrimspecialedition/mods/202130) adds a 3D spurt when a Milk Maid reaches your chosen fullness level, followed by occasional leaks while she stays full. These effects don't use up any milk.
+[Milk FX](https://www.nexusmods.com/skyrimspecialedition/mods/202130) adds a 3D spurt when a Milk Maid reaches your chosen fullness level, plus timed drips after milking or a strong impact. These effects don't use up any milk.
 
 Install Milk FX and its requirements first, then select **Milk FX compatibility** in the MME Extensions installer. In the MCM, choose **Milk FX** under **Milk Leak Effect**. **Oninus Lactis NG is optional.**
 

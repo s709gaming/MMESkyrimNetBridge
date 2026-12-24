@@ -53,7 +53,7 @@ def tips(menu):
         "leakOnImpact": "A hard knock can spill milk, even in combat.",
         "milkLeakNotices": "Show one playful message when a leak is confirmed.",
         "milkImpactCooldown": "Time between stagger leaks for each Maid. A new knockback can interrupt the cooldown.",
-        "milkLeakDuration": "How long a leak lasts. Milk FX controls its own timing.",
+        "milkLeakDuration": "How long drips last. The Milk FX fullness spurt stays brief.",
         "milkPuddleLifetime": "How long an MME puddle stays on the ground.",
         "milkLeakProvider": "Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods.",
         "milkLeakThroughClothing": "Allow milk to leak even when wearing clothing or armor.",

@@ -114,7 +114,7 @@
 {"body", "body.leakOnImpact", "Leak on Stagger or Knockback", "A hard knock can spill milk, even in combat.", ""},
 {"body", "body.milkLeakNotices", "Leak Notifications", "Show one playful message when a leak is confirmed.", ""},
 {"body", "body.milkImpactCooldown", "Impact Leak Cooldown", "Time between stagger leaks for each Maid. A new knockback can interrupt the cooldown.", ""},
-{"body", "body.milkLeakDuration", "Leak Duration", "How long a leak lasts. Milk FX controls its own timing.", ""},
+{"body", "body.milkLeakDuration", "Leak Duration", "How long drips last. The Milk FX fullness spurt stays brief.", ""},
 {"body", "body.milkPuddleLifetime", "Puddle Lifetime", "How long an MME puddle stays on the ground.", ""},
 {"body", "body.enableMilkLeaks", "Enable Milk Leaking", "Legacy provider shortcut. Use Milk Leak Effect and Leak at Fullness instead.", ""},
 {"body", "body.milkLeakProvider", "Milk Leak Effect", "Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods.", ""},

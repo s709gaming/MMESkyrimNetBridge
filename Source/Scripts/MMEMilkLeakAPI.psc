@@ -21,7 +21,7 @@ Int Function GetLeakSource(Actor target) Global
 EndFunction
 
 Bool Function IsLeaking(Actor target) Global
-    Return target != None && target.Is3DLoaded() && (GetLeakSource(target) > 0 || OninusActive(target) || OriginalActive(target) || DWActive(target))
+    Return target != None && target.Is3DLoaded() && (MMEExtensionsNative.MilkFXState(target) == 1 || GetLeakSource(target) > 0 || OninusActive(target) || OriginalActive(target) || DWActive(target))
 EndFunction
 
 ; -1=none/unknown, 0=Low, 1=Medium, 2=High. External intensity is unknown.
@@ -218,6 +218,8 @@ String Function ExternalReason(Actor target) Global
         Return ""
     ElseIf StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
         Return "Estrus milk effect"
+    ElseIf MMEExtensionsNative.MilkFXState(target) == 1
+        Return "Milk FX active"
     ElseIf DWActive(target)
         Return "DW milk effect"
     EndIf
@@ -401,12 +403,12 @@ String Function Notice(Int pick) Global
     Return MMELocalization.Text("{actor} has sprung a milk leak. How udderly indiscreet!")
 EndFunction
 
-Function Confirmed(Actor target, String cause) Global
+Function Confirmed(Actor target, String cause, Bool providerPuddle = False) Global
     String config = "/MMEAlerts/Settings"
     If JsonUtil.GetIntValue(config, "milkLeakNotices", 1) == 1
         Debug.Notification(MMENarrationText.Render(Notice(Utility.RandomInt(0, 4)), "actor", MMEThoughts.ResolveActorName(target)))
     EndIf
-    If JsonUtil.GetIntValue(config, "milkPuddles", 1) == 1
+    If !providerPuddle && JsonUtil.GetIntValue(config, "milkPuddles", 1) == 1
         MMEExtensionsNative.PlaceMilkPuddle(target, JsonUtil.GetFloatValue(config, "milkPuddleLifetime", 60.0), MMELog.IsDiagnosticEnabled())
     EndIf
     MMELog.MasterDiagnostic("[MME Leaks] confirmed | actor=" + target + " | trigger=" + cause)
@@ -500,7 +502,7 @@ String Function Dispatch(Actor target, String cause, Int intensity, Float durati
             Return "Oninus unavailable or interrupted"
         EndIf
     ElseIf choice == 3
-        MMEMilkFX.Play(target, intensity)
+        MMEMilkFX.Play(target, intensity, duration)
     Else
         Return "unavailable"
     EndIf

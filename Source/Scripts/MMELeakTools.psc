@@ -108,7 +108,16 @@ String Function Status(Actor target) Global
     Bool dw = MMEMilkLeakAPI.DWActive(target)
     Bool estrus = StorageUtil.GetIntValue(target, "ECU.milk.active", 0) == 1
     Bool original = MMEMilkLeakAPI.OriginalActive(target)
-    Int observed = (owned as Int) + (oninus as Int) + (dw as Int) + (original as Int)
+    Int fx = MMEExtensionsNative.MilkFXState(target)
+    String output = "unknown"
+    If fx == 1
+        output = "active"
+    ElseIf fx == 2
+        output = "pending"
+    ElseIf fx == 0
+        output = "inactive"
+    EndIf
+    Int observed = ((fx == 1) as Int) + (owned as Int) + (oninus as Int) + (dw as Int) + (original as Int)
     String pending = "none"
     If MMEMilkLeakAPI.Reserved(target)
         pending = StorageUtil.GetStringValue(target, "MMELeaks.Request", "unknown")
@@ -125,15 +134,18 @@ String Function Status(Actor target) Global
     String stateLabel = "inactive"
     If observed > 0
         stateLabel = "active"
-    ElseIf pending == "MilkFX_Leak" || pending == "MilkFX_Spurt" || estrus
+    ElseIf estrus || (fx < 0 && (pending == "MilkFX_Leak" || pending == "MilkFX_Spurt"))
         stateLabel = "unknown"
-    ElseIf pending != "none"
+    ElseIf fx == 2 || (pending != "none" && pending != "MilkFX_Leak" && pending != "MilkFX_Spurt")
         stateLabel = "pending"
-    ElseIf MMEMilkLeakAPI.Provider() == 3
+    ElseIf fx < 0 && MMEMilkLeakAPI.Provider() == 3
         stateLabel = "unknown"
     EndIf
+    If (pending == "MilkFX_Leak" || pending == "MilkFX_Spurt") && (fx == 1 || fx == 0)
+        pending = "none"
+    EndIf
     result += "|leakState=" + stateLabel
-    result += "|pending=" + pending + "|fxRendering=unknown|observedCount=" + observed + "|observedOverlap=" + (observed > 1)
+    result += "|pending=" + pending + "|fxRendering=unknown|fxEmission=" + output + "|observedCount=" + observed + "|observedOverlap=" + (observed > 1)
     result += "|dwInstalled=" + MMEMilkLeakAPI.HasDW() + "|dwPlayer=" + IsOn(pc) + "|dwNpc=" + IsOn(npc) + "|dwOverride=" + overrideValue + "|dwActorEnabled=" + dwEnabled + "|dwAnyOverrideOn=" + AnyOverride()
     result += "|fxInstalled=" + (flags != -1) + "|fxConfigReadable=" + (flags >= 0)
     If flags >= 0

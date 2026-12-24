@@ -139,7 +139,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Leak on Stagger or Knockback<br>`body.leakOnImpact` | A hard knock can spill milk, even in combat. | On | Off / On | Shared |
 | Leak Notifications<br>`body.milkLeakNotices` | Show one playful message when a leak is confirmed. | On | Off / On | Shared |
 | Impact Leak Cooldown<br>`body.milkImpactCooldown` | Time between stagger leaks for each Maid. A new knockback can interrupt the cooldown. | 15.0 | 5–120 seconds, step 5 | Shared |
-| Leak Duration<br>`body.milkLeakDuration` | How long a leak lasts. Milk FX controls its own timing. | 15.0 | 5–60 seconds, step 5 | Shared |
+| Leak Duration<br>`body.milkLeakDuration` | How long drips last. The Milk FX fullness spurt stays brief. | 15.0 | 5–60 seconds, step 5 | Shared |
 | Puddle Lifetime<br>`body.milkPuddleLifetime` | How long an MME puddle stays on the ground. | 60.0 | 5–300 seconds, step 5 | Shared |
 | Enable Milk Leaking<br>`body.enableMilkLeaks` | Legacy provider shortcut. Use Milk Leak Effect and Leak at Fullness instead. | On | Off / On | Shared |
 | Milk Leak Effect<br>`body.milkLeakProvider` | Choose how milk leaks look. All effects use the same triggers. Select Off to leave leaking to other mods. | Original MME | Off / Original MME / Oninus Lactis NG / Milk FX | Shared |
