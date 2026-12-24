@@ -1557,7 +1557,7 @@ Function NarrateMilkMaidThought(Actor milkMaid, Bool halfPlus, Int armorClass, S
     EndIf
     String content = MMENarrationText.Text("Thoughts", "narrate_milk_maid_thought_1", "thought", fullnessState + armorType, "actor", actorName)
     If diagnostic
-        MMELog.Diagnostic("[MMEThoughts] narration target=" + actorName + " | fullness=" + fullnessState + " | armor=" + armorType + " | tone=humorous/suggestive/playful | cue=" + content)
+        MMELog.Diagnostic("[MMEThoughts] narration target=" + actorName + " | fullness=" + fullnessState + " | armor=" + armorType + " | cue=narrate_milk_maid_thought_1")
     EndIf
     Actor reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(milkMaid)
     Actor reactionListener = milkMaid
