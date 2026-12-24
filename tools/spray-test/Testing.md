@@ -8,7 +8,7 @@ Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and 
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
 after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray
 once. It should occupy both hands. Settings are stored per save. This local build
-overrides MMEAlertsMCM and MMEAlertsController. Rebuild after changes to either.
+overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to either.
 Use `player.removespell <training ID>` to remove it. Do not save the QA session.
 
 ## Live checks
@@ -43,7 +43,11 @@ The test page and messages are English only.
 ## Friendly SkyrimNet reactions
 
 Check the existing spell_cast turn in SkyrimNet.log. With a friendly test Lydia,
-confirm the hit line names both actors and she responds as if healed. In a fresh
+check Target(7) at full health and Target(8) for a wound. Only a measured health
+gain above natural recovery should produce healing context. Check outcome 1
+(playful), 2 (healing) or 3 (hostile) once per recipient in the Papyrus log.
+An early reply may precede the result. Check the five-second event and any
+player-side hit response. The integration adds no narration request. In a fresh
 encounter, aim away and check the witness line leaves the recipient unnamed.
 SkyrimNet decides whether to speak and may skip repeat casts. A recent hit can
 remain in scene context for 15 seconds. Check ordinary Healing and combat for

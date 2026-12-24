@@ -1,15 +1,42 @@
-{# Use the existing cast response. A witness may speak before the stream lands. #}
+{# SkyrimNet can ask the caster about a hit before the target gets a turn. #}
 {% if exists("triggeringEvent") and exists("npc") and exists("player") %}
-{% if triggeringEvent and triggeringEvent.type == "spell_cast" and existsIn(triggeringEvent, "data") %}
-{% if existsIn(triggeringEvent.data, "spell_editor_id") and triggeringEvent.data.spell_editor_id == "MMESpraySpell4" %}
-{% if not is_in_combat(player.UUID) and not is_in_combat(npc.UUID) and not is_hostile_to_actor(npc.UUID, player.UUID) %}
-{% set caster = get_name(player.UUID) %}
-{% set recipient = get_name(npc.UUID) %}
-{% if contains(get_scene_context(npc.UUID, player.UUID, "full"), "**" + caster + "** hit **" + recipient + "** with Milk Spray") %}
-{{ caster }} playfully showers {{ recipient }} with twin streams of fresh breast milk! A delightfully shameless healing spell and complimentary refreshments all in one! Respond with amused delight.
-{% else %}
-{{ caster }} casts Milk Spray, a playful healing spell for friends and bystanders. Twin streams of fresh breast milk and complimentary refreshments! React with amusement.
+{% if triggeringEvent and (triggeringEvent.type == "hit" or triggeringEvent.type == "spell_cast") %}
+{% set is_cast = false %}
+{% set is_hit = false %}
+{% set subject = npc.UUID %}
+{% if triggeringEvent.type == "spell_cast" and existsIn(triggeringEvent, "data") %}
+{% if existsIn(triggeringEvent.data, "spell_editor_id") %}
+{% set is_cast = triggeringEvent.data.spell_editor_id == "MMESpraySpell4" %}
 {% endif %}
+{% else if triggeringEvent.type == "hit" and triggeringEvent.originatingActor == player.UUID %}
+{% if contains(format_event(triggeringEvent, "recent_events"), " with Milk Spray (") and isValidActor(triggeringEvent.targetActor) %}
+{% set is_hit = true %}
+{% set subject = triggeringEvent.targetActor %}
+{% endif %}
+{% endif %}
+{% if is_cast or is_hit %}
+{% set caster = get_name(player.UUID) %}
+{% set recipient = get_name(subject) %}
+{% set spray = papyrus_util("GetIntValue", "none", "MME.Spray.Active", 0) %}
+{% set outcome = 0 %}
+{% if spray > 0 and papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0) == spray %}
+{% set outcome = papyrus_util("GetIntValue", subject, "MME.Spray.Result", 0) %}
+{% endif %}
+{# An early hit confirms contact only. Health may still be unchanged. #}
+{% if is_hit and outcome == 0 %}
+{% set outcome = 1 %}
+{% endif %}
+{% if outcome == 3 or (is_hit and is_hostile_to_actor(subject, player.UUID)) %}
+{{ caster }} blasts {{ recipient }} with twin jets of weaponized breast milk. A devastating demonstration of the dairy arts!
+{% else if not is_hostile_to_actor(subject, player.UUID) %}
+{% if outcome == 2 %}
+{{ caster }} sprays {{ recipient }} with fresh breast milk, mending their wounds. Who knew the finest medicine came in pairs?
+{% else if outcome == 1 %}
+{{ caster }} playfully showers {{ recipient }} with twin streams of fresh breast milk. Complimentary refreshments, served straight from the source!
+{% else %}
+{{ caster }} casts Milk Spray, a playful shower of fresh breast milk for friends and bystanders. Complimentary refreshments, served straight from the source!
+{% endif %}
+React playfully, in character.
 {% endif %}
 {% endif %}
 {% endif %}

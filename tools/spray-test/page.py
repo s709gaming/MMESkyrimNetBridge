@@ -64,4 +64,11 @@ for name,index in [('Key',0),('Initial',2),('Low',3),('High',4),('StepSize',5),(
     for i,row in enumerate(rows):
         settings+=f'    {"" if not i else "Else"}If i == {i}\n        Return '+(f'"{row[index]}"' if string else str(row[index]))+'\n'
     settings+='    EndIf\n    Return '+('""' if string else '-1')+'\nEndFunction\n'
+settings += '\nInt[] Function Snapshot(Actor p) Global\n    Int[] values = new Int[14]\n'
+for i,(key,_,d,*_) in enumerate(rows):
+    settings += f'    values[{i}] = StorageUtil.GetIntValue(p, "MMESpray.{key}", {d})\n'
+settings += '    Return values\nEndFunction\n'
 (out/'MMESpraySettings.psc').write_text(settings)
+
+bridge = (source/'MMEAlertsSkyrimNet.psc').read_text(encoding='utf-8-sig')
+(out/'MMEAlertsSkyrimNet.psc').write_text(bridge+'\n'+Path(__file__).with_name('outcome.inc').read_text(), encoding='utf-8')

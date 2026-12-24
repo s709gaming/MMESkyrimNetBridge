@@ -42,6 +42,7 @@ Bool Function Write(Int i, Int amount) Global
     EndIf
     Actor p = Game.GetPlayer()
     StorageUtil.SetIntValue(p, "MMESpray." + Key(i), amount)
+    StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
     If i == 0
         Spell learn = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
         If amount == 1
@@ -74,6 +75,7 @@ String Function Setting(String name = "", Int amount = -1) Global
 EndFunction
 
 Function Sync() Global
+    StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
     Actor p = Game.GetPlayer()
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     If training && Read(0) && !p.HasSpell(training) && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1)
@@ -81,4 +83,11 @@ Function Sync() Global
     EndIf
     Reach(Read(1))
     MMELog.Diagnostic("[Milk Spray] sync training=" + p.HasSpell(training))
+EndFunction
+
+Int Function Outcome(Float change, Float regen) Global
+    If change > 0.0 && change > regen
+        Return 2
+    EndIf
+    Return 1
 EndFunction

@@ -32,6 +32,10 @@ Int[] casts
 Int generation
 Keyword person
 Bool logging
+Int turn
+Int[] options
+Int revision
+Float castStart
 Float healed
 Float dealt
 
@@ -60,6 +64,7 @@ Function SyncHand()
             EndIf
             NiOverride.SetNodeDestination(owner, false, true, node, "BreastMagic L")
             NiOverride.UpdateNodeTransform(owner, false, true, node)
+            ReadOptions()
         EndIf
     Else
         RestoreHand()
@@ -113,11 +118,21 @@ Function InitSlots()
     person = Game.GetForm(0x13794) as Keyword
 EndFunction
 
+; Refresh once on equip and only after a menu or tool change.
+Function ReadOptions()
+    Int version = StorageUtil.GetIntValue(owner, "MMESpray.Revision")
+    If !options || version != revision
+        options = MMESpraySettings.Snapshot(owner)
+        revision = version
+    EndIf
+EndFunction
+
 Event OnSpellCast(Form item)
     If item != spray || active || !owner
         Return
     EndIf
-    If owner.IsChild() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) != 1 || !MMEExtensionsAPI.IsMilkMaid(owner)
+    castStart = Utility.GetCurrentRealTime()
+    If owner.IsChild() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) != 1 || (!StorageUtil.HasFloatValue(owner, "MME.MilkMaid.Level") && !MMEExtensionsAPI.IsMilkMaid(owner))
         owner.InterruptCast()
         Return
     EndIf
@@ -126,34 +141,40 @@ Event OnSpellCast(Form item)
         InitSlots()
     EndIf
     ; Real time starts over when the game restarts.
-    If Utility.GetCurrentRealTime() < last
+    If castStart < last
         noticeAt = 0
         InitSlots()
     EndIf
     generation += 1
+    If Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) == 1
+        turn = StorageUtil.AdjustIntValue(None, "MME.Spray.Serial", 1)
+        StorageUtil.SetIntValue(None, "MME.Spray.Active", turn)
+    EndIf
     healed = 0
     dealt = 0
     active = true
-    logging = MMELog.IsDiagnosticEnabled()
-    power = MMESpraySettings.Power(owner)
-    milkCost = MMESpraySettings.Read(2)
-    Int period = MMESpraySettings.Read(3)
+    logging = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
+    ReadOptions()
+    Int maid = StorageUtil.GetFloatValue(owner, "MME.MilkMaid.Level", 0.0) as Int
+    power = MMESpraySettings.Strength(owner.GetLevel(), maid, options[7], options[5], options[6])
+    milkCost = options[2]
+    Int period = options[3]
     If period != milkPeriod || !milkCost
         elapsed = 0
     EndIf
     milkPeriod = period
-    staminaCost = MMESpraySettings.Read(4)
-    flinch = MMESpraySettings.Read(8) == 1
-    sounds = MMESpraySettings.Read(9) == 1
-    reactionPeriod = MMESpraySettings.Read(10)
-    gain = MMESpraySettings.Read(11)
-    notify = MMESpraySettings.Read(12) == 1
-    cooldown = MMESpraySettings.Read(13)
+    staminaCost = options[4]
+    flinch = options[8] == 1
+    sounds = options[9] == 1
+    reactionPeriod = options[10]
+    gain = options[11]
+    notify = options[12] == 1
+    cooldown = options[13]
+    last = Utility.GetCurrentRealTime() + 0.1
+    Spend(0.1)
     If logging
         Debug.Trace("[Milk Spray] start power=" + power + " milk=" + milkCost + "/" + period + " stamina=" + staminaCost)
     EndIf
-    last = Utility.GetCurrentRealTime() + 0.1
-    Spend(0.1)
 EndEvent
 
 Function Spend(Float seconds)
@@ -237,6 +258,10 @@ Function StopFlow()
     If active
         UnregisterForUpdate()
     EndIf
+    If turn
+        StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
+        turn = 0
+    EndIf
     active = false
     paid = false
 EndFunction
@@ -249,6 +274,10 @@ Function Hit(Actor target)
     Float now = Utility.GetCurrentRealTime()
     Int slot = targets.Find(target)
     Float delta = 0.1
+    Bool initial = slot < 0
+    If !initial
+        initial = casts[slot] != generation
+    EndIf
     If slot < 0
         slot = nextSlot
         nextSlot = (nextSlot + 1) % targets.Length
@@ -263,17 +292,40 @@ Function Hit(Actor target)
     If delta <= 0
         Return
     EndIf
+    Int ticket = turn
     If target.IsHostileToActor(owner)
         If logging
             dealt += power * delta
         EndIf
         target.DamageActorValue("Health", power * delta)
+        If initial && ticket
+            Publish(target, ticket, 3)
+        EndIf
         Return
     EndIf
     If logging
         healed += power * delta
     EndIf
+    ; Sample only the first splash per recipient. Full health is a party trick.
+    Float before
+    Float started
+    If initial && ticket
+        started = Utility.GetCurrentRealTime()
+        before = target.GetActorValue("Health")
+    EndIf
     target.RestoreActorValue("Health", power * delta)
+    If initial && ticket
+        Float change = target.GetActorValue("Health") - before
+        Float seconds = Utility.GetCurrentRealTime() - started
+        Float regen = 0.0
+        If change > 0 && seconds > 0
+            regen = target.GetActorValueMax("Health") * target.GetActorValue("HealRate") * target.GetActorValue("HealRateMult") * seconds / 10000.0
+        EndIf
+        Publish(target, ticket, MMESpraySettings.Outcome(change, regen))
+        If logging
+            Debug.Trace("[Milk Spray] health change=" + change + " regen=" + regen)
+        EndIf
+    EndIf
     If now < retryAt[slot] || (now < reactAt[slot] && (!notify || now < noticeAt))
         Return
     EndIf
@@ -323,4 +375,16 @@ String Function MessageFor(Int line)
         Return " licks their lips. Apparently, one serving wasn't enough!"
     EndIf
     Return " happily soaks up the attention. And the milk!"
+EndFunction
+
+Function Publish(Actor target, Int ticket, Int resultCode)
+    If ticket != turn
+        Return
+    EndIf
+    StorageUtil.SetIntValue(target, "MME.Spray.Result", resultCode)
+    StorageUtil.SetIntValue(target, "MME.Spray.Cast", ticket)
+    If logging
+        Debug.Trace("[Milk Spray] outcome ready seconds=" + (Utility.GetCurrentRealTime() - castStart))
+    EndIf
+    MMEAlertsSkyrimNet.SprayOutcome(owner, target, resultCode)
 EndFunction

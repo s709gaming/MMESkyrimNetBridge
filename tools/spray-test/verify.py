@@ -25,7 +25,7 @@ for i in (7,8,10,11,12,13):
     assert records.pop(0x1000800+i)==b'PROJ'
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMEAlertsController','MMESpraySettings','MMESprayControl','MMESprayHit','MMESprayTests'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMESprayControl','MMESprayHit','MMESprayTests'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
@@ -69,8 +69,14 @@ context = cue.read_text()
 assert context.count('{% if ') == context.count('{% endif %}')
 assert 'triggeringEvent.type == "spell_cast"' in context
 assert 'spell_editor_id == "MMESpraySpell4"' in context and b'MMESpraySpell4\0' in data
-assert all('not is_in_combat('+who+'.UUID)' in context for who in ('player','npc'))
-assert 'not is_hostile_to_actor(npc.UUID, player.UUID)' in context
-assert 'with Milk Spray' in context and 'recipient' not in context.split('{% else %}')[-1]
-assert 'DirectNarration' not in context
-print('Verified optional Milk Spray cast, combat and witness prompt guards')
+assert 'not is_hostile_to_actor(subject, player.UUID)' in context
+assert 'MME.Spray.Cast' in context and 'MME.Spray.Active' in context
+assert 'React playfully, in character.' in context
+assert 'get_scene_context' not in context
+assert 'triggeringEvent.originatingActor == player.UUID' in context and ' with Milk Spray (' in context
+assert 'outcome == 3' in context and 'outcome == 2' in context
+assert 'subject = triggeringEvent.targetActor' in context
+assert all(x not in context.lower().split('outcome == 1')[1] for x in ('heal','wound'))
+bridge=Path(__file__).with_name('outcome.inc').read_text()
+assert 'DirectNarration' not in bridge and bridge.count('RegisterShortLivedEvent(')==1
+print('Verified optional cast, outcome and witness prompt guards')

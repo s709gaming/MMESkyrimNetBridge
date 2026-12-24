@@ -47,6 +47,10 @@ String Function Target(Int mode) global
         t.DamageActorValue("Health",100)
     ElseIf !t
         Return "No test target"
+    ElseIf mode == 7
+        t.RestoreActorValue("Health", 5000)
+    ElseIf mode == 8
+        t.DamageActorValue("Health", 150)
     ElseIf mode >= 100
         t.SetPosition(p.GetPositionX()+Math.Sin(p.GetAngleZ())*mode,p.GetPositionY()+Math.Cos(p.GetAngleZ())*mode,p.GetPositionZ())
     ElseIf mode == 2
@@ -67,6 +71,9 @@ EndFunction
 String Function Regression() Global
     If MMESpraySettings.Strength(60,50,100,50,1) != 45.0 || MMESpraySettings.Strength(120,100,100,50,1) != 100.0 || MMESpraySettings.Strength(1,0,100,50,1) != 8.0
         Return "Scaling failed"
+    EndIf
+    If MMESpraySettings.Outcome(0,0) != 1 || MMESpraySettings.Outcome(0.2,0.3) != 1 || MMESpraySettings.Outcome(0.8,0.1) != 2
+        Return "Outcome failed"
     EndIf
     Int i = 0
     While i < 14
