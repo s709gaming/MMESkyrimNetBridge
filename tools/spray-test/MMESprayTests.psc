@@ -30,8 +30,12 @@ EndFunction
 String Function Target(Int mode) global
     Actor p = Game.GetPlayer()
     Actor t = StorageUtil.GetFormValue(p,"MMESprayTestFixture") as Actor
-    If mode == 1 && !t
-        t = p.PlaceAtMe(Game.GetForm(0xA2C8E),1) as Actor
+    If (mode == 1 || mode == 6) && !t
+        Int baseID = 0xA2C8E
+        If mode == 6
+            baseID = 0x23ABE ; Wolf for hostile damage checks
+        EndIf
+        t = p.PlaceAtMe(Game.GetForm(baseID),1) as Actor
         If !t
             Return "no fixture"
         EndIf
@@ -41,10 +45,15 @@ String Function Target(Int mode) global
         t.SetActorValue("Health",500)
         t.SetActorValue("HealRate",0)
         t.DamageActorValue("Health",100)
+    ElseIf !t
+        Return "No test target"
+    ElseIf mode >= 100
+        t.SetPosition(p.GetPositionX()+Math.Sin(p.GetAngleZ())*mode,p.GetPositionY()+Math.Cos(p.GetAngleZ())*mode,p.GetPositionZ())
     ElseIf mode == 2
         t.SetPlayerTeammate(true)
     ElseIf mode == 3
         t.SetPlayerTeammate(false)
+        t.SetRestrained(false)
         t.StartCombat(p)
     ElseIf mode == 4
         t.Disable()

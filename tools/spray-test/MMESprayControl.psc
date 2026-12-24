@@ -32,6 +32,8 @@ Int[] casts
 Int generation
 Keyword person
 Bool logging
+Float healed
+Float dealt
 
 Event OnEffectStart(Actor target, Actor caster)
     owner = target
@@ -50,14 +52,14 @@ Function SyncHand()
     EndIf
     If owner.GetEquippedSpell(0) == spray && owner.GetEquippedSpell(1) == spray && owner.GetActorBase().GetSex() == 1
         If !moved && owner.HasNode("BreastMagic L")
+            moved = true
             owner.AddToFaction(pose)
             previous = NiOverride.GetNodeDestination(owner, false, true, node)
-            If previous == "CME L Hand [LHnd]" && restoring
+            If previous == "BreastMagic L" || (previous == "CME L Hand [LHnd]" && restoring)
                 previous = ""
             EndIf
             NiOverride.SetNodeDestination(owner, false, true, node, "BreastMagic L")
             NiOverride.UpdateNodeTransform(owner, false, true, node)
-            moved = true
         EndIf
     Else
         RestoreHand()
@@ -129,6 +131,8 @@ Event OnSpellCast(Form item)
         InitSlots()
     EndIf
     generation += 1
+    healed = 0
+    dealt = 0
     active = true
     logging = MMELog.IsDiagnosticEnabled()
     power = MMESpraySettings.Power(owner)
@@ -228,7 +232,7 @@ EndFunction
 
 Function StopFlow()
     If active && logging
-        Debug.Trace("[Milk Spray] stop milk progress=" + elapsed)
+        Debug.Trace("[Milk Spray] stop milk progress=" + elapsed + " heal requested=" + healed + " damage requested=" + dealt)
     EndIf
     If active
         UnregisterForUpdate()
@@ -260,8 +264,14 @@ Function Hit(Actor target)
         Return
     EndIf
     If target.IsHostileToActor(owner)
+        If logging
+            dealt += power * delta
+        EndIf
         target.DamageActorValue("Health", power * delta)
         Return
+    EndIf
+    If logging
+        healed += power * delta
     EndIf
     target.RestoreActorValue("Health", power * delta)
     If now < retryAt[slot] || (now < reactAt[slot] && (!notify || now < noticeAt))
@@ -279,21 +289,25 @@ Function Hit(Actor target)
         EndIf
         previousLine = line
         Debug.Notification(target.GetDisplayName() + MessageFor(line))
+        If logging
+            Debug.Trace("[Milk Spray] notice=" + line + " at=" + now)
+        EndIf
     EndIf
     If now >= reactAt[slot]
         reactAt[slot] = now + reactionPeriod
         If flinch && target.GetSitState() == 0 && target.GetSleepState() == 0 && !target.IsInKillMove()
             Debug.SendAnimationEvent(target, "recoilStart")
         EndIf
+        Int voice = -1
         If sounds
-            MMEReactionSounds.PlayEffect(MMEReactionSounds.Resolve(target, 0x854), target)
+            voice = MMEReactionSounds.PlayEffect(MMEReactionSounds.Resolve(target, 0x854), target)
         EndIf
         Bool sent = false
         If gain > 0
             sent = MMEArousalBridge.ApplyArousalAmountForActor(target, gain, "Milk Spray")
         EndIf
         If logging
-            Debug.Trace("[Milk Spray] reaction actor=" + target + " at=" + now + " arousal sent=" + sent)
+            Debug.Trace("[Milk Spray] reaction actor=" + target + " at=" + now + " voice=" + voice + " arousal sent=" + sent)
         EndIf
     EndIf
 EndFunction

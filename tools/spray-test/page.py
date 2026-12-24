@@ -32,9 +32,11 @@ for i in reversed(range(5,12)):
 m = replace(m,'    Pages[6] =','    Pages[5] = "Milk Spray"\n    Pages[6] =')
 m = replace(m,'Event OnPageReset(String page)','Int[] sprayIDs\nBool sprayPage\nEvent OnPageReset(String page)\n    sprayPage = false')
 m = replace(m,'    ElseIf page == Pages[4]','    ElseIf page == Pages[5]\n        DrawSpray()\n    ElseIf page == Pages[4]')
-m=replace(m,'Event OnGameReload()', 'Event OnGameReload()\n    MMESpraySettings.Sync()')
+player = (source/'MMEAlertsController.psc').read_text(encoding='utf-8-sig')
+player = replace(player,'        MMEDwemerAttachment.ReportLegacy()', '        MMESpraySettings.Sync()\n        MMEDwemerAttachment.ReportLegacy()')
+(out/'MMEAlertsController.psc').write_text(player,encoding='utf-8')
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
-draw = ['Function DrawSpray()', '    sprayPage = true', '    If !sprayIDs', '        sprayIDs = new Int[14]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
+draw = ['Function DrawSpray()', '    MMESpraySettings.Sync()', '    sprayPage = true', '    If !sprayIDs', '        sprayIDs = new Int[14]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
 for i,(key,label,d,lo,hi,step,unit,helptext) in enumerate(rows):
     if i==8:
         draw.append('    SetCursorPosition(1)')

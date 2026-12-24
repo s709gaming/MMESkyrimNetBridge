@@ -8,7 +8,7 @@ Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and 
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
 after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray
 once. It should occupy both hands. Settings are stored per save. This local build
-overrides MMEAlertsMCM. Rebuild it whenever the main menu changes.
+overrides MMEAlertsMCM and MMEAlertsController. Rebuild after changes to either.
 Use `player.removespell <training ID>` to remove it. Do not save the QA session.
 
 ## Live checks
@@ -19,7 +19,7 @@ Pose reports the casting node, both chest anchors and hand relative to the playe
 Compare normal Flames before and after. A blank destination alone does not prove cleanup.
 
 Use Target only in a disposable test cell. Mode 1 spawns a restrained test copy of
-Lydia, 0 samples health, 2 marks her as a teammate, 3 requests combat and 4 deletes
+Lydia, 0 samples health, 2 marks her as a teammate, 3 releases restraint and requests combat, 6 spawns a wolf instead, and 4 deletes
 the copy. Verify actual hostility and relationship before measuring. Compare against
 the idle recovery rate over the same interval. Never save changes to relationships.
 

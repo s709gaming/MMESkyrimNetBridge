@@ -80,4 +80,5 @@ Function Sync() Global
         p.AddSpell(training, false)
     EndIf
     Reach(Read(1))
+    MMELog.Diagnostic("[Milk Spray] sync training=" + p.HasSpell(training))
 EndFunction

@@ -25,7 +25,7 @@ for i in (7,8,10,11,12,13):
     assert records.pop(0x1000800+i)==b'PROJ'
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMESpraySettings','MMESprayControl','MMESprayHit','MMESprayTests'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMEAlertsController','MMESpraySettings','MMESprayControl','MMESprayHit','MMESprayTests'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
