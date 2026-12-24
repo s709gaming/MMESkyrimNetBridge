@@ -34,7 +34,70 @@ print(f'{len(records)+6} new records, no overrides, {len(clips)} 64-bit clips')
 # BothHands and just one hit effect. Extra damage must not ride on the second jet.
 assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 1
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
-assert any(p.name == 'dmagaimconloop.hkx' for p in clips)
+# Keep ordinary movement outside the drawn spell. No draw or sheathe replacements.
+import json
+from squeeze import LOOPS, TRANSITIONS, OAR, pose_data, steps, movement_files
+from arm_tracks import apply_pose, arm_pose, tracks
+
+arms = arm_pose(pose_data('Standing')[0])
+
+assert set(LOOPS) == {'mlh_idle', 'mrh_idle', 'mlh_aimedconcentration',
+                      'mrh_aimedconcentration', 'dmagaimconloop', 'mlhmrh_aimedconcentrationloop'}
+assert set(TRANSITIONS) == {'mlh_preaimedcon', 'mrh_preaimedcon', 'mlh_release', 'mrh_release',
+                            'dmagaimconcharge', 'dmagpreaimcon', 'dmagpreaimconcharge', 'dmagaimrelease'}
+expected = set()
+for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
+    sub = root/OAR/stance
+    config = json.loads((sub/'config.json').read_text())
+    assert config['requiredBehaviorProjectName'] == 'DefaultFemale' and config['interruptible']
+    rules = {rule['condition']: rule for rule in config['conditions']}
+    assert rules['IsActorBase']['Actor base'] == {'pluginName': 'Skyrim.esm', 'formID': '7'}
+    assert 'IsWeaponDrawn' in rules and not rules['IsEquipped']['Left hand']
+    assert rules['IsEquipped']['Form'] == {'pluginName': 'MMESprayTest.esp', 'formID': '804'}
+    assert rules['IsInFaction']['Faction'] == {'pluginName': 'MMESprayTest.esp', 'formID': '806'}
+    assert rules['IsSneaking']['negated'] == (stance == 'Standing')
+    source, anim = pose_data(stance)
+    if stance == 'Sneaking':
+        source = apply_pose(source, arms)
+        for idle in ('sneak1hm_idle.hkx', 'sneakmtidle.hkx'):
+            expected.add(sub/idle)
+            assert (sub/idle).read_bytes() == source
+    walking = dict(steps(stance))
+    assert len(walking) == (18 if stance == 'Standing' else 20)
+    originals = movement_files(Path(sys.argv[2]), stance) if len(sys.argv) > 2 else None
+    for name in walking:
+        path = sub/name
+        expected.add(path)
+        raw = path.read_bytes()
+        parts, _, _ = tracks(raw)
+        if originals:
+            original = originals[walking[name]]
+            before, _, _ = tracks(original)
+            assert len(raw) == len(original) and len(parts) == len(before)
+        for i, (mask, begin, end, _) in enumerate(parts):
+            if i in arms:
+                assert (raw[mask:mask+4], raw[begin:end]) == arms[i]
+            elif originals:
+                # Legs, spine, head, camera and magic emitters keep their own motion.
+                old_mask, lo, hi, _ = before[i]
+                assert raw[mask:mask+4] == original[old_mask:old_mask+4]
+                assert raw[begin:end] == original[lo:hi]
+        if stance == 'Standing':
+            alt = sub/'XPMSE'/('xpe0_' + name)
+            expected.add(alt)
+            assert alt.read_bytes() == raw
+    for name in (*LOOPS, *TRANSITIONS):
+        normal, alternate = sub/f'{name}.hkx', sub/'XPMSE'/f'xpe0_{name}.hkx'
+        expected.update((normal, alternate))
+        clip = normal.read_bytes()
+        assert clip == alternate.read_bytes()
+        assert len(clip) == len(source) and clip[anim+60:] == source[anim+60:]
+        assert unpack_from('<I', clip, anim+192)[0] == 0  # No footstep cues.
+        frames = TRANSITIONS.get(name, int(seconds * 30))
+        assert abs(unpack_from('<f', clip, anim+20)[0] - frames/30) < 0.00001
+        assert unpack_from('<II', clip, anim+56) == (frames+1, 1)
+assert set(clips) == expected, "Extra animations found. Rebuild into a clean test output."
+print('Verified drawn spell, both poses, transitions and walking arm tracks')
 mesh = (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').read_bytes()
 assert mesh.count(b'textures\\effects\\BloodStreams01.dds') == 2
 assert mesh.count(b'textures\\effects\\FluidDrops02.dds') == 0

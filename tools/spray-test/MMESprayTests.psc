@@ -27,6 +27,25 @@ String Function Pose() global
     Return Position(p,"BreastMagic L") + Position(p,"NPC L MagicNode [LMag]") + Position(p,"BreastMagic R") + Position(p,"NPC L Hand [LHnd]") + " pitch=" + p.GetAngleX()
 EndFunction
 
+; Sample on request only. Compare each wrist with its own chest anchor in motion.
+Float Function Gap(Actor p, String anchor, String bone) global
+    Float[] delta = new Float[3]
+    If !NetImmerse.GetRelativeNodePosition(p, anchor, bone, delta, false)
+        Return -1.0
+    EndIf
+    Return Math.Sqrt(delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2])
+EndFunction
+
+String Function Motion() global
+    Actor p = Game.GetPlayer()
+    Spell shot = Game.GetFormFromFile(0x804, "MMESprayTest.esp") as Spell
+    Bool casting = PO3_SKSEFunctions.IsCasting(p, shot)
+    Int left = Gap(p, "BreastMagic L", "NPC L Hand [LHnd]") as Int
+    Int right = Gap(p, "BreastMagic R", "NPC R Hand [RHnd]") as Int
+    Int jet = Gap(p, "BreastMagic L", "NPC L MagicNode [LMag]") as Int
+    Return "drawn=" + p.IsWeaponDrawn() + " sneak=" + p.IsSneaking() + " cast=" + casting + " speed=" + (p.GetAnimationVariableFloat("Speed") as Int) + " wrists=" + left + "/" + right + " jet=" + jet + " pitch=" + (p.GetAngleX() as Int)
+EndFunction
+
 String Function Target(Int mode) global
     Actor p = Game.GetPlayer()
     Actor t = StorageUtil.GetFormValue(p,"MMESprayTestFixture") as Actor

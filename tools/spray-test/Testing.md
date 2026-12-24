@@ -1,8 +1,19 @@
 # Milk Spray local prototype
 
 Use a disposable test save. This is a separate MO2 mod, excluded from the release.
-Build the native plugin first, then run Build.ps1 using the local Martial Milk texture fix and XPMSSE 5.06 archive.
-Only install the output folder under build/spray. Do not distribute borrowed assets.
+Build the native plugin first, then run Build.ps1 with the local Martial Milk texture fix.
+The build reads two local movement sources from MO2. Standing uses Dynamic
+Feminine Female Modesty Animations OAR 4.30 (Gunslicer, edited by Kahvipannu84)
+and crouched steps use the forward-facing abc0 set from Devious Devices 5.2.
+The squeeze comes from the project's standing fullness clip. Neither movement
+source needs to be enabled or installed by the player. Check permissions for
+those assets and Martial Milk before any public packaging.
+The fullness installer option and the old XPMSSE animation archive are unnecessary.
+Install only the output folder under build/spray. Do not distribute borrowed assets.
+
+Use a clean output and replace the test mod in MO2 when upgrading. Merging
+leaves old overrides under DynamicAnimationReplacer. The new set belongs under
+OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
 
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and OAR.
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
@@ -22,6 +33,23 @@ Use Target only in a disposable test cell. Mode 1 spawns a restrained test copy 
 Lydia, 0 samples health, 2 marks her as a teammate, 3 releases restraint and requests combat, 6 spawns a wolf instead, and 4 deletes
 the copy. Verify actual hostility and relationship before measuring. Compare against
 the idle recovery rate over the same interval. Never save changes to relationships.
+
+## Squeeze while drawn
+
+- Ready Milk Spray in third person. Both hands should move to the chest before
+  firing. Start and stop spraying without dropping the pose. Sheathe to lower
+  the hands. Ordinary armor should stay on until the cast starts.
+- Hold past a 6.5-second loop. Walk and run forward, backward, sideways and
+  diagonally. Crouch, move, then stand during the cast. Check aim, footfalls
+  and hand placement. Repeat with the optional fullness idles turned off.
+- Call MMESprayTests.Motion before, during and after the cast. It reports ready
+  and sneak state, casting, speed, wrist distances to the chest, left emitter
+  distance and pitch. A missing node reads -1. Compare on the same character.
+  Check both visible streams and actual hits separately.
+- Interrupt by running out of milk. Hands should stay ready if still drawn.
+  Switch to ordinary magic and check normal casting. The spray clips have no
+  added footstep cues. Ready movement keeps the source stride with the squeeze
+  applied to the arms. Casting locomotion, drawing and sheathing use game clips.
 
 ## Scaling and reactions
 

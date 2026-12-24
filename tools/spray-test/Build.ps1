@@ -1,10 +1,11 @@
 param(
-    [string]$Assets = "$HOME/Downloads/Milk Spell/TextureFix/MartialMilk_0_1_1",
-    [string]$Archive = "E:/Skyrim Modding/Skyrim Backup/Before Windows Reinstall/Vortex/downloads/skyrimse/XP32 Maximum Skeleton Special Extended-1988-5-06-1707663131.7z"
+    [string]$Assets = "$HOME/Downloads/Milk Spell/TextureFix/MartialMilk_0_1_1"
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot/../.."
 $game = & "$root/tools/Get-BuildInput.ps1" game
+$mo2 = & "$root/tools/Get-BuildInput.ps1" mo2
+$motion = "$mo2/mods"
 $out = "$root/build/spray/MME Milk Spray Test"
 New-Item -ItemType Directory -Force "$out/Scripts" | Out-Null
 $gen = "$root/build/spray/source"
@@ -18,16 +19,12 @@ foreach ($script in 'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','M
     & "$game/Papyrus Compiler/PapyrusCompiler.exe" "$script.psc" "-f=$game/Data/Source/Scripts/TESV_Papyrus_Flags.flg" "-i=$paths" "-o=$out/Scripts"
     if ($LASTEXITCODE) { throw "Could not compile $script" }
 }
-$folder = "Animations/Magic/Magic Nipple Animations - Ground"
-& tar -xf $Archive -C "$root/build/spray" $folder
-if ($LASTEXITCODE) { throw "Missing XPMSSE Ground animations" }
-$Skeleton = "$root/build/spray/$folder"
-& py "$PSScriptRoot/build.py" $Assets $Skeleton $out
+& py "$PSScriptRoot/build.py" $Assets $out $motion
 if ($LASTEXITCODE) { throw 'Could not build test plugin' }
 
 # The prototype needs the matching native placement helper.
 $dll = "$root/build/native-release/package/SKSE/Plugins/MMEExtensions.dll"
 if (!(Test-Path $dll)) { throw "Build the native plugin before Milk Spray." }
 Copy-Item -LiteralPath $dll -Destination "$out/SKSE/Plugins/" -Force
-& py "$PSScriptRoot/verify.py" $out
+& py "$PSScriptRoot/verify.py" $out $motion
 if ($LASTEXITCODE) { throw "Test plugin verification failed" }

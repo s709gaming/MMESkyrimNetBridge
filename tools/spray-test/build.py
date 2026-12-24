@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from struct import pack, pack_into
 
-assets, skeleton, out = map(Path, sys.argv[1:])
+assets, out, motion = map(Path, sys.argv[1:])
 base = 0x1000800
 
 def sub(tag, data):
@@ -75,15 +75,8 @@ patch = patch.replace(pack('<I',len(old))+old,pack('<I',len(new))+new)
 floor = out/'Meshes/MMEExtensions'
 floor.mkdir(parents=True,exist_ok=True)
 (floor/'SprayFX.nif').write_bytes(patch)
-anim = Path('meshes/actors/character/animations')
-folder = out/anim/'DynamicAnimationReplacer/_CustomConditions/1919284'
-folder.mkdir(parents=True,exist_ok=True)
-(folder/'_conditions.txt').write_text('IsActorBase("Skyrim.esm" | 0x7) AND\nIsInFaction("MMESprayTest.esp" | 0x806)\n')
-for src in (skeleton/anim/'XPMSE').glob('xpe0_*.hkx'):
-    name = src.name[5:].lower()
-    if name.startswith(('mrh_','mlh_','mlhmrh_','dmagaim','dmagpreaim','magcast_','mag_')) and '1hm' not in name:
-        shutil.copyfile(src,folder/name)
-assert (folder/'mrh_aimedconcentration.hkx').stat().st_size == 94112
+from squeeze import build_poses
+build_poses(out, motion)
 
 # Optional SkyrimNet context travels only with the local spray prototype.
 prompts = out/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions'
