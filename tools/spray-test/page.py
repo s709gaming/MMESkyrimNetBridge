@@ -57,6 +57,10 @@ for event,body in {
     line=next(x for x in m.splitlines() if x.startswith('Event OnOption'+event+'('))
     m=replace(m,line,line+'\n    Int si = -1\n    If sprayPage && option >= 0\n        si = sprayIDs.Find(option)\n    EndIf\n    If si >= 0\n        '+body.replace('\n','\n        ')+'\n        Return\n    EndIf')
 (out/'MMEAlertsMCM.psc').write_text(m+'\n'+'\n'.join(draw)+'\n',encoding='utf-8')
+# Compile against the actual MME scripts and both sets of RaceMenu declarations.
+race = Path(__file__).parent.parent/'mme-sdk/NiOverride.psc'
+extra = Path(__file__).parent/'sdk/NiOverride.psc'
+(out/'NiOverride.psc').write_text(race.read_text()+'\n'+'\n'.join(extra.read_text().splitlines()[1:]))
 settings=Path(__file__).with_name('settings.inc').read_text()
 for name,index in [('Key',0),('Initial',2),('Low',3),('High',4),('StepSize',5),('Help',7)]:
     string=index in (0,7)

@@ -1,7 +1,7 @@
 # Milk Spray local prototype
 
 Use a disposable test save. This is a separate MO2 mod, excluded from the release.
-Build with Build.ps1 using the local Martial Milk texture fix and XPMSSE 5.06 archive.
+Build the native plugin first, then run Build.ps1 using the local Martial Milk texture fix and XPMSSE 5.06 archive.
 Only install the output folder under build/spray. Do not distribute borrowed assets.
 
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and OAR.
@@ -52,3 +52,21 @@ encounter, aim away and check the witness line leaves the recipient unnamed.
 SkyrimNet decides whether to speak and may skip repeat casts. A recent hit can
 remain in scene context for 15 seconds. Check ordinary Healing and combat for
 unwanted Milk Spray text. Avoid changing global dialogue filters.
+
+## Armor and spills
+
+- Run MMESprayTests.Regression and compare Outfit before and after a cast.
+  Check the item ID as well as the armor name. Interrupt a cast and spend the
+  last milk. Try a parasite fitting, a normal fitting and an unrelated restraint.
+  A blocked press should give one notice, no payment and no hit in SkyrimNet.
+- Aim down, turn, strafe, then hold still. The native log shows hit or aim
+  coordinates with master logging on. The aim probe estimates the impact from
+  pitch, heading and range. It rejects steep or uneven ground. Spray uses a
+  shared pool of 32 patches. Ordinary leaks retain their per-actor limit.
+- Milk FX needs the installer marker, loaded plugin and installed puddle texture.
+  Its animated meshes rely on Milk FX's own bone updates. The prototype uses
+  its diffuse texture on our floor mesh and retains the paired spell streams.
+  Check both the vanilla fallback and the optional texture.
+- A normal leak request follows restoration. Milk FX may decline under clothing.
+  Only a confirmed leak should give a notice. Check the leak and provider logs
+  separately. Restore any temporary settings before leaving the test save.

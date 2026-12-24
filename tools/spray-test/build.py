@@ -63,6 +63,18 @@ for i, percent in enumerate(range(50,201,25)):
 plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3]))+group('PROJ',jets)
 (out/'MMESprayTest.esp').write_bytes(plugin)
 shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
+# Milk FX animates its skinned meshes in its DLL. Use only its installed
+# diffuse texture on our own floor patch, leaving the original NIF untouched.
+old = rb'textures\puddle\decalpuddles.dds'
+new = rb'textures\MilkFX\puddle.dds'
+patch = (Path(__file__).resolve().parents[2]/'meshes/MMEExtensions/MilkSpill.nif').read_bytes()
+size = 4 + 9*4 + len(old) + len(rb'textures\puddle\decalpuddles_n.dds')
+assert patch.count(pack('<I',size)) == 1 and patch.count(old) == 1
+patch = patch.replace(pack('<I',size), pack('<I',size + len(new)-len(old)))
+patch = patch.replace(pack('<I',len(old))+old,pack('<I',len(new))+new)
+floor = out/'Meshes/MMEExtensions'
+floor.mkdir(parents=True,exist_ok=True)
+(floor/'SprayFX.nif').write_bytes(patch)
 anim = Path('meshes/actors/character/animations')
 folder = out/anim/'DynamicAnimationReplacer/_CustomConditions/1919284'
 folder.mkdir(parents=True,exist_ok=True)

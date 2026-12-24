@@ -38,6 +38,21 @@ Int revision
 Float castStart
 Float healed
 Float dealt
+Armor removedBody
+Int removedID
+Bool changing
+Bool blockedPress
+Armor checkedBody
+Int checkedCopy
+Int checkedReason
+Float checkedAt
+Bool restoreAlarm
+Bool flowed
+Float patchLife
+Float patchAt
+Float lastContact
+Bool fxPatch
+Bool samplePending
 
 Event OnEffectStart(Actor target, Actor caster)
     owner = target
@@ -58,6 +73,8 @@ Function SyncHand()
         If !moved && owner.HasNode("BreastMagic L")
             moved = true
             owner.AddToFaction(pose)
+            RegisterForControl("Right Attack/Block")
+            RegisterForControl("Left Attack/Block")
             previous = NiOverride.GetNodeDestination(owner, false, true, node)
             If previous == "BreastMagic L" || (previous == "CME L Hand [LHnd]" && restoring)
                 previous = ""
@@ -77,6 +94,10 @@ Function RestoreHand()
         Return
     EndIf
     moved = false
+    UnregisterForAllControls()
+    blockedPress = false
+    checkedBody = None
+    StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     owner.RemoveFromFaction(pose)
     ; Clearing the override alone leaves the loaded skeleton attached to the chest.
     If NiOverride.GetNodeDestination(owner, false, true, node) != "BreastMagic L"
@@ -127,13 +148,132 @@ Function ReadOptions()
     EndIf
 EndFunction
 
-Event OnSpellCast(Form item)
-    If item != spray || active || !owner
+; Keep the worn copy, including player enchantments. Never replace a new outfit.
+Function Dress()
+    Armor body = removedBody
+    Int copyID = removedID
+    removedBody = None
+    If !body || owner.GetWornForm(4) || owner.GetItemCount(body) <= 0
         Return
     EndIf
+    If copyID
+        owner.EquipItemById(body, copyID, 0, false, false)
+    Else
+        owner.EquipItem(body, false, true)
+    EndIf
+    If owner.GetWornForm(4) != body || (copyID && owner.GetWornItemId(4) != copyID)
+        If !restoreAlarm
+            MMELog.Alarm("[Milk Spray] could not restore " + body + " copy=" + copyID + " on " + owner)
+            restoreAlarm = true
+        EndIf
+    Else
+        restoreAlarm = false
+        If logging
+            Debug.Trace("[Milk Spray] restored " + body + " copy=" + copyID)
+        EndIf
+    EndIf
+EndFunction
+
+Bool Function PrepareBody()
+    Armor body = owner.GetWornForm(4) as Armor
+    If !body
+        Return true
+    EndIf
+    Int copyID = owner.GetWornItemId(4)
+    Int reasonCode
+    If checkedBody == body && checkedCopy == copyID && castStart >= checkedAt && castStart - checkedAt < 0.8
+        reasonCode = checkedReason
+    Else
+        reasonCode = MMESprayWardrobe.Check(owner, body)
+    EndIf
+    checkedBody = None
+    If !reasonCode && owner.GetWornForm(4) == body && owner.GetWornItemId(4) == copyID
+        removedID = copyID
+        removedBody = body
+        owner.UnequipItem(body, false, true)
+        If !owner.GetWornForm(4)
+            If logging
+                Debug.Trace("[Milk Spray] removed " + body + " copy=" + removedID)
+            EndIf
+            Return true
+        EndIf
+        removedBody = None
+    EndIf
+    Block(body, reasonCode)
+    Return false
+EndFunction
+
+Function Block(Armor body, Int reasonCode)
+    Bool repeat = blockedPress
+    blockedPress = true
+    owner.InterruptCast()
+    If !repeat
+        StorageUtil.SetIntValue(None, "MME.Spray.Blocked", 1)
+        If reasonCode == -1
+            ; Name the lock only after stopping the stream.
+            reasonCode = MMESprayWardrobe.Check(owner, body)
+        EndIf
+        Debug.Notification(MMESprayWardrobe.Notice(reasonCode))
+        MMELog.Diagnostic("[Milk Spray] blocked body=" + body + " reason=" + reasonCode)
+    EndIf
+EndFunction
+
+; A hit can reach SkyrimNet before OnSpellCast. Check the outfit during wind-up.
+Event OnControlDown(String control)
+    If !moved || changing || active || Utility.IsInMenuMode() || !owner.IsWeaponDrawn() || owner.GetEquippedSpell(1) != spray
+        Return
+    EndIf
+    blockedPress = false
+    Armor body = owner.GetWornForm(4) as Armor
+    ; Do not wait for a registry scan while a locked caster is winding up.
+    If body && MMETimedArmorLock.IsLocked(owner) && MMETimedArmorLock.GetLockedArmor(owner) == body
+        Block(body, -1)
+        Return
+    EndIf
+    If body && MMEExtensionsNative.GetWornItemAttachmentClass(owner, body) == 3
+        Block(body, 5)
+        Return
+    EndIf
+    StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
+    If !body
+        Return
+    EndIf
+    Float pressed = Utility.GetCurrentRealTime()
+    Int copyID = owner.GetWornItemId(4)
+    Int reasonCode = MMESprayWardrobe.Check(owner, body)
+    If changing || active || !moved || owner.GetWornForm(4) != body || owner.GetWornItemId(4) != copyID
+        Return
+    EndIf
+    checkedAt = pressed
+    checkedCopy = copyID
+    checkedReason = reasonCode
+    checkedBody = body
+    If reasonCode
+        Block(body, reasonCode)
+    EndIf
+EndEvent
+
+Event OnControlUp(String control, Float held)
+    blockedPress = false
+    checkedBody = None
+EndEvent
+
+Event OnSpellCast(Form item)
+    If item != spray || active || changing || !owner
+        Return
+    EndIf
+    If blockedPress
+        owner.InterruptCast()
+        Return
+    EndIf
+    If !PO3_SKSEFunctions.IsCasting(owner, spray)
+        Return
+    EndIf
+    changing = true
     castStart = Utility.GetCurrentRealTime()
     If owner.IsChild() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) != 1 || (!StorageUtil.HasFloatValue(owner, "MME.MilkMaid.Level") && !MMEExtensionsAPI.IsMilkMaid(owner))
         owner.InterruptCast()
+        changing = false
         Return
     EndIf
     ; Older test saves already have the control effect.
@@ -143,8 +283,27 @@ Event OnSpellCast(Form item)
     ; Real time starts over when the game restarts.
     If castStart < last
         noticeAt = 0
+        patchAt = 0
         InitSlots()
     EndIf
+    ReadOptions()
+    If (options[2] && MME_Storage.getMilkCurrent(owner) <= 0) || (options[4] && owner.GetActorValue("Stamina") <= 0)
+        owner.InterruptCast()
+        changing = false
+        Return
+    EndIf
+    logging = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
+    If !PrepareBody()
+        changing = false
+        Return
+    EndIf
+    If !PO3_SKSEFunctions.IsCasting(owner, spray)
+        owner.InterruptCast()
+        Dress()
+        changing = false
+        Return
+    EndIf
+    StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     generation += 1
     If Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) == 1
         turn = StorageUtil.AdjustIntValue(None, "MME.Spray.Serial", 1)
@@ -152,9 +311,13 @@ Event OnSpellCast(Form item)
     EndIf
     healed = 0
     dealt = 0
-    active = true
-    logging = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
-    ReadOptions()
+    patchLife = 0
+    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "milkPuddles", 1) == 1
+        patchLife = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "milkPuddleLifetime", 60.0)
+        fxPatch = MiscUtil.FileExists("Data/SKSE/Plugins/MMEExtensions/MilkFX.enabled") && SKSE.GetPluginVersion("MilkFX") >= 0 && MiscUtil.FileExists("Data/textures/MilkFX/puddle.dds")
+    EndIf
+    lastContact = -100
+    samplePending = false
     Int maid = StorageUtil.GetFloatValue(owner, "MME.MilkMaid.Level", 0.0) as Int
     power = MMESpraySettings.Strength(owner.GetLevel(), maid, options[7], options[5], options[6])
     milkCost = options[2]
@@ -170,6 +333,8 @@ Event OnSpellCast(Form item)
     gain = options[11]
     notify = options[12] == 1
     cooldown = options[13]
+    active = true
+    changing = false
     last = Utility.GetCurrentRealTime() + 0.1
     Spend(0.1)
     If logging
@@ -182,8 +347,8 @@ Function Spend(Float seconds)
     If staminaCost > 0
         stamina = owner.GetActorValue("Stamina")
         If stamina <= 0
-            StopFlow()
             owner.InterruptCast()
+            StopFlow()
             Return
         EndIf
         seconds = Min(seconds, stamina / staminaCost)
@@ -193,8 +358,8 @@ Function Spend(Float seconds)
         Float milk = MME_Storage.getMilkCurrent(owner)
         If milk <= 0
             elapsed = 0
-            StopFlow()
             owner.InterruptCast()
+            StopFlow()
             Return
         EndIf
         elapsed += seconds
@@ -215,9 +380,10 @@ Function Spend(Float seconds)
         owner.DamageActorValue("Stamina", cost)
         empty = empty || stamina <= cost
     EndIf
+    flowed = true
     If empty
-        StopFlow()
         owner.InterruptCast()
+        StopFlow()
     ElseIf active
         paid = true
         RegisterForSingleUpdate(0.2)
@@ -225,12 +391,25 @@ Function Spend(Float seconds)
 EndFunction
 
 Event OnUpdate()
-    If active && PO3_SKSEFunctions.IsCasting(owner, spray)
+    If !active
+        Return
+    EndIf
+    If PO3_SKSEFunctions.IsCasting(owner, spray)
         Float now = Utility.GetCurrentRealTime()
         Float delta = Min(now - last, 0.5)
         last = now
         If delta > 0
             Spend(delta)
+            ; Allow the hit effect one update to identify the target before aiming at scenery.
+            If active && patchLife && now >= patchAt
+                If now - lastContact < 0.35
+                    samplePending = false
+                ElseIf samplePending
+                    PlacePatch(owner, options[1] * 7.68, now)
+                Else
+                    samplePending = true
+                EndIf
+            EndIf
         Else
             StopFlow()
         EndIf
@@ -251,19 +430,41 @@ Float Function Min(Float a, Float b)
     Return b
 EndFunction
 
+Function PlacePatch(Actor who, Float reach, Float now)
+    patchAt = now + reactionPeriod
+    samplePending = false
+    MMEExtensionsNative.PlaceSprayPuddle(who, reach, patchLife, fxPatch, logging)
+EndFunction
+
 Function StopFlow()
-    If active && logging
+    If !active
+        Return
+    EndIf
+    active = false
+    paid = false
+    changing = true
+    Bool leak = flowed
+    flowed = false
+    If logging
         Debug.Trace("[Milk Spray] stop milk progress=" + elapsed + " heal requested=" + healed + " damage requested=" + dealt)
     EndIf
-    If active
-        UnregisterForUpdate()
+    UnregisterForUpdate()
+    Float now = Utility.GetCurrentRealTime()
+    If leak && patchLife && now >= patchAt && now - lastContact > 0.35
+        PlacePatch(owner, options[1] * 7.68, now)
     EndIf
     If turn
         StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
         turn = 0
     EndIf
-    active = false
-    paid = false
+    Dress()
+    changing = false
+    If leak
+        Bool started = MMEMilkLeakAPI.RequestLeak(owner, "spray", 0, MMEMilkLeakAPI.Duration())
+        If logging
+            Debug.Trace("[Milk Spray] after cast leak accepted=" + started)
+        EndIf
+    EndIf
 EndFunction
 
 ; Keep cooldowns across bursts, but never bill a target for time between casts.
@@ -291,6 +492,12 @@ Function Hit(Actor target)
     times[slot] = now
     If delta <= 0
         Return
+    EndIf
+    If patchLife
+        lastContact = now
+        If now >= patchAt
+            PlacePatch(target, 0, now)
+        EndIf
     EndIf
     Int ticket = turn
     If target.IsHostileToActor(owner)

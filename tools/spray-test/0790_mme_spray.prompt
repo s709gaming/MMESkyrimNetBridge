@@ -26,7 +26,9 @@
 {% if is_hit and outcome == 0 %}
 {% set outcome = 1 %}
 {% endif %}
-{% if outcome == 3 or (is_hit and is_hostile_to_actor(subject, player.UUID)) %}
+{% if papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) == 1 %}
+{{ caster }}'s own armor blocked Milk Spray before it fired. Everyone stayed dry. Tease {{ caster }} about the dairy being under lock and key!
+{% else if outcome == 3 or (is_hit and is_hostile_to_actor(subject, player.UUID)) %}
 {{ caster }} blasts {{ recipient }} with twin jets of weaponized breast milk. A devastating demonstration of the dairy arts!
 {% else if not is_hostile_to_actor(subject, player.UUID) %}
 {% if outcome == 2 %}
@@ -36,7 +38,11 @@
 {% else %}
 {{ caster }} casts Milk Spray, a playful shower of fresh breast milk for friends and bystanders. Complimentary refreshments, served straight from the source!
 {% endif %}
-React playfully, in character.
+{% if is_hit and render_mode == "transform" %}
+This splash is deliberate and welcome. As {{ caster }}, offer {{ recipient }} a cheeky toast to the house special!
+{% else %}
+It's a welcome bit of fun. React playfully, in character.
+{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}

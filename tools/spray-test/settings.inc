@@ -75,6 +75,7 @@ String Function Setting(String name = "", Int amount = -1) Global
 EndFunction
 
 Function Sync() Global
+    StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
     Actor p = Game.GetPlayer()
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell

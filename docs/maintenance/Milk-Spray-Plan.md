@@ -1,6 +1,6 @@
 # Milk Spray casting and puddles
 
-**Approved design · Implementation pending**
+**Local prototype · See [test notes](../../tools/spray-test/Testing.md)**
 
 Milk Spray should leave a trail wherever the stream lands. When the stream stops, the caster gets one normal leak request. A dry cast does neither.
 
@@ -11,7 +11,7 @@ Milk Spray should leave a trail wherever the stream lands. When the stream stops
 - **Allow casting** with an empty body slot, ordinary clothing or armor, and ordinary removable fittings. Temporarily unequip only the body piece. If removal fails, stop safely before charging.
 - **Restore immediately** on release, interruption, or resource loss. Restore the same item with its enchantment, upgrades and ownership intact. Leave a replacement the player put on during casting alone. Never duplicate an item or force a lock open.
 
-### Draft blocked-cast notices
+### Blocked-cast notices
 
 | Body equipment | Message |
 |---|---|

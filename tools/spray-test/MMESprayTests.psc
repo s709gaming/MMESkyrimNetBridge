@@ -68,7 +68,26 @@ String Function Target(Int mode) global
     Return t + " hit=" + t.HasMagicEffect(Game.GetFormFromFile(0x801,"MMESprayTest.esp") as MagicEffect) + " hp=" + t.GetActorValue("Health") + " enemy=" + t.IsHostileToActor(p) + " teammate=" + t.IsPlayerTeammate() + " relation=" + t.GetRelationshipRank(p) + " range=" + p.GetDistance(t)
 EndFunction
 
+String Function Outfit() Global
+    Actor p = Game.GetPlayer()
+    Armor body = p.GetWornForm(4) as Armor
+    Return "body=" + body + " copy=" + p.GetWornItemId(4) + " block=" + MMESprayWardrobe.Check(p, body) + " leak=" + MMEMilkLeakAPI.IsLeaking(p)
+EndFunction
+
 String Function Regression() Global
+    If MMESprayWardrobe.Reason(0,3,false,false) != 5 || MMESprayWardrobe.Reason(0,1,false,false) || MMESprayWardrobe.Reason(0,4,false,false)
+        Return "Fitting protection failed"
+    EndIf
+    If MMESprayWardrobe.Reason(0,0,false,true) != 6 || MMESprayWardrobe.Reason(0,0,true,false) != 7 || MMESprayWardrobe.Reason(0,0,false,false)
+        Return "Body protection failed"
+    EndIf
+    Int kind = 1
+    While kind <= 4
+        If MMESprayWardrobe.Reason(kind,0,true,false) != kind
+            Return "Lock failed " + kind
+        EndIf
+        kind += 1
+    EndWhile
     If MMESpraySettings.Strength(60,50,100,50,1) != 45.0 || MMESpraySettings.Strength(120,100,100,50,1) != 100.0 || MMESpraySettings.Strength(1,0,100,50,1) != 8.0
         Return "Scaling failed"
     EndIf

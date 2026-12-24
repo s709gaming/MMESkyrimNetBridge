@@ -81,6 +81,7 @@ namespace MME::MovementPlayback
             RE::NiPointer<RE::NiNode> model;
             double end;
             bool trace;
+            RE::FormID cell;
         };
         struct State
         {
@@ -88,7 +89,8 @@ namespace MME::MovementPlayback
             std::condition_variable wake;
             std::unordered_map<RE::FormID, Slot> actors;
             std::unordered_map<RE::FormID, ImpactWatch> maids;
-            std::unordered_map<RE::FormID, Spill> puddles;
+            std::unordered_map<std::uint64_t, Spill> puddles;
+            std::uint32_t nextDrop = 0;
             double cleanupDue = 0;
             double impactDue = 0, impactExpiry = 0;
 
@@ -482,23 +484,63 @@ namespace MME::MovementPlayback
         return true;
     }
 
-    // Temporary visuals expire with the game clock and never create a saved reference.
-    void Puddle(RE::StaticFunctionTag*, RE::Actor* actor, float lifetime, bool trace)
+    // Probe once per spray interval. Back away from a wall so the whole patch fits.
+    static bool Endpoint(RE::Actor* caster, float reach, RE::NiPoint3& point)
+    {
+        auto* world = caster->GetParentCell()->GetbhkWorld();
+        if (!world) return false;
+        const float scale = RE::bhkWorld::GetWorldScale();
+        const auto ray = [world, scale](RE::NiPoint3 start, RE::NiPoint3 end) {
+            RE::bhkPickData hit{};
+            hit.rayInput.from = RE::hkVector4(start * scale);
+            hit.rayInput.to = RE::hkVector4(end * scale);
+            hit.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
+            world->PickObject(hit);
+            return hit.rayOutput.HasHit() ? hit.rayOutput.hitFraction : 1.0f;
+        };
+        const auto yaw = caster->GetAngleZ(), pitch = caster->GetAngleX();
+        RE::NiPoint3 direction(std::sin(yaw)*std::cos(pitch), std::cos(yaw)*std::cos(pitch), -std::sin(pitch));
+        point.z += 90.f * caster->GetScale();
+        const float fraction = ray(point, point + direction * reach);
+        point += direction * std::max(0.f, reach * fraction - (fraction < 1.f ? 18.f : 0.f));
+        point.z += 4.f;
+        const auto down = ray(point, point - RE::NiPoint3(0,0,2048));
+        if (down >= 1.f) return false;
+        point.z -= down * 2048.f;
+        return true;
+    }
+
+    // Ordinary leaks keep one patch per actor. Spray trails share a small pool.
+    static bool Crowded(const State& state, RE::FormID cell, RE::NiPoint3 point)
+    {
+        unsigned count = 0;
+        for (const auto& [key, spill] : state.puddles) {
+            if (key >> 32) ++count;
+            if (spill.cell == cell && spill.model->world.translate.GetDistance(point) < 32.f)
+                return true;
+        }
+        return count >= 32;
+    }
+
+    static void Place(RE::Actor* actor, float lifetime, bool trace, float reach, bool fx)
     {
         if (!actor || !(lifetime >= 5 && lifetime <= 300)) return;
         auto& data = Data();
         std::scoped_lock lock(data.mutex);
-        SKSE::GetTaskInterface()->AddTask([handle = actor->GetHandle(), lifetime, trace, epoch = data.generation] {
+        SKSE::GetTaskInterface()->AddTask([handle = actor->GetHandle(), lifetime, trace, reach, fx, epoch = data.generation] {
             auto target = handle.get();
             if (!target || !target->Is3DLoaded() || target->IsDead() || target->IsInMidair() ||
                 target->IsOnMount() || target->AsActorState()->IsSwimming() || !target->GetParentCell()) return;
             auto id = target->GetFormID();
+            auto cell = target->GetParentCell()->GetFormID();
+            const bool spray = reach >= 0;
             auto& state = Data();
             {
                 std::scoped_lock guard(state.mutex);
-                if (epoch != state.generation || state.puddles.contains(id)) return;
+                if (epoch != state.generation || (!spray && state.puddles.contains(id))) return;
             }
             auto point = target->GetPosition();
+            if (reach > 0 && !Endpoint(target.get(), reach, point)) return;
             if (!Floor(target->GetParentCell(), point)) {
                 if (trace) SKSE::log::info("[MME Leaks] skipped uneven ground | actor={:08X}", id);
                 return;
@@ -508,7 +550,12 @@ namespace MME::MovementPlayback
             auto* parent = body ? body->parent : nullptr;
             if (!parent) return;
             RE::NiPointer<RE::NiNode> base;
-            RE::BSModelDB::Demand("meshes\\MMEExtensions\\MilkSpill.nif", base, {});
+            if (spray) {
+                std::scoped_lock guard(state.mutex);
+                if (Crowded(state, cell, point)) return;
+            }
+            if (fx) RE::BSModelDB::Demand("meshes\\MMEExtensions\\SprayFX.nif", base, {});
+            if (!base) RE::BSModelDB::Demand("meshes\\MMEExtensions\\MilkSpill.nif", base, {});
             if (!base) {
                 SKSE::log::error("[MME Leaks] puddle model missing | actor={:08X}", id);
                 return;
@@ -524,14 +571,27 @@ namespace MME::MovementPlayback
             if (auto* surface = model->GetObjectByName(RE::BSFixedString("Milk")))
                 surface->GetFlags().set(RE::NiAVObject::Flag::kAlwaysDraw);
             std::scoped_lock guard(state.mutex);
-            if (epoch != state.generation || state.puddles.contains(id)) return;
+            if (epoch != state.generation) return;
+            const std::uint64_t key = spray ? (1ULL << 32) + state.nextDrop++ : id;
+            if (state.puddles.contains(key)) return;
             parent->AttachChild(model.get(), true);
             RE::NiUpdateData update{};
             model->Update(update);
             if (trace) SKSE::log::info("[MME Leaks] puddle | actor={:08X} | z={} | seconds={}", id, model->world.translate.z, lifetime);
-            state.puddles.emplace(id, Spill{ model, GameSeconds() + lifetime, trace });
+            if (spray && trace) SKSE::log::info("[Milk Spray] {} x={} y={} fx={}", reach > 0 ? "aim" : "hit", point.x, point.y, fx);
+            state.puddles.emplace(key, Spill{ model, GameSeconds() + lifetime, trace, cell });
             state.wake.notify_one();
         });
+    }
+
+    void Puddle(RE::StaticFunctionTag*, RE::Actor* actor, float lifetime, bool trace)
+    {
+        Place(actor, lifetime, trace, -1.f, false);
+    }
+
+    void SprayPuddle(RE::StaticFunctionTag*, RE::Actor* actor, float reach, float lifetime, bool fx, bool trace)
+    {
+        if (reach >= 0 && reach <= 1536.f) Place(actor, lifetime, trace, reach, fx);
     }
 
     void Initialize()

@@ -1426,6 +1426,7 @@ namespace
         vm->RegisterFunction("IsBossTrapChest", "MMEExtensionsNative", IsBossTrapChest);
         vm->RegisterFunction("ReportBossChestLoggingSetting", "MMEExtensionsNative", ReportBossChestLoggingSetting);
         vm->RegisterFunction("WatchMilkImpacts", "MMEExtensionsNative", MME::MovementPlayback::WatchImpacts);
+        vm->RegisterFunction("PlaceSprayPuddle", "MMEExtensionsNative", MME::MovementPlayback::SprayPuddle);
         vm->RegisterFunction("PlaceMilkPuddle", "MMEExtensionsNative", MME::MovementPlayback::Puddle);
         vm->RegisterFunction("ConfigureMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Configure);
         vm->RegisterFunction("RemoveMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Remove);
