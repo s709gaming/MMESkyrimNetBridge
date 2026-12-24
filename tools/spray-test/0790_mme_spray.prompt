@@ -1,0 +1,16 @@
+{# Use the existing cast response. A witness may speak before the stream lands. #}
+{% if exists("triggeringEvent") and exists("npc") and exists("player") %}
+{% if triggeringEvent and triggeringEvent.type == "spell_cast" and existsIn(triggeringEvent, "data") %}
+{% if existsIn(triggeringEvent.data, "spell_editor_id") and triggeringEvent.data.spell_editor_id == "MMESpraySpell4" %}
+{% if not is_in_combat(player.UUID) and not is_in_combat(npc.UUID) and not is_hostile_to_actor(npc.UUID, player.UUID) %}
+{% set caster = get_name(player.UUID) %}
+{% set recipient = get_name(npc.UUID) %}
+{% if contains(get_scene_context(npc.UUID, player.UUID, "full"), "**" + caster + "** hit **" + recipient + "** with Milk Spray") %}
+{{ caster }} playfully showers {{ recipient }} with twin streams of fresh breast milk! A delightfully shameless healing spell and complimentary refreshments all in one! Respond with amused delight.
+{% else %}
+{{ caster }} casts Milk Spray, a playful healing spell for friends and bystanders. Twin streams of fresh breast milk and complimentary refreshments! React with amusement.
+{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}

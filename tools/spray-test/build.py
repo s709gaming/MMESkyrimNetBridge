@@ -72,3 +72,8 @@ for src in (skeleton/anim/'XPMSE').glob('xpe0_*.hkx'):
     if name.startswith(('mrh_','mlh_','mlhmrh_','dmagaim','dmagpreaim','magcast_','mag_')) and '1hm' not in name:
         shutil.copyfile(src,folder/name)
 assert (folder/'mrh_aimedconcentration.hkx').stat().st_size == 94112
+
+# Optional SkyrimNet context travels only with the local spray prototype.
+prompts = out/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions'
+prompts.mkdir(exist_ok=True, parents=True)
+shutil.copyfile(Path(__file__).with_name('0790_mme_spray.prompt'), prompts/'0790_mme_spray.prompt')

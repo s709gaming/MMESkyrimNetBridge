@@ -60,3 +60,17 @@ for i in range(14):
     assert settings.count(f'If i == {i}\n') >= 6
 assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
 print('Verified seven paired range variants, 14 controls and page routing')
+
+# This must enrich the existing spell turn, never start another conversation.
+cue = Path(__file__).with_name('0790_mme_spray.prompt')
+installed = root/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions'/cue.name
+assert installed.read_bytes() == cue.read_bytes()
+context = cue.read_text()
+assert context.count('{% if ') == context.count('{% endif %}')
+assert 'triggeringEvent.type == "spell_cast"' in context
+assert 'spell_editor_id == "MMESpraySpell4"' in context and b'MMESpraySpell4\0' in data
+assert all('not is_in_combat('+who+'.UUID)' in context for who in ('player','npc'))
+assert 'not is_hostile_to_actor(npc.UUID, player.UUID)' in context
+assert 'with Milk Spray' in context and 'recipient' not in context.split('{% else %}')[-1]
+assert 'DirectNarration' not in context
+print('Verified optional Milk Spray cast, combat and witness prompt guards')

@@ -39,3 +39,12 @@ The test page and messages are English only.
   Expect no friendly reactions during combat. Check both voices, mute, and arousal cap.
 - At 50%, 100% and 200%, compare both visible tips to hits just inside and outside
   384, 768 and 1536 units. Check hand restoration, reload, and disabling while equipped.
+
+## Friendly SkyrimNet reactions
+
+Check the existing spell_cast turn in SkyrimNet.log. With a friendly test Lydia,
+confirm the hit line names both actors and she responds as if healed. In a fresh
+encounter, aim away and check the witness line leaves the recipient unnamed.
+SkyrimNet decides whether to speak and may skip repeat casts. A recent hit can
+remain in scene context for 15 seconds. Check ordinary Healing and combat for
+unwanted Milk Spray text. Avoid changing global dialogue filters.
