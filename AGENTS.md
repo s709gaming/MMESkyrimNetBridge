@@ -100,8 +100,7 @@
 
 - **Changes:** Make the agreed changes and follow the compatibility and diagnostics rules above.
 - **Useful Extras:**
-  - **Corrections:** Fix genuine errors encountered during implementation.
-  - **Efficiency:** Make worthwhile improvements within scope.
+  - **Corrections and Efficiency:** Look for and fix obvious bugs and clear inefficiencies in the code you touch.
   - **Wording:** Make minor wording improvements where helpful.
 
 ## Verification
