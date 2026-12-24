@@ -168,7 +168,7 @@ Bool Function GenerateAndShowThought(Actor[] scannedActors, Bool allowNarration)
     Debug.Notification(selectedComment)
     PlayThoughtReaction(selectedActor, armorClass)
     If allowNarration && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMilkMaidThoughtNarration", 1) == 1
-        ; Reuse the exact rendered HUD Thought as Skyrim.Net's factual anchor.
+        ; Keep the HUD joke here. The bridge describes the actual condition.
         MMEAlertsSkyrimNet.NarrateMilkMaidThought(selectedActor, halfPlus, armorClass, selectedComment)
     EndIf
     Return True

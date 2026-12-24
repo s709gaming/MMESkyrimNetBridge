@@ -21,16 +21,30 @@ while offset < len(data):
 assert offset == len(data)
 assert records.pop(0) == b'TES4'
 assert len(records) + groups == unpack_from('<I', data, 34)[0]
+import wave
+from struct import pack
+for i in range(8):
+    assert records.pop(0x1000810+i)==b'SOUN'
+    assert records.pop(0x1000818+i)==b'SNDR'
+    assert data.count(b'SDSC\x04\x00'+pack('<I',0x1000818+i))==1
+    name='MaMi_'+('Spray' if i < 4 else 'Jet')+str(i%4+1)+'_LPM.wav'
+    wav=root/'Sound/fx/MMESpray'/name
+    assert data.count(name.encode())==1 and b'smpl' in wav.read_bytes()
+    with wave.open(str(wav)) as stream:
+        assert stream.getnframes() > stream.getframerate()
+assert data.count(b'LNAM\x04\x00\x01\x10\x00\x01')==8
+hit=data.index(b'DATA',data.index(b'MMESpraySpray\0'))+6
+assert unpack_from('<I',data,hit+12)[0]==22
 for i in (7,8,10,11,12,13):
     assert records.pop(0x1000800+i)==b'PROJ'
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMESprayTests'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
-print(f'{len(records)+6} new records, no overrides, {len(clips)} 64-bit clips')
+print(f'{len(records)+22} new records, no overrides, {len(clips)} 64-bit clips')
 # BothHands and just one hit effect. Extra damage must not ride on the second jet.
 assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 1
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
@@ -118,13 +132,13 @@ settings = (gen/'MMESpraySettings.psc').read_text()
 assert 'Pages[5] = "Milk Spray"' in page
 assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption("Friendly Flinching"')==1
-for i in range(14):
+for i in range(17):
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
 assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
-print('Verified seven paired range variants, 14 controls and page routing')
+print('Verified seven paired range variants, 17 controls and page routing')
 
-# This must enrich the existing spell turn, never start another conversation.
+# Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
 installed = root/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions'/cue.name
 assert installed.read_bytes() == cue.read_bytes()
@@ -132,17 +146,22 @@ context = cue.read_text()
 assert context.count('{% if ') == context.count('{% endif %}')
 assert 'triggeringEvent.type == "spell_cast"' in context
 assert 'spell_editor_id == "MMESpraySpell4"' in context and b'MMESpraySpell4\0' in data
-assert 'not is_hostile_to_actor(subject, player.UUID)' in context
+assert 'is_hostile_to_actor(subject, player.UUID)' in context
 assert 'MME.Spray.Cast' in context and 'MME.Spray.Active' in context
-assert 'React playfully, in character.' in context
-assert 'MME.Spray.Blocked' in context and 'cheeky toast' in context
+assert 'welcomes a playful splash' in context
+assert 'amused anticipation' in context and 'harmless' not in context
+assert 'not is_in_combat(npc.UUID)' in context and 'npc.UUID == subject' in context
+assert 'MME.Spray.Blocked' in context and 'cheeky toast' not in context
 assert 'get_scene_context' not in context
 assert 'triggeringEvent.originatingActor == player.UUID' in context and ' with Milk Spray (' in context
 assert 'outcome == 3' in context and 'outcome == 2' in context
 assert 'subject = triggeringEvent.targetActor' in context
 assert all(x not in context.lower().split('outcome == 1')[1] for x in ('heal','wound'))
 bridge=Path(__file__).with_name('outcome.inc').read_text()
-assert 'DirectNarration' not in bridge and bridge.count('RegisterShortLivedEvent(')==1
+assert bridge.count('DirectNarration(')==1 and bridge.count('RegisterShortLivedEvent(')==1
+assert 'recipient, caster)' in bridge and 'If speak && tone != ""' in bridge
+assert 'Complimentary refreshments' not in context+bridge
+assert 'burn' in bridge and 'magically heals' in bridge and 'welcomes' in bridge
 print('Verified optional cast, outcome and witness prompt guards')
 
 # Guard the local overlay against an old DLL, a hard Milk FX dependency or extra timers.
@@ -160,5 +179,10 @@ assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
+assert 'options.Length != 17' in control and 'now + options[16]' in control
+assert 'StartLoop()' in control and 'Sound.StopInstance(loopID)' in stop
+assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
+assert 'options[15] && now >= narrateAt' in control and 'target.IsChild()' in control
+assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
 assert control.index('PlacePatch(target') < control.index('If target.IsHostileToActor')
 print('Verified spray placement, wardrobe, reaction timing and leak handoff')

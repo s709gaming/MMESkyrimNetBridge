@@ -23,7 +23,7 @@
       }
     },
     "narrate_forced_milk_maid_conversion_1": {
-      "template": "当事人是{actor}。{conversion}转变原因不明，没有饮用的记录。",
+      "template": "{actor}刚刚成为乳娘。{conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her reported transformation without inventing how it happened."
@@ -37,14 +37,14 @@
       }
     },
     "narrate_milk_maid_curse_1": {
-      "template": "{actor}原本就是奶娘。{conversion}乳量有所增加。没有人喝奶，也没有新人成为奶娘。",
+      "template": "{actor}已经是乳娘了。诅咒让她的乳汁增多了。{conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have an existing Milk Maid react to a curse adding milk to her breasts; this is not another conversion."
       }
     },
     "narrate_chest_milk_maid_curse_1": {
-      "template": "{actor}中了宝箱（{chest_kind}）的诅咒。{outcome}宝箱的魔法增加了乳量（{milk_added}）。没有饮用或获得战利品的记录。",
+      "template": "{actor}中了{chest_kind}的诅咒。{outcome} 起因是箱子的魔法（{milk_added}），没有饮用或拾取物品的记录。",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to the reported chest curse and its actual outcome."

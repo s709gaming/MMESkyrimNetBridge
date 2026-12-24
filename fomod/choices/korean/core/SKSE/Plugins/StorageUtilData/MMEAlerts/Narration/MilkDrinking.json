@@ -23,14 +23,14 @@
       }
     },
     "narrate_chest_milk_drink_2": {
-      "template": "영향을 받는 캐릭터: {actor}. {situation} 우유는 친숙합니다. 그 기원과 추가 효과는 지정되지 않습니다.",
+      "template": "{actor}은 상자의 마법을 느낀다. {situation}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the chest-forced drink without inventing extra effects or a milk source."
       }
     },
     "narrate_n_p_c_milk_drink_1": {
-      "template": "영향을 받는 캐릭터: {actor}. {reaction} 우유는 친숙합니다.",
+      "template": "{actor}은 익숙한 음료를 즐긴다. {reaction}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the AI react to the NPC drinker's reported taste and effects."
@@ -44,14 +44,14 @@
       }
     },
     "narrate_n_p_c_milk_drink_3": {
-      "template": " 사실 경계: {actor}는 밀크 메이드가 아니며 이 음료에는 모유, 가슴 충만감, 가슴 무게, 부종, 성장, 누출 또는 수유가 추가되지 않았습니다.",
+      "template": " {actor}은 일반 손님이다. 온기는 오직 마신 음료에서 온다.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep an ordinary drinker's reaction from inventing lactation, breast milk or growth."
       }
     },
     "narrate_n_p_c_milk_drink_4": {
-      "template": " {actor}는 확고한 밀크 메이드입니다. 보고된 효과만 발생했습니다.",
+      "template": " {actor}은 이미 밀크 메이드다.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Identify the drinker as an established Milk Maid while limiting the reaction to reported effects."
@@ -65,7 +65,7 @@
       }
     },
     "narrate_player_milk_drink_2": {
-      "template": "{reaction} 플레이어의 음주 경험을 설명합니다. 우유는 익숙합니다.",
+      "template": "{reaction} 플레이어는 우유 맛을 알아본다.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have a nearby character react to the player's reported drink effects."

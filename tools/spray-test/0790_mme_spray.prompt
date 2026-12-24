@@ -22,26 +22,34 @@
 {% if spray > 0 and papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0) == spray %}
 {% set outcome = papyrus_util("GetIntValue", subject, "MME.Spray.Result", 0) %}
 {% endif %}
-{# An early hit confirms contact only. Health may still be unchanged. #}
-{% if is_hit and outcome == 0 %}
-{% set outcome = 1 %}
-{% endif %}
+{# An early hit confirms contact only. Let the confirmed outcome supply the tone. #}
 {% if papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) == 1 %}
-{{ caster }}'s own armor blocked Milk Spray before it fired. Everyone stayed dry. Tease {{ caster }} about the dairy being under lock and key!
+{{ caster }}'s armor blocked Milk Spray before it fired. Everyone stayed dry.
 {% else if outcome == 3 or (is_hit and is_hostile_to_actor(subject, player.UUID)) %}
-{{ caster }} blasts {{ recipient }} with twin jets of weaponized breast milk. A devastating demonstration of the dairy arts!
-{% else if not is_hostile_to_actor(subject, player.UUID) %}
-{% if outcome == 2 %}
-{{ caster }} sprays {{ recipient }} with fresh breast milk, mending their wounds. Who knew the finest medicine came in pairs?
-{% else if outcome == 1 %}
-{{ caster }} playfully showers {{ recipient }} with twin streams of fresh breast milk. Complimentary refreshments, served straight from the source!
-{% else %}
-{{ caster }} casts Milk Spray, a playful shower of fresh breast milk for friends and bystanders. Complimentary refreshments, served straight from the source!
+{{ caster }} burns {{ recipient }} with scalding jets of milk in battle.
+{% else if outcome == 2 %}
+{{ caster }}'s Milk Spray magically heals {{ recipient }} in battle.
+{% if render_mode == "transform" %}
+Offer {{ recipient }} playful encouragement.
+{% else if npc.UUID == subject %}
+React with grateful amusement.
 {% endif %}
-{% if is_hit and render_mode == "transform" %}
-This splash is deliberate and welcome. As {{ caster }}, offer {{ recipient }} a cheeky toast to the house special!
+{% else if outcome == 1 %}
+{{ recipient }} welcomes a playful splash of fresh breast milk from {{ caster }}.
+{% if render_mode == "transform" %}
+As {{ caster }}, confidently tease {{ recipient }} about the refreshments.
 {% else %}
-It's a welcome bit of fun. React playfully, in character.
+Respond with cheeky delight in character.
+{% endif %}
+{% else if is_hit %}
+{{ caster }}'s Milk Spray reached {{ recipient }}.
+{% if not is_in_combat(subject) and not is_in_combat(player.UUID) %}
+A friendly splash is a welcome refreshment. React with cheeky delight.
+{% endif %}
+{% else %}
+{{ caster }} casts Milk Spray.
+{% if not is_in_combat(npc.UUID) and not is_in_combat(player.UUID) %}
+This playful shower of fresh breast milk is a welcome tradition. React with amused anticipation.
 {% endif %}
 {% endif %}
 {% endif %}

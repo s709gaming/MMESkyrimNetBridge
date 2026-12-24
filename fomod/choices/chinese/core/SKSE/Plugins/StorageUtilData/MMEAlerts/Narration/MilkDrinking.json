@@ -23,14 +23,14 @@
       }
     },
     "narrate_chest_milk_drink_2": {
-      "template": "当事人是{actor}。{situation}她对奶并不陌生。不要推测奶的来源或额外效果。",
+      "template": "{actor}感受到了箱子的魔力。{situation}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the chest-forced drink without inventing extra effects or a milk source."
       }
     },
     "narrate_n_p_c_milk_drink_1": {
-      "template": "当事人是{actor}。{reaction}对她来说，奶的滋味很熟悉。",
+      "template": "{actor}享用着熟悉的饮品。{reaction}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the AI react to the NPC drinker's reported taste and effects."
@@ -44,14 +44,14 @@
       }
     },
     "narrate_n_p_c_milk_drink_3": {
-      "template": " 事实限定：{actor}不是奶娘。这次饮用没有催乳，也没有让乳汁增多、乳房变胀变重、肿大、生长或溢乳。",
+      "template": " {actor}只是普通饮用者，暖意只来自饮品。",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep an ordinary drinker's reaction from inventing lactation, breast milk or growth."
       }
     },
     "narrate_n_p_c_milk_drink_4": {
-      "template": " {actor}早已是奶娘。只描述已注明的效果。",
+      "template": " {actor}已经是乳娘了。",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Identify the drinker as an established Milk Maid while limiting the reaction to reported effects."
@@ -65,7 +65,7 @@
       }
     },
     "narrate_player_milk_drink_2": {
-      "template": "{reaction}这里描述的是玩家喝奶时的感受。奶的滋味很熟悉。",
+      "template": "{reaction} 玩家认出了牛奶的味道。",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have a nearby character react to the player's reported drink effects."

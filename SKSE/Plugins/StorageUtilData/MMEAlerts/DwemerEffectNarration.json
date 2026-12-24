@@ -1,16 +1,16 @@
 {
   "arousal": [
-    "{actor} moans as Dwemer armor teases her nipples.",
-    "{actor} gasps—Dwemer gears stroke her clit slow.",
-    "{actor} moans, nipples tingling from injected aphrodisiac."
+    "The hum of the gears excites {actor}.",
+    "The machinery stirs a pleasant warmth in {actor}.",
+    "{actor} feels a rush of excitement."
   ],
   "milk": [
-    "{actor} shivers as the armor pumps milk-aphrodisiac into her.",
-    "{actor}'s breasts ache with milk as the device teases her."
+    "The mechanism increases {actor}'s milk supply.",
+    "{actor}'s breasts hold more milk as the gears turn."
   ],
   "milkAndArousal": [
-    "{actor} shivers as the armor pumps milk-aphrodisiac into her.",
-    "{actor} moans, nipples tingling from injected aphrodisiac.",
-    "{actor}'s breasts ache with milk as the device teases her."
+    "{actor} feels excited as her milk supply rises.",
+    "The gears stir {actor}'s desire and increase her milk supply.",
+    "{actor} feels a pleasant thrill as her breasts fill with more milk."
   ]
 }

@@ -20,14 +20,14 @@
       }
     },
     "source_reaction": {
-      "template": "{actor} recognizes the shout as the ancient call to Tamriel's milk-sharing tradition, greeting it with playful mock solemnity.",
+      "template": "{actor} recognizes the traditional call to share milk. React with playful anticipation.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Concise in-character context for the offering listener, who recognizes the ancient milk-sharing call. Use established source/drinker roles; recognition applies to the tradition, not surprise at what the shout means."
       }
     },
     "milk_chorus": {
-      "template": "The Milk Chorus thunders from {actor}'s lips! This rollicking Nordic Thu'um magically stirs a mischievous thirst for milk, and a giggling, bawdy breastfeeding party begins!",
+      "template": "{actor}'s mighty Milk Chorus rings out. The magic of this beloved Nordic Thu'um sparks a thirst for milk and a bawdy breastfeeding party.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Introduce the playful magic. Leave bystanders free to react."

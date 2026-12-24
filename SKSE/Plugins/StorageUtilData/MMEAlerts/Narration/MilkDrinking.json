@@ -23,14 +23,14 @@
       }
     },
     "narrate_chest_milk_drink_2": {
-      "template": "Affected character: {actor}. {situation} Milk is familiar; its origin and any additional effects are unspecified.",
+      "template": "{actor} feels the chest's magic. {situation}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the chest-forced drink without inventing extra effects or a milk source."
       }
     },
     "narrate_n_p_c_milk_drink_1": {
-      "template": "Affected character: {actor}. {reaction} Milk is familiar.",
+      "template": "{actor} enjoys a familiar drink. {reaction}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the AI react to the NPC drinker's reported taste and effects."
@@ -44,14 +44,14 @@
       }
     },
     "narrate_n_p_c_milk_drink_3": {
-      "template": " Factual boundary: {actor} is not a Milk Maid, and this drink did not add breast milk, breast fullness, breast weight, swelling, growth, leaking, or lactation.",
+      "template": " {actor} is an ordinary drinker. Any warmth is from the drink alone.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep an ordinary drinker's reaction from inventing lactation, breast milk or growth."
       }
     },
     "narrate_n_p_c_milk_drink_4": {
-      "template": " {actor} is an established Milk Maid. Only the reported effects occurred.",
+      "template": " {actor} is already a Milk Maid.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Identify the drinker as an established Milk Maid while limiting the reaction to reported effects."
@@ -65,7 +65,7 @@
       }
     },
     "narrate_player_milk_drink_2": {
-      "template": "{reaction} This describes the player's drink experience. Milk is familiar.",
+      "template": "{reaction} The player recognizes the taste of milk.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have a nearby character react to the player's reported drink effects."

@@ -21,7 +21,7 @@
       }
     },
     "build_tentacle_effect_narration_1": {
-      "template": "{actor}: {content} The living or parasite armor feels pleasurable, playful and absurd, rather than frightening.",
+      "template": "{actor} feels the tendrils stir. {content} React with playful curiosity.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported living or parasite armor effect, with playful erotic flavor."
@@ -29,11 +29,11 @@
     },
     "effects_arousal": {
       "template": [
-        "{ACTOR} gasps at a pleasant sting from the tentacles and enjoys the rush of excitement that follows. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} feels a teasing prick from the tendrils and finds herself pleasantly excited by it. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} shivers as the tentacles give her a warm little sting that feels surprisingly nice. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} lets out a pleased gasp when the tendrils prick her and leave her happily excited. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} feels the tentacles give her a playful nip of sensation and clearly enjoys how good it feels. React positively and playfully in character. Reply in one short sentence."
+        "{ACTOR} feels a pleasant thrill.",
+        "The touch excites {ACTOR}.",
+        "A teasing pulse stirs {ACTOR}'s desire.",
+        "{ACTOR} feels a rush of excitement.",
+        "The sensation leaves {ACTOR} pleasantly flustered."
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
@@ -42,11 +42,11 @@
     },
     "effects_milk": {
       "template": [
-        "{ACTOR} gasps at a pleasant sting from the tentacles, then enjoys the growing fullness and weight in her breasts. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} feels a gentle prick from the tendrils and happily notices her breasts becoming fuller and heavier. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} shivers at the tentacles' pleasant sting as a satisfying heaviness builds in her breasts. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} gives a pleased little gasp when the tendrils prick her and her breasts begin to feel pleasantly full. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} feels a warm sting from the tentacles and enjoys the soft, heavy fullness that follows. React positively and playfully in character. Reply in one short sentence."
+        "{ACTOR}'s breasts hold more milk.",
+        "The tendrils increase {ACTOR}'s milk supply.",
+        "{ACTOR} feels more milk gather in her breasts.",
+        "{ACTOR}'s breasts grow a little fuller with milk.",
+        "The touch draws more milk into {ACTOR}'s breasts."
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
@@ -55,11 +55,11 @@
     },
     "effects_milkAndArousal": {
       "template": [
-        "{ACTOR} gasps at a pleasant sting from the tentacles as her breasts grow fuller and a happy rush of excitement follows. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} feels a teasing prick from the tendrils, enjoying both the growing heaviness in her breasts and the excitement it brings. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} shivers pleasantly as the tentacles sting her, leaving her breasts fuller and her mood much more excited. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} lets out a pleased gasp when the tendrils prick her, enjoying the fullness in her breasts and the warm excitement that follows. React positively and playfully in character. Reply in one short sentence.",
-        "{ACTOR} feels the tentacles give her a playful sting, then smiles at the pleasant heaviness in her breasts and the excitement building with it. React positively and playfully in character. Reply in one short sentence."
+        "{ACTOR} feels a thrill as her milk supply rises.",
+        "The touch excites {ACTOR} and increases her milk supply.",
+        "{ACTOR}'s breasts fill a little more, stirring her desire.",
+        "{ACTOR} feels pleasantly flushed as more milk gathers.",
+        "{ACTOR} feels a teasing warmth and a growing supply of milk."
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",

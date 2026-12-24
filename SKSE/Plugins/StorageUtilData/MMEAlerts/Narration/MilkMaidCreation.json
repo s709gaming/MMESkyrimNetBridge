@@ -23,7 +23,7 @@
       }
     },
     "narrate_forced_milk_maid_conversion_1": {
-      "template": "Affected character: {actor}. {conversion} The cause of this transformation is unspecified; no drink was reported.",
+      "template": "{actor} has just become a Milk Maid. {conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her reported transformation without inventing how it happened."
@@ -37,14 +37,14 @@
       }
     },
     "narrate_milk_maid_curse_1": {
-      "template": "Affected character: {actor}, an existing Milk Maid. {conversion} Milk was added; no new conversion or drink occurred.",
+      "template": "{actor} is already a Milk Maid. A curse added milk. {conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have an existing Milk Maid react to a curse adding milk to her breasts; this is not another conversion."
       }
     },
     "narrate_chest_milk_maid_curse_1": {
-      "template": "A curse from a {chest_kind} affected {actor}. {outcome} The chest's enchantment added milk ({milk_added}); no drink or loot was reported.",
+      "template": "A curse from a {chest_kind} affected {actor}. {outcome} The chest's enchantment ({milk_added}) was the cause, and no drink or loot was reported.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to the reported chest curse and its actual outcome."

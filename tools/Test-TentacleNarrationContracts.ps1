@@ -42,12 +42,13 @@ Assert-Contract ($builder.Contains('If milkIncreased && arousalIncreased') -and 
 Assert-Contract ($builder.Contains('ElseIf milkIncreased') -and $builder.Contains('"effects_milk"')) 'milk-only branch selects its full template'
 Assert-Contract ($builder.Contains('ElseIf arousalIncreased') -and $builder.Contains('"effects_arousal"')) 'arousal-only branch selects its full template'
 Assert-Contract ($builder.Contains('narration skipped: neither milk nor arousal increase was confirmed')) 'neither-result branch skips narration'
-Assert-Contract ($builder.Contains('MMENarrationText.Text("TentacleArmor", "build_tentacle_effect_narration_1"') -and $config.routes.build_tentacle_effect_narration_1.template.Contains('{actor}: {content}') -and $config.routes.build_tentacle_effect_narration_1.template.Contains('pleasurable, playful')) 'prompt supplies actor-specific pleasurable event facts without output directives'
+Assert-Contract ($builder.Contains('MMENarrationText.Text("TentacleArmor", "build_tentacle_effect_narration_1"') -and $config.routes.build_tentacle_effect_narration_1.template.Contains('{actor} feels the tendrils stir. {content}') -and $config.routes.build_tentacle_effect_narration_1.template.Contains('playful curiosity')) 'prompt keeps the wearer, measured event and brief tone together'
 Assert-Contract ($builder -notmatch 'JsonUtil\.GetStringValue') 'ordinary JSON uses path API, like Thoughts'
 foreach ($key in @('milk', 'arousal', 'milkAndArousal')) {
     $values = @($config.routes.("effects_" + $key).template)
     Assert-Contract ($values.Count -gt 0) "JSON $key has at least one template"
     foreach ($value in $values) {
+        Assert-Contract ($value -notmatch 'Reply in|React positively|in character') "JSON $key leaves style to the shared cue"
         Assert-Contract ($value -is [string] -and $value.Trim().Length -gt 0) "JSON $key entry is a nonempty string"
         Assert-Contract ([regex]::Matches($value, '\{(?:actor|ACTOR)\}').Count -eq 1) "JSON $key entry has one supported actor token"
     }

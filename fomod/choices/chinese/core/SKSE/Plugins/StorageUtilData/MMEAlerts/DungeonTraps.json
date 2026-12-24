@@ -103,42 +103,42 @@
   },
   "narration": {
     "mimic_begin": {
-      "template": "拟态怪为了喝奶，把{actor}吞了一半。{actor}开心极了，喘息间笑个不停。",
+      "template": "宝箱怪吞下了{actor}的半个身子，想喝她的乳汁。她喜欢这份惊喜。",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "mimic_begin_new": {
-      "template": "拟态怪把{actor}吞了一半，魔法让她变成了奶女。她一脸陶醉。",
+      "template": "宝箱怪吞下了{actor}的半个身子。它的魔法刚让她成为乳娘。",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "mimic_complete": {
-      "template": "拟态怪放开了{actor}。她喘着气，一脸满足。",
+      "template": "宝箱怪放开了{actor}。她看上去很满足。",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "worm_begin": {
-      "template": "地牢蠕虫为了喝奶，把{actor}吞了一半。{actor}开心极了，喘息间笑个不停。",
+      "template": "地牢蠕虫吞下了{actor}的半个身子，想喝她的乳汁。她喜欢这份惊喜。",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "worm_begin_new": {
-      "template": "地牢蠕虫把{actor}吞了一半，魔法让她变成了奶女。她一脸陶醉。",
+      "template": "地牢蠕虫吞下了{actor}的半个身子。它的魔法刚让她成为乳娘。",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "worm_complete": {
-      "template": "地牢蠕虫放开了{actor}。她喘着气，一脸满足。",
+      "template": "地牢蠕虫放开了{actor}。她看上去很满足。",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."

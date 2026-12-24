@@ -49,10 +49,12 @@ EndFunction
 String Function Target(Int mode) global
     Actor p = Game.GetPlayer()
     Actor t = StorageUtil.GetFormValue(p,"MMESprayTestFixture") as Actor
-    If (mode == 1 || mode == 6) && !t
+    If (mode == 1 || mode == 6 || mode == 9) && !t
         Int baseID = 0xA2C8E
         If mode == 6
             baseID = 0x23ABE ; Wolf for hostile damage checks
+        ElseIf mode == 9
+            baseID = 0x3DE8A ; Hostile adult for SkyrimNet checks
         EndIf
         t = p.PlaceAtMe(Game.GetForm(baseID),1) as Actor
         If !t
@@ -110,11 +112,26 @@ String Function Regression() Global
     If MMESpraySettings.Strength(60,50,100,50,1) != 45.0 || MMESpraySettings.Strength(120,100,100,50,1) != 100.0 || MMESpraySettings.Strength(1,0,100,50,1) != 8.0
         Return "Scaling failed"
     EndIf
-    If MMESpraySettings.Outcome(0,0) != 1 || MMESpraySettings.Outcome(0.2,0.3) != 1 || MMESpraySettings.Outcome(0.8,0.1) != 2
+    If MMESpraySettings.Outcome(0,0) != 0 || MMESpraySettings.Outcome(0.2,0.3) != 0 || MMESpraySettings.Outcome(1,0,false) != 1 || MMESpraySettings.Outcome(0.8,0.1) != 2
         Return "Outcome failed"
     EndIf
     Int i = 0
-    While i < 14
+    MagicEffect effect = Game.GetFormFromFile(0x801, "MMESprayTest.esp") as MagicEffect
+    If !effect || effect.GetAssociatedSkill() != "Restoration"
+        Return "School failed"
+    EndIf
+    While i < 8
+        Sound cue = Game.GetFormFromFile(0x810 + i, "MMESprayTest.esp") as Sound
+        If !cue || !cue.GetDescriptor()
+            Return "Missing loop " + i
+        EndIf
+        i += 1
+    EndWhile
+    If MMESpraySettings.Initial(15) != 0 || MMESpraySettings.Initial(16) != 15 || MMESpraySettings.Low(16) != 5 || MMESpraySettings.High(16) != 60 || MMESpraySettings.StepSize(16) != 5
+        Return "Narration defaults failed"
+    EndIf
+    i = 0
+    While i < 17
         Int v = MMESpraySettings.Read(i)
         If v < MMESpraySettings.Low(i) || v > MMESpraySettings.High(i)
             Return "Invalid " + MMESpraySettings.Key(i)

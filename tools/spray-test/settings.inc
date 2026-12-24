@@ -37,7 +37,7 @@ Function Reach(Int percent) Global
 EndFunction
 
 Bool Function Write(Int i, Int amount) Global
-    If i < 0 || i >= 14 || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
+    If i < 0 || i >= 17 || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
         Return false
     EndIf
     Actor p = Game.GetPlayer()
@@ -61,7 +61,7 @@ EndFunction
 String Function Setting(String name = "", Int amount = -1) Global
     Int i = 0
     String keys = ""
-    While i < 14
+    While i < 17
         If name == Key(i)
             If amount != -1 && !Write(i, amount)
                 Return "Invalid value"
@@ -86,9 +86,13 @@ Function Sync() Global
     MMELog.Diagnostic("[Milk Spray] sync training=" + p.HasSpell(training))
 EndFunction
 
-Int Function Outcome(Float change, Float regen) Global
-    If change > 0.0 && change > regen
+; A friendly splash is refreshments outside combat. A combat hit without
+; measured recovery is contact only, so it never forces a healing line.
+Int Function Outcome(Float change, Float regen, Bool combat = true) Global
+    If !combat
+        Return 1
+    ElseIf change > 0.0 && change > regen
         Return 2
     EndIf
-    Return 1
+    Return 0
 EndFunction

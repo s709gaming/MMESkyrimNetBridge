@@ -22,63 +22,63 @@
       }
     },
     "build_dwemer_suit_prompt_1": {
-      "template": "Доспехи носит {actor}. Облик: {profile}. {core} Сейчас: {event} Тревога или предвкушение сменяются сильным наслаждением и радостным головокружением.",
+      "template": "На {actor} надето {profile}. {core} {event} Пусть в поддразнивании проявится её характер.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Combine device background and the current event into a wearer-focused Dwemer reaction prompt."
       }
     },
     "get_dwemer_profile_fallback_1": {
-      "template": "Двемерский костюм удерживает взрослую женщину и наполняет ее афродизиаками, стимуляцией и механическим доением. Ее реакция резко возрастает от 0 до 10: шок переходит в экстатическое перенапряжение, запыхавшийся смех, неудачные мысли и маниакальное ликование. Она знает, что ситуация абсурдна и унизительна, но чувствует себя слишком прекрасно, чтобы ее волновать.",
+      "template": "Двемерский доспех удерживает её руки за спиной и подгибает ноги назад. Её несут механические конечности.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply device background when the full Dwemer suit profile text is unavailable."
       }
     },
     "get_dwemer_profile_fallback_2": {
-      "template": "Скрытые двемерские механизмы внутри обычной брони взрослой женщины доставляют афродизиаки, дразнят и доят, не сдерживая ее. Ее реакция меняется от 0 до 10, выражаясь в затаенном удовольствии, потере самообладания, маниакальном ликовании и смущенном предвкушении.",
+      "template": "Двемерское устройство работает под одеждой, не стесняя движений.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply device background when the Dwemer attachment profile text is unavailable."
       }
     },
     "get_dwemer_event_fallback_1": {
-      "template": "Устройство активируется в первый раз. Мгновенно перерастайте из испуганного протеста в ошеломленный, смеющийся экстаз.",
+      "template": "Доспех впервые смыкается вокруг неё.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for the first Dwemer equipment fitting."
       }
     },
     "get_dwemer_event_fallback_2": {
-      "template": "Она узнает знакомый механизм и начинает смущающе торопиться, прежде чем он полностью активируется.",
+      "template": "Доспех защёлкивается, и она узнаёт его.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for putting Dwemer equipment back on."
       }
     },
     "get_dwemer_event_fallback_3": {
-      "template": "Начинается цикл доения, который превращает ее из напряженного ожидания в бессвязный маниакальный восторг.",
+      "template": "Шестерни переключаются, начинается доение.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for Dwemer milking starting."
       }
     },
     "get_dwemer_event_fallback_4": {
-      "template": "Цикл заканчивается тем, что она ошеломлена, удовлетворена, ухмыляется и уже жаждет следующего.",
+      "template": "Доение заканчивается, шестерни затихают.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for Dwemer milking ending."
       }
     },
     "get_dwemer_event_fallback_5": {
-      "template": "Двемерский механизм активируется и быстро доводит ее до всепоглощающего, затаившего дыхание, маниакального ликования.",
+      "template": "Двемерский механизм включается.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Supply fallback context for another Dwemer device event."
       }
     },
     "build_dwemer_effect_narration_1": {
-      "template": "{actor}: {content} Механические ласки приятны, игривы и забавны. Героине не больно и не страшно.",
+      "template": "{actor} чувствует работу двемерского механизма. {content} Отреагируй с весёлым любопытством.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported Dwemer effect, with playful erotic flavor."
@@ -86,9 +86,9 @@
     },
     "effects_arousal": {
       "template": [
-        "{actor} стонет, когда двемерская броня дразнит ее соски.",
-        "{actor} задыхается — двемерские шестеренки медленно поглаживают ее клитор.",
-        "{actor} стонет, соски покалывают от введенного афродизиака."
+        "Гудение шестерён возбуждает {actor}.",
+        "От работы механизма {actor} ощущает приятное тепло.",
+        "{actor} ощущает прилив возбуждения."
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
@@ -97,8 +97,8 @@
     },
     "effects_milk": {
       "template": [
-        "{actor} дрожит, когда броня впрыскивает в нее молочный афродизиак.",
-        "Грудь {actor} болит от молока, когда устройство дразнит ее."
+        "Механизм увеличивает запас молока у {actor}.",
+        "Шестерни вращаются, и в груди {actor} становится больше молока."
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
@@ -107,9 +107,9 @@
     },
     "effects_milkAndArousal": {
       "template": [
-        "{actor} дрожит, когда броня впрыскивает в нее молочный афродизиак.",
-        "{actor} стонет, соски покалывают от введенного афродизиака.",
-        "Грудь {actor} болит от молока, когда устройство дразнит ее."
+        "{actor} возбуждается от прилива молока.",
+        "Шестерни возбуждают {actor} и усиливают выработку молока.",
+        "{actor} ощущает приятный трепет, пока грудь наполняется молоком."
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
@@ -117,70 +117,70 @@
       }
     },
     "suit_core": {
-      "template": "Двемерский костюм удерживает взрослую женщину: руки за спиной, ноги подогнуты. Она передвигается на механических конечностях. Под действием афродизиаков, стимуляции и механического доения потрясение сменяется восторгом. Она теряет самообладание и безудержно радуется.",
+      "template": "Двемерский доспех удерживает её руки за спиной и подгибает ноги назад. Её несут механические конечности.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Explain a full Dwemer suit to the AI."
       }
     },
     "suit_firstEquip": {
-      "template": "Это её первая поимка. Путы и механическое тело сначала пугают, но испуг сменяется пьянящим удовольствием, смехом и смущённым изумлением.",
+      "template": "Доспех впервые смыкается вокруг неё.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer's first fitting with a full Dwemer suit."
       }
     },
     "suit_reequip": {
-      "template": "Героиня уже знает этот костюм и предвкушает удовольствие, шутливо прощаясь с остатками достоинства.",
+      "template": "Доспех защёлкивается, и она узнаёт его.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer putting a full Dwemer suit back on."
       }
     },
     "suit_milkingStart": {
-      "template": "Шестерни меняют ритм и начинают доить уже возбуждённую, скованную героиню. Она узнаёт это ощущение. Наслаждение захлёстывает её, она задыхается от смеха и восторга.",
+      "template": "Шестерни переключаются, начинается доение.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a full Dwemer suit beginning to milk its wearer."
       }
     },
     "suit_milkingEnd": {
-      "template": "Цикл завершён. Героиня ошеломлена и довольна, улыбается и смущается, вспоминая, как потеряла самообладание. Она уже ждёт следующего раза.",
+      "template": "Доение заканчивается, шестерни затихают.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a full Dwemer suit finishing milking its wearer."
       }
     },
     "attachment_core": {
-      "template": "Двемерское доильное приспособление скрыто под обычными доспехами взрослой женщины. Она свободно двигается, без пут и механических конечностей. Афродизиаки, ласки и доение вызывают острое наслаждение, весёлое головокружение и смущённое предвкушение.",
+      "template": "Двемерское устройство работает под одеждой, не стесняя движений.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Explain a Dwemer attachment to the AI."
       }
     },
     "attachment_firstEquip": {
-      "template": "Скрытое приспособление впервые приходит в движение. Шестерни и прилив афродизиака изумляют героиню, затем удовольствие перехватывает дыхание. Она смущена и не верит своим ощущениям. Руки и ноги свободны.",
+      "template": "Скрытое устройство впервые приходит в движение.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer's first fitting with a Dwemer attachment."
       }
     },
     "attachment_reequip": {
-      "template": "Опытная героиня узнала скрытое приспособление и с нетерпением ждёт его ласк. Снаружи доспехи выглядят обычно, руки и ноги свободны.",
+      "template": "Она узнаёт знакомое гудение под одеждой.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe the wearer putting a Dwemer attachment back on."
       }
     },
     "attachment_milkingStart": {
-      "template": "Скрытое приспособление меняет ритм и начинает доить уже возбуждённую героиню. Она замирает от волнения, но может свободно двигаться, ничем не связанная.",
+      "template": "Устройство начинает доение.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a Dwemer attachment beginning to milk its wearer."
       }
     },
     "attachment_milkingEnd": {
-      "template": "Скрытое приспособление закончило доение. Героиня ошеломлена и довольна, смущается, как сильно ей понравилось, и уже ждёт следующего раза. Руки и ноги свободны.",
+      "template": "Устройство заканчивает доение.",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Describe a Dwemer attachment finishing milking its wearer."

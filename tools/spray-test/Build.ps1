@@ -14,13 +14,23 @@ New-Item -ItemType Directory -Force $gen | Out-Null
 if ($LASTEXITCODE) { throw "Page generation failed" }
 $all = "$gen;$root/Source/Scripts;$root/tools/skyui-sdk;$root/tools/mme-sdk;$root/tools/ostim-sdk;$root/tools/omania-sdk;$root/tools/arousal-sdk;$root/tools/skyrimnet-sdk;$game/Data/Scripts/Source;$game/Data/Source/Scripts"
 $imports = "$PSScriptRoot;$all;$PSScriptRoot/sdk"
-foreach ($script in 'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMEExtensionsNative','MMESprayWardrobe','MMESpraySettings','MMESprayControl','MMESprayTests','MMESprayHit') {
-    $paths = if ($script -like "MMEAlerts*") { $all } else { $imports }
+foreach ($script in 'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMEExtensionsNative','MMENarrationDefaults','MMEChestCurseNarration','MMESprayWardrobe','MMESpraySettings','MMESprayControl','MMESprayTests','MMESprayHit') {
+    $paths = if ($script -like "MMEAlerts*" -or $script -eq "MMEChestCurseNarration") { $all } else { $imports }
     & "$game/Papyrus Compiler/PapyrusCompiler.exe" "$script.psc" "-f=$game/Data/Source/Scripts/TESV_Papyrus_Flags.flg" "-i=$paths" "-o=$out/Scripts"
     if ($LASTEXITCODE) { throw "Could not compile $script" }
 }
 & py "$PSScriptRoot/build.py" $Assets $out $motion
 if ($LASTEXITCODE) { throw 'Could not build test plugin' }
+
+# Include the same templates used to generate the compiled fallback.
+$data = "SKSE/Plugins/StorageUtilData/MMEAlerts"
+New-Item -ItemType Directory -Force "$out/$data/Narration" | Out-Null
+foreach ($name in 'DwemerArmor','TentacleArmor','MilkDrinking','MilkMaidCreation','Thoughts','MilkCravings','ShoutBreastfeeding') {
+    Copy-Item -LiteralPath "$root/$data/Narration/$name.json" -Destination "$out/$data/Narration" -Force
+}
+foreach ($name in 'DungeonTraps','TentacleEffectNarration','DwemerEffectNarration','DwemerSuitNarration','DwemerAttachmentNarration') {
+    Copy-Item -LiteralPath "$root/$data/$name.json" -Destination "$out/$data" -Force
+}
 
 # The prototype needs the matching native placement helper.
 $dll = "$root/build/native-release/package/SKSE/Plugins/MMEExtensions.dll"

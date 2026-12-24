@@ -1839,6 +1839,38 @@ namespace
         spdlog::flush_on(spdlog::level::info);
     }
 
+    // Preserve the winning guard dialogue, including its voice and translations.
+    // The spray pose faction follows the equipped spell, even before the first hit.
+    void InstallSprayGreetings()
+    {
+        auto* data = RE::TESDataHandler::GetSingleton();
+        if (!data || !data->LookupModByName("MMESprayTest.esp")) {
+            return;
+        }
+        auto* pose = data->LookupForm<RE::TESFaction>(0x806, "MMESprayTest.esp");
+        if (!pose || !data->LookupForm<RE::SpellItem>(0x804, "MMESprayTest.esp")) {
+            SKSE::log::warn("[Milk Spray] Missing pose marker, leaving greetings unchanged");
+            return;
+        }
+        for (auto id : { 0xD27E1u, 0xD27E2u }) {
+            auto* info = RE::TESForm::LookupByID<RE::TESTopicInfo>(id);
+            if (!info || !info->objConditions.head) {
+                SKSE::log::warn("[Milk Spray] Missing guard conditions for {:08X}", id);
+                continue;
+            }
+            auto* check = new RE::TESConditionItem();
+            check->data.object = RE::CONDITIONITEMOBJECT::kTarget;
+            check->data.functionData.function = RE::FUNCTION_DATA::FunctionID::kGetInFaction;
+            check->data.functionData.params[0] = pose;
+            check->data.comparisonValue.f = 0.0F;
+            check->next = info->objConditions.head;
+            info->objConditions.head = check;
+            if (gMasterTraceEnabled.load()) {
+                SKSE::log::info("[Milk Spray] Guard greeting {:08X} skips spray pose", id);
+            }
+        }
+    }
+
     void OnSKSEMessage(SKSE::MessagingInterface::Message* message)
     {
         if (message->type == SKSE::MessagingInterface::kPostLoad) MME::Fullness::RegisterOAR();
@@ -1866,6 +1898,7 @@ namespace
         // Event sources and loaded forms are ready only after DataLoaded.
         if (message->type == SKSE::MessagingInterface::kDataLoaded) {
             MME::NarrationEditor::Invalidate();
+            InstallSprayGreetings();
             InitializeSocialVenueForms();
             MME::MilkSurvival::Initialize(gMasterTraceEnabled.load());
             MME::MilkFXObserver::Initialize(gMasterTraceEnabled);

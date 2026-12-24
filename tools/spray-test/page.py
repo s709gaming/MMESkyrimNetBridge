@@ -20,6 +20,9 @@ rows = [
 ('arousal','Arousal per Reaction',20,0,100,1,'','Arousal gained per reaction with a supported mod. Zero disables it.'),
 ('notify','Reaction Notifications',1,0,1,1,'','Show playful messages for friendly hits outside combat.'),
 ('cooldown','Notification Cooldown',5,1,60,1,' s','Seconds between messages across all targets.'),
+('volume','Spray Volume',100,0,100,5,'%','Volume of the stream from the next cast. Zero mutes it independently of voices.'),
+('narrate','Force Spray Narration',0,0,1,1,'','Ask the NPC you hit to respond through SkyrimNet. Uses AI requests.'),
+('narrationDelay','Narration Cooldown',15,5,60,5,' s','Seconds between forced replies across all targets, including new casts.'),
 ]
 def replace(s, a, b):
     assert s.count(a)==1,a
@@ -36,12 +39,12 @@ player = (source/'MMEAlertsController.psc').read_text(encoding='utf-8-sig')
 player = replace(player,'        MMEDwemerAttachment.ReportLegacy()', '        MMESpraySettings.Sync()\n        MMEDwemerAttachment.ReportLegacy()')
 (out/'MMEAlertsController.psc').write_text(player,encoding='utf-8')
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
-draw = ['Function DrawSpray()', '    MMESpraySettings.Sync()', '    sprayPage = true', '    If !sprayIDs', '        sprayIDs = new Int[14]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
+draw = ['Function DrawSpray()', '    MMESpraySettings.Reach(MMESpraySettings.Read(1))', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
 for i,(key,label,d,lo,hi,step,unit,helptext) in enumerate(rows):
     if i==8:
         draw.append('    SetCursorPosition(1)')
-    if i in (0,5,8):
-        draw.append('    AddHeaderOption("'+{0:'General',5:'Damage & Healing',8:'Reactions'}[i]+'")')
+    if i in (0,5,8,15):
+        draw.append('    AddHeaderOption("'+{0:'General',5:'Damage & Healing',8:'Reactions',15:'SkyrimNet'}[i]+'")')
     if i==5:
         draw.append('    AddTextOption("Base Damage & Healing", (MMESpraySettings.Power(Game.GetPlayer()) as String) + " /s", OPTION_FLAG_DISABLED)')
     get=f'MMESpraySettings.Read({i})'
@@ -68,7 +71,7 @@ for name,index in [('Key',0),('Initial',2),('Low',3),('High',4),('StepSize',5),(
     for i,row in enumerate(rows):
         settings+=f'    {"" if not i else "Else"}If i == {i}\n        Return '+(f'"{row[index]}"' if string else str(row[index]))+'\n'
     settings+='    EndIf\n    Return '+('""' if string else '-1')+'\nEndFunction\n'
-settings += '\nInt[] Function Snapshot(Actor p) Global\n    Int[] values = new Int[14]\n'
+settings += f'\nInt[] Function Snapshot(Actor p) Global\n    Int[] values = new Int[{len(rows)}]\n'
 for i,(key,_,d,*_) in enumerate(rows):
     settings += f'    values[{i}] = StorageUtil.GetIntValue(p, "MMESpray.{key}", {d})\n'
 settings += '    Return values\nEndFunction\n'

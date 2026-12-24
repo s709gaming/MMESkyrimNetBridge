@@ -9,7 +9,7 @@
     {
       "file": "TentacleArmor",
       "key": "build_tentacle_effect_narration_1",
-      "sha256": "15371826babdafa45569a3dff9f32fd10b2ed2d17350412ef4b58921a26f5517",
+      "sha256": "f5eb32bb05b4da1d4433b44da91c4296a9801bcad5354e4dbb95a051e7818a5b",
       "args": [
         [
           "actor",
@@ -30,7 +30,7 @@
     {
       "file": "DwemerArmor",
       "key": "build_dwemer_suit_prompt_1",
-      "sha256": "b781fb455b619c5a8ab142fa70f96180ffb6a7b8df17c153045b5af6fd6e43ab",
+      "sha256": "5aa04b8352937b9522715144d3061ece7c453b83b3a88232de090692e1ddfbed",
       "args": [
         [
           "actor",
@@ -53,49 +53,49 @@
     {
       "file": "DwemerArmor",
       "key": "get_dwemer_profile_fallback_1",
-      "sha256": "c2ff0ce6ed152feddbb606eca12a6af73ff1631b5837b569a4cd23bda534357d",
+      "sha256": "5bef2c940041d821eb0b948dacdcadf141436437bd9d7d6a769b1eef03efbe4c",
       "args": []
     },
     {
       "file": "DwemerArmor",
       "key": "get_dwemer_profile_fallback_2",
-      "sha256": "9905b402821f9d69caa3d70736d7b53b67d53f08e290477059e1acd93987a497",
+      "sha256": "684dff13259c44722dc782cef1135ecb92194c237b6982b583bc80189f24088b",
       "args": []
     },
     {
       "file": "DwemerArmor",
       "key": "get_dwemer_event_fallback_1",
-      "sha256": "e7f556080b76e034a0dcf3a42f876089fa2b89986afb52930f8f37919768b96b",
+      "sha256": "7793611a7a8a1ac79ddfd163e8ea333baf4e7c8258e67851893989346e251990",
       "args": []
     },
     {
       "file": "DwemerArmor",
       "key": "get_dwemer_event_fallback_2",
-      "sha256": "dfd96c7b5504a211fe63027f2ae051c36bb618c9f3c1917670e2f3393c4c7f7d",
+      "sha256": "b8d75572bbad4d5284f21119641dc1011088cc593b7e3f19fe5f92f72d5f37e8",
       "args": []
     },
     {
       "file": "DwemerArmor",
       "key": "get_dwemer_event_fallback_3",
-      "sha256": "3e3f13df9fd3029fd2ee9fd5a9e23d08d780a68704c69f3d0413a16d7986d047",
+      "sha256": "a73afdfc6fc39363054e694a7e0a9faad49c16965418c5591b1bf0c6f768a50a",
       "args": []
     },
     {
       "file": "DwemerArmor",
       "key": "get_dwemer_event_fallback_4",
-      "sha256": "635692df61486e9b47082fdbe65db33d705f674bfe1c2f806c1db76dea18e538",
+      "sha256": "8834bf8a1b57572b25fbdd82a4357eba114be6d4e674ac9a14866bf2beaca420",
       "args": []
     },
     {
       "file": "DwemerArmor",
       "key": "get_dwemer_event_fallback_5",
-      "sha256": "44e3648afb8ae5d655c4a3a70b823e55ec43d51a0d5a1c70ae64db33b7347b6e",
+      "sha256": "c156c20786173df796ef018375128418ef5c82baa49a17f1118247f2203d6e80",
       "args": []
     },
     {
       "file": "DwemerArmor",
       "key": "build_dwemer_effect_narration_1",
-      "sha256": "7bba670c2a33a88bdd443ee6be40dedbd51d3208ebeff0085597fac5aa6ea4ec",
+      "sha256": "38b9c8c8219de3676c7069761c53816aa22aab0c066e07bde72d0684850f8d7e",
       "args": [
         [
           "actor",
@@ -240,7 +240,7 @@
     {
       "file": "MilkDrinking",
       "key": "narrate_chest_milk_drink_2",
-      "sha256": "c3c64523a18be949b9d90ce1f21803aa1ef405ad8926c6ff1574434d76288824",
+      "sha256": "7f6e265e49139cb7a7de69e0b17ba2aefb68971cdb8b694573bb0e2d7e881cfb",
       "args": [
         [
           "situation",
@@ -255,11 +255,11 @@
     {
       "file": "MilkCravings",
       "key": "narrate_milk_craving_1",
-      "sha256": "35df0086b5e31109d3ff3161c61bd5788c520b7e16e52a839448530c42c80f2c",
+      "sha256": "805bdb20a2c5bad1338e5fb982cc8cdc904dd1c7380cb687054837389fdb60cd",
       "args": [
         [
           "craving",
-          "renderedCraving"
+          "\"She is still anticipating her first sip.\""
         ],
         [
           "actor",
@@ -270,7 +270,7 @@
     {
       "file": "MilkDrinking",
       "key": "narrate_n_p_c_milk_drink_1",
-      "sha256": "dd8ea9f4434f7eb70a91cf46209f716512f7b534e3b0394cabfd5c2195352ffb",
+      "sha256": "59dcafd8eaf7e2eff968c8a85cce3ce5d1b3d4acc19a2f07c9a0fafbc8b0c4f9",
       "args": [
         [
           "reaction",
@@ -296,7 +296,7 @@
     {
       "file": "MilkDrinking",
       "key": "narrate_n_p_c_milk_drink_3",
-      "sha256": "e2618b270e5de663b8fb760c059f725a225ce99e9e66892e146971854f098e5e",
+      "sha256": "d104ece86f90230fad0f248f256f6466085ebad82e564bd6f8a0cdea01359923",
       "args": [
         [
           "actor",
@@ -307,7 +307,7 @@
     {
       "file": "MilkDrinking",
       "key": "narrate_n_p_c_milk_drink_4",
-      "sha256": "af7ad8afc488184c99d60e9b4619559a9006b82aee435989035cd28ea59a1a79",
+      "sha256": "e133c1561308a5e7c58e848a81549cee074da320fef7ebb2e7cac3d7ab19a255",
       "args": [
         [
           "actor",
@@ -329,7 +329,7 @@
     {
       "file": "MilkDrinking",
       "key": "narrate_player_milk_drink_2",
-      "sha256": "007e733aac6a7ccf02557ab5d74e6531e1dd4edbf006a66dd730b1ecf831bab2",
+      "sha256": "75fdf9f2ed97ba04936389a9391bbdba420fec89a3b2cef312b842df48d9262f",
       "args": [
         [
           "reaction",
@@ -357,7 +357,7 @@
     {
       "file": "MilkMaidCreation",
       "key": "narrate_forced_milk_maid_conversion_1",
-      "sha256": "c2bd6d7982f95761fd457ce1127c75559c2d8c25f2097e5fee60f40e286f8538",
+      "sha256": "a5ee458a20491cc2e162c7f7c4c9b6ee77e852b2cd5002bb270e0d26532d962d",
       "args": [
         [
           "conversion",
@@ -405,11 +405,11 @@
     {
       "file": "Thoughts",
       "key": "narrate_milk_maid_thought_1",
-      "sha256": "5476285538465ff196d4035711720d991a4e75d5389692bf2e0ae86f0442fbda",
+      "sha256": "76789058263dcc000d5650e900a1e1e474b1270a274ccf0906b4c3897d7722c4",
       "args": [
         [
           "thought",
-          "renderedThought"
+          "fullnessState + armorType"
         ],
         [
           "actor",
@@ -420,11 +420,11 @@
     {
       "file": "Thoughts",
       "key": "narrate_bound_milk_maid_thought_1",
-      "sha256": "5476285538465ff196d4035711720d991a4e75d5389692bf2e0ae86f0442fbda",
+      "sha256": "4bf7003fa0dfa83a68102708e4c19064ff6f07164be45ef4216c0745ef3ed5cd",
       "args": [
         [
           "thought",
-          "renderedThought"
+          "\"Her arms are bound.\""
         ],
         [
           "actor",

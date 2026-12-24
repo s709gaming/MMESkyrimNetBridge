@@ -21,7 +21,7 @@
       }
     },
     "build_tentacle_effect_narration_1": {
-      "template": "{actor}：{content}。活体或寄生护甲带来的感觉愉悦、俏皮又荒唐，角色并不害怕。",
+      "template": "{actor}感到触须动了起来。{content} 带着俏皮的好奇心回应。",
       "_authoring": {
         "format": "Narration. Give SkyrimNet background for the scene.",
         "intent": "Keep the wearer's reaction focused on the reported living or parasite armor effect, with playful erotic flavor."
@@ -29,11 +29,11 @@
     },
     "effects_arousal": {
       "template": [
-        "{ACTOR} 因触手的刺痛而喘息，并享受随之而来的兴奋感。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR} 感受到卷须的挑逗刺痛，并发现自己对此感到愉快地兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-        "当触手给她带来温暖的小刺痛时，{ACTOR} 颤抖起来，感觉出奇的好。性格上反应积极、顽皮。用简短的一句话回答。",
-        "当卷须刺痛 {ACTOR} 时，她发出一声高兴的喘息，让她高兴地兴奋起来。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR} 感觉到触手给她带来了一种俏皮的感觉，并且显然很享受这种感觉。性格上反应积极、顽皮。用简短的一句话回答。"
+        "{ACTOR}感到一阵愉悦的颤动。",
+        "触碰让{ACTOR}兴奋起来。",
+        "一阵撩人的脉动勾起了{ACTOR}的欲望。",
+        "{ACTOR}感到一阵兴奋。",
+        "这种感觉让{ACTOR}又羞又喜。"
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
@@ -42,11 +42,11 @@
     },
     "effects_milk": {
       "template": [
-        "{ACTOR} 因触手的刺痛而喘息，然后享受着乳房中日益增大的丰满度和重量。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR} 感觉到卷须轻轻刺痛，并高兴地注意到她的乳房变得更加丰满和沉重。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR} 因触手令人愉悦的刺痛而颤抖，同时令人满意的沉重感在她的乳房中积聚。性格上反应积极、顽皮。用简短的一句话回答。",
-        "当卷须刺痛 {ACTOR} 时，她会发出一声愉悦的喘息，她的乳房开始感到愉快的饱满。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR} 感受到触手传来的温暖刺痛，并享受随之而来的柔软、沉重的饱满感。性格上反应积极、顽皮。用简短的一句话回答。"
+        "{ACTOR}的双乳中蓄积了更多乳汁。",
+        "触须让{ACTOR}的乳汁增多了。",
+        "{ACTOR}感到双乳又蓄积了一些乳汁。",
+        "{ACTOR}的双乳又多了些乳汁。",
+        "触碰使{ACTOR}的双乳又蓄积了一些乳汁。"
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
@@ -55,11 +55,11 @@
     },
     "effects_milkAndArousal": {
       "template": [
-        "{ACTOR} 因触手的刺痛而喘息，她的乳房变得更加丰满，随之而来的是一阵快乐的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR} 感受到卷须传来的挑逗性刺痛，享受着乳房中日益增加的沉重感和由此带来的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR}随着触手的刺痛，舒服地颤抖起来，让她的胸部更加饱满，心情也更加兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-        "当卷须刺痛时，{ACTOR} 发出一声愉悦的喘息，享受着乳房的丰满和随之而来的温暖兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-        "{ACTOR} 感觉到触手顽皮地刺痛了她，然后对她胸部令人愉悦的沉重感和随之而来的兴奋微笑。性格上反应积极、顽皮。用简短的一句话回答。"
+        "乳汁增多时，{ACTOR}感到一阵颤栗。",
+        "触碰让{ACTOR}兴奋起来，乳汁也增多了。",
+        "{ACTOR}的双乳又充盈了些，勾起了她的欲望。",
+        "乳汁渐渐增多，{ACTOR}感到脸颊微热，十分惬意。",
+        "{ACTOR}感到撩人的暖意，乳汁也在增多。"
       ],
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",

@@ -23,7 +23,7 @@
       }
     },
     "narrate_forced_milk_maid_conversion_1": {
-      "template": "영향을 받는 캐릭터: {actor}. {conversion} 이 변환의 원인은 지정되지 않았습니다. 음료수는 보고되지 않았습니다.",
+      "template": "{actor}은 방금 밀크 메이드가 되었다. {conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her reported transformation without inventing how it happened."
@@ -37,14 +37,14 @@
       }
     },
     "narrate_milk_maid_curse_1": {
-      "template": "영향을 받는 캐릭터: 기존 밀크 메이드 {actor}. {conversion} 우유가 추가되었습니다. 새로운 전환이나 음료가 발생하지 않았습니다.",
+      "template": "{actor}은 이미 밀크 메이드다. 저주로 모유가 늘었다. {conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have an existing Milk Maid react to a curse adding milk to her breasts; this is not another conversion."
       }
     },
     "narrate_chest_milk_maid_curse_1": {
-      "template": "{chest_kind}의 저주가 {actor}에 영향을 미쳤습니다. {outcome} 상자의 마법에 우유가 추가되었습니다 ({milk_added}); 음료나 전리품은 보고되지 않았습니다.",
+      "template": "{actor}에게 {chest_kind}의 저주가 걸렸다. {outcome} 원인은 상자의 마법({milk_added})이다. 음료나 전리품에 대한 기록은 없다.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to the reported chest curse and its actual outcome."

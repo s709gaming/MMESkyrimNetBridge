@@ -23,7 +23,7 @@
       }
     },
     "narrate_forced_milk_maid_conversion_1": {
-      "template": "Событие затронуло {actor}. {conversion} Причина превращения неизвестна. О напитке не сообщалось.",
+      "template": "{actor} только что стала дояркой. {conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to her reported transformation without inventing how it happened."
@@ -37,14 +37,14 @@
       }
     },
     "narrate_milk_maid_curse_1": {
-      "template": "{actor} уже была дояркой. {conversion} Молока прибавилось. Никто не пил молоко и не становился дояркой впервые.",
+      "template": "{actor} уже доярка. Проклятие добавило молока. {conversion}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have an existing Milk Maid react to a curse adding milk to her breasts; this is not another conversion."
       }
     },
     "narrate_chest_milk_maid_curse_1": {
-      "template": "На {actor} подействовало проклятие из сундука ({chest_kind}). {outcome} Чары прибавили молоко ({milk_added}). О напитке или добыче не сообщалось.",
+      "template": "Проклятие из {chest_kind} подействовало на {actor}. {outcome} Причина — чары сундука ({milk_added}). О питье или добыче сведений нет.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the affected character react to the reported chest curse and its actual outcome."

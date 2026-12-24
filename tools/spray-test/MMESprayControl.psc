@@ -24,6 +24,9 @@ Bool flinch
 Bool sounds
 Bool notify
 Int cooldown
+Int loopID = -1
+Bool loopAlarm
+Float narrateAt
 Float noticeAt
 Int previousLine = -1
 Float[] retryAt
@@ -142,7 +145,7 @@ EndFunction
 ; Refresh once on equip and only after a menu or tool change.
 Function ReadOptions()
     Int version = StorageUtil.GetIntValue(owner, "MMESpray.Revision")
-    If !options || version != revision
+    If !options || options.Length != 17 || version != revision
         options = MMESpraySettings.Snapshot(owner)
         revision = version
     EndIf
@@ -282,6 +285,7 @@ Event OnSpellCast(Form item)
     EndIf
     ; Real time starts over when the game restarts.
     If castStart < last
+        narrateAt = 0
         noticeAt = 0
         patchAt = 0
         InitSlots()
@@ -334,6 +338,7 @@ Event OnSpellCast(Form item)
     notify = options[12] == 1
     cooldown = options[13]
     active = true
+    StartLoop()
     changing = false
     last = Utility.GetCurrentRealTime() + 0.1
     Spend(0.1)
@@ -341,6 +346,28 @@ Event OnSpellCast(Form item)
         Debug.Trace("[Milk Spray] start power=" + power + " milk=" + milkCost + "/" + period + " stamina=" + staminaCost)
     EndIf
 EndEvent
+
+; Use the WAV loop points. One playback handle owns the whole cast.
+Function StartLoop()
+    Int volume = options[14]
+    If !volume || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableReactionSounds", 1) != 1
+        Return
+    EndIf
+    Int index = Utility.RandomInt(0, 7)
+    Sound stream = Game.GetFormFromFile(0x810 + index, "MMESprayTest.esp") as Sound
+    If stream
+        loopID = stream.Play(owner)
+    EndIf
+    If loopID > 0
+        Sound.SetInstanceVolume(loopID, volume * 0.01)
+        If logging
+            Debug.Trace("[Milk Spray] loop start index=" + index + " id=" + loopID + " volume=" + volume)
+        EndIf
+    ElseIf !loopAlarm
+        loopAlarm = true
+        MMELog.Alarm("[Milk Spray] missing stream sound or playback failed, index=" + index)
+    EndIf
+EndFunction
 
 Function Spend(Float seconds)
     Float stamina
@@ -443,6 +470,13 @@ Function StopFlow()
     active = false
     paid = false
     changing = true
+    If loopID > 0
+        Sound.StopInstance(loopID)
+        If logging
+            Debug.Trace("[Milk Spray] loop stop id=" + loopID)
+        EndIf
+        loopID = -1
+    EndIf
     Bool leak = flowed
     flowed = false
     If logging
@@ -500,37 +534,51 @@ Function Hit(Actor target)
         EndIf
     EndIf
     Int ticket = turn
+    Bool report = ticket && (initial || (options[15] && now >= narrateAt && now >= retryAt[slot]))
+    If report && !target.HasKeyword(person)
+        report = false
+        retryAt[slot] = now + 2.0
+    EndIf
     If target.IsHostileToActor(owner)
         If logging
             dealt += power * delta
         EndIf
         target.DamageActorValue("Health", power * delta)
-        If initial && ticket
-            Publish(target, ticket, 3)
+        If report
+            Publish(target, ticket, 3, now)
         EndIf
         Return
     EndIf
     If logging
         healed += power * delta
     EndIf
-    ; Sample only the first splash per recipient. Full health is a party trick.
+    ; Measure healing only when a combat reply is possible.
+    Bool combat = report && (owner.IsInCombat() || target.IsInCombat())
     Float before
     Float started
-    If initial && ticket
+    If combat
         started = Utility.GetCurrentRealTime()
         before = target.GetActorValue("Health")
     EndIf
     target.RestoreActorValue("Health", power * delta)
-    If initial && ticket
-        Float change = target.GetActorValue("Health") - before
-        Float seconds = Utility.GetCurrentRealTime() - started
-        Float regen = 0.0
-        If change > 0 && seconds > 0
-            regen = target.GetActorValueMax("Health") * target.GetActorValue("HealRate") * target.GetActorValue("HealRateMult") * seconds / 10000.0
+    If report
+        Float change
+        Float regen
+        If combat
+            change = target.GetActorValue("Health") - before
+            Float seconds = Utility.GetCurrentRealTime() - started
+            If change > 0 && seconds > 0
+                regen = target.GetActorValueMax("Health") * target.GetActorValue("HealRate") * target.GetActorValue("HealRateMult") * seconds / 10000.0
+            EndIf
+            If logging && (initial || change > regen)
+                Debug.Trace("[Milk Spray] health change=" + change + " regen=" + regen)
+            EndIf
         EndIf
-        Publish(target, ticket, MMESpraySettings.Outcome(change, regen))
-        If logging
-            Debug.Trace("[Milk Spray] health change=" + change + " regen=" + regen)
+        Int outcome = MMESpraySettings.Outcome(change, regen, combat)
+        If outcome || initial
+            Publish(target, ticket, outcome, now)
+        Else
+            retryAt[slot] = now + 0.5
         EndIf
     EndIf
     If now < retryAt[slot] || (now < reactAt[slot] && (!notify || now < noticeAt))
@@ -584,14 +632,19 @@ String Function MessageFor(Int line)
     Return " happily soaks up the attention. And the milk!"
 EndFunction
 
-Function Publish(Actor target, Int ticket, Int resultCode)
-    If ticket != turn
+Function Publish(Actor target, Int ticket, Int resultCode, Float now)
+    If !active || !ticket || ticket != turn || target.IsDead()
         Return
+    EndIf
+    ; Reserve one window across everyone before calling the optional bridge.
+    Bool speak = resultCode && options[15] && now >= narrateAt
+    If speak
+        narrateAt = now + options[16]
     EndIf
     StorageUtil.SetIntValue(target, "MME.Spray.Result", resultCode)
     StorageUtil.SetIntValue(target, "MME.Spray.Cast", ticket)
     If logging
-        Debug.Trace("[Milk Spray] outcome ready seconds=" + (Utility.GetCurrentRealTime() - castStart))
+        Debug.Trace("[Milk Spray] outcome=" + resultCode + " cast=" + ticket + " force=" + speak + " at=" + now + " delay=" + (now - castStart))
     EndIf
-    MMEAlertsSkyrimNet.SprayOutcome(owner, target, resultCode)
+    MMEAlertsSkyrimNet.SprayOutcome(owner, target, resultCode, speak)
 EndFunction

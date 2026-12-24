@@ -751,11 +751,13 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('"reaction", renderedReaction, "actor", actorName', drink)
         self.assertIn('DirectNarration(content, reactionSpeaker, reactionListener)', drink)
         branches = drink.split('If !establishedMilkmaid', 1)[1].split('EndIf', 1)[0].split('Else')
-        for branch, index, fact in zip(branches, (3, 4), ('is not a Milk Maid', 'is an established Milk Maid'), strict=True):
+        for branch, index, fact in zip(branches, (3, 4), ('is an ordinary drinker', 'is already a Milk Maid'), strict=True):
             key = f'narrate_n_p_c_milk_drink_{index}'
             self.assertIn(f'"MilkDrinking", "{key}"', branch)
             self.assertIn(fact, routes[key]['template'])
-        self.assertIn('did not add breast milk', routes['narrate_n_p_c_milk_drink_3']['template'])
+        ordinary = routes['narrate_n_p_c_milk_drink_3']['template']
+        self.assertIn('from the drink alone', ordinary)
+        self.assertNotRegex(ordinary.lower(), r'fullness|swelling|growth|leaking|lactation')
 
         self.assertIn('04 SKYRIM.NET DISPATCH', narrator)
         self.assertIn('05 SKYRIM.NET ACCEPTED', narrator)
@@ -940,7 +942,10 @@ class ServiceTests(unittest.TestCase):
         player_playback = skyrimnet.split('Function PlayMilkMaidPlayerLine(', 1)[1].split('EndFunction', 1)[0]
         self.assertIn('SkyrimNetApi.TriggerPlayerTTS(response)', player_playback)
         self.assertNotIn('DirectNarration', player_playback)
-        self.assertIn('no drink was reported', narration_routes['narrate_forced_milk_maid_conversion_1']['template'])
+        conversion = narration_routes['narrate_forced_milk_maid_conversion_1']['template']
+        self.assertIn('{actor} has just become a Milk Maid', conversion)
+        self.assertIn('{conversion}', conversion)
+        self.assertNotRegex(conversion.lower(), r'drink|drank|sip|swallow')
         self.assertEqual(len(messages['conversionMessages']), 5)
         self.assertTrue(messages['openingStory'].startswith('A change courses through your body.'))
         self.assertNotIn('drank', messages['openingStory'].lower())

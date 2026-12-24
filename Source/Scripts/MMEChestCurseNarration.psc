@@ -53,8 +53,8 @@ Function Publish(Actor target, Bool converted, String chestKind, String chestIde
     If chestKind == "boss"
         chestText = "boss treasure chest"
     EndIf
-    String outcome = "She has just become a Milk Maid: her ability to produce milk was newly awakened by the chest's enchantment. This is a conversion, not a measured milk-reserve increase."
-    String amountText = "not applicable: milk production newly awakened"
+    String outcome = "She just became a Milk Maid."
+    String amountText = "new milk production"
     String outcomeKind = "conversion"
     If !converted
         If milkAdded <= 0.0 || milkAdded != milkAdded || milkAdded > 1000000000.0
@@ -63,7 +63,7 @@ Function Publish(Actor target, Bool converted, String chestKind, String chestIde
         EndIf
         outcomeKind = "surge"
         amountText = milkAdded as String
-        outcome = "She was already a Milk Maid. The chest's enchantment has added milk to her existing reserves, possibly beyond normal capacity. She has not become a Milk Maid again."
+        outcome = "She was already a Milk Maid. The curse increased her milk supply."
     EndIf
     String actorName = MMEAlertsSkyrimNet.ResolveActorName(target, "The affected Milk Maid")
     String prompt = MMENarrationText.Text("MilkMaidCreation", "narrate_chest_milk_maid_curse_1", "actor", actorName, "outcome", outcome, "chest_kind", chestText, "milk_added", amountText)

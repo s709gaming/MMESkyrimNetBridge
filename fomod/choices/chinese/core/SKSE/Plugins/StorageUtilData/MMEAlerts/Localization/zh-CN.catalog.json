@@ -12,39 +12,39 @@
   "Common.self_instructions": "请以当事人的第一人称说一句简短的台词。",
   "Common.observer_instructions": "请针对文中描述的角色，以第一人称简短回应一句。",
   "DwemerArmor.narrate_dwemer_effect_1": " 作为受影响的矮人盔甲佩戴者，从你自己的角度做出反应。",
-  "DwemerArmor.build_dwemer_suit_prompt_1": "穿戴者是{actor}。护甲样式：{profile}。{core}当前事件：{event}。她原先的不安或期待化作强烈的欢愉，喜悦得有些晕乎乎的。",
-  "DwemerArmor.get_dwemer_profile_fallback_1": "锻莫套装束缚了一名成年女性，并给她注入了催情剂、刺激和机械挤奶。她的反应从 0 级飙升到 10 级：震惊变成了狂喜过度、喘不过气来的笑声、失败的想法和狂躁的喜悦。她知道这种情况很荒唐、很丢脸，但她感觉太美妙了，根本不在乎。",
-  "DwemerArmor.get_dwemer_profile_fallback_2": "隐藏在成年女性普通盔甲内的锻莫机械可以在不限制她的情况下提供春药、挑逗和挤奶。她的反应从 0 级上升到 10 级，变成令人窒息的快感、失去镇静、狂躁的喜悦和尴尬的期待。",
-  "DwemerArmor.get_dwemer_event_fallback_1": "设备首次激活。立即从震惊的抗议升级为不知所措、大笑的狂喜。",
-  "DwemerArmor.get_dwemer_event_fallback_2": "她认出了这个熟悉的机制，并在它完全启动之前变得令人尴尬的渴望。",
-  "DwemerArmor.get_dwemer_event_fallback_3": "挤奶周期开始了，她从强烈的期待变成了语无伦次、狂躁的喜悦。",
-  "DwemerArmor.get_dwemer_event_fallback_4": "这个循环以她茫然、满足、微笑而结束，并且已经渴望下一个。",
-  "DwemerArmor.get_dwemer_event_fallback_5": "锻莫机制被激活并迅速驱使她进入压倒性的、令人喘不过气来的、狂躁的欢乐之中。",
-  "DwemerArmor.build_dwemer_effect_narration_1": "{actor}：{content}。机关的逗弄愉悦、俏皮又好笑，没有疼痛或恐惧。",
+  "DwemerArmor.build_dwemer_suit_prompt_1": "{actor}穿着{profile}。{core} {event} 调侃时展现她的个性。",
+  "DwemerArmor.get_dwemer_profile_fallback_1": "锻莫护甲把她的双臂固定在背后，双腿向后折起。机械肢体托着她行走。",
+  "DwemerArmor.get_dwemer_profile_fallback_2": "衣下的锻莫装置正在运转，丝毫不妨碍她活动。",
+  "DwemerArmor.get_dwemer_event_fallback_1": "护甲第一次在她身上合拢。",
+  "DwemerArmor.get_dwemer_event_fallback_2": "护甲扣紧时，她认出了这套护甲。",
+  "DwemerArmor.get_dwemer_event_fallback_3": "齿轮转动，挤奶开始了。",
+  "DwemerArmor.get_dwemer_event_fallback_4": "挤奶结束，齿轮渐渐安静下来。",
+  "DwemerArmor.get_dwemer_event_fallback_5": "锻莫机关启动了。",
+  "DwemerArmor.build_dwemer_effect_narration_1": "{actor}感觉到锻莫机关在运转。{content} 带着好奇和笑意回应。",
   "DwemerArmor.effects_arousal": [
-    "当 Dwemer 盔甲戏弄她的乳头时，{actor} 呻吟着。",
-    "{actor} 喘息——Dwemer 齿轮缓慢地抚摸她的阴蒂。",
-    "{actor} 因注射春药而呻吟，乳头刺痛。"
+    "齿轮的嗡鸣让{actor}感到兴奋。",
+    "机械运转让{actor}感到一阵舒适的暖意。",
+    "{actor}感到一阵兴奋。"
   ],
   "DwemerArmor.effects_milk": [
-    "当盔甲将牛奶催情剂注入她体内时，{actor} 颤抖着。",
-    "当设备戏弄 {actor} 时，她的乳房因乳汁而疼痛。"
+    "装置让{actor}的乳汁增多了。",
+    "齿轮转动时，{actor}的双乳中蓄积了更多乳汁。"
   ],
   "DwemerArmor.effects_milkAndArousal": [
-    "当盔甲将牛奶催情剂注入她体内时，{actor} 颤抖着。",
-    "{actor} 因注射春药而呻吟，乳头刺痛。",
-    "当设备戏弄 {actor} 时，她的乳房因乳汁而疼痛。"
+    "乳汁增多让{actor}感到兴奋。",
+    "齿轮撩拨着{actor}，让她产出更多乳汁。",
+    "双乳中乳汁渐增，{actor}感到愉悦的颤动。"
   ],
-  "DwemerArmor.suit_core": "锻莫机关服将成年女性的双臂固定在背后，双腿向后折起，由机械肢体代步。起初的惊愕在催情剂、刺激和机械挤奶的作用下化为强烈的欢愉，她渐渐失态，欣喜若狂。",
-  "DwemerArmor.suit_firstEquip": "这是她第一次被捕。束缚和机械身躯起初令她震惊，随后却只觉陶醉，笑出声来，又羞又不敢置信。",
-  "DwemerArmor.suit_reequip": "穿戴者认得这套机关服，一面期待它带来的欢愉，一面笑叹自己又要丢脸了。",
-  "DwemerArmor.suit_milkingStart": "齿轮变换节奏，开始为已被束缚、备受撩拨的穿戴者挤奶。熟悉的感觉带来一阵又一阵欢愉，她笑得喘不过气，欣喜若狂。",
-  "DwemerArmor.suit_milkingEnd": "这一轮结束了。穿戴者陶醉而满足，忍不住咧嘴笑，又为刚才的失态害羞，心里已经开始期待下一轮。",
-  "DwemerArmor.attachment_core": "锻莫挤奶机关藏在成年女性的普通护甲里。她可以自由活动，没有束缚，也没有机械肢体。催情剂、逗弄和挤奶让她沉浸在强烈的欢愉中，既陶醉，又带着羞意期待下一刻。",
-  "DwemerArmor.attachment_firstEquip": "暗藏的附件首次启动。齿轮转动，催情剂的效力随之涌来。穿戴者从惊讶转为欢愉，几乎喘不过气，又羞又不敢置信。她的手脚仍然自由。",
-  "DwemerArmor.attachment_reequip": "穿戴者凭经验认出了暗藏的附件，期待着它的逗弄。护甲外观依旧普通，手脚也活动自如。",
-  "DwemerArmor.attachment_milkingStart": "暗藏的附件变换节奏，开始给已被撩拨的穿戴者挤奶，令她兴奋得屏息。她依然可以自由活动，身上没有束缚。",
-  "DwemerArmor.attachment_milkingEnd": "暗藏的附件结束了挤奶。穿戴者晕乎乎的，却十分满足，既为自己的享受而脸红，又开始期待下一轮。手脚依然自由。",
+  "DwemerArmor.suit_core": "锻莫护甲把她的双臂固定在背后，双腿向后折起。机械肢体托着她行走。",
+  "DwemerArmor.suit_firstEquip": "护甲第一次在她身上合拢。",
+  "DwemerArmor.suit_reequip": "护甲扣紧时，她认出了这套护甲。",
+  "DwemerArmor.suit_milkingStart": "齿轮转动，挤奶开始了。",
+  "DwemerArmor.suit_milkingEnd": "挤奶结束，齿轮渐渐安静下来。",
+  "DwemerArmor.attachment_core": "衣下的锻莫装置正在运转，丝毫不妨碍她活动。",
+  "DwemerArmor.attachment_firstEquip": "隐藏的装置第一次动了起来。",
+  "DwemerArmor.attachment_reequip": "她认出了衣下熟悉的嗡鸣声。",
+  "DwemerArmor.attachment_milkingStart": "装置开始挤奶。",
+  "DwemerArmor.attachment_milkingEnd": "装置结束了挤奶。",
   "Fullness.send_capacity_milestone_1": "{tag} {actor} 半饱奶，厚重又兴奋。",
   "Fullness.send_capacity_milestone_2": "{tag} {actor} 奶量十足，鲜美膨胀，品味极致快感。",
   "Fullness.narrate_milk_full_1": "{actor}的双乳充满乳汁，沉甸甸的。",
@@ -63,15 +63,15 @@
   "Lore.milk_lore": "##天际奶娘传说\n\n这是一般的世界知识。它并不能确定说话者或听众是奶娘、穿着魔法盔甲或正在经历这些效果。使用当前参与者状态和上下文来确定适用的内容。\n\n### 共享世界传说\n\n- 天际的牛奶来自奶娘，而不是奶牛。这种优质饮料是一种常见的主食，具有异国情调的催情特性，保证让事情以各种有趣的方式进行。\n- 奶娘是天际牛奶供应的具有社会价值的支柱。\n- 女性可以通过炼金术士出售的Lactacid成为奶娘，喝足够的牛奶，魔法诅咒，或不幸遭遇狡猾的陷阱和魔法盔甲。\n- 怪异的活体盔甲、寄生虫和锻莫挤奶装置因将自己包裹在毫无戒心的成年女性周围而臭名昭著，成为让穿着者充满春药和产奶兴奋剂的活衣。\n- 最初的恐慌可能会变成疯狂、崇高的狂喜，让一些佩戴者渴望每一次无情的挑逗和爱抚。这种乐趣会令人上瘾。\n- 奶娘既享受乳汁充盈时的沉甸甸，也喜欢挤奶后的轻盈。",
   "Lore.milkmaid_lore": "- {actor}是一名奶娘，并且喜欢这个身份。\n- {actor}喜欢被挤奶，表现得仿佛这会带来至高无上的狂喜。\n- {actor}既享受乳汁充盈时的沉甸甸，也喜欢挤奶后的轻盈。\n- {actor}被问及时，会把成为奶娘形容为最美妙的事：纯粹的愉悦，几乎没有坏处，也毫不后悔。\n- {actor} 暗自渴望让拟态怪和地牢巨虫吸尽她的乳汁——这种狡黠的享受令她如沐神恩般陶醉，甘愿一次次沉溺其中。",
   "Lore.shared_guidance": "（风格）语气俏皮、撩人，带点调侃。多用双关、淘气的比喻和各式委婉说法，少用露骨的词。",
-  "MilkCravings.narrate_milk_craving_1": "{actor}想喝奶。{craving}她还没喝。",
+  "MilkCravings.narrate_milk_craving_1": "{actor}想喝点奶。{craving}",
   "MilkDrinking.narrate_chest_milk_drink_1": "{actor} 神奇地被迫从 {chestKind} 喝 {milkName}。",
-  "MilkDrinking.narrate_chest_milk_drink_2": "当事人是{actor}。{situation}她对奶并不陌生。不要推测奶的来源或额外效果。",
-  "MilkDrinking.narrate_n_p_c_milk_drink_1": "当事人是{actor}。{reaction}对她来说，奶的滋味很熟悉。",
+  "MilkDrinking.narrate_chest_milk_drink_2": "{actor}感受到了箱子的魔力。{situation}",
+  "MilkDrinking.narrate_n_p_c_milk_drink_1": "{actor}享用着熟悉的饮品。{reaction}",
   "MilkDrinking.narrate_n_p_c_milk_drink_2": " {actor}的双臂也被束缚着。",
-  "MilkDrinking.narrate_n_p_c_milk_drink_3": " 事实限定：{actor}不是奶娘。这次饮用没有催乳，也没有让乳汁增多、乳房变胀变重、肿大、生长或溢乳。",
-  "MilkDrinking.narrate_n_p_c_milk_drink_4": " {actor}早已是奶娘。只描述已注明的效果。",
+  "MilkDrinking.narrate_n_p_c_milk_drink_3": " {actor}只是普通饮用者，暖意只来自饮品。",
+  "MilkDrinking.narrate_n_p_c_milk_drink_4": " {actor}已经是乳娘了。",
   "MilkDrinking.narrate_player_milk_drink_1": "玩家角色喝了{milkName}，乳房变得更加沉重、敏感。奶的滋味很熟悉。",
-  "MilkDrinking.narrate_player_milk_drink_2": "{reaction}这里描述的是玩家喝奶时的感受。奶的滋味很熟悉。",
+  "MilkDrinking.narrate_player_milk_drink_2": "{reaction} 玩家认出了牛奶的味道。",
   "MilkDrinking.narrate_player_milk_drink_3": " 玩家角色的双臂也被束缚着。",
   "MilkDrinking.build_restrained_player_drink_content_1": "玩家角色双臂被束缚时喝了{milkName}，乳房变得更加沉重、敏感。奶的滋味很熟悉。",
   "MilkDrinking.drinkMessage": "{actor}刚刚喝了{item}。",
@@ -91,39 +91,39 @@
   "Milking.result_half": "她的双乳轻了些，乳汁仍有一半以上。",
   "Milking.result_full": "她的双乳仍然充满乳汁。",
   "MilkMaidCreation.narrate_milkmaid_created_1": "{actor}成了奶娘，现在可以产奶了。",
-  "MilkMaidCreation.narrate_forced_milk_maid_conversion_1": "当事人是{actor}。{conversion}转变原因不明，没有饮用的记录。",
+  "MilkMaidCreation.narrate_forced_milk_maid_conversion_1": "{actor}刚刚成为乳娘。{conversion}",
   "MilkMaidCreation.milkmaidCreatedMessage": "{actor}成为了奶娘，现在能产奶了。",
-  "MilkMaidCreation.narrate_milk_maid_curse_1": "{actor}原本就是奶娘。{conversion}乳量有所增加。没有人喝奶，也没有新人成为奶娘。",
-  "MilkMaidCreation.narrate_chest_milk_maid_curse_1": "{actor}中了宝箱（{chest_kind}）的诅咒。{outcome}宝箱的魔法增加了乳量（{milk_added}）。没有饮用或获得战利品的记录。",
+  "MilkMaidCreation.narrate_milk_maid_curse_1": "{actor}已经是乳娘了。诅咒让她的乳汁增多了。{conversion}",
+  "MilkMaidCreation.narrate_chest_milk_maid_curse_1": "{actor}中了{chest_kind}的诅咒。{outcome} 起因是箱子的魔法（{milk_added}），没有饮用或拾取物品的记录。",
   "TentacleArmor.narrate_tentacle_effect_1": " 作为受影响的盔甲佩戴者，从你自己的角度做出反应。",
-  "TentacleArmor.build_tentacle_effect_narration_1": "{actor}：{content}。活体或寄生护甲带来的感觉愉悦、俏皮又荒唐，角色并不害怕。",
+  "TentacleArmor.build_tentacle_effect_narration_1": "{actor}感到触须动了起来。{content} 带着俏皮的好奇心回应。",
   "TentacleArmor.effects_arousal": [
-    "{ACTOR} 因触手的刺痛而喘息，并享受随之而来的兴奋感。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须的挑逗刺痛，并发现自己对此感到愉快地兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当触手给她带来温暖的小刺痛时，{ACTOR} 颤抖起来，感觉出奇的好。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她发出一声高兴的喘息，让她高兴地兴奋起来。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手给她带来了一种俏皮的感觉，并且显然很享受这种感觉。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}感到一阵愉悦的颤动。",
+    "触碰让{ACTOR}兴奋起来。",
+    "一阵撩人的脉动勾起了{ACTOR}的欲望。",
+    "{ACTOR}感到一阵兴奋。",
+    "这种感觉让{ACTOR}又羞又喜。"
   ],
   "TentacleArmor.effects_milk": [
-    "{ACTOR} 因触手的刺痛而喘息，然后享受着乳房中日益增大的丰满度和重量。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到卷须轻轻刺痛，并高兴地注意到她的乳房变得更加丰满和沉重。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 因触手令人愉悦的刺痛而颤抖，同时令人满意的沉重感在她的乳房中积聚。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她会发出一声愉悦的喘息，她的乳房开始感到愉快的饱满。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到触手传来的温暖刺痛，并享受随之而来的柔软、沉重的饱满感。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}的双乳中蓄积了更多乳汁。",
+    "触须让{ACTOR}的乳汁增多了。",
+    "{ACTOR}感到双乳又蓄积了一些乳汁。",
+    "{ACTOR}的双乳又多了些乳汁。",
+    "触碰使{ACTOR}的双乳又蓄积了一些乳汁。"
   ],
   "TentacleArmor.effects_milkAndArousal": [
-    "{ACTOR} 因触手的刺痛而喘息，她的乳房变得更加丰满，随之而来的是一阵快乐的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须传来的挑逗性刺痛，享受着乳房中日益增加的沉重感和由此带来的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR}随着触手的刺痛，舒服地颤抖起来，让她的胸部更加饱满，心情也更加兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛时，{ACTOR} 发出一声愉悦的喘息，享受着乳房的丰满和随之而来的温暖兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手顽皮地刺痛了她，然后对她胸部令人愉悦的沉重感和随之而来的兴奋微笑。性格上反应积极、顽皮。用简短的一句话回答。"
+    "乳汁增多时，{ACTOR}感到一阵颤栗。",
+    "触碰让{ACTOR}兴奋起来，乳汁也增多了。",
+    "{ACTOR}的双乳又充盈了些，勾起了她的欲望。",
+    "乳汁渐渐增多，{ACTOR}感到脸颊微热，十分惬意。",
+    "{ACTOR}感到撩人的暖意，乳汁也在增多。"
   ],
-  "Thoughts.narrate_milk_maid_thought_1": "{actor}此刻的处境：{thought}",
-  "Thoughts.narrate_bound_milk_maid_thought_1": "{actor}此刻的处境：{thought}",
+  "Thoughts.narrate_milk_maid_thought_1": "{actor}留意到双乳的感觉。{thought}",
+  "Thoughts.narrate_bound_milk_maid_thought_1": "{actor}注意到身上的束缚。{thought}",
   "ShoutBreastfeeding.player_suckles_npc": "魔法龙吼之后，玩家刚吃完{actor}的奶。双方都喜欢这份亲近。",
   "ShoutBreastfeeding.npc_suckles_player": "魔法龙吼引得{actor}凑到玩家胸前吃奶。双方都乐在其中。玩家可以说话，{actor}正含着乳房。",
-  "ShoutBreastfeeding.source_reaction": "{actor}听出了这是泰姆瑞尔古老的分乳呼唤，故意摆出一本正经的样子相迎。",
-  "ShoutBreastfeeding.milk_chorus": "{actor}口中的乳之合唱如雷鸣般响起！这欢快的诺德龙吼用魔法勾起了众人对乳汁的渴望，一场笑声不断、略带荤趣的哺乳派对就此开始！",
+  "ShoutBreastfeeding.source_reaction": "{actor}认出了分享乳汁的传统呼唤。带着俏皮的期待回应。",
+  "ShoutBreastfeeding.milk_chorus": "{actor}的乳汁合唱响彻四周。这个深受诺德人喜爱的龙吼用魔力唤起对乳汁的渴望，开启了一场欢闹的哺乳派对。",
   "ActorStatus.empty": "",
   "ActorStatus.below_half": "",
   "ActorStatus.half_to_full": "",
@@ -601,25 +601,25 @@
     "触手将某种强效物质注入{actor}的乳房，她的乳头随之抽动。"
   ],
   "Pools.TentacleEffectNarration.tiers.low.milk": [
-    "{ACTOR} 因触手的刺痛而喘息，然后享受着乳房中日益增大的丰满度和重量。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到卷须轻轻刺痛，并高兴地注意到她的乳房变得更加丰满和沉重。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 因触手令人愉悦的刺痛而颤抖，同时令人满意的沉重感在她的乳房中积聚。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她会发出一声愉悦的喘息，她的乳房开始感到愉快的饱满。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到触手传来的温暖刺痛，并享受随之而来的柔软、沉重的饱满感。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}的双乳中蓄积了更多乳汁。",
+    "触须让{ACTOR}的乳汁增多了。",
+    "{ACTOR}感到双乳又蓄积了一些乳汁。",
+    "{ACTOR}的双乳又多了些乳汁。",
+    "触碰使{ACTOR}的双乳又蓄积了一些乳汁。"
   ],
   "Pools.TentacleEffectNarration.tiers.low.arousal": [
-    "{ACTOR} 因触手的刺痛而喘息，并享受随之而来的兴奋感。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须的挑逗刺痛，并发现自己对此感到愉快地兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当触手给她带来温暖的小刺痛时，{ACTOR} 颤抖起来，感觉出奇的好。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她发出一声高兴的喘息，让她高兴地兴奋起来。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手给她带来了一种俏皮的感觉，并且显然很享受这种感觉。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}感到一阵愉悦的颤动。",
+    "触碰让{ACTOR}兴奋起来。",
+    "一阵撩人的脉动勾起了{ACTOR}的欲望。",
+    "{ACTOR}感到一阵兴奋。",
+    "这种感觉让{ACTOR}又羞又喜。"
   ],
   "Pools.TentacleEffectNarration.tiers.low.milkAndArousal": [
-    "{ACTOR} 因触手的刺痛而喘息，她的乳房变得更加丰满，随之而来的是一阵快乐的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须传来的挑逗性刺痛，享受着乳房中日益增加的沉重感和由此带来的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR}随着触手的刺痛，舒服地颤抖起来，让她的胸部更加饱满，心情也更加兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛时，{ACTOR} 发出一声愉悦的喘息，享受着乳房的丰满和随之而来的温暖兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手顽皮地刺痛了她，然后对她胸部令人愉悦的沉重感和随之而来的兴奋微笑。性格上反应积极、顽皮。用简短的一句话回答。"
+    "乳汁增多时，{ACTOR}感到一阵颤栗。",
+    "触碰让{ACTOR}兴奋起来，乳汁也增多了。",
+    "{ACTOR}的双乳又充盈了些，勾起了她的欲望。",
+    "乳汁渐渐增多，{ACTOR}感到脸颊微热，十分惬意。",
+    "{ACTOR}感到撩人的暖意，乳汁也在增多。"
   ],
   "Pools.Injection.tiers.medium.lines": [
     "当卷须刺痛她的乳头并在里面泵入一些温暖的东西时，{actor} 喘息着。",
@@ -629,25 +629,25 @@
     "触手将某种强效物质注入{actor}的乳房，她的乳头随之抽动。"
   ],
   "Pools.TentacleEffectNarration.tiers.medium.milk": [
-    "{ACTOR} 因触手的刺痛而喘息，然后享受着乳房中日益增大的丰满度和重量。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到卷须轻轻刺痛，并高兴地注意到她的乳房变得更加丰满和沉重。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 因触手令人愉悦的刺痛而颤抖，同时令人满意的沉重感在她的乳房中积聚。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她会发出一声愉悦的喘息，她的乳房开始感到愉快的饱满。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到触手传来的温暖刺痛，并享受随之而来的柔软、沉重的饱满感。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}的双乳中蓄积了更多乳汁。",
+    "触须让{ACTOR}的乳汁增多了。",
+    "{ACTOR}感到双乳又蓄积了一些乳汁。",
+    "{ACTOR}的双乳又多了些乳汁。",
+    "触碰使{ACTOR}的双乳又蓄积了一些乳汁。"
   ],
   "Pools.TentacleEffectNarration.tiers.medium.arousal": [
-    "{ACTOR} 因触手的刺痛而喘息，并享受随之而来的兴奋感。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须的挑逗刺痛，并发现自己对此感到愉快地兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当触手给她带来温暖的小刺痛时，{ACTOR} 颤抖起来，感觉出奇的好。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她发出一声高兴的喘息，让她高兴地兴奋起来。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手给她带来了一种俏皮的感觉，并且显然很享受这种感觉。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}感到一阵愉悦的颤动。",
+    "触碰让{ACTOR}兴奋起来。",
+    "一阵撩人的脉动勾起了{ACTOR}的欲望。",
+    "{ACTOR}感到一阵兴奋。",
+    "这种感觉让{ACTOR}又羞又喜。"
   ],
   "Pools.TentacleEffectNarration.tiers.medium.milkAndArousal": [
-    "{ACTOR} 因触手的刺痛而喘息，她的乳房变得更加丰满，随之而来的是一阵快乐的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须传来的挑逗性刺痛，享受着乳房中日益增加的沉重感和由此带来的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR}随着触手的刺痛，舒服地颤抖起来，让她的胸部更加饱满，心情也更加兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛时，{ACTOR} 发出一声愉悦的喘息，享受着乳房的丰满和随之而来的温暖兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手顽皮地刺痛了她，然后对她胸部令人愉悦的沉重感和随之而来的兴奋微笑。性格上反应积极、顽皮。用简短的一句话回答。"
+    "乳汁增多时，{ACTOR}感到一阵颤栗。",
+    "触碰让{ACTOR}兴奋起来，乳汁也增多了。",
+    "{ACTOR}的双乳又充盈了些，勾起了她的欲望。",
+    "乳汁渐渐增多，{ACTOR}感到脸颊微热，十分惬意。",
+    "{ACTOR}感到撩人的暖意，乳汁也在增多。"
   ],
   "Pools.Injection.tiers.high.lines": [
     "当卷须刺痛她的乳头并在里面泵入一些温暖的东西时，{actor} 喘息着。",
@@ -657,25 +657,25 @@
     "触手将某种强效物质注入{actor}的乳房，她的乳头随之抽动。"
   ],
   "Pools.TentacleEffectNarration.tiers.high.milk": [
-    "{ACTOR} 因触手的刺痛而喘息，然后享受着乳房中日益增大的丰满度和重量。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到卷须轻轻刺痛，并高兴地注意到她的乳房变得更加丰满和沉重。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 因触手令人愉悦的刺痛而颤抖，同时令人满意的沉重感在她的乳房中积聚。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她会发出一声愉悦的喘息，她的乳房开始感到愉快的饱满。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到触手传来的温暖刺痛，并享受随之而来的柔软、沉重的饱满感。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}的双乳中蓄积了更多乳汁。",
+    "触须让{ACTOR}的乳汁增多了。",
+    "{ACTOR}感到双乳又蓄积了一些乳汁。",
+    "{ACTOR}的双乳又多了些乳汁。",
+    "触碰使{ACTOR}的双乳又蓄积了一些乳汁。"
   ],
   "Pools.TentacleEffectNarration.tiers.high.arousal": [
-    "{ACTOR} 因触手的刺痛而喘息，并享受随之而来的兴奋感。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须的挑逗刺痛，并发现自己对此感到愉快地兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当触手给她带来温暖的小刺痛时，{ACTOR} 颤抖起来，感觉出奇的好。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她发出一声高兴的喘息，让她高兴地兴奋起来。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手给她带来了一种俏皮的感觉，并且显然很享受这种感觉。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}感到一阵愉悦的颤动。",
+    "触碰让{ACTOR}兴奋起来。",
+    "一阵撩人的脉动勾起了{ACTOR}的欲望。",
+    "{ACTOR}感到一阵兴奋。",
+    "这种感觉让{ACTOR}又羞又喜。"
   ],
   "Pools.TentacleEffectNarration.tiers.high.milkAndArousal": [
-    "{ACTOR} 因触手的刺痛而喘息，她的乳房变得更加丰满，随之而来的是一阵快乐的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须传来的挑逗性刺痛，享受着乳房中日益增加的沉重感和由此带来的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR}随着触手的刺痛，舒服地颤抖起来，让她的胸部更加饱满，心情也更加兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛时，{ACTOR} 发出一声愉悦的喘息，享受着乳房的丰满和随之而来的温暖兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手顽皮地刺痛了她，然后对她胸部令人愉悦的沉重感和随之而来的兴奋微笑。性格上反应积极、顽皮。用简短的一句话回答。"
+    "乳汁增多时，{ACTOR}感到一阵颤栗。",
+    "触碰让{ACTOR}兴奋起来，乳汁也增多了。",
+    "{ACTOR}的双乳又充盈了些，勾起了她的欲望。",
+    "乳汁渐渐增多，{ACTOR}感到脸颊微热，十分惬意。",
+    "{ACTOR}感到撩人的暖意，乳汁也在增多。"
   ],
   "Pools.Injection.tiers.extreme.lines": [
     "当卷须刺痛她的乳头并在里面泵入一些温暖的东西时，{actor} 喘息着。",
@@ -685,25 +685,25 @@
     "触手将某种强效物质注入{actor}的乳房，她的乳头随之抽动。"
   ],
   "Pools.TentacleEffectNarration.tiers.extreme.milk": [
-    "{ACTOR} 因触手的刺痛而喘息，然后享受着乳房中日益增大的丰满度和重量。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到卷须轻轻刺痛，并高兴地注意到她的乳房变得更加丰满和沉重。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 因触手令人愉悦的刺痛而颤抖，同时令人满意的沉重感在她的乳房中积聚。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她会发出一声愉悦的喘息，她的乳房开始感到愉快的饱满。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到触手传来的温暖刺痛，并享受随之而来的柔软、沉重的饱满感。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}的双乳中蓄积了更多乳汁。",
+    "触须让{ACTOR}的乳汁增多了。",
+    "{ACTOR}感到双乳又蓄积了一些乳汁。",
+    "{ACTOR}的双乳又多了些乳汁。",
+    "触碰使{ACTOR}的双乳又蓄积了一些乳汁。"
   ],
   "Pools.TentacleEffectNarration.tiers.extreme.arousal": [
-    "{ACTOR} 因触手的刺痛而喘息，并享受随之而来的兴奋感。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须的挑逗刺痛，并发现自己对此感到愉快地兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当触手给她带来温暖的小刺痛时，{ACTOR} 颤抖起来，感觉出奇的好。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛 {ACTOR} 时，她发出一声高兴的喘息，让她高兴地兴奋起来。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手给她带来了一种俏皮的感觉，并且显然很享受这种感觉。性格上反应积极、顽皮。用简短的一句话回答。"
+    "{ACTOR}感到一阵愉悦的颤动。",
+    "触碰让{ACTOR}兴奋起来。",
+    "一阵撩人的脉动勾起了{ACTOR}的欲望。",
+    "{ACTOR}感到一阵兴奋。",
+    "这种感觉让{ACTOR}又羞又喜。"
   ],
   "Pools.TentacleEffectNarration.tiers.extreme.milkAndArousal": [
-    "{ACTOR} 因触手的刺痛而喘息，她的乳房变得更加丰满，随之而来的是一阵快乐的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感受到卷须传来的挑逗性刺痛，享受着乳房中日益增加的沉重感和由此带来的兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR}随着触手的刺痛，舒服地颤抖起来，让她的胸部更加饱满，心情也更加兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "当卷须刺痛时，{ACTOR} 发出一声愉悦的喘息，享受着乳房的丰满和随之而来的温暖兴奋。性格上反应积极、顽皮。用简短的一句话回答。",
-    "{ACTOR} 感觉到触手顽皮地刺痛了她，然后对她胸部令人愉悦的沉重感和随之而来的兴奋微笑。性格上反应积极、顽皮。用简短的一句话回答。"
+    "乳汁增多时，{ACTOR}感到一阵颤栗。",
+    "触碰让{ACTOR}兴奋起来，乳汁也增多了。",
+    "{ACTOR}的双乳又充盈了些，勾起了她的欲望。",
+    "乳汁渐渐增多，{ACTOR}感到脸颊微热，十分惬意。",
+    "{ACTOR}感到撩人的暖意，乳汁也在增多。"
   ],
   "Pools.FlavorNotifications.capacity_half": [
     "{actor} 的奶子已经半满了！每一步都伴随着顽皮的小弹跳！",
@@ -851,12 +851,12 @@
   "Pools.FlavorNotifications.rescue_mage_group": [
     "宫廷法师一咒便为{count}位同伴宽了衣。真是宴会绝技！"
   ],
-  "Pools.DungeonTraps.narration.mimic_begin": "拟态怪为了喝奶，把{actor}吞了一半。{actor}开心极了，喘息间笑个不停。",
-  "Pools.DungeonTraps.narration.mimic_begin_new": "拟态怪把{actor}吞了一半，魔法让她变成了奶女。她一脸陶醉。",
-  "Pools.DungeonTraps.narration.mimic_complete": "拟态怪放开了{actor}。她喘着气，一脸满足。",
-  "Pools.DungeonTraps.narration.worm_begin": "地牢蠕虫为了喝奶，把{actor}吞了一半。{actor}开心极了，喘息间笑个不停。",
-  "Pools.DungeonTraps.narration.worm_begin_new": "地牢蠕虫把{actor}吞了一半，魔法让她变成了奶女。她一脸陶醉。",
-  "Pools.DungeonTraps.narration.worm_complete": "地牢蠕虫放开了{actor}。她喘着气，一脸满足。",
+  "Pools.DungeonTraps.narration.mimic_begin": "宝箱怪吞下了{actor}的半个身子，想喝她的乳汁。她喜欢这份惊喜。",
+  "Pools.DungeonTraps.narration.mimic_begin_new": "宝箱怪吞下了{actor}的半个身子。它的魔法刚让她成为乳娘。",
+  "Pools.DungeonTraps.narration.mimic_complete": "宝箱怪放开了{actor}。她看上去很满足。",
+  "Pools.DungeonTraps.narration.worm_begin": "地牢蠕虫吞下了{actor}的半个身子，想喝她的乳汁。她喜欢这份惊喜。",
+  "Pools.DungeonTraps.narration.worm_begin_new": "地牢蠕虫吞下了{actor}的半个身子。它的魔法刚让她成为乳娘。",
+  "Pools.DungeonTraps.narration.worm_complete": "地牢蠕虫放开了{actor}。她看上去很满足。",
   "Pools.DungeonTraps.notifications.mimic_begin": [
     "拟态怪一口合上，把{actor}裹在里面，迫不及待地喝起了鲜奶！",
     "{actor}的宝箱饿了，正慢悠悠地品尝她的甜美收成！",

@@ -103,42 +103,42 @@
   },
   "narration": {
     "mimic_begin": {
-      "template": "Мимик наполовину проглотил {actor}, чтобы полакомиться молоком. {actor} в восторге и смеётся между вздохами.",
+      "template": "Мимик частично проглотил {actor}, чтобы выпить её молоко. Ей приятен этот сюрприз.",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "mimic_begin_new": {
-      "template": "Мимик наполовину проглотил {actor}. Его магия превратила её в доярку. Она блаженно улыбается.",
+      "template": "Мимик частично проглотил {actor}. Его магия только что сделала её дояркой.",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "mimic_complete": {
-      "template": "Мимик отпустил {actor}. Она запыхалась и сияет от счастья.",
+      "template": "Мимик отпустил {actor}. Она выглядит довольной.",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "worm_begin": {
-      "template": "Подземный червь наполовину проглотил {actor}, чтобы полакомиться молоком. {actor} в восторге и смеётся между вздохами.",
+      "template": "Червь из подземелья частично проглотил {actor}, чтобы выпить её молоко. Ей приятен этот сюрприз.",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "worm_begin_new": {
-      "template": "Подземный червь наполовину проглотил {actor}. Его магия превратила её в доярку. Она блаженно улыбается.",
+      "template": "Червь из подземелья частично проглотил {actor}. Его магия только что сделала её дояркой.",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."
       }
     },
     "worm_complete": {
-      "template": "Подземный червь отпустил {actor}. Она запыхалась и сияет от счастья.",
+      "template": "Червь из подземелья отпустил {actor}. Она выглядит довольной.",
       "_authoring": {
         "format": "Narration. Describe what happens before the characters react.",
         "intent": "Name the affected woman and establish her visible enjoyment. Speech is unrestricted."

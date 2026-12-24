@@ -48,7 +48,10 @@ class CurseContracts(unittest.TestCase):
   api=read('MMEExtensionsAPI');self.assertIn('Bool Function PlayMilkMaidReaction(Actor target) Global',api)
   self.assertIn('Bool Function TryApplyMilkMaidCurse(Actor target, Float percentage = 50.0) Global',api)
   data=json.loads(unlocalize((ROOT/'SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/MilkMaidCreation.json').read_text(encoding='utf-8')))
-  self.assertIn('an existing Milk Maid',data['routes']['narrate_milk_maid_curse_1']['template'])
+  cue=data['routes']['narrate_milk_maid_curse_1']['template']
+  self.assertIn('{actor} is already a Milk Maid',cue)
+  self.assertIn('curse added milk',cue)
+  self.assertNotRegex(cue.lower(),r'drink|drank|just became|just become')
  def test_chest_master_is_separate_and_saved_settings_are_preserved(self):
   s=read('MMEAlertsMCM')
   self.assertIn('!JsonUtil.HasIntValue(SettingsFile, "enableMilkMaidCurseTrap")',s)

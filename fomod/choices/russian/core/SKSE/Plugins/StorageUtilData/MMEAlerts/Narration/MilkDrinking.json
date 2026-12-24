@@ -23,14 +23,14 @@
       }
     },
     "narrate_chest_milk_drink_2": {
-      "template": "Событие затронуло {actor}. {situation} Молоко знакомо, но его происхождение и дополнительные эффекты не указаны.",
+      "template": "{actor} ощущает магию сундука. {situation}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Guide a reaction to the chest-forced drink without inventing extra effects or a milk source."
       }
     },
     "narrate_n_p_c_milk_drink_1": {
-      "template": "Событие затронуло {actor}. {reaction} Вкус молока знаком.",
+      "template": "{actor} наслаждается знакомым напитком. {reaction}",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have the AI react to the NPC drinker's reported taste and effects."
@@ -44,14 +44,14 @@
       }
     },
     "narrate_n_p_c_milk_drink_3": {
-      "template": " Факты: {actor} не доярка. Напиток не вызвал лактацию, прилив молока, тяжесть, набухание, рост груди или подтекание.",
+      "template": " {actor} просто пьёт молоко. Тепло даёт только напиток.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Keep an ordinary drinker's reaction from inventing lactation, breast milk or growth."
       }
     },
     "narrate_n_p_c_milk_drink_4": {
-      "template": " {actor} уже была дояркой. Учитывай только указанные эффекты.",
+      "template": " {actor} уже доярка.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Identify the drinker as an established Milk Maid while limiting the reaction to reported effects."
@@ -65,7 +65,7 @@
       }
     },
     "narrate_player_milk_drink_2": {
-      "template": "{reaction} Речь о том, как персонаж игрока пережил этот глоток. Вкус молока знаком.",
+      "template": "{reaction} Игрок узнаёт вкус молока.",
       "_authoring": {
         "format": "Narration. Tell SkyrimNet how to describe the scene.",
         "intent": "Have a nearby character react to the player's reported drink effects."

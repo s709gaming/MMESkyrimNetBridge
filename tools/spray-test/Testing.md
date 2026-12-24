@@ -19,7 +19,7 @@ Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and 
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
 after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray
 once. It should occupy both hands. Settings are stored per save. This local build
-overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to either.
+overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to any of these scripts.
 Use `player.removespell <training ID>` to remove it. Do not save the QA session.
 
 ## Live checks
@@ -30,7 +30,7 @@ Pose reports the casting node, both chest anchors and hand relative to the playe
 Compare normal Flames before and after. A blank destination alone does not prove cleanup.
 
 Use Target only in a disposable test cell. Mode 1 spawns a restrained test copy of
-Lydia, 0 samples health, 2 marks her as a teammate, 3 releases restraint and requests combat, 6 spawns a wolf instead, and 4 deletes
+Lydia, 0 samples health, 2 marks her as a teammate, 3 releases restraint and requests combat, 6 spawns a wolf, 9 spawns a hostile Nord, and 4 deletes
 the copy. Verify actual hostility and relationship before measuring. Compare against
 the idle recovery rate over the same interval. Never save changes to relationships.
 
@@ -57,6 +57,17 @@ Run MMESprayTests.Regression() to check scaling and saved ranges. Call
 MMESpraySettings.Setting() through either Papyrus bridge for the list of keys.
 Pass a key to read it or a key and integer to change it. For example,
 Setting("range", 150) selects 150% reach. Use 0 or 1 for switches.
+For bridges requiring both arguments use Setting("volume", -1) to read a value.
+With tracing on, check these settings and the [Milk Spray] footprints.
+
+- Equip Milk Spray and check the Restoration school. Change RestorationPowerMod
+  on a disposable save. Compare power and actual health changes at the same level.
+- Hold past the end of a sample. Expect one loop ID until release, then a new
+  random selection on each cast. Match stop IDs on release, interruption and
+  depletion. Check volume (0–100%, steps of 5, default 100) and master sound mute.
+- Check the two guard greeting exclusions in MMEExtensions.log (D27E1, D27E2).
+  Check(0) should report pose=true while equipped and false after switching to
+  Flames. Normal magic and unrelated greetings should remain available.
 The test page and messages are English only.
 
 - At level 60 with Milk Maid level 50, expect 45 health per second in either direction.
@@ -70,16 +81,19 @@ The test page and messages are English only.
 
 ## Friendly SkyrimNet reactions
 
-Check the existing spell_cast turn in SkyrimNet.log. With a friendly test Lydia,
-check Target(7) at full health and Target(8) for a wound. Only a measured health
-gain above natural recovery should produce healing context. Check outcome 1
-(playful), 2 (healing) or 3 (hostile) once per recipient in the Papyrus log.
-An early reply may precede the result. Check the five-second event and any
-player-side hit response. The integration adds no narration request. In a fresh
-encounter, aim away and check the witness line leaves the recipient unnamed.
-SkyrimNet decides whether to speak and may skip repeat casts. A recent hit can
-remain in scene context for 15 seconds. Check ordinary Healing and combat for
-unwanted Milk Spray text. Avoid changing global dialogue filters.
+Read both the spell_cast cue and the confirmed hit in SkyrimNet.log. An early
+witness may respond before contact. A miss must leave the recipient unnamed.
+
+- Friendly outside combat (1) gives playful refreshment, even on an injured ally.
+- During combat only a measured health gain above regeneration gives healing (2).
+  A full ally gets a contact fact (0) without a forced line.
+- A hostile adult (3) gets the scalding hit. Check actual damage with Target(0).
+- With narrate off (default), expect a five-second fact. With narrate on, the
+  first eligible hit requests a reply from the recipient. Repeat inside the
+  shared narrationDelay window (15 seconds by default, 5–60 in steps of 5).
+  Check two targets and separate casts. A suppressed request can still leave
+  a fact. SkyrimNet independently controls ordinary witness and caster turns.
+- Check ordinary Healing and combat for unwanted Milk Spray text.
 
 ## Armor and spills
 

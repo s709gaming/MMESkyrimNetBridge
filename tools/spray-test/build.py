@@ -23,7 +23,7 @@ def group(tag, body):
 def effect(idx, name, flags):
     data = bytearray(152)
     ability = idx == 3
-    pack_into('<IfIII', data, 0, flags, 0, 0, 0xffffffff if ability else 20, 0xffffffff)
+    pack_into('<IfIII', data, 0, flags, 0, 0, 0xffffffff if ability else 22, 0xffffffff)
     pack_into('<f', data, 28, 1)
     pack_into('<f', data, 60, 1)
     pack_into('<7I', data, 64, 1, 0xffffffff,
@@ -44,7 +44,7 @@ def spell(idx, name, effects):
         body += sub('EFID',base+i)+sub('EFIT',pack('<fII',0 if ability else 8,0,0))
     return rec('SPEL',idx,body)
 
-header = sub('HEDR',pack('<fII',1.7,16,0x80e))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,34,0x820))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10)
 effects += effect(3,'Control',0x8E00)
@@ -61,6 +61,22 @@ for i, percent in enumerate(range(50,201,25)):
     proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768*percent/100,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
     jets += rec('PROJ',idx,proj+sub('NAM1','')+sub('VNAM',1))
 plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3]))+group('PROJ',jets)
+# Keep the eight user-supplied loops in the local test package only.
+# Skyrim's sound manager repeats the loop points until StopInstance.
+markers = descriptors = b''
+audio = Path('Sound/fx/MMESpray')
+(out/audio).mkdir(parents=True,exist_ok=True)
+for i in range(8):
+    name = ('Spray' if i < 4 else 'Jet') + str(i%4+1)
+    wav = 'MaMi_' + name + '_LPM.wav'
+    shutil.copyfile(assets/'Sound/fx/MartialMilk/Loop'/wav, out/audio/wav)
+    body = sub('EDID','MMESprayLoop'+name)+sub('OBND',bytes(12))+sub('SDSC',base+24+i)
+    markers += rec('SOUN',16+i,body)
+    desc = sub('EDID','MMESprayLoopSD'+name)+sub('CNAM',0x1eef540a)+sub('GNAM',0x71e63)
+    desc += sub('ANAM',str(Path('data')/audio/wav))+sub('ONAM',0x10e425)
+    desc += sub('LNAM',0x01001001)+sub('BNAM',bytes.fromhex('000080008400'))
+    descriptors += rec('SNDR',24+i,desc)
+plugin += group('SOUN',markers)+group('SNDR',descriptors)
 (out/'MMESprayTest.esp').write_bytes(plugin)
 shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
 # Milk FX animates its skinned meshes in its DLL. Use only its installed
