@@ -160,6 +160,17 @@ String Function Run(Int mode) Global
         a.SetAngle(0,0,270)
     ElseIf mode == 43 && a
         Return "available=" + MMESprayAssist.Available(p) + " state=" + PO3_SKSEFunctions.GetActorState(a) + " time=" + MMEExtensionsNative.MilkLeakTime() + " until=" + StorageUtil.GetFloatValue(p,"MMESpray.AidUntil")
+    ElseIf mode == 44 || mode == 45
+        ; Request an independent surface reading in the optional Milk FX log.
+        Actor subjectFX = p
+        If mode == 45
+            subjectFX = a
+        EndIf
+        If !subjectFX || !MMEMilkFX.Detect()
+            Return "No reference"
+        EndIf
+        MMEMilkFX.Play(subjectFX,1,2.0)
+        Return "Reference requested"
     ElseIf mode == 98 && b
         b.SetPlayerTeammate(false)
         b.Disable()

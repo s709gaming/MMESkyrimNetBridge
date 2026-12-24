@@ -45,7 +45,7 @@ Function Reach(Int percent) Global
 EndFunction
 
 Bool Function Write(Int i, Int amount) Global
-    If i < 0 || i >= 20 || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
+    If i < 0 || i >= 22 || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
         Return false
     EndIf
     Actor p = Game.GetPlayer()
@@ -66,7 +66,7 @@ EndFunction
 String Function Setting(String name = "", Int amount = -1) Global
     Int i = 0
     String keys = ""
-    While i < 20
+    While i < 22
         If name == Key(i)
             If amount != -1 && !Write(i, amount)
                 Return "Invalid value"

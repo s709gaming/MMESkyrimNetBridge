@@ -1,3 +1,4 @@
+#include "../include/MilkSpray.h"
 #include "../include/MovementSoundPlayback.h"
 #include "../include/MovementPlaybackPolicy.h"
 #include "../include/MovementSoundCatalog.h"
@@ -500,7 +501,7 @@ namespace MME::MovementPlayback
         };
         const auto yaw = caster->GetAngleZ(), pitch = caster->GetAngleX();
         RE::NiPoint3 direction(std::sin(yaw)*std::cos(pitch), std::cos(yaw)*std::cos(pitch), -std::sin(pitch));
-        point.z += 90.f * caster->GetScale();
+        if (!Spray::Origin(caster, point)) point.z += 90.f * caster->GetScale();
         const float fraction = ray(point, point + direction * reach);
         point += direction * std::max(0.f, reach * fraction - (fraction < 1.f ? 18.f : 0.f));
         point.z += 4.f;

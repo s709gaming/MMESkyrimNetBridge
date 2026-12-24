@@ -39,6 +39,11 @@ for i in (7,8,10,11,12,13):
     assert records.pop(0x1000800+i)==b'PROJ'
 assert records.pop(0x1000820) == b'MGEF'
 assert records.pop(0x1000821) == b'SPEL'
+assert records.pop(0x1000825) == b'MGEF'
+assert records.pop(0x1000826) == b'SPEL'
+stun = data.index(b'DATA',data.index(b'MMESprayStagger\0'))+6
+assert unpack_from('<7I',data,stun+64)==(33,0xffffffff,0,0,1,3,0xffffffff)
+assert data.count(b'EFID\x04\x00'+pack('<I',0x1000825))==1
 assert records.pop(0x1000824) == b'FACT'
 assert records.pop(0x1000822) == b'SPEL'
 assert records.pop(0x1000823) == b'MGEF'
@@ -54,7 +59,7 @@ assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
-print(f'{len(records)+27} new records, no overrides, {len(clips)} 64-bit clips')
+print(f'{len(records)+29} new records, no overrides, {len(clips)} 64-bit clips')
 # BothHands and just one hit effect. Extra damage must not ride on the second jet.
 assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 2
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
@@ -143,11 +148,11 @@ settings = (gen/'MMESpraySettings.psc').read_text()
 assert 'Pages[5] = "Milk Spray"' in page
 assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption("Friendly Flinching"')==1
-for i in range(20):
+for i in range(22):
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
 assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
-print('Verified seven paired range variants, 20 controls and page routing')
+print('Verified seven paired range variants, 22 controls and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -186,9 +191,9 @@ control = Path(__file__).with_name('MMESprayControl.psc').read_text()
 assert control.index('If !PrepareBody()') < control.index('Spend(0.1)')
 assert control.count('RegisterForSingleUpdate(') == 2
 assert 'room = None' not in control
-assert control.index('If !PrepareBody()') < control.index('channel.Cast(owner,aim)')
+assert control.index('If !PrepareBody()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'owner.SetRestrained(true)' in control and 'owner.SetRestrained(false)' in control
-assert control.index('If !PrepareBody()') < control.index('IdleStaticPoseBStart') < control.index('channel.Cast(owner,aim)')
+assert control.index('If !PrepareBody()') < control.index('IdleStaticPoseBStart') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'firstJet + 3.1' in control and 'MilkLeakTime() >= deadline' in control
 assert 'owner.AddToFaction(helperPose)' in control and 'owner.RemoveFromFaction(helperPose)' in control
 assert 'If mending || !paid' in control and 'MMESprayAssist.Claim(target)' in control
@@ -200,7 +205,7 @@ assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 20' in control and 'now + options[16]' in control
+assert 'options.Length != 22' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'Sound.StopInstance(loopID)' in stop
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
 assert 'options[15] && now >= narrateAt' in control and 'target.IsChild()' in control
@@ -216,4 +221,9 @@ assert all(k in ui and k in view for k in ('spray_on','spray_off'))
 assert 'MMESprayRoster.Choose' in ui and 'Milk Maids Learn Milk Spray' in page
 assert 'Utility.RandomFloat(18.0,30.0)' in control and 'owner.InterruptCast()' in control
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
+assert control.index('If target.IsHostileToActor(owner)') < control.index('If lost > 0 && impact') < control.index('MMEExtensionsNative.SprayImpact(')
+assert control.count('MMEExtensionsNative.SprayImpact(') == 1
+assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
+assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
+assert 'MMESpray.staggerDelay", 15)' in settings and 'MMESpray.stagger", 1)' in settings
 print('Verified NPC controller, spell teaching, per-caster prompts and XP settings')

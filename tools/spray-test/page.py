@@ -26,6 +26,8 @@ rows = [
 ('xp','Skill Experience',100,0,300,25,'%','Earn Restoration for healing and Destruction for damage. Player only. Zero disables XP.'),
 ('teach','Milk Maids Learn Milk Spray',0,0,1,1,'','Teach eligible NPC Milk Maids. Magelight choices override this default.'),
 ('healDelay','NPC Healing Cooldown',15,5,60,5,' s','Minimum time before a Maid can heal again or a patient can receive another burst.'),
+('stagger','Stagger Enemies',1,0,1,1,'','Damaging Milk Spray hits can stagger enemies. Applies to you and NPCs.'),
+('staggerDelay','Stagger Cooldown',15,5,60,5,' s','Seconds before the same enemy can stagger again, even if another Maid hits them.'),
 ]
 def replace(s, a, b):
     assert s.count(a)==1,a
@@ -47,7 +49,7 @@ player = replace(player,'    Float afterArmor = 0.0','    MMESprayRoster.Observe
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
 draw = ['Function DrawSpray()', '    MMESpraySettings.Reach(MMESpraySettings.Read(1))', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
 # Append stable keys, but place the controls beside their related options.
-for i in [0,18,19,1,2,3,4,5,6,7,17,8,9,10,11,12,13,14,15,16]:
+for i in [0,18,19,1,2,3,4,5,6,7,17,8,20,21,9,10,11,12,13,14,15,16]:
     key,label,d,lo,hi,step,unit,helptext = rows[i]
     if i==8:
         draw.append('    SetCursorPosition(1)')

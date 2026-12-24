@@ -7,6 +7,7 @@
 #include "../include/FollowerTrade.h"
 #include "../include/MilkFXTriggers.h"
 #include "../include/MilkFXObserver.h"
+#include "../include/MilkSpray.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
 #include "../include/ArmorEventGate.h"
@@ -1426,6 +1427,8 @@ namespace
         vm->RegisterFunction("IsBossTrapChest", "MMEExtensionsNative", IsBossTrapChest);
         vm->RegisterFunction("ReportBossChestLoggingSetting", "MMEExtensionsNative", ReportBossChestLoggingSetting);
         vm->RegisterFunction("WatchMilkImpacts", "MMEExtensionsNative", MME::MovementPlayback::WatchImpacts);
+        vm->RegisterFunction("TrackSpray", "MMEExtensionsNative", MME::Spray::Track);
+        vm->RegisterFunction("SprayImpact", "MMEExtensionsNative", MME::Spray::Impact);
         vm->RegisterFunction("PlaceSprayPuddle", "MMEExtensionsNative", MME::MovementPlayback::SprayPuddle);
         vm->RegisterFunction("PlaceMilkPuddle", "MMEExtensionsNative", MME::MovementPlayback::Puddle);
         vm->RegisterFunction("ConfigureMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Configure);
@@ -1880,6 +1883,7 @@ namespace
             gSkippedArmorEvents.store(0);
             MME::ActorPreparation::Reset();
             MME::Fullness::Reset();
+            MME::Spray::Reset();
             MME::MilkFXObserver::Reset();
             MME::MovementPlayback::Reset();
             MME::DwemerAttachments::Invalidate();
@@ -1899,6 +1903,7 @@ namespace
         if (message->type == SKSE::MessagingInterface::kDataLoaded) {
             MME::NarrationEditor::Invalidate();
             InstallSprayGreetings();
+            MME::Spray::Initialize(gMasterTraceEnabled);
             InitializeSocialVenueForms();
             MME::MilkSurvival::Initialize(gMasterTraceEnabled.load());
             MME::MilkFXObserver::Initialize(gMasterTraceEnabled);

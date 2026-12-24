@@ -31,6 +31,7 @@ Float noticeAt
 Int previousLine = -1
 Float[] retryAt
 Float[] reactAt
+Float[] staggerAt
 Int[] casts
 Int generation
 Keyword person
@@ -373,9 +374,12 @@ EndFunction
 
 ; Refresh once on equip and only after a menu or tool change.
 Function ReadOptions()
+    If !staggerAt
+        staggerAt = new Float[8]
+    EndIf
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 20 || version != revision
+    If !options || options.Length != 22 || version != revision
         options = MMESpraySettings.Snapshot(playerRef)
         revision = version
     EndIf
@@ -575,7 +579,8 @@ Function BeginFlow()
             Return
         EndIf
         If channel
-            channel.Cast(owner,aim)
+            ; Use the redirected left casting node, including the first frame.
+            PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)
         EndIf
         firstJet = MMEExtensionsNative.MilkLeakTime()
         deadline = firstJet + 3.1
@@ -586,6 +591,7 @@ Function BeginFlow()
         changing = false
         Return
     EndIf
+    MMEExtensionsNative.TrackSpray(owner,channel,logging)
     If owner == Game.GetPlayer()
         StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     ElseIf !assisting
@@ -847,6 +853,7 @@ Function StopFlow()
         StorageUtil.UnsetIntValue(owner, "MME.Spray.Active")
         turn = 0
     EndIf
+    MMEExtensionsNative.TrackSpray(owner,None,logging)
     Dress()
     ReturnHands()
     changing = false
@@ -876,6 +883,7 @@ Function Hit(Actor target)
         targets[slot] = target
         retryAt[slot] = 0
         reactAt[slot] = 0
+        staggerAt[slot] = 0
     ElseIf casts[slot] == generation
         delta = Min(now - times[slot], 0.4)
     EndIf
@@ -904,8 +912,10 @@ Function Hit(Actor target)
         If logging
             dealt += power * delta
         EndIf
+        ; Only check health when a stagger, experience or a trace needs it.
+        Bool impact = options[20] && (initial || now >= staggerAt[slot])
         Float prior
-        If xpLeft > 0 || (logging && initial)
+        If impact || xpLeft > 0 || (logging && initial)
             prior = target.GetActorValue("Health")
         EndIf
         target.DamageActorValue("Health", power * delta)
@@ -913,6 +923,9 @@ Function Hit(Actor target)
             Float lost = prior - target.GetActorValue("Health")
             If logging && initial
                 Debug.Trace("[Milk Spray] damage target=" + target + " health lost=" + lost)
+            EndIf
+            If lost > 0 && impact
+                staggerAt[slot] = now + MMEExtensionsNative.SprayImpact(owner,target,options[21],logging)
             EndIf
             If lost > 0 && xpLeft > 0
                 Credit(false,now,delta)

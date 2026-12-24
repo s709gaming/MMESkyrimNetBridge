@@ -50,11 +50,21 @@ def spell(idx, name, effects):
         body += sub('EFID',base+i)+sub('EFIT',pack('<fII',0 if ability else 8,0,0))
     return rec('SPEL',idx,body)
 
-header = sub('HEDR',pack('<fII',1.7,39,0x825))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,41,0x827))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
 effects += effect(3,'Control',0x8E00) + effect(35,'Aid',0x1C10)
+# A direct, scriptless stagger. Skyrim handles resistance and animation.
+stun = bytearray(152)
+pack_into('<IfIII', stun, 0, 0x8000, 0, 0, 0xffffffff, 0xffffffff)
+pack_into('<f', stun, 28, 1)
+pack_into('<f', stun, 60, 1)
+pack_into('<7I', stun, 64, 33, 0xffffffff, 0, 0, 1, 3, 0xffffffff)
+effects += rec('MGEF',37,sub('EDID','MMESprayStagger')+sub('DATA',stun)+sub('DNAM',''))
+impact = rec('SPEL',38,sub('EDID','MMESprayImpact')+sub('OBND',bytes(12))+
+             sub('SPIT',pack('<9I',0,1,0,0,1,3,0,0,0))+
+             sub('EFID',base+37)+sub('EFIT',pack('<fII',0.5,0,0)))
 model = Path('MaMi/MaMi_MilkStreamProjectile_01.nif')
 from dual import twin_stream
 (out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)
@@ -67,7 +77,7 @@ for i, percent in enumerate(range(50,201,25)):
     proj = sub('EDID','MMESprayJet'+(str(percent) if idx else ''))+sub('OBND',bytes(12))+sub('MODL',str(path))
     proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768*percent/100,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
     jets += rec('PROJ',idx,proj+sub('NAM1','')+sub('VNAM',1))
-plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35]))+group('PROJ',jets)
+plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+impact)+group('PROJ',jets)
 # Keep the eight user-supplied loops in the local test package only.
 # Skyrim's sound manager repeats the loop points until StopInstance.
 markers = descriptors = b''

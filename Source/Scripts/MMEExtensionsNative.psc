@@ -208,6 +208,8 @@ Function EndNearbyScan(Int token) Global Native
 Int Function BeginActorPromptRefresh(Actor target) Global Native
 Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global Native
 
+Function TrackSpray(Actor caster, Spell channel, Bool trace) Global Native
+Float Function SprayImpact(Actor caster, Actor target, Int cooldown, Bool trace) Global Native
 Function WatchMilkImpacts(Actor[] maids) Global Native
 ; Zero range places a spray hit at the target. Positive range follows the caster's aim.
 Function PlaceSprayPuddle(Actor target, Float reach, Float lifetime, Bool fx, Bool trace) Global Native

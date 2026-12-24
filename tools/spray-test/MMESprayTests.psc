@@ -144,7 +144,13 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x822,"MMESprayTest.esp") || MMESprayAssist.BurstAmount(0) != 40 || MMESprayAssist.BurstAmount(100) != 80
         Return "NPC burst failed"
     EndIf
-    While i < 20
+    If MMESpraySettings.Initial(20) != 1 || MMESpraySettings.Initial(21) != 15 || MMESpraySettings.Low(21) != 5 || MMESpraySettings.High(21) != 60 || MMESpraySettings.StepSize(21) != 5
+        Return "Stagger interval failed"
+    EndIf
+    If !Game.GetFormFromFile(0x826,"MMESprayTest.esp") || MMESpraySettings.Write(21,0)
+        Return "Stagger protection failed"
+    EndIf
+    While i < 22
         Int v = MMESpraySettings.Read(i)
         If v < MMESpraySettings.Low(i) || v > MMESpraySettings.High(i)
             Return "Invalid " + MMESpraySettings.Key(i)
