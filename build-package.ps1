@@ -1060,6 +1060,8 @@ if (Test-Path -LiteralPath $pluginPath) {
         throw "MMEAlert.esp is missing the follower armor rescue dialogue records or requested text."
     }
     Copy-Item -LiteralPath $pluginPath -Destination $stageDir
+    & python -B (Join-Path $projectRoot 'tools/test_patron_lines.py') $stageDir
+    if ($LASTEXITCODE) { throw 'Patron dialogue selection or subtitle verification failed' }
 } else {
     Write-Warning "MMEAlert.esp is not present yet. Building a scripts-only MME Extensions package."
 }

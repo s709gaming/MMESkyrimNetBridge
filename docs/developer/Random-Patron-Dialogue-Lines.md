@@ -1,6 +1,6 @@
 # Random Patron Dialogue Lines
 
-**Draft for review · December 24, 2026**
+**Implemented · December 24, 2026**
 Related mechanic — [Patron Encounters](Patron-Encounters.md)
 
 ## Direction
@@ -9,7 +9,7 @@ A cheeky tavern wench with the business sense of a Khajiit merchant. Keep the li
 
 Keep opening A recognizable under **Hey there!** for manual player dialogue, including its existing paid version. NPCs and automatic solicitation can draw from A–E. Once a service is chosen, draw each remaining turn independently within that service. Matching letters are not required.
 
-Each encounter has five turns. The service takes place after the Maid's response and before the patron's closing remark. The draft offers 3,125 possible combinations per service with a randomized opener, or 9,375 across all three services.
+Each encounter has five turns. The service takes place after the Maid's response and before the patron's closing remark. The five choices per turn allow 3,125 possible combinations per service with a randomized opener, or 9,375 across all three services.
 
 ## 🥛 Opening solicitation
 
@@ -81,7 +81,7 @@ Each encounter has five turns. The service takes place after the Maid's response
 
 ### Milk Maid — Closing
 
-- **A** They sure do, darling! Slip it right between them. A lady's got to keep her coin somewhere!
+- **A** Slip it right between them, darling. A lady's got to keep her coin somewhere!
 - **B** Right down the middle, darling. The girls split everything equally!
 - **C** Between the girls, darling. That's my personal savings account!
 - **D** Just tuck it into the valley, love. Mind you don't go exploring!
@@ -118,7 +118,7 @@ Each encounter has five turns. The service takes place after the Maid's response
 - **A** Careful, darling! Seconds cost extra!
 - **B** Catch your breath, darling. I charge by the visit, not by the gasp!
 - **C** Take your time getting up, love. The floor and I have both seen worse!
-- **D** If anyone asks about the limp, darling, blame an arrow to the knee!
+- **D** If you leave here limping, darling, blame an arrow to the knee!
 - **E** Do come again, darling. In every sense of the word!
 
 ## Sample draws
@@ -131,11 +131,17 @@ Read each row from left to right. The service occurs between the third and fourt
 | Milk Show | D | B | B | D | D |
 | Sex | B | D | B | C | E |
 
-## Next review
+## In game
 
-- Check every combination for natural replies. In particular, “They sure do” assumes a yes-or-no question, and the limp joke assumes trouble walking.
-- Draft complimentary alternatives for lines that mention payment. Keep paid and free offers distinct.
-- Decide whether to keep this Talos joke as a special paired exchange outside the random pools.
+The manual offer under **Hey there!** keeps opening A and promises breastfeeding. Find Patron and Work Here can choose other services for NPCs. The automatic player route varies the opening and keeps the breastfeeding service.
+
+[PatronLines.cs](../../tools/patron-encounter-builder/PatronLines.cs) contains the final pools, including paid openings, the paid breastfeeding farewell and complimentary alternatives. The prices and service are chosen before Skyrim draws a line. An invitation that already mentioned payment uses the unpriced opening.
+
+Run `python tools/test_patron_lines.py` to check the built plugins. Each scene reply passes its own line to the player subtitle and voice fallback.
+
+## Unused paired joke
+
+This exchange depends on a specific question, so it stays outside the independent draws.
 
 **Patron** — Did I really call out all Nine Divines?
 

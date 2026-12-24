@@ -593,6 +593,12 @@ class PatronPreparation(unittest.TestCase):
   self.now=10
   self.ns['OnUpdate']()
   self.assertEqual([('move',(patron,0.0,70.0,0.0,False))],[r for r in self.result if r[0]=='move'])
+ def test_clicked_listener_only_held_after_standing_reservation(self):
+  clicked=SOURCE.split('Scene closing = GetReplyScene()',1)[1].split('closing.Start()',1)[0]
+  self.assertIn('PatronPreparation == 2147483647 && Patron.GetSitState() == 0 && MMEAnimationSafety.Owns(Patron, Owner)',clicked)
+  self.assertIn('HoldStandingPatron()',clicked)
+  release=SOURCE.split('Function ReleasePose()',1)[1].split('EndFunction',1)[0]
+  self.assertIn('MMEMinorAnimations.ReleaseMovement(Patron, Owner)',release)
  def test_holds_are_not_applied_until_preparation_ready(self):
   request=SOURCE.split('Function RequestInternal(',1)[1].split('Function BeginApproach()',1)[0]
   self.assertNotIn('SetDontMove(',request);self.assertNotIn('ApproachScene.Start()',request)
@@ -631,6 +637,7 @@ class PatronPreparation(unittest.TestCase):
    Game=NS(GetFormFromFile=lambda *a:'run'),MMEActorPreparation=NS(ReleaseFrameworkHold=lambda *a:True,BeginPatronTravel=lambda *a:calls.append("run") or True),MMEAnimationSafety=NS(Owns=lambda *a:True),
    StorageUtil=NS(SetStringValue=lambda *a:None),Utility=NS(GetCurrentRealTime=lambda:0),Trace=lambda *a:None,
    BeginOffer=lambda:calls.append('offer'),ApproachGate=NS(SetValue=lambda x:None),ApproachScene=NS(Start=lambda:calls.append('travel')))
+  exec(translate('HoldStandingPatron','',SOURCE),ns)
   exec(translate('BeginApproach','',SOURCE.replace(' as Package','').replace('Package route =','route =')),ns)
   ns['BeginApproach']()
   self.assertEqual(['offer' if skip else 'run' if player else 'travel'],calls)

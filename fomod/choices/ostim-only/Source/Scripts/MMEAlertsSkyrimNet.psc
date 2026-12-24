@@ -961,7 +961,7 @@ Function NarrateMilkCraving(Actor cravingActor, String renderedCraving) Global
     EndIf
 
     String actorName = ResolveActorName(cravingActor, "The Milk Maid")
-    String content = MMENarrationText.Text("MilkCravings", "narrate_milk_craving_1", "craving", renderedCraving, "actor", actorName)
+    String content = MMENarrationText.Text("MilkCravings", "narrate_milk_craving_1", "craving", "She is still anticipating her first sip.", "actor", actorName)
     If cravingActor == Game.GetPlayer()
         ; DirectNarration may select a nearby NPC for Player-originated events.
         ; Generate privately and use only the dedicated Player TTS callback.
@@ -1520,17 +1520,17 @@ Function NarrateMilkMaidThought(Actor milkMaid, Bool halfPlus, Int armorClass, S
     EndIf
 
     String actorName = ResolveActorName(milkMaid, "The Milk Maid")
-    String fullnessState = "belowHalf"
+    String fullnessState = "Her breasts are below half full of milk."
     If halfPlus
-        fullnessState = "halfPlus"
+        fullnessState = "Her breasts are at least half full of milk."
     EndIf
-    String armorType = "No special armor"
+    String armorType = ""
     If armorClass > 0
-        armorType = MMEArmorScript.GetArmorTypeLabel(armorClass)
+        armorType = " She wears " + MMEArmorScript.GetArmorTypeLabel(armorClass) + "."
     EndIf
-    String content = MMENarrationText.Text("Thoughts", "narrate_milk_maid_thought_1", "thought", renderedThought, "actor", actorName)
+    String content = MMENarrationText.Text("Thoughts", "narrate_milk_maid_thought_1", "thought", fullnessState + armorType, "actor", actorName)
     If diagnostic
-        MMELog.Diagnostic("[MMEThoughts] narration target=" + actorName + " | fullness=" + fullnessState + " | armor=" + armorType + " | tone=humorous/suggestive/playful | grounding=" + renderedThought)
+        MMELog.Diagnostic("[MMEThoughts] narration target=" + actorName + " | fullness=" + fullnessState + " | armor=" + armorType + " | cue=narrate_milk_maid_thought_1")
     EndIf
     Actor reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(milkMaid)
     Actor reactionListener = milkMaid
@@ -1591,7 +1591,7 @@ Function NarrateBoundMilkMaidThought(Actor milkMaid, String renderedThought) Glo
     MMELog.MasterDiagnostic("[MME Bound Thoughts] narration chance passed | roll=" + chanceRoll + " | chance=" + chance + "%")
 
     String actorName = ResolveActorName(milkMaid, "The Milk Maid")
-    String content = MMENarrationText.Text("Thoughts", "narrate_bound_milk_maid_thought_1", "thought", renderedThought, "actor", actorName)
+    String content = MMENarrationText.Text("Thoughts", "narrate_bound_milk_maid_thought_1", "thought", "Her arms are bound.", "actor", actorName)
     MMELog.MasterDiagnostic("[MME Bound Thoughts] narration dispatch | target=" + actorName)
     Actor reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(milkMaid)
     Actor reactionListener = milkMaid

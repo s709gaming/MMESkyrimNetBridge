@@ -40,14 +40,6 @@ foreach(uint alias in new uint[]{1,2})approach.Actors.Add(new SceneActor{ID=alia
 approach.Phases.Add(new ScenePhase{Name="Approach patron",EditorWidth=200,Unused2=new ScenePhaseUnusedData()});
 var approachAction=new SceneAction{Type=SceneAction.TypeEnum.Package,ActorID=1,Index=1,StartPhase=0,EndPhase=0,Name="Walk to patron"};approachAction.Packages.Add(new FormLink<IPackageGetter>(travel.FormKey));approach.Actions.Add(approachAction);approach.LastActionIndex=1;mod.Scenes.Add(approach);
 ctrl.Properties.Add(new ScriptObjectProperty{Name="ApproachScene",Flags=ScriptProperty.Flag.Edited,Object=new FormLink<ISkyrimMajorRecordGetter>(approach.FormKey),Alias=-1});
-string[] lines=
-{
- "Are you thirsty? How about a sip from my juicy melons?",
- "I'm positively parched! I could drink every drop of your sweet nectar!",
- "Then drink deep, darling! These girls have plenty to share!",
- "Now that is what I call a refreshing milk break!",
- "Another satisfied customer. Mind you leave some room for next time!"
-};
 for(int section=0;section<2;section++){
  var scene=new Scene(mod.GetNextFormKey(),SkyrimRelease.SkyrimSE){EditorID=section==0?"MMEExt_PatronOffer":"MMEExt_PatronAfter",Quest=new FormLinkNullable<IQuestGetter>(q.FormKey),Flags=(Scene.Flag)4};
  foreach(uint alias in new uint[]{1,2})scene.Actors.Add(new SceneActor{ID=alias,Flags=0,BehaviorFlags=SceneActor.BehaviorFlag.DeathEnd | SceneActor.BehaviorFlag.CombatEnd | SceneActor.BehaviorFlag.DialoguePause});
@@ -56,7 +48,7 @@ for(int section=0;section<2;section++){
   uint phase=(uint)(turn-first);
   var topic=new DialogTopic(mod.GetNextFormKey(),SkyrimRelease.SkyrimSE){EditorID="MMEExt_PatronLine"+turn,Quest=new FormLinkNullable<IQuestGetter>(q.FormKey),Category=DialogTopic.CategoryEnum.Scene,Subtype=DialogTopic.SubtypeEnum.Scene,SubtypeName=new RecordType("SCEN"),Priority=50};
   var info=new DialogResponses(mod.GetNextFormKey(),SkyrimRelease.SkyrimSE){PreviousDialog=new FormLinkNullable<IDialogResponsesGetter>(),FavorLevel=FavorLevel.None,Flags=new DialogResponseFlags{Flags=DialogResponses.Flag.ForceSubtitle},VirtualMachineAdapter=new DialogResponsesAdapter{Version=5,ObjectFormat=2,ScriptFragments=new ScriptFragments{FileName="MMEPatronEncounterLine",ExtraBindDataVersion=2,OnBegin=new ScriptFragment{ScriptName="MMEPatronEncounterLine",FragmentName="Fragment_0",ExtraBindDataVersion=1},OnEnd=new ScriptFragment{ScriptName="MMEPatronEncounterLine",FragmentName="Fragment_1",ExtraBindDataVersion=1}}}};
-  info.Responses.Add(new DialogResponse{Text=lines[turn],ResponseNumber=1,Flags=turn==1?0:DialogResponse.Flag.UseEmotionAnimation,Emotion=Emotion.Happy,EmotionValue=25});
+  info.Responses.Add(new DialogResponse{Text=PatronLines.Feed[turn][0],ResponseNumber=1,Flags=turn==1?0:DialogResponse.Flag.UseEmotionAnimation,Emotion=Emotion.Happy,EmotionValue=25});
   if(turn==1) info.Responses[0].SpeakerIdleAnimation.SetTo(FormKey.Factory("075C5F:Skyrim.esm"));
   var script=new ScriptEntry{Name="MMEPatronEncounterLine"};script.Properties.Add(new ScriptIntProperty{Name="Turn",Data=turn,Flags=ScriptProperty.Flag.Edited});info.VirtualMachineAdapter.Scripts.Add(script);
   topic.Responses.Add(info);mod.DialogTopics.Add(topic);
@@ -166,7 +158,7 @@ foreach (var scene in mod.Scenes.Where(scene => scene.EditorID!.StartsWith("MMEE
   VirtualMachineAdapter = original.VirtualMachineAdapter!.DeepCopy()
  };
  var line = original.Responses.Single().DeepCopy();
- line.Text = "Are you thirsty? How about a sip from my juicy melons?";
+ line.Text = PatronLines.Opening[0];
  info.Responses.Add(line);
  playerOpening.Responses.Add(info);
  // Retain the existing topic ID for saves. The menu click supplies turn zero.
@@ -192,8 +184,7 @@ for (int slot=0;slot<suffixes.Length;slot++)
    PreviousDialog=new FormLinkNullable<IDialogResponsesGetter>()
   };
   var response=original.Responses.Single().DeepCopy();
-  response.Text=turn==0 ? "Are you thirsty? How about a sip from my juicy melons for a few septims?"
-   : "Come back soon, darling! I'll be full again before your purse is!";
+  response.Text=turn==0 ? PatronLines.PaidOpening[0] : PatronLines.PaidFeedClose[0];
   paid.Responses.Add(response);
   var condition=new GetGlobalValueConditionData();
   condition.Global.Link.SetTo(flag.FormKey);
@@ -203,7 +194,7 @@ for (int slot=0;slot<suffixes.Length;slot++)
  }
 }
 // Keep existing topic IDs and turn callbacks. Each pair chooses its own replies.
-void AddService(int slot, GlobalShort service, int value, string[] lines) {
+void AddService(int slot, GlobalShort service, int value, string[][] lines) {
  for(int turn=1;turn<=4;turn++) {
   var topic=mod.DialogTopics.Single(t=>t.EditorID=="MMEExt_PatronLine"+turn+suffixes[slot]);
   var template=topic.Responses.Last();
@@ -212,7 +203,7 @@ void AddService(int slot, GlobalShort service, int value, string[] lines) {
    PreviousDialog=new FormLinkNullable<IDialogResponsesGetter>()
   };
   var text=template.Responses.Single().DeepCopy();
-  text.Text=lines[turn-1];
+  text.Text=lines[turn][0];
   variant.Responses.Add(text);
   var test=new GetGlobalValueConditionData();
   test.Global.Link.SetTo(service.FormKey);
@@ -227,28 +218,19 @@ for(int slot=0;slot<suffixes.Length;slot++) {
  {EditorID="MMEExt_PatronService"+suffixes[slot],Data=0};
  mod.Globals.Add(service);
  services.Add(service);
- AddService(slot, service, 1, new[]{
-  "Actually, could I watch you milk those beauties instead? I do love a good show!",
-  "Keep your hands on your purse, darling. I'll handle the girls!",
-  "Bravo! Do the girls take tips?",
-  "They sure do, darling! Slip it right between them. A lady's got to keep her coin somewhere!"
- });
+ AddService(slot, service, 1, PatronLines.Show);
 }
+// Preserve the original reply IDs before allocating alternative lines.
 for(int slot=0;slot<suffixes.Length;slot++)
- AddService(slot, services[slot], 2, new[]{
-  "Tempting, but how about a full-course meal? You look absolutely delicious!",
-  "For a few septims, my whole body's on the menu, darling! These girls are just the appetizers!",
-  "I've never been so full and still wanted seconds!",
-  "Careful, darling! Seconds cost extra!"
- });
-// A free visit must never quote a price. Append to preserve previous reply IDs.
+ AddService(slot, services[slot], 2, PatronLines.Sex);
 for(int slot=0;slot<suffixes.Length;slot++)
- AddService(slot, services[slot], 3, new[]{
-  "Tempting, but how about a full-course meal? You look absolutely delicious!",
-  "My whole body's on the menu, darling! These girls are just the appetizers!",
-  "I've never been so full and still wanted seconds!",
-  "Careful, darling! Save some room for dessert!"
- });
+ AddService(slot, services[slot], 3, PatronLines.FreeSex);
+
+for(int slot=0;slot<suffixes.Length;slot++)
+ for(int turn=0;turn<=4;turn++) {
+  var topic=mod.DialogTopics.Single(t=>t.EditorID=="MMEExt_PatronLine"+turn+suffixes[slot]);
+  PatronLines.Scene(mod,topic,slot,turn);
+ }
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[0]))!);mod.WriteToBinary(args[0]);
 var check=SkyrimMod.CreateFromBinary(args[0],SkyrimRelease.SkyrimSE);
 var masters=check.ModHeader.MasterReferences.Select(x=>x.Master.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -283,6 +265,7 @@ static void PatchPatronDialogue(string input,string output)
    var paidKey = new FormKey(core.ModKey,receive?0xFDAu:0xFD9u);
    var previousPaid = existing.Responses.SingleOrDefault(r=>r.FormKey==paidKey);
    if(previousPaid!=null) existing.Responses.Remove(previousPaid);
+   if(!receive) PatronLines.RemoveAlternatives(existing);
    var existingInfo=existing.Responses.Single();
    existingInfo.Prompt=prompt;
    if(!receive) existingInfo.Flags!.Flags |= DialogResponses.Flag.Goodbye;
@@ -422,6 +405,7 @@ static void PatchPatronDialogue(string input,string output)
   opening.LinkTo.Remove(move);
   opening.LinkTo.Add(move);
  }
+ PatronLines.Manual(core,offer);
  core.WriteToBinary(output,new BinaryWriteParameters {MastersListContent=MastersListContentOption.NoCheck,MastersListOrdering=MastersListOrderingOption.NoCheck});
  var verified=SkyrimMod.CreateFromBinary(output,SkyrimRelease.SkyrimSE);
  if(!core.ModHeader.MasterReferences.Select(m=>m.Master).SequenceEqual(verified.ModHeader.MasterReferences.Select(m=>m.Master))) throw new InvalidDataException("Core dialogue build changed plugin masters");

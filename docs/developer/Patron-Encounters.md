@@ -1,5 +1,7 @@
 # Milk Maid patron encounters
 
+See [Random Patron Dialogue Lines](Random-Patron-Dialogue-Lines.md) for the fixed menu prompt, random replies and paid variants.
+
 ## API v3
 
 `MMEPatronEncounterAPI.RequestPatronService(maid, patron=None)` is the open-ended Find Patron request. The three default chances are 50% breastfeeding, 25% Milk Show and 25% sex. The menu balances them to 100%. Zero disables a service. Only eligible services enter the draw. Direct dialogue, relief and the original feed API still request breastfeeding.

@@ -768,6 +768,10 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
             Finish(False, "closing scene unavailable")
             Return 0
         EndIf
+        ; Clicked offers skip BeginOffer. Keep standing listeners nearby when the menu closes.
+        If PatronPreparation == 2147483647 && Patron.GetSitState() == 0 && MMEAnimationSafety.Owns(Patron, Owner)
+            HoldStandingPatron()
+        EndIf
         Phase = "clicked_closing"
         Deadline = Utility.GetCurrentRealTime() + 65.0
         closing.Start()
@@ -1156,9 +1160,7 @@ Function BeginApproach()
         StartTravelTiming(Patron, route)
     Else
         ; The customer waits while Skyrim directs the Maid's walk.
-        PatronHeld = True
-        StorageUtil.SetStringValue(Patron, "MMEExtensions.MinorAnimation.MovementOwner", Owner)
-        Patron.SetDontMove(True)
+        HoldStandingPatron()
         Patron.EvaluatePackage()
         If !MMEAnimationSafety.Owns(Maid, Owner) || !MMEActorPreparation.ReleaseFrameworkHold(Maid, Owner)
             Finish(False, "approach reservation changed")
@@ -1197,6 +1199,12 @@ Function TraceHandoffWait(String detail)
     EndIf
 EndFunction
 
+Function HoldStandingPatron()
+    PatronHeld = True
+    StorageUtil.SetStringValue(Patron, "MMEExtensions.MinorAnimation.MovementOwner", Owner)
+    Patron.SetDontMove(True)
+EndFunction
+
 Function BeginOffer()
     EndTravelTiming("normal arrival: in range and sight confirmed")
     ArrivalAt = Utility.GetCurrentRealTime()
@@ -1221,9 +1229,7 @@ Function BeginOffer()
         travel.Stop()
     EndIf
     If PlayerSource
-        PatronHeld = True
-        StorageUtil.SetStringValue(Patron, "MMEExtensions.MinorAnimation.MovementOwner", Owner)
-        Patron.SetDontMove(True)
+        HoldStandingPatron()
     Else
         PoseHeld = True
         StorageUtil.SetStringValue(Maid, "MMEExtensions.MinorAnimation.MovementOwner", Owner)
@@ -1246,7 +1252,7 @@ Function BeginOffer()
     EndIf
     Trace("pair ready | waiting for scene ownership release")
 EndFunction
-Function LineBegin(Int turn, Actor speaker)
+Function LineBegin(Int turn, Actor speaker, String spokenLine)
     Trace("line begin callback | turn=" + turn + " | expected=" + ExpectedTurn + " | active=" + ActiveTurn + " | speaker=" + speaker)
     If !Busy() || turn != ExpectedTurn || ActiveTurn != -1 || Epoch != MMEExtensionsNative.GetMovementSlapSession()
         Return
@@ -1264,7 +1270,7 @@ Function LineBegin(Int turn, Actor speaker)
     If turn == 3
         Deadline = Utility.GetCurrentRealTime() + 40.0
     EndIf
-    Trace("line begin | turn=" + turn + " | speaker=" + speaker)
+    Trace("line begin | turn=" + turn + " | speaker=" + speaker + " | text=" + spokenLine)
     If Phase == "clicked_closing" && turn == 2
         Trace("clicked closing line began | at=" + Utility.GetCurrentRealTime())
     ElseIf turn == 0 || (PlayerSource && DirectDialogue && turn == 2)
@@ -1272,14 +1278,7 @@ Function LineBegin(Int turn, Actor speaker)
     EndIf
     If (PlayerSource && turn == 4) || (PlayerReceives && turn == 3)
         ; Skyrim may skip the player's subtitle even when the scene advances.
-        String closing
-        If PlayerReceives
-            closing = MMELocalization.Text("Now that is what I call a refreshing milk break!")
-        ElseIf AgreedPay > 0
-            closing = MMELocalization.Text("Come back soon, darling! I'll be full again before your purse is!")
-        Else
-            closing = MMELocalization.Text("Another satisfied customer. Mind you leave some room for next time!")
-        EndIf
+        String closing = MMELocalization.Text(spokenLine)
         ClosingSubtitle = speaker.GetDisplayName() + ": " + closing
         UI.InvokeString("HUD Menu", "_root.HUDMovieBaseInstance.ShowSubtitle", ClosingSubtitle)
     EndIf
@@ -1297,7 +1296,7 @@ Function LineBegin(Int turn, Actor speaker)
             PlayOfferPose(turn)
             If PlayerSource && turn == 2
                 ; Player scene lines can fire their INFO without painting the HUD subtitle.
-                String line = MMELocalization.Text("Then drink deep, darling! These girls have plenty to share!")
+                String line = MMELocalization.Text(spokenLine)
                 ClosingSubtitle = speaker.GetDisplayName() + ": " + line
                 UI.InvokeString("HUD Menu", "_root.HUDMovieBaseInstance.ShowSubtitle", ClosingSubtitle)
                 MMEAlertsSkyrimNet.VoicePatronClosingLine(line)

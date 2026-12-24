@@ -1,9 +1,10 @@
 Scriptname MMEPatronEncounterLine extends TopicInfo Hidden
 Int Property Turn Auto
+String Property SpokenLine Auto
 Function Fragment_0(ObjectReference akSpeakerRef)
     MMEPatronEncounterController service = GetOwningQuest() as MMEPatronEncounterController
     If service != None
-        service.LineBegin(Turn, akSpeakerRef as Actor)
+        service.LineBegin(Turn, akSpeakerRef as Actor, SpokenLine)
     EndIf
 EndFunction
 Function Fragment_1(ObjectReference akSpeakerRef)
