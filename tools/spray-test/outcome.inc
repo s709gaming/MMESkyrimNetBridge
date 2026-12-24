@@ -15,7 +15,7 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak)
         tone = "React with pained disbelief and comic indignation."
     ElseIf resultCode == 1
         fact = whom + " welcomes a playful shower of fresh breast milk from " + who + "."
-        tone = "Tease the caster with delighted amusement."
+        tone = "React with playful delight and flirtatious humor."
     Else
         fact = who + "'s Milk Spray reaches " + whom + " during battle."
     EndIf
