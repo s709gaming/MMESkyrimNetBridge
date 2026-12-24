@@ -15,7 +15,7 @@ String Function Check(Int mode = 0) global
     ElseIf mode == 4
         p.RemoveSpell(learn)
     EndIf
-    Return "pose=" + p.IsInFaction(Game.GetFormFromFile(0x806,"MMESprayTest.esp") as Faction) + " learn=" + p.HasSpell(learn) + " shot=" + p.HasSpell(shot) + " right=" + (p.GetEquippedSpell(1)==shot) + " cast=" + PO3_SKSEFunctions.IsCasting(p,shot) + " sex=" + p.GetActorBase().GetSex() + " node=" + NiOverride.GetNodeDestination(p,false,true,"NPC R MagicNode [RMag]") + " maid=" + MMEExtensionsAPI.IsMilkMaid(p) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
+    Return "pose=" + p.IsInFaction(Game.GetFormFromFile(0x806,"MMESprayTest.esp") as Faction) + " learn=" + p.HasSpell(learn) + " shot=" + p.HasSpell(shot) + " left=" + (p.GetEquippedSpell(0)==shot) + " right=" + (p.GetEquippedSpell(1)==shot) + " cast=" + PO3_SKSEFunctions.IsCasting(p,shot) + " sex=" + p.GetActorBase().GetSex() + " node=" + NiOverride.GetNodeDestination(p,false,true,"NPC L MagicNode [LMag]") + " maid=" + MMEExtensionsAPI.IsMilkMaid(p) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
 EndFunction
 
 String Function Position(Actor p, String node) global
@@ -24,7 +24,7 @@ EndFunction
 
 String Function Pose() global
     Actor p = Game.GetPlayer()
-    Return Position(p,"NPC R MagicNode [RMag]") + Position(p,"BreastMagic R") + Position(p,"NPC R Hand [RHnd]") + " pitch=" + p.GetAngleX()
+    Return Position(p,"BreastMagic L") + Position(p,"NPC L MagicNode [LMag]") + Position(p,"BreastMagic R") + Position(p,"NPC L Hand [LHnd]") + " pitch=" + p.GetAngleX()
 EndFunction
 
 String Function Target(Int mode) global

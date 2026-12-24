@@ -37,7 +37,7 @@ def spell(idx, name, effects):
     ability = idx == 5
     body = sub('EDID','MMESpraySpell'+str(idx))+sub('OBND',bytes(12))+sub('FULL',name)
     if not ability:
-        body += sub('ETYP',0x13f42)
+        body += sub('ETYP',0x13f45)
     body += sub('DESC','' if ability else 'Heal allies or hurt enemies for 8 Health per second. Costs 0.5 milk and 5 Stamina per second.')
     body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else 2,0 if ability else 2,0,0,0))
     for i in effects:
@@ -55,7 +55,8 @@ proj += sub('NAM1','')+sub('VNAM',1)
 plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3]))+group('PROJ',rec('PROJ',0,proj))
 (out/'MMESprayTest.esp').write_bytes(plugin)
 (out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)
-shutil.copyfile(assets/'Meshes'/model,out/'Meshes'/model)
+from dual import twin_stream
+(out/'Meshes'/model).write_bytes(twin_stream((assets/'Meshes'/model).read_bytes()))
 shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
 anim = Path('meshes/actors/character/animations')
 folder = out/anim/'DynamicAnimationReplacer/_CustomConditions/1919284'
@@ -63,6 +64,6 @@ folder.mkdir(parents=True,exist_ok=True)
 (folder/'_conditions.txt').write_text('IsActorBase("Skyrim.esm" | 0x7) AND\nIsInFaction("MMESprayTest.esp" | 0x806)\n')
 for src in (skeleton/anim/'XPMSE').glob('xpe0_*.hkx'):
     name = src.name[5:].lower()
-    if name.startswith(('mrh_','magcast_','mag_')) and '1hm' not in name:
+    if name.startswith(('mrh_','mlh_','mlhmrh_','dmagaim','dmagpreaim','magcast_','mag_')) and '1hm' not in name:
         shutil.copyfile(src,folder/name)
 assert (folder/'mrh_aimedconcentration.hkx').stat().st_size == 94112

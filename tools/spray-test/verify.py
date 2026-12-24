@@ -29,3 +29,11 @@ assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
 print(f'{len(records)} new records, no overrides, {len(clips)} 64-bit clips')
+# BothHands and just one hit effect. Extra damage must not ride on the second jet.
+assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 1
+assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
+assert any(p.name == 'dmagaimconloop.hkx' for p in clips)
+mesh = (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').read_bytes()
+assert mesh.count(b'textures\\effects\\BloodStreams01.dds') == 2
+assert mesh.count(b'textures\\effects\\FluidDrops02.dds') == 0
+assert b"pStringyVomit" not in mesh

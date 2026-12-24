@@ -2,7 +2,7 @@ Scriptname MMESprayControl extends ActiveMagicEffect
 
 Actor owner
 Spell spray
-String node = "NPC R MagicNode [RMag]"
+String node = "NPC L MagicNode [LMag]"
 String previous
 Bool moved
 Bool restoring
@@ -28,14 +28,14 @@ Function SyncHand()
     If !owner || !spray
         Return
     EndIf
-    If owner.GetEquippedSpell(1) == spray && owner.GetActorBase().GetSex() == 1
-        If !moved && owner.HasNode("BreastMagic R")
+    If owner.GetEquippedSpell(0) == spray && owner.GetEquippedSpell(1) == spray && owner.GetActorBase().GetSex() == 1
+        If !moved && owner.HasNode("BreastMagic L")
             owner.AddToFaction(pose)
             previous = NiOverride.GetNodeDestination(owner, false, true, node)
-            If previous == "CME R Hand [RHnd]" && restoring
+            If previous == "CME L Hand [LHnd]" && restoring
                 previous = ""
             EndIf
-            NiOverride.SetNodeDestination(owner, false, true, node, "BreastMagic R")
+            NiOverride.SetNodeDestination(owner, false, true, node, "BreastMagic L")
             NiOverride.UpdateNodeTransform(owner, false, true, node)
             moved = true
         EndIf
@@ -52,12 +52,12 @@ Function RestoreHand()
     moved = false
     owner.RemoveFromFaction(pose)
     ; Clearing the override alone leaves the loaded skeleton attached to the chest.
-    If NiOverride.GetNodeDestination(owner, false, true, node) != "BreastMagic R"
+    If NiOverride.GetNodeDestination(owner, false, true, node) != "BreastMagic L"
         Return
     EndIf
     String dest = previous
     If dest == ""
-        dest = "CME R Hand [RHnd]"
+        dest = "CME L Hand [LHnd]"
     EndIf
     NiOverride.SetNodeDestination(owner, false, true, node, dest)
     NiOverride.UpdateNodeTransform(owner, false, true, node)
