@@ -4,7 +4,7 @@ from struct import pack, unpack_from
 
 SOURCE = '85e479162b861e08cd717824f8ce8577ba7931260ab7991a6bb94f66ef636359'
 
-def twin_stream(data, left=0.0, spacing=18.0):
+def twin_stream(data, left=0.0, spacing=18.0, reach=1.0):
     # Block indices below belong only to this texture-fixed Martial Milk mesh.
     if sha256(data).hexdigest() != SOURCE:
         raise ValueError("Expected Martial Milk 0.1.1 texture-fixed stream mesh")
@@ -78,5 +78,11 @@ def twin_stream(data, left=0.0, spacing=18.0):
         blocks[89][offset:offset+4] = pack("<f", 0)
     for node, x in [(96, left), (114, left+spacing)]:
         blocks[node][16:20] = pack('<f', x)
+    # Scale speed and variation together, preserving spacing and spray duration.
+    for emitter in (104, 122):
+        for offset in (13,17):
+            value = unpack_from('<f', blocks[emitter], offset)[0]
+            assert value in (2000,1404)
+            blocks[emitter][offset:offset+4] = pack('<f', value * reach)
     tables = pack(f'<{count}H{count}I', *types, *map(len, blocks))
     return data[:table] + tables + data[table+len(tables):start] + b''.join(blocks) + data[pos:]

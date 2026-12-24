@@ -7,9 +7,15 @@ $root = Resolve-Path "$PSScriptRoot/../.."
 $game = & "$root/tools/Get-BuildInput.ps1" game
 $out = "$root/build/spray/MME Milk Spray Test"
 New-Item -ItemType Directory -Force "$out/Scripts" | Out-Null
-$imports = "$PSScriptRoot;$PSScriptRoot/sdk;$root/tools/mme-sdk;$game/Data/Scripts/Source;$game/Data/Source/Scripts"
-foreach ($script in 'MMESprayControl','MMESprayTests','MMESprayHit') {
-    & "$game/Papyrus Compiler/PapyrusCompiler.exe" "$script.psc" "-f=$game/Data/Source/Scripts/TESV_Papyrus_Flags.flg" "-i=$imports" "-o=$out/Scripts"
+$gen = "$root/build/spray/source"
+New-Item -ItemType Directory -Force $gen | Out-Null
+& py "$PSScriptRoot/page.py" $gen
+if ($LASTEXITCODE) { throw "Page generation failed" }
+$all = "$gen;$root/Source/Scripts;$root/tools/skyui-sdk;$root/tools/mme-sdk;$root/tools/ostim-sdk;$root/tools/omania-sdk;$root/tools/arousal-sdk;$root/tools/skyrimnet-sdk;$game/Data/Scripts/Source;$game/Data/Source/Scripts"
+$imports = "$PSScriptRoot;$PSScriptRoot/sdk;$all"
+foreach ($script in 'MMEAlertsMCM','MMESpraySettings','MMESprayControl','MMESprayTests','MMESprayHit') {
+    $paths = if ($script -eq "MMEAlertsMCM") { $all } else { $imports }
+    & "$game/Papyrus Compiler/PapyrusCompiler.exe" "$script.psc" "-f=$game/Data/Source/Scripts/TESV_Papyrus_Flags.flg" "-i=$paths" "-o=$out/Scripts"
     if ($LASTEXITCODE) { throw "Could not compile $script" }
 }
 $folder = "Animations/Magic/Magic Nipple Animations - Ground"

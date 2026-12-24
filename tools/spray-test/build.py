@@ -38,25 +38,30 @@ def spell(idx, name, effects):
     body = sub('EDID','MMESpraySpell'+str(idx))+sub('OBND',bytes(12))+sub('FULL',name)
     if not ability:
         body += sub('ETYP',0x13f45)
-    body += sub('DESC','' if ability else 'Heal allies or hurt enemies for 8 Health per second. Costs 0.5 milk and 5 Stamina per second.')
+    body += sub('DESC','' if ability else 'Heal friends and bystanders or hurt enemies. Adjust strength and costs in Milk Spray.')
     body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else 2,0 if ability else 2,0,0,0))
     for i in effects:
         body += sub('EFID',base+i)+sub('EFIT',pack('<fII',0 if ability else 8,0,0))
     return rec('SPEL',idx,body)
 
-header = sub('HEDR',pack('<fII',1.7,10,0x807))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,16,0x80e))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10)
 effects += effect(3,'Control',0x8E00)
 model = Path('MaMi/MaMi_MilkStreamProjectile_01.nif')
-proj = sub('EDID','MMESprayJet')+sub('OBND',bytes(12))+sub('MODL',str(model))
-proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
-proj += sub('NAM1','')+sub('VNAM',1)
-plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3]))+group('PROJ',rec('PROJ',0,proj))
-(out/'MMESprayTest.esp').write_bytes(plugin)
-(out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)
 from dual import twin_stream
-(out/'Meshes'/model).write_bytes(twin_stream((assets/'Meshes'/model).read_bytes()))
+(out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)
+source = (assets/'Meshes'/model).read_bytes()
+jets = b''
+for i, percent in enumerate(range(50,201,25)):
+    idx = 0 if percent == 100 else 7+i
+    path = model if not idx else model.with_name(f'MMESpray{percent}.nif')
+    (out/'Meshes'/path).write_bytes(twin_stream(source,reach=percent/100))
+    proj = sub('EDID','MMESprayJet'+(str(percent) if idx else ''))+sub('OBND',bytes(12))+sub('MODL',str(path))
+    proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768*percent/100,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
+    jets += rec('PROJ',idx,proj+sub('NAM1','')+sub('VNAM',1))
+plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3]))+group('PROJ',jets)
+(out/'MMESprayTest.esp').write_bytes(plugin)
 shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
 anim = Path('meshes/actors/character/animations')
 folder = out/anim/'DynamicAnimationReplacer/_CustomConditions/1919284'

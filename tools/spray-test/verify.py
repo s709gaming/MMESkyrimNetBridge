@@ -21,14 +21,16 @@ while offset < len(data):
 assert offset == len(data)
 assert records.pop(0) == b'TES4'
 assert len(records) + groups == unpack_from('<I', data, 34)[0]
+for i in (7,8,10,11,12,13):
+    assert records.pop(0x1000800+i)==b'PROJ'
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayControl','MMESprayHit','MMESprayTests'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMESpraySettings','MMESprayControl','MMESprayHit','MMESprayTests'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
-print(f'{len(records)} new records, no overrides, {len(clips)} 64-bit clips')
+print(f'{len(records)+6} new records, no overrides, {len(clips)} 64-bit clips')
 # BothHands and just one hit effect. Extra damage must not ride on the second jet.
 assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 1
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
@@ -37,3 +39,24 @@ mesh = (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').read_bytes()
 assert mesh.count(b'textures\\effects\\BloodStreams01.dds') == 2
 assert mesh.count(b'textures\\effects\\FluidDrops02.dds') == 0
 assert b"pStringyVomit" not in mesh
+
+# Each range must pair its own collision distance with both matching emitters.
+for percent in range(50,201,25):
+    name = 'MaMi_MilkStreamProjectile_01' if percent == 100 else f'MMESpray{percent}'
+    path = root/'Meshes/MaMi'/f'{name}.nif'
+    offset = data.index(path.name.encode()+b'\0')
+    start = data.index(b'DATA',offset)+6
+    assert abs(unpack_from('<f', data, start+12)[0]-768*percent/100)<0.001
+    from struct import pack
+    assert path.read_bytes().count(pack('<ff',20*percent,14.04*percent))==2
+gen = root.parent/'source'
+page = (gen/'MMEAlertsMCM.psc').read_text()
+settings = (gen/'MMESpraySettings.psc').read_text()
+assert 'Pages[5] = "Milk Spray"' in page
+assert page.count('si = sprayIDs.Find(option)')==5
+assert page.count(' = AddToggleOption("Friendly Flinching"')==1
+for i in range(14):
+    assert page.count(f'sprayIDs[{i}] =')==1
+    assert settings.count(f'If i == {i}\n') >= 6
+assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
+print('Verified seven paired range variants, 14 controls and page routing')

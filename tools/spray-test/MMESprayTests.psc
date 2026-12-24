@@ -54,3 +54,18 @@ String Function Target(Int mode) global
     EndIf
     Return t + " hit=" + t.HasMagicEffect(Game.GetFormFromFile(0x801,"MMESprayTest.esp") as MagicEffect) + " hp=" + t.GetActorValue("Health") + " enemy=" + t.IsHostileToActor(p) + " teammate=" + t.IsPlayerTeammate() + " relation=" + t.GetRelationshipRank(p) + " range=" + p.GetDistance(t)
 EndFunction
+
+String Function Regression() Global
+    If MMESpraySettings.Strength(60,50,100,50,1) != 45.0 || MMESpraySettings.Strength(120,100,100,50,1) != 100.0 || MMESpraySettings.Strength(1,0,100,50,1) != 8.0
+        Return "Scaling failed"
+    EndIf
+    Int i = 0
+    While i < 14
+        Int v = MMESpraySettings.Read(i)
+        If v < MMESpraySettings.Low(i) || v > MMESpraySettings.High(i)
+            Return "Invalid " + MMESpraySettings.Key(i)
+        EndIf
+        i += 1
+    EndWhile
+    Return "OK power=" + MMESpraySettings.Power(Game.GetPlayer()) + " range=" + MMESpraySettings.Read(1)
+EndFunction

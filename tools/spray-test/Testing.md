@@ -5,8 +5,10 @@ Build with Build.ps1 using the local Martial Milk texture fix and XPMSSE 5.06 ar
 Only install the output folder under build/spray. Do not distribute borrowed assets.
 
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and OAR.
-Use third person. Find the ability with `help "Milk Spray Training" 4` and use
-`player.addspell <training ID>`. Equip Milk Spray once. It should occupy both hands.
+Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
+after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray
+once. It should occupy both hands. Settings are stored per save. This local build
+overrides MMEAlertsMCM. Rebuild it whenever the main menu changes.
 Use `player.removespell <training ID>` to remove it. Do not save the QA session.
 
 ## Live checks
@@ -20,3 +22,20 @@ Use Target only in a disposable test cell. Mode 1 spawns a restrained test copy 
 Lydia, 0 samples health, 2 marks her as a teammate, 3 requests combat and 4 deletes
 the copy. Verify actual hostility and relationship before measuring. Compare against
 the idle recovery rate over the same interval. Never save changes to relationships.
+
+## Scaling and reactions
+
+Run MMESprayTests.Regression() to check scaling and saved ranges. Call
+MMESpraySettings.Setting() through either Papyrus bridge for the list of keys.
+Pass a key to read it or a key and integer to change it. For example,
+Setting("range", 150) selects 150% reach. Use 0 or 1 for switches.
+The test page and messages are English only.
+
+- At level 60 with Milk Maid level 50, expect 45 health per second in either direction.
+- With regeneration disabled, check five seconds of spray costs one milk and 25 stamina.
+  Release and resume partway through. Zero cost should ignore only that resource.
+- Check a neutral bystander and a teammate for healing without hostility. With tracing on,
+  look for [Milk Spray] every two seconds and a different message every five seconds.
+  Expect no friendly reactions during combat. Check both voices, mute, and arousal cap.
+- At 50%, 100% and 200%, compare both visible tips to hits just inside and outside
+  384, 768 and 1536 units. Check hand restoration, reload, and disabling while equipped.
