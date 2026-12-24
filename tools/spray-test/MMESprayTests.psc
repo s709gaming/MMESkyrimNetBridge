@@ -1,0 +1,56 @@
+Scriptname MMESprayTests Hidden
+String Function Check(Int mode = 0) global
+    Actor p = Game.GetPlayer()
+    Spell learn = Game.GetFormFromFile(0x805, "MMESprayTest.esp") as Spell
+    Spell shot = Game.GetFormFromFile(0x804, "MMESprayTest.esp") as Spell
+    If mode == 1
+        p.AddSpell(learn)
+    ElseIf mode == 2
+        p.EquipSpell(shot,1)
+        p.DrawWeapon()
+    ElseIf mode == 3
+        p.UnequipSpell(shot,1)
+    ElseIf mode == 5 && MMEExtensionsAPI.IsMilkMaid(p)
+        MME_Storage.setMilkCurrent(p,0.35,false)
+    ElseIf mode == 4
+        p.RemoveSpell(learn)
+    EndIf
+    Return "pose=" + p.IsInFaction(Game.GetFormFromFile(0x806,"MMESprayTest.esp") as Faction) + " learn=" + p.HasSpell(learn) + " shot=" + p.HasSpell(shot) + " right=" + (p.GetEquippedSpell(1)==shot) + " cast=" + PO3_SKSEFunctions.IsCasting(p,shot) + " sex=" + p.GetActorBase().GetSex() + " node=" + NiOverride.GetNodeDestination(p,false,true,"NPC R MagicNode [RMag]") + " maid=" + MMEExtensionsAPI.IsMilkMaid(p) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
+EndFunction
+
+String Function Position(Actor p, String node) global
+    Return node + " " + (NetImmerse.GetNodeWorldPositionX(p,node,false)-p.GetPositionX()) as Int + "," + (NetImmerse.GetNodeWorldPositionY(p,node,false)-p.GetPositionY()) as Int + "," + (NetImmerse.GetNodeWorldPositionZ(p,node,false)-p.GetPositionZ()) as Int
+EndFunction
+
+String Function Pose() global
+    Actor p = Game.GetPlayer()
+    Return Position(p,"NPC R MagicNode [RMag]") + Position(p,"BreastMagic R") + Position(p,"NPC R Hand [RHnd]") + " pitch=" + p.GetAngleX()
+EndFunction
+
+String Function Target(Int mode) global
+    Actor p = Game.GetPlayer()
+    Actor t = StorageUtil.GetFormValue(p,"MMESprayTestFixture") as Actor
+    If mode == 1 && !t
+        t = p.PlaceAtMe(Game.GetForm(0xA2C8E),1) as Actor
+        If !t
+            Return "no fixture"
+        EndIf
+        StorageUtil.SetFormValue(p,"MMESprayTestFixture",t)
+        t.SetPosition(p.GetPositionX()+Math.Sin(p.GetAngleZ())*190,p.GetPositionY()+Math.Cos(p.GetAngleZ())*190,p.GetPositionZ())
+        t.SetRestrained(true)
+        t.SetActorValue("Health",500)
+        t.SetActorValue("HealRate",0)
+        t.DamageActorValue("Health",100)
+    ElseIf mode == 2
+        t.SetPlayerTeammate(true)
+    ElseIf mode == 3
+        t.SetPlayerTeammate(false)
+        t.StartCombat(p)
+    ElseIf mode == 4
+        t.Disable()
+        t.Delete()
+        StorageUtil.UnsetFormValue(p,"MMESprayTestFixture")
+        Return "removed"
+    EndIf
+    Return t + " hit=" + t.HasMagicEffect(Game.GetFormFromFile(0x801,"MMESprayTest.esp") as MagicEffect) + " hp=" + t.GetActorValue("Health") + " enemy=" + t.IsHostileToActor(p) + " teammate=" + t.IsPlayerTeammate() + " relation=" + t.GetRelationshipRank(p) + " range=" + p.GetDistance(t)
+EndFunction

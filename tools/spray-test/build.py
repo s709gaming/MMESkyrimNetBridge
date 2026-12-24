@@ -1,0 +1,68 @@
+"""Build the local test plugin from the tester's own assets."""
+import shutil
+import sys
+from pathlib import Path
+from struct import pack, pack_into
+
+assets, skeleton, out = map(Path, sys.argv[1:])
+base = 0x1000800
+
+def sub(tag, data):
+    if isinstance(data, str):
+        data = data.encode() + b'\0'
+    if isinstance(data, int):
+        data = pack('<I', data)
+    return tag.encode() + pack('<H', len(data)) + data
+
+def rec(tag, idx, body):
+    return pack('<4s5I', tag.encode(), len(body), 0, base + idx if idx >= 0 else 0, 0, 44) + body
+
+def group(tag, body):
+    return pack('<4sI4sIII', b'GRUP', len(body)+24, tag.encode(), 0, 0, 0) + body
+
+def effect(idx, name, flags):
+    data = bytearray(152)
+    ability = idx == 3
+    pack_into('<IfIII', data, 0, flags, 0, 0, 0xffffffff if ability else 20, 0xffffffff)
+    pack_into('<f', data, 28, 1)
+    pack_into('<f', data, 60, 1)
+    pack_into('<7I', data, 64, 1, 0xffffffff,
+              0 if ability else base, 0, 0 if ability else 2, 0 if ability else 2, 0xffffffff)
+    body = sub('EDID','MMESpray'+name)
+    script = b'MMESprayControl' if ability else b'MMESprayHit'
+    body += sub('VMAD',pack('<4H',5,2,1,len(script))+script+b'\0\0\0')
+    return rec('MGEF',idx,body+sub('FULL',name)+sub('DATA',data)+sub('DNAM',''))
+
+def spell(idx, name, effects):
+    ability = idx == 5
+    body = sub('EDID','MMESpraySpell'+str(idx))+sub('OBND',bytes(12))+sub('FULL',name)
+    if not ability:
+        body += sub('ETYP',0x13f42)
+    body += sub('DESC','' if ability else 'Heal allies or hurt enemies for 8 Health per second. Costs 0.5 milk and 5 Stamina per second.')
+    body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else 2,0 if ability else 2,0,0,0))
+    for i in effects:
+        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',0 if ability else 8,0,0))
+    return rec('SPEL',idx,body)
+
+header = sub('HEDR',pack('<fII',1.7,10,0x807))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+# Use a non-hostile projectile so a neutral hit does not start a fight.
+effects = effect(1,'Spray',0x1C10)
+effects += effect(3,'Control',0x8E00)
+model = Path('MaMi/MaMi_MilkStreamProjectile_01.nif')
+proj = sub('EDID','MMESprayJet')+sub('OBND',bytes(12))+sub('MODL',str(model))
+proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
+proj += sub('NAM1','')+sub('VNAM',1)
+plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3]))+group('PROJ',rec('PROJ',0,proj))
+(out/'MMESprayTest.esp').write_bytes(plugin)
+(out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)
+shutil.copyfile(assets/'Meshes'/model,out/'Meshes'/model)
+shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
+anim = Path('meshes/actors/character/animations')
+folder = out/anim/'DynamicAnimationReplacer/_CustomConditions/1919284'
+folder.mkdir(parents=True,exist_ok=True)
+(folder/'_conditions.txt').write_text('IsActorBase("Skyrim.esm" | 0x7) AND\nIsInFaction("MMESprayTest.esp" | 0x806)\n')
+for src in (skeleton/anim/'XPMSE').glob('xpe0_*.hkx'):
+    name = src.name[5:].lower()
+    if name.startswith(('mrh_','magcast_','mag_')) and '1hm' not in name:
+        shutil.copyfile(src,folder/name)
+assert (folder/'mrh_aimedconcentration.hkx').stat().st_size == 94112
