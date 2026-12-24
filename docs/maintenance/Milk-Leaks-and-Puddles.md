@@ -50,7 +50,7 @@ Use the existing hidden [MMEMilkLeakAPI.psc](../../Source/Scripts/MMEMilkLeakAPI
 | Oninus Lactis NG | Check the equipped spray. Distinguish our managed effect from an external spray. |
 | Milk FX | Check droplets and milk on skin in the verified 1.0.0 desktop build. Skip unverified notices and let Milk FX own its puddles. Other builds still receive requests. |
 
-**Puddle placement.** Skyrim's water puddle includes collision and uses a water shader. The original milk mesh instead attaches temporarily to the cell. Five floor checks skip sharp slopes and ledges. It has no physics, saved reference or external dependency. A Maid can leave one puddle at a time. The timer follows game time outside menus.
+**Puddle placement.** The temporary surface uses the upper-left shape from Skyrim's DecalPuddles texture and its normal map. A milk tint lightens the water. Place it beside the actor in the visible scene so it stays on the floor when the actor moves. Attaching directly to the cell root could log a placement without showing it. Five floor checks skip sharp slopes and ledges. No physics, saved reference or external dependency. A Maid can leave one puddle at a time. The timer follows game time outside menus.
 
 **Impact detection.** Sample nearby Maids on the existing movement timer, with one callback per reaction. A stagger needs a magnitude of at least 0.5. A knockback can also qualify through the knockdown state. The separate cooldown starts at the first accepted impact.
 

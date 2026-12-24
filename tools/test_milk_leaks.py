@@ -465,9 +465,13 @@ Function Orgasm(Actor akActor, String _args)
         model=(ROOT/'meshes/MMEExtensions/MilkSpill.nif').read_bytes()
         for tag in (b'bhk',b'BSWaterShaderProperty'):
             self.assertNotIn(tag,model)
-        for name in ('MilkSpill.dds','MilkSpill_n.dds'):
-            self.assertIn(name.encode(),model)
-            self.assertTrue((ROOT/'textures/MMEExtensions'/name).read_bytes().startswith(b'DDS '))
+        self.assertIn('parent->world.Invert() * placement',cpp)
+        self.assertIn('parent->AttachChild(model.get()',cpp)
+        self.assertIn(b'NiAlphaProperty',model)
+        for name in (rb'textures\puddle\decalpuddles.dds',rb'textures\puddle\decalpuddles_n.dds'):
+            self.assertIn(name,model.lower())
+        self.assertNotIn(b'milkspill.dds',model.lower())
+        self.assertNotIn('MilkSpill.dds',read('build-package.ps1'))
 
     def test_shared_fullness_boundaries_and_milk_fx(self):
         ns={}

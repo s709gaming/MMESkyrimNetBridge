@@ -503,8 +503,10 @@ namespace MME::MovementPlayback
                 if (trace) SKSE::log::info("[MME Leaks] skipped uneven ground | actor={:08X}", id);
                 return;
             }
-            auto* loaded = target->GetParentCell()->GetRuntimeData().loadedData;
-            if (!loaded || !loaded->cell3D) return;
+            // Use the visible world branch, beside the actor so the spill stays on the floor.
+            auto* body = target->Get3D(false);
+            auto* parent = body ? body->parent : nullptr;
+            if (!parent) return;
             RE::NiPointer<RE::NiNode> base;
             RE::BSModelDB::Demand("meshes\\MMEExtensions\\MilkSpill.nif", base, {});
             if (!base) {
@@ -514,11 +516,16 @@ namespace MME::MovementPlayback
             RE::NiPointer<RE::NiObject> clone(base->Clone());
             if (!clone || !clone->AsNode()) return;
             RE::NiPointer<RE::NiNode> model(clone->AsNode());
-            model->local.translate = point;
+            RE::NiTransform placement{};
+            placement.translate = point;
+            model->local = parent->world.Invert() * placement;
             model->SetAppCulled(false);
+            model->GetFlags().set(RE::NiAVObject::Flag::kAlwaysDraw);
+            if (auto* surface = model->GetObjectByName(RE::BSFixedString("Milk")))
+                surface->GetFlags().set(RE::NiAVObject::Flag::kAlwaysDraw);
             std::scoped_lock guard(state.mutex);
             if (epoch != state.generation || state.puddles.contains(id)) return;
-            loaded->cell3D->AttachChild(model.get(), true);
+            parent->AttachChild(model.get(), true);
             RE::NiUpdateData update{};
             model->Update(update);
             if (trace) SKSE::log::info("[MME Leaks] puddle | actor={:08X} | z={} | seconds={}", id, model->world.translate.z, lifetime);
