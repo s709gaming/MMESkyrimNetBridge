@@ -131,7 +131,20 @@ String Function Regression() Global
         Return "Narration defaults failed"
     EndIf
     i = 0
-    While i < 17
+    If MMESpraySettings.Initial(17) != 100 || MMESpraySettings.High(17) != 300 || MMESpraySettings.StepSize(17) != 25 || MMESpraySettings.Initial(18) != 0
+        Return "Training defaults failed"
+    EndIf
+    MagicEffect npcHit = Game.GetFormFromFile(0x820,"MMESprayTest.esp") as MagicEffect
+    If !npcHit || npcHit.GetAssociatedSkill() != "Destruction" || !Game.GetFormFromFile(0x821,"MMESprayTest.esp")
+        Return "Missing NPC spell"
+    EndIf
+    If MMESpraySettings.Initial(19) != 15 || MMESpraySettings.Low(19) != 5 || MMESpraySettings.High(19) != 60 || MMESpraySettings.StepSize(19) != 5
+        Return "Healing interval failed"
+    EndIf
+    If !Game.GetFormFromFile(0x822,"MMESprayTest.esp") || MMESprayAssist.BurstAmount(0) != 40 || MMESprayAssist.BurstAmount(100) != 80
+        Return "NPC burst failed"
+    EndIf
+    While i < 20
         Int v = MMESpraySettings.Read(i)
         If v < MMESpraySettings.Low(i) || v > MMESpraySettings.High(i)
             Return "Invalid " + MMESpraySettings.Key(i)

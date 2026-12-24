@@ -29,27 +29,32 @@ Function Reach(Int percent) Global
     EndIf
     MagicEffect hit = Game.GetFormFromFile(0x801,"MMESprayTest.esp") as MagicEffect
     Projectile jet = Game.GetFormFromFile(id,"MMESprayTest.esp") as Projectile
+    MagicEffect other = Game.GetFormFromFile(0x820,"MMESprayTest.esp") as MagicEffect
     If jet && hit
         hit.SetProjectile(jet)
+        MagicEffect aid = Game.GetFormFromFile(0x823,"MMESprayTest.esp") as MagicEffect
+        If aid
+            aid.SetProjectile(jet)
+        EndIf
+        If other
+            other.SetProjectile(jet)
+        EndIf
     Else
         MMELog.Alarm("[Milk Spray] Missing projectile for range " + percent)
     EndIf
 EndFunction
 
 Bool Function Write(Int i, Int amount) Global
-    If i < 0 || i >= 17 || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
+    If i < 0 || i >= 20 || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
         Return false
     EndIf
     Actor p = Game.GetPlayer()
     StorageUtil.SetIntValue(p, "MMESpray." + Key(i), amount)
     StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
     If i == 0
-        Spell learn = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
-        If amount == 1
-            p.AddSpell(learn, false)
-        Else
-            p.RemoveSpell(learn)
-        EndIf
+        MMESprayRoster.Apply(p,amount == 1)
+    ElseIf i == 18
+        MMESprayRoster.Refresh()
     ElseIf i == 1
         Reach(amount)
     EndIf
@@ -61,7 +66,7 @@ EndFunction
 String Function Setting(String name = "", Int amount = -1) Global
     Int i = 0
     String keys = ""
-    While i < 17
+    While i < 20
         If name == Key(i)
             If amount != -1 && !Write(i, amount)
                 Return "Invalid value"
@@ -75,12 +80,16 @@ String Function Setting(String name = "", Int amount = -1) Global
 EndFunction
 
 Function Sync() Global
+    StorageUtil.FormListClear(None,"MMESpray.PendingAid")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
     Actor p = Game.GetPlayer()
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
-    If training && Read(0) && !p.HasSpell(training) && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1)
-        p.AddSpell(training, false)
+    StorageUtil.UnsetFloatValue(None,"MME.Spray.NextVoice")
+    StorageUtil.UnsetIntValue(p,"MME.Spray.Active")
+    If training && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1)
+        MMESprayRoster.Apply(p,Read(0) == 1)
+        MMESprayRoster.Refresh(true)
     EndIf
     Reach(Read(1))
     MMELog.Diagnostic("[Milk Spray] sync training=" + p.HasSpell(training))

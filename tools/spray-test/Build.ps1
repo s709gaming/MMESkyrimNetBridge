@@ -14,8 +14,8 @@ New-Item -ItemType Directory -Force $gen | Out-Null
 if ($LASTEXITCODE) { throw "Page generation failed" }
 $all = "$gen;$root/Source/Scripts;$root/tools/skyui-sdk;$root/tools/mme-sdk;$root/tools/ostim-sdk;$root/tools/omania-sdk;$root/tools/arousal-sdk;$root/tools/skyrimnet-sdk;$game/Data/Scripts/Source;$game/Data/Source/Scripts"
 $imports = "$PSScriptRoot;$all;$PSScriptRoot/sdk"
-foreach ($script in 'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMEExtensionsNative','MMENarrationDefaults','MMEChestCurseNarration','MMESprayWardrobe','MMESpraySettings','MMESprayControl','MMESprayTests','MMESprayHit') {
-    $paths = if ($script -like "MMEAlerts*" -or $script -eq "MMEChestCurseNarration") { $all } else { $imports }
+foreach ($script in 'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMEExtensionsNative','MMENarrationDefaults','MMEChestCurseNarration','MMESprayWardrobe','MMESpraySettings','MMESprayControl','MMESprayTests','MMESprayHit','MMESprayRoster','MMESprayAssist','MMESprayLab','MMEMaidRosterUI') {
+    $paths = if ($script -like "MMEAlerts*" -or $script -eq "MMEChestCurseNarration") { "$all;$PSScriptRoot;$PSScriptRoot/sdk" } elseif ($script -eq "MMEMaidRosterUI") { "$gen;$root/tools/magelight-sdk;$root/fomod/choices/maid-roster-ui/Source/Scripts;$imports" } else { $imports }
     & "$game/Papyrus Compiler/PapyrusCompiler.exe" "$script.psc" "-f=$game/Data/Source/Scripts/TESV_Papyrus_Flags.flg" "-i=$paths" "-o=$out/Scripts"
     if ($LASTEXITCODE) { throw "Could not compile $script" }
 }

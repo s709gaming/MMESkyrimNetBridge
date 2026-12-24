@@ -92,10 +92,25 @@ def build_poses(out, motion):
         'description': 'Hold the squeeze while Milk Spray is drawn. Lower hands by sheathing.'
     }, indent=2))
     arms = arm_pose(pose_data('Standing')[0])
+    # Scripted casts don't enter Skyrim's player casting graph. Give the
+    # helper a stationary clip, scoped to the equipped spray marker.
+    helper = folder/'Helper'
+    helper.mkdir(exist_ok=True)
+    (helper/'config.json').write_text(json.dumps({
+        'name': 'Milk Spray Helper',
+        'priority': 10000012,
+        'interruptible': True, 'replaceOnLoop': True,
+        'hasCustomBlendTimeOnInterrupt': True, 'blendTimeOnInterrupt': 0.1,
+        'conditions': [condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '824'})]
+    }, indent=2))
+    # NPCs can resume their standing idle while the aimed spell is still running.
+    for name in ('staticposeb.hkx', 'female/mt_idle.hkx', 'male/mt_idle.hkx'):
+        (helper/name).parent.mkdir(exist_ok=True)
+        (helper/name).write_bytes(pose_data('Standing')[0])
     for index, stance in enumerate(HASHES):
         sub = folder/stance
         (sub/'XPMSE').mkdir(parents=True, exist_ok=True)
-        # The existing equipment hook marks only players with a working chest anchor.
+        # The existing equipment hook marks only casters with a working chest anchor.
         config = {
             'name': 'Milk Spray ' + stance,
             'priority': 10000010 + index,
@@ -103,10 +118,8 @@ def build_poses(out, motion):
             'interruptible': True, 'replaceOnLoop': True,
             'hasCustomBlendTimeOnInterrupt': True, 'blendTimeOnInterrupt': 0.16,
             'conditions': [
-                condition('IsActorBase', **{'Actor base': {'pluginName': 'Skyrim.esm', 'formID': '7'}}),
                 condition('IsWeaponDrawn'),
-                condition('IsEquipped', Form={'pluginName': 'MMESprayTest.esp', 'formID': '804'},
-                          **{'Left hand': False}),
+                # Only the controller grants this marker, after both hands match.
                 condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '806'}),
                 condition('IsSneaking', negated=stance == 'Standing'),
             ]

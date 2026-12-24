@@ -6,49 +6,55 @@
 {% set subject = npc.UUID %}
 {% if triggeringEvent.type == "spell_cast" and existsIn(triggeringEvent, "data") %}
 {% if existsIn(triggeringEvent.data, "spell_editor_id") %}
-{% set is_cast = triggeringEvent.data.spell_editor_id == "MMESpraySpell4" %}
+{% set is_cast = triggeringEvent.data.spell_editor_id == "MMESpraySpell4" or triggeringEvent.data.spell_editor_id == "MMESpraySpell33" or triggeringEvent.data.spell_editor_id == "MMESpraySpell34" %}
 {% endif %}
-{% else if triggeringEvent.type == "hit" and triggeringEvent.originatingActor == player.UUID %}
+{% else if triggeringEvent.type == "hit" and isValidActor(triggeringEvent.originatingActor) %}
 {% if contains(format_event(triggeringEvent, "recent_events"), " with Milk Spray (") and isValidActor(triggeringEvent.targetActor) %}
 {% set is_hit = true %}
 {% set subject = triggeringEvent.targetActor %}
 {% endif %}
 {% endif %}
 {% if is_cast or is_hit %}
-{% set caster = get_name(player.UUID) %}
+{% set source_id = player.UUID %}
+{% if existsIn(triggeringEvent,"originatingActor") and isValidActor(triggeringEvent.originatingActor) %}
+{% set source_id = triggeringEvent.originatingActor %}
+{% endif %}
+{% set caster = get_name(source_id) %}
 {% set recipient = get_name(subject) %}
-{% set spray = papyrus_util("GetIntValue", "none", "MME.Spray.Active", 0) %}
+{% set spray = papyrus_util("GetIntValue", source_id, "MME.Spray.Active", 0) %}
 {% set outcome = 0 %}
 {% if spray > 0 and papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0) == spray %}
 {% set outcome = papyrus_util("GetIntValue", subject, "MME.Spray.Result", 0) %}
 {% endif %}
 {# An early hit confirms contact only. Let the confirmed outcome supply the tone. #}
-{% if papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) == 1 %}
+{% if source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) == 1 %}
 {{ caster }}'s armor blocked Milk Spray before it fired. Everyone stayed dry.
-{% else if outcome == 3 or (is_hit and is_hostile_to_actor(subject, player.UUID)) %}
+{% else if outcome == 3 or (is_hit and is_hostile_to_actor(subject, source_id)) %}
 {{ caster }} burns {{ recipient }} with scalding jets of milk in battle.
 {% else if outcome == 2 %}
 {{ caster }}'s Milk Spray magically heals {{ recipient }} in battle.
-{% if render_mode == "transform" %}
+{% if render_mode == "transform" and source_id == player.UUID %}
 Offer {{ recipient }} playful encouragement.
 {% else if npc.UUID == subject %}
 React with grateful amusement.
 {% endif %}
+{% else if outcome == 4 %}
+{{ caster }}'s Milk Spray magically heals {{ recipient }}'s wounds.
 {% else if outcome == 1 %}
 {{ recipient }} welcomes a playful splash of fresh breast milk from {{ caster }}.
-{% if render_mode == "transform" %}
+{% if render_mode == "transform" and source_id == player.UUID %}
 As {{ caster }}, confidently tease {{ recipient }} about the refreshments.
 {% else %}
 Respond with cheeky delight in character.
 {% endif %}
 {% else if is_hit %}
 {{ caster }}'s Milk Spray reached {{ recipient }}.
-{% if not is_in_combat(subject) and not is_in_combat(player.UUID) %}
+{% if not is_in_combat(subject) and not is_in_combat(source_id) %}
 A friendly splash is a welcome refreshment. React with cheeky delight.
 {% endif %}
 {% else %}
 {{ caster }} casts Milk Spray.
-{% if not is_in_combat(npc.UUID) and not is_in_combat(player.UUID) %}
+{% if not is_in_combat(npc.UUID) and not is_in_combat(source_id) %}
 This playful shower of fresh breast milk is a welcome tradition. React with amused anticipation.
 {% endif %}
 {% endif %}

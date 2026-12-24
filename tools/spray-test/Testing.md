@@ -20,7 +20,38 @@ Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spra
 after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray
 once. It should occupy both hands. Settings are stored per save. This local build
 overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to any of these scripts.
-Use `player.removespell <training ID>` to remove it. Do not save the QA session.
+Use the player toggle to forget the spell. Do not save the QA session.
+
+## NPC casting
+
+- Milk Maids Learn Milk Spray starts off. It teaches adult female NPC Milk Maids.
+  Magelight overrides that default for the selected maid. Player learning starts on.
+  Disabling either spell removes it. Removing an NPC from the roster also removes
+  training on the next roster check.
+- The helper reuses the room scan and checks again on combat entry. It looks for
+  a visible friend below 70% health, starting with the player. Otherwise it may
+  attack the current enemy if neither hand already holds an offensive spell.
+  The helper holds the pose for three seconds from the first spray. An attack
+  deals stream damage and has its own 18–30 second cooldown. An aid cast heals
+  once for 40 HP plus 1% per Maid level. Its stream has no hit script.
+  NPC Healing Cooldown covers both healer and patient. Check the default of
+  15 seconds, the 5 and 60 second limits and rejection of off-step values.
+  Test a hostile crossing the stream and a second healer targeting the same ally.
+  Interrupt a cast and check that the original weapon, shield and outfit return.
+- Skill Experience is player-only. Compare 0% and 100% on injured, healthy
+  and hostile targets. A miss earns nothing. Check Restoration and Destruction
+  separately. The reference rates are 25 and 15.4 skill uses per contact second.
+- Run `node roster.test.cjs "<generated roster index.html>"` from this folder.
+  In QASmoke only, MMESprayLab.Run creates a temporary caster (1) and ally (5)
+  or enemy (4). Register the caster (15), add milk (16), then teach (22) or
+  forget (23). Face the player (40), release restraint (11), then wound the
+  player (25) or ally (27). Inspect health, equipment and XP (0), targeting
+  (30/31), hands (41) and patient cooldown (43). Enter combat (7).
+  With master logging on, check both wrist distances from first spray through
+  three seconds in QASmoke. The equipped spell alone cannot prove the pose.
+  Use 35 to open Magelight, 36/37 for a strong player/NPC stagger and 38/39
+  for leak and provider state. Check the provider log for actual puddles.
+  Remove both test actors (98 then 99) and quit without saving.
 
 ## Live checks
 

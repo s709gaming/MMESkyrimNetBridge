@@ -2,15 +2,11 @@ Scriptname MMESprayHit extends ActiveMagicEffect
 
 ; Skyrim creates a separate short effect for each splash.
 Event OnEffectStart(Actor target, Actor caster)
-    If !target || target == caster || caster != Game.GetPlayer()
+    If !target || target == caster || !caster
         Return
     EndIf
-    MagicEffect control = Game.GetFormFromFile(0x803, "MMESprayTest.esp") as MagicEffect
-    ActiveMagicEffect[] instances = PO3_SKSEFunctions.GetActiveMagicEffects(caster, control)
-    If instances.Length > 0
-        MMESprayControl stream = instances[0] as MMESprayControl
-        If stream
-            stream.Hit(target)
-        EndIf
+    MMESprayControl stream = MMESprayRoster.Control(caster)
+    If stream
+        stream.Hit(target)
     EndIf
 EndEvent

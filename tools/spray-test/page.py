@@ -6,14 +6,14 @@ out = Path(sys.argv[1])
 source = Path(__file__).resolve().parents[2]/'Source/Scripts'
 # key, label, default, minimum, maximum, step, display suffix, help
 rows = [
-('enabled','Enable Milk Spray',1,0,1,1,'','Learn Milk Spray or put it away. Casting requires a Milk Maid.'),
+('enabled','Player Learns Milk Spray',1,0,1,1,'','Learn or forget your spell. Casting requires a Milk Maid.'),
 ('range','Spray Range',100,50,200,25,'%','Adjust the reach of both streams on your next cast.'),
 ('milk','Milk Cost',1,0,10,1,'','Milk spent per interval. Zero makes milk optional.'),
 ('period','Milk Consumption Interval',5,1,30,1,' s','Seconds of spraying per payment. Short bursts count too.'),
 ('stamina','Stamina Cost per Second',5,0,50,1,'','Stamina spent each second. Zero disables the cost.'),
-('level','Player Level Multiplier',50,0,200,5,'%','Your level sets the base strength. The minimum is 8 per second.'),
+('level','Caster Level Multiplier',50,0,200,5,'%','Each caster’s level sets the base strength. Minimum 8 per second.'),
 ('bonus','Milk Maid Level Bonus',1,0,10,1,'%','Extra strength for each Milk Maid level.'),
-('cap','Maximum Scaling Level',100,1,200,1,'','Player levels above this limit give no extra strength.'),
+('cap','Maximum Scaling Level',100,1,200,1,'','Caster levels above this limit give no extra strength.'),
 ('flinch','Friendly Flinching',1,0,1,1,'','Friends and bystanders briefly flinch outside combat.'),
 ('sound','Reaction Sounds',1,0,1,1,'','Play a fitting voice reaction. Respects the main sound switch.'),
 ('interval','Reaction Interval',2,1,15,1,' s','Seconds between flinches, sounds and arousal gains for each person.'),
@@ -23,6 +23,9 @@ rows = [
 ('volume','Spray Volume',100,0,100,5,'%','Volume of the stream from the next cast. Zero mutes it independently of voices.'),
 ('narrate','Force Spray Narration',0,0,1,1,'','Ask the NPC you hit to respond through SkyrimNet. Uses AI requests.'),
 ('narrationDelay','Narration Cooldown',15,5,60,5,' s','Seconds between forced replies across all targets, including new casts.'),
+('xp','Skill Experience',100,0,300,25,'%','Earn Restoration for healing and Destruction for damage. Player only. Zero disables XP.'),
+('teach','Milk Maids Learn Milk Spray',0,0,1,1,'','Teach eligible NPC Milk Maids. Magelight choices override this default.'),
+('healDelay','NPC Healing Cooldown',15,5,60,5,' s','Minimum time before a Maid can heal again or a patient can receive another burst.'),
 ]
 def replace(s, a, b):
     assert s.count(a)==1,a
@@ -37,10 +40,15 @@ m = replace(m,'Event OnPageReset(String page)','Int[] sprayIDs\nBool sprayPage\n
 m = replace(m,'    ElseIf page == Pages[4]','    ElseIf page == Pages[5]\n        DrawSpray()\n    ElseIf page == Pages[4]')
 player = (source/'MMEAlertsController.psc').read_text(encoding='utf-8-sig')
 player = replace(player,'        MMEDwemerAttachment.ReportLegacy()', '        MMESpraySettings.Sync()\n        MMEDwemerAttachment.ReportLegacy()')
+player = replace(player,'        MMEArmorFamiliarity.Observe(nearbyActors)','        MMEArmorFamiliarity.Observe(nearbyActors)\n        MMESprayRoster.Refresh()')
+player = replace(player,'    MMEAlertsSkyrimNet.SendMilkmaidCreated(candidate)','    MMEAlertsSkyrimNet.SendMilkmaidCreated(candidate)\n    If candidate != Game.GetPlayer() && MMESprayRoster.Wants(candidate) && MMESprayRoster.Eligible(candidate)\n        MMESprayRoster.Apply(candidate,true)\n    EndIf')
+player = replace(player,'    Float afterArmor = 0.0','    MMESprayRoster.Observe(nearbyActors)\n    Float afterArmor = 0.0')
 (out/'MMEAlertsController.psc').write_text(player,encoding='utf-8')
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
 draw = ['Function DrawSpray()', '    MMESpraySettings.Reach(MMESpraySettings.Read(1))', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
-for i,(key,label,d,lo,hi,step,unit,helptext) in enumerate(rows):
+# Append stable keys, but place the controls beside their related options.
+for i in [0,18,19,1,2,3,4,5,6,7,17,8,9,10,11,12,13,14,15,16]:
+    key,label,d,lo,hi,step,unit,helptext = rows[i]
     if i==8:
         draw.append('    SetCursorPosition(1)')
     if i in (0,5,8,15):
@@ -79,3 +87,37 @@ settings += '    Return values\nEndFunction\n'
 
 bridge = (source/'MMEAlertsSkyrimNet.psc').read_text(encoding='utf-8-sig')
 (out/'MMEAlertsSkyrimNet.psc').write_text(bridge+'\n'+Path(__file__).with_name('outcome.inc').read_text(), encoding='utf-8')
+
+# Keep the optional Magelight roster independent of the release build.
+roster = source.parents[1]/'fomod/choices/maid-roster-ui'
+ui = (roster/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
+ui = replace(ui,'                    Int milkingMode =', """                    Int learned = -1
+                    If MMESprayRoster.Eligible(candidate)
+                        learned = candidate.HasSpell(MMESprayRoster.Jet(candidate)) as Int
+                    EndIf
+                    Int milkingMode =""")
+ui = replace(ui,'+ ",\\"milkingMode\\":"', '+ ",\\"spray\\":" + learned + ",\\"milkingMode\\":"')
+ui = replace(ui,'    If !isOrder && parts[2] != "patron"', """    If parts[2] == "spray_on" || parts[2] == "spray_off"
+        ActionBusy = True
+        Actor student = SnapshotActors[rowIndex] as Actor
+        Bool learned = MMESprayRoster.Choose(student,(parts[2] == "spray_on") as Int)
+        ActionBusy = False
+        Trace("spray | actor=" + student + " | success=" + learned)
+        RefreshRoster()
+        Return
+    EndIf
+    If !isOrder && parts[2] != "patron" """.rstrip())
+(out/'MMEMaidRosterUI.psc').write_text(ui,encoding='utf-8')
+view = Path('Magelight/mmeextensions/views/roster')
+html = (roster/view/'index.html').read_text(encoding='utf-8')
+html = replace(html, 'const icons={follow:', "const icons={spray_on:'💦',spray_off:'💦',follow:")
+html = replace(html, "   if(!player)actionButton('Find a Patron'", """   if(maid.spray===0||maid.spray===1){
+    const knows=maid.spray===1;
+    const jet=actionButton('Milk Spray: '+(knows?'On':'Off'),knows?'spray_off':'spray_on',false,knows?'Forget Milk Spray.':'Learn Milk Spray.');
+    jet.classList.add(knows?'mode-auto':'mode-manual');
+    jet.setAttribute('aria-pressed',String(knows));
+   }
+   if(!player)actionButton('Find a Patron' """.rstrip())
+target = out.parent/'MME Milk Spray Test'/view
+target.mkdir(parents=True,exist_ok=True)
+(target/'index.html').write_text(html,encoding='utf-8')

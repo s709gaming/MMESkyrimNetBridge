@@ -37,16 +37,26 @@ hit=data.index(b'DATA',data.index(b'MMESpraySpray\0'))+6
 assert unpack_from('<I',data,hit+12)[0]==22
 for i in (7,8,10,11,12,13):
     assert records.pop(0x1000800+i)==b'PROJ'
+assert records.pop(0x1000820) == b'MGEF'
+assert records.pop(0x1000821) == b'SPEL'
+assert records.pop(0x1000824) == b'FACT'
+assert records.pop(0x1000822) == b'SPEL'
+assert records.pop(0x1000823) == b'MGEF'
+assert b'VMAD' not in data.split(b'MMESprayAid\0')[1].split(b'DATA')[0]
+assert data.count(b'EFID\x04\x00'+pack('<I',0x1000823)) == 1
+npc_hit=data.index(b'DATA',data.index(b'MMESprayCompanion\0'))+6
+assert unpack_from('<I',data,npc_hit+12)[0] == 20
+assert data.count(b'EFID\x04\x00'+pack('<I',0x1000820))==1
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
-print(f'{len(records)+22} new records, no overrides, {len(clips)} 64-bit clips')
+print(f'{len(records)+27} new records, no overrides, {len(clips)} 64-bit clips')
 # BothHands and just one hit effect. Extra damage must not ride on the second jet.
-assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 1
+assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 2
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
 # Keep ordinary movement outside the drawn spell. No draw or sheathe replacements.
 import json
@@ -59,15 +69,16 @@ assert set(LOOPS) == {'mlh_idle', 'mrh_idle', 'mlh_aimedconcentration',
                       'mrh_aimedconcentration', 'dmagaimconloop', 'mlhmrh_aimedconcentrationloop'}
 assert set(TRANSITIONS) == {'mlh_preaimedcon', 'mrh_preaimedcon', 'mlh_release', 'mrh_release',
                             'dmagaimconcharge', 'dmagpreaimcon', 'dmagpreaimconcharge', 'dmagaimrelease'}
-expected = set()
+helper = root/OAR/'Helper'
+assert json.loads((helper/'config.json').read_text())['conditions'][0]['Faction']['formID'] == '824'
+expected = {helper/name for name in ('staticposeb.hkx','female/mt_idle.hkx','male/mt_idle.hkx')}
+assert all(file.read_bytes() == pose_data('Standing')[0] for file in expected)
 for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
     sub = root/OAR/stance
     config = json.loads((sub/'config.json').read_text())
     assert config['requiredBehaviorProjectName'] == 'DefaultFemale' and config['interruptible']
     rules = {rule['condition']: rule for rule in config['conditions']}
-    assert rules['IsActorBase']['Actor base'] == {'pluginName': 'Skyrim.esm', 'formID': '7'}
-    assert 'IsWeaponDrawn' in rules and not rules['IsEquipped']['Left hand']
-    assert rules['IsEquipped']['Form'] == {'pluginName': 'MMESprayTest.esp', 'formID': '804'}
+    assert 'IsActorBase' not in rules and 'IsWeaponDrawn' in rules
     assert rules['IsInFaction']['Faction'] == {'pluginName': 'MMESprayTest.esp', 'formID': '806'}
     assert rules['IsSneaking']['negated'] == (stance == 'Standing')
     source, anim = pose_data(stance)
@@ -132,11 +143,11 @@ settings = (gen/'MMESpraySettings.psc').read_text()
 assert 'Pages[5] = "Milk Spray"' in page
 assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption("Friendly Flinching"')==1
-for i in range(17):
+for i in range(20):
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
 assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
-print('Verified seven paired range variants, 17 controls and page routing')
+print('Verified seven paired range variants, 20 controls and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -146,14 +157,14 @@ context = cue.read_text()
 assert context.count('{% if ') == context.count('{% endif %}')
 assert 'triggeringEvent.type == "spell_cast"' in context
 assert 'spell_editor_id == "MMESpraySpell4"' in context and b'MMESpraySpell4\0' in data
-assert 'is_hostile_to_actor(subject, player.UUID)' in context
+assert 'is_hostile_to_actor(subject, source_id)' in context
 assert 'MME.Spray.Cast' in context and 'MME.Spray.Active' in context
 assert 'welcomes a playful splash' in context
 assert 'amused anticipation' in context and 'harmless' not in context
 assert 'not is_in_combat(npc.UUID)' in context and 'npc.UUID == subject' in context
 assert 'MME.Spray.Blocked' in context and 'cheeky toast' not in context
 assert 'get_scene_context' not in context
-assert 'triggeringEvent.originatingActor == player.UUID' in context and ' with Milk Spray (' in context
+assert 'source_id = triggeringEvent.originatingActor' in context and ' with Milk Spray (' in context
 assert 'outcome == 3' in context and 'outcome == 2' in context
 assert 'subject = triggeringEvent.targetActor' in context
 assert all(x not in context.lower().split('outcome == 1')[1] for x in ('heal','wound'))
@@ -173,16 +184,36 @@ assert rb'textures\milkfx\puddle.dds' in mesh.lower()
 assert b'decalpuddles.dds' not in mesh.lower()
 control = Path(__file__).with_name('MMESprayControl.psc').read_text()
 assert control.index('If !PrepareBody()') < control.index('Spend(0.1)')
-assert control.count('RegisterForSingleUpdate(') == 1
+assert control.count('RegisterForSingleUpdate(') == 2
+assert 'room = None' not in control
+assert control.index('If !PrepareBody()') < control.index('channel.Cast(owner,aim)')
+assert 'owner.SetRestrained(true)' in control and 'owner.SetRestrained(false)' in control
+assert control.index('If !PrepareBody()') < control.index('IdleStaticPoseBStart') < control.index('channel.Cast(owner,aim)')
+assert 'firstJet + 3.1' in control and 'MilkLeakTime() >= deadline' in control
+assert 'owner.AddToFaction(helperPose)' in control and 'owner.RemoveFromFaction(helperPose)' in control
+assert 'If mending || !paid' in control and 'MMESprayAssist.Claim(target)' in control
+assert control.count('Burst(aim,maid)') == 1
+assert 'nextHeal = MMEExtensionsNative.MilkLeakTime() + options[19]' in control
+assert 'outcome == 4' in context and 'MMESpraySpell34' in context
 assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 17' in control and 'now + options[16]' in control
+assert 'options.Length != 20' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'Sound.StopInstance(loopID)' in stop
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
 assert 'options[15] && now >= narrateAt' in control and 'target.IsChild()' in control
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
 assert control.index('PlacePatch(target') < control.index('If target.IsHostileToActor')
 print('Verified spray placement, wardrobe, reaction timing and leak handoff')
+
+assert 'MMESpraySpell33' in context and 'source_id, "MME.Spray.Active"' in context
+assert 'MMESprayRoster.Observe(nearbyActors)' in (gen/'MMEAlertsController.psc').read_text()
+view = next(root.rglob('index.html')).read_text()
+ui = (gen/'MMEMaidRosterUI.psc').read_text()
+assert all(k in ui and k in view for k in ('spray_on','spray_off'))
+assert 'MMESprayRoster.Choose' in ui and 'Milk Maids Learn Milk Spray' in page
+assert 'Utility.RandomFloat(18.0,30.0)' in control and 'owner.InterruptCast()' in control
+assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
+print('Verified NPC controller, spell teaching, per-caster prompts and XP settings')

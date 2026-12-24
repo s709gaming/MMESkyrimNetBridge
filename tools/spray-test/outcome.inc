@@ -10,6 +10,9 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak)
     If resultCode == 2
         fact = who + "'s nourishing breast milk magically heals " + whom + "'s wounds in battle."
         tone = "Respond with amused gratitude."
+    ElseIf resultCode == 4
+        fact = who + "'s Milk Spray magically heals " + whom + "'s wounds."
+        tone = "Respond with amused gratitude."
     ElseIf resultCode == 3
         fact = who + "'s twin jets of scalding breast milk burn " + whom + " in battle."
         tone = "React with pained disbelief and comic indignation."
@@ -20,7 +23,7 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak)
         fact = who + "'s Milk Spray reaches " + whom + " during battle."
     EndIf
     Int result
-    If speak && tone != ""
+    If speak && tone != "" && recipient != Game.GetPlayer()
         result = SkyrimNetApi.DirectNarration(fact + " " + tone, recipient, caster)
     Else
         result = SkyrimNetApi.RegisterShortLivedEvent("mme_spray_" + recipient.GetFormID(), "mme_spray", fact, fact, 5000, caster, recipient)
