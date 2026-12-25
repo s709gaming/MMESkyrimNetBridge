@@ -1,6 +1,6 @@
 # Milk Magic · Next pass
 
-**Planning only.** Build on the [Milk Spray prototype](../../tools/spray-test/Testing.md) and check the current Milk Lance work before editing.
+**Earlier design notes.** See [Milk Magic testing](../../tools/spray-test/Testing.md) for the current prototype and checks.
 
 ## Magelight and MCM
 

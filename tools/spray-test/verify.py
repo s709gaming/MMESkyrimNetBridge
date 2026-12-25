@@ -328,9 +328,20 @@ assert hit.index('reportAt[slot] = now') < hit.index('PlacePatch(') < hit.index(
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
 assert control.index('PlacePatch(target') < control.index('If target.IsHostileToActor')
 wardrobe = control.split("Bool Function PrepareBody()")[1].split("Function Block(")[0]
-assert wardrobe.index("MMESprayWardrobe.Inspect") < wardrobe.index("If reasonCode <= 0") < wardrobe.index("MMESprayWardrobe.Mode(owner)") < wardrobe.index("owner.UnequipItem")
+assert wardrobe.index("MMESprayWardrobe.Inspect") < wardrobe.index("If reasonCode <= 0 && owner.GetWornForm") < wardrobe.index("MMESprayWardrobe.Mode(owner)") < wardrobe.index("owner.UnequipItem")
 assert "If reasonCode < 0 || MMESprayWardrobe.Mode(owner) == 0" in wardrobe
-assert "MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic()" in control
+assert "MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic() && MMESprayWardrobe.Eligible(owner)" in control
+assert "If (held || active) && !MMESprayWardrobe.Eligible(owner)" in control
+assert wardrobe.index("MMESprayWardrobe.Locked(owner,body)") < wardrobe.index("If reasonCode < 0")
+refresh = Path(__file__).with_name('MMESprayRoster.psc').read_text().split('Function Refresh(')[1]
+assert 'Wants(' not in refresh and refresh.count('Trained(a') == 2
+assert 'maids.Find(known) < 0' in refresh and 'Apply(known,false)' in refresh
+assert '|| !Eligible(a)' in refresh and 'If taught' in refresh and 'Apply(a,false)' in refresh
+assert 'attack || TemporarySpells(a)' in refresh and 'attack || aidOnly' in refresh
+generated = (gen/'MMEAlertsController.psc').read_text()
+assert generated.count("MMESprayWardrobe.Refresh(true)") == 3
+scan = generated.split("Function ScanNearbyMilkMaids(")[1].split("EndFunction")[0]
+assert scan.index("CheckCapacityCrossings(") < scan.index("MMESprayRoster.Refresh()") < scan.index("MMESprayRoster.Observe(")
 assert "If !removedBody" in wardrobe and "EquipItemById(body, copyID" in control
 assert "MMESpray.Strip" not in control
 for event in ("OnObjectEquipped","OnObjectUnequipped","OnEffectStart","OnLoad"):
@@ -347,6 +358,8 @@ assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
 assert 'StartAttackDelay(false)' in control
 lance = control.split('Function FireLance(')[1].split('EndFunction')[0]
+assert lance.index('If !playerCast') < lance.index('If options[47] <= 0 || !Allowed()') < lance.index('!PrepareBody()') < lance.index('CountCast("Lance")')
+assert assist.index('If options[47] <= 0') < assist.index('RearmMilkMage(owner,enemy)')
 assert lance.index('AimAttack(owner,enemy,false') < lance.index('!PrepareBody()') < lance.index('AimAttack(owner,enemy,true')
 assert lance.index('AimAttack(owner,enemy,true') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
 assert lance.index('MMESprayAssist.Probe(') < lance.index('changeMilkCurrent(') < lance.index('LanceHit(struck)')
@@ -356,10 +369,10 @@ assert control.count('MMEExtensionsNative.SprayImpact(') == 4
 assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
 assert 'MMESpray.staggerDelay", 15)' in settings and 'MMESpray.stagger", 1)' in settings
-for binding in (b'WatchMilkCombat', b'BeginMilkMage', b'RearmMilkMage'):
+for binding in (b'WatchMilkCombat', b'BeginMilkMage', b'BeginMilkMageOrders', b'RearmMilkMage'):
     assert binding in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
     assert binding in (root/'Scripts/MMEExtensionsNative.pex').read_bytes()
-assert control.count('WatchMage()') == 3 and 'BeginMilkMage(owner,ordinaryShield,logging,reach)' in control
+assert control.count('WatchMage()') == 3 and 'BeginMilkMageOrders(owner,ordinaryShield,logging,reach,options[47] > 0)' in control
 assert control.index('ordinaryShield.GetSlotMask() != 512') < control.index('ClassifyArmorQuiet(milk,ordinaryShield,owner)') < control.index('        WatchMage()')
 assert 'If checkCover || owner.IsInCombat()' in retry
 assert control.count('CountCast("') == 3 and 'CountCast(' not in spend
@@ -368,6 +381,8 @@ assert assist.index('MMESprayAssist.Pick(') < assist.index('If mageOrders') < as
 assert control.index('MMEMageAliases.Stop(owner)') < control.index('MMESprayAssist.ReturnItem(owner,savedRight')
 assert 'inFight && duty == 2 && playerFighting' in control and 'If !helper && !fighting && !sharedFight' in control
 assert 'If resuming && sillyFight && !support' in control
+assert 'If healthyRoom && !inFight && !sillyFight && owner.GetCombatState() == 0' in control
+assert 'If updateOrders && mageOrders && sillyFight && !switching' in control
 assert assist.index('owner.GetLinkedRef(orderKey) != enemy') < assist.index('RearmMilkMage(owner,enemy)') < assist.index('StartStream(enemy,false,false)')
 assert 'If retriedEnemy != enemy' in assist and 'rapid != sillyFight' in assist
 assert 'support || !owner.IsInCombat()' in assist and 'MMESprayRoster.Duty(owner) != 2' in lance

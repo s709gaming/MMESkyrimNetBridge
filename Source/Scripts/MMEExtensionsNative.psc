@@ -210,6 +210,7 @@ Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global 
 
 Function TrackSpray(Actor caster, Spell channel, Bool trace) Global Native
 ; Save the follower's gear first. Watch keeps Spray equipped until combat ends or reload.
+Function BeginMilkMageOrders(Actor caster, Armor ordinaryShield, Bool trace, Float reach, Bool allowLance) Global Native
 Function BeginMilkMage(Actor caster, Armor ordinaryShield, Bool trace, Float reach) Global Native
 Function RearmMilkMage(Actor caster, Actor enemy) Global Native
 Function WatchMilkCombat(Actor caster, Bool enabled, Bool trace) Global Native

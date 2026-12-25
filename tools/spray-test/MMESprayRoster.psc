@@ -273,20 +273,40 @@ EndFunction
 ; Only visit trained Maids in the shared room scan.
 Function Observe(Actor[] nearby) Global
     Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
+    If !i
+        Return
+    EndIf
+    ; GetNearbyActors starts with the player. Check wounds once per small room.
+    Bool healthy = nearby.Length > 1 && nearby.Length <= i * 4 && !Game.GetPlayer().IsInCombat()
+    Int n = nearby.Length
+    While healthy && n > 0
+        n -= 1
+        If nearby[n] && nearby[n].GetActorValuePercentage("Health") < 0.70
+            healthy = false
+        EndIf
+    EndWhile
     While i > 0
         i -= 1
         Actor a = StorageUtil.FormListGet(None,"MMESpray.Taught",i) as Actor
         If a && nearby.Find(a) >= 0
             MMESprayControl stream = Control(a)
             If stream
-                stream.Consider(nearby)
+                stream.Consider(nearby,healthy)
             EndIf
         EndIf
     EndWhile
 EndFunction
 
 Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
-    Bool automatic = StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.teach",0) == 1 || StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.silly",0) == 1
+    Actor playerRef = Game.GetPlayer()
+    ; The player can gain or lose Maid status while still holding the spell.
+    If !afterLoad && MMESprayWardrobe.Mode(playerRef) == 2
+        Spell equipped = playerRef.GetEquippedSpell(1)
+        If equipped && (equipped == Jet(playerRef) || equipped == Lance(playerRef))
+            MMESprayWardrobe.UpdateCaster(playerRef)
+        EndIf
+    EndIf
+    Bool automatic = StorageUtil.GetIntValue(playerRef,"MMESpray.teach",0) == 1 || StorageUtil.GetIntValue(playerRef,"MMESpray.silly",0) == 1
     Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
     If !automatic && !i && !afterLoad && !defaultsChanged
         Return
@@ -301,26 +321,36 @@ Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
         Actor known = StorageUtil.FormListGet(None,"MMESpray.Taught",i) as Actor
         If !known || known.IsDeleted()
             StorageUtil.FormListRemoveAt(None,"MMESpray.Taught",i)
-        ElseIf maids.Find(known) < 0 || !Wants(known) || known.IsDead()
+        ElseIf maids.Find(known) < 0
             Apply(known,false)
         EndIf
     EndWhile
-    Actor p = Game.GetPlayer()
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     i = maids.Length
     While i > 0
         i -= 1
         Actor a = maids[i]
-        If a && a != p && Wants(a) && Eligible(a)
-            Bool both = TemporarySpells(a)
-            Bool attack = both || Trained(a)
-            If afterLoad || defaultsChanged || !a.HasSpell(training) || a.HasSpell(Jet(a)) != (attack || Trained(a,true)) || a.HasSpell(Lance(a)) != attack || StorageUtil.FormListFind(None,"MMESpray.Taught",a) < 0
+        If a && a != playerRef && !a.IsDeleted()
+            Bool attack = Trained(a)
+            Bool aidOnly = !attack && Trained(a,true)
+            Bool taught = StorageUtil.FormListFind(None,"MMESpray.Taught",a) >= 0
+            If !(attack || aidOnly || Silly(a)) || !Eligible(a)
+                If taught
+                    Apply(a,false)
+                EndIf
+            ElseIf afterLoad || defaultsChanged || !taught || !a.HasSpell(training)
                 Apply(a,true)
-            EndIf
-            If afterLoad
-                MMESprayControl stream = Control(a)
-                If stream
-                    stream.Recover()
+                If afterLoad
+                    MMESprayControl stream = Control(a)
+                    If stream
+                        stream.Recover()
+                    EndIf
+                EndIf
+            Else
+                ; Temporary training only changes the loadout of a non-attacker.
+                attack = attack || TemporarySpells(a)
+                If a.HasSpell(Jet(a)) != (attack || aidOnly) || a.HasSpell(Lance(a)) != attack
+                    Apply(a,true)
                 EndIf
             EndIf
         EndIf

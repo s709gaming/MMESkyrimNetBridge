@@ -161,6 +161,9 @@ String Function Regression() Global
     If MMESpraySettings.Initial(47) != 25 || MMESpraySettings.Initial(48) != 60 || MMESpraySettings.Initial(55) != 100
         Return "NPC damage defaults changed"
     EndIf
+    If MMESpraySettings.Scale(100,10,100,1,50,0,60) != 0 || MMESpraySettings.Scale(100,0,100,1,50,25,0) != 25
+        Return "NPC Lance base damage rules changed"
+    EndIf
     If MMESpraySettings.Scale(60,10,60,5,50,16,80) != 120 || MMESpraySettings.Scale(100,11,60,5,50,50,120) != 180 || MMESpraySettings.Scale(10,0,1,5,50,50,120) != 50
         Return "Milk magic scaling failed"
     EndIf

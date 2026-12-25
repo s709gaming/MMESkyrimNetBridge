@@ -30,8 +30,8 @@ Function UpdateCaster(Actor who) Global
     EndIf
 EndFunction
 
-; Only a change to the shared default needs a roster pass.
-Function Refresh() Global
+; The master switch also affects casters with personal armor settings.
+Function Refresh(Bool allCasters = false) Global
     Actor playerRef = Game.GetPlayer()
     UpdateCaster(playerRef)
     Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
@@ -40,11 +40,19 @@ Function Refresh() Global
         Actor who = StorageUtil.FormListGet(None,"MMESpray.Taught",i) as Actor
         If who && who != playerRef
             Int choice = StorageUtil.GetIntValue(who,"MMESpray.Strip",-1)
-            If choice < 0 || choice > 2
+            If allCasters || choice < 0 || choice > 2
                 UpdateCaster(who)
             EndIf
         EndIf
     EndWhile
+EndFunction
+
+Bool Function Eligible(Actor who) Global
+    Return MMEAlertsController.IsExtensionsEnabled() && MMESprayRoster.Eligible(who) && MMEExtensionsAPI.IsMilkMaid(who)
+EndFunction
+
+Bool Function Locked(Actor who, Armor body) Global
+    Return MMETimedArmorLock.IsLocked(who) && MMETimedArmorLock.GetLockedArmor(who) == body
 EndFunction
 
 Int Function Reason(Int kind, Int fitting, Bool locked, Bool protectedItem) Global
@@ -97,13 +105,13 @@ Int Function Inspect(Actor who, Armor body) Global
         Return 7
     EndIf
     Int fitting = MMEExtensionsNative.GetWornItemAttachmentClass(who, body)
-    Bool locked = MMETimedArmorLock.IsLocked(who) && MMETimedArmorLock.GetLockedArmor(who) == body
+    Bool isLocked = Locked(who,body)
     MilkQUEST milk = MMEState.Milk()
     Int kind = MMEArmorScript.ClassifyOriginalArmorInternal(milk, body, "Milk Spray", who, true)
     If !kind
         kind = MMECustomArmorRegistry.ClassifyCustomArmor(body)
     EndIf
-    Int reasonCode = Policy(kind, fitting, locked, false)
+    Int reasonCode = Policy(kind, fitting, isLocked, false)
     If reasonCode > 0
         Return reasonCode
     EndIf

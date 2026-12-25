@@ -79,6 +79,8 @@ MMESprayTests.Regression after setting different costs for each column.
 - `combatLimit` defaults to two spells per NPC per fight (1–10). Mix Spray,
   Lance and Aid. A stream counts once. Failed wind-ups cost no turn. Change
   targets, exhaust the limit, then end combat and check for a fresh count.
+  Set NPC Lance damage to zero with its peak above zero. A rejected Lance
+  should spend neither milk nor a combat turn. Restore the damage and repeat.
 - `silly` defaults off. In Magelight click 😂 for a personal choice or
   right-click to use the MCM setting. Fighting followers borrow both roles
   in battle, with free casts and a short recovery. Check both hands and
@@ -99,6 +101,10 @@ MMESprayTests.Regression after setting different costs for each column.
   armor, 9 equips the MME cuirass, and 10 reads the settled state.
   Check that a replacement milking cuirass stays on, locked or living armor
   blocks casting, and save/load preserves the choice and original garment.
+  With a spell held, turn Extensions off and back on. Equipped mode should
+  return the same garment, then remove it again if the caster is still a Maid.
+- With diagnostics on, compare `[Milk Magic] room seconds` at the same
+  actor count. Separate roster refreshes from ordinary scans.
 - Check Papyrus for `[Milk Magic] combat cast` and `combat ended`. With master
   logging on, check MMEExtensions.log for `[Silly]` and `[Milk Lance] flight`.
   Aim down a long corridor. The paired visual travels at twice Firebolt speed

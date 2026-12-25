@@ -378,6 +378,7 @@ namespace MME::Spray
             RE::TESCombatStyle* previous{};
             RE::BGSKeyword* order{};
             float reach{768.f}, nextAim{};
+            bool allowLance{true};
             RE::ActorHandle target{};
         };
         std::unordered_map<RE::FormID,Guard> guards;
@@ -471,7 +472,7 @@ namespace MME::Spray
                     const float distance = a->GetDistance(foe.get());
                     // Test the stream's actual line, including enemies behind the
                     // caster. A facing-dependent LOS check can prevent the turn.
-                    if (distance <= 6400.f && a->IsHostileToActor(foe.get()) &&
+                    if (distance <= 6400.f && (distance <= g.reach || g.allowLance) && a->IsHostileToActor(foe.get()) &&
                         ResolveHit(a.get(),foe.get(),6400.f,false) == target)
                         choice = distance <= g.reach ? nearOrder : farOrder;
                 }
@@ -723,10 +724,10 @@ namespace MME::Spray
         return it != evidence.shields.end() && it->second == armor->GetFormID();
     }
 
-    static void Watch(RE::Actor* caster, bool enabled, bool trace, RE::FormID shield, float reach = 768.f)
+    static void Watch(RE::Actor* caster, bool enabled, bool trace, RE::FormID shield, float reach = 768.f, bool allowLance = true)
     {
         if (!caster || !logging || caster->IsPlayerRef()) return;
-        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),enabled,trace,shield,reach,generation=epoch.load()] {
+        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),enabled,trace,shield,reach,allowLance,generation=epoch.load()] {
             if (generation != epoch) return;
             auto a = actor.get();
             if (!a) return;
@@ -741,6 +742,7 @@ namespace MME::Spray
             if (!channels[1] || !a->IsInCombat() || a->IsChild() || a->IsDead() || !a->Is3DLoaded()) return;
             auto [it,added] = guards.try_emplace(id,Guard{actor,trace});
             it->second.reach = reach;
+            it->second.allowLance = allowLance;
             if (shield) {
                 std::scoped_lock lock(evidence.lock);
                 evidence.shields[id] = shield;
@@ -790,8 +792,13 @@ namespace MME::Spray
 
     void BeginMage(RE::StaticFunctionTag*, RE::Actor* caster, RE::TESObjectARMO* ordinaryShield, bool trace, float reach)
     {
+        BeginMageOrders(nullptr,caster,ordinaryShield,trace,reach,true);
+    }
+
+    void BeginMageOrders(RE::StaticFunctionTag*, RE::Actor* caster, RE::TESObjectARMO* ordinaryShield, bool trace, float reach, bool allowLance)
+    {
         Watch(caster,true,trace,ordinaryShield && ordinaryShield->IsShield() &&
-            ordinaryShield->GetSlotMask().underlying() == static_cast<std::uint32_t>(RE::BIPED_MODEL::BipedObjectSlot::kShield) ? ordinaryShield->GetFormID() : 0, reach);
+            ordinaryShield->GetSlotMask().underlying() == static_cast<std::uint32_t>(RE::BIPED_MODEL::BipedObjectSlot::kShield) ? ordinaryShield->GetFormID() : 0, reach, allowLance);
     }
 
 

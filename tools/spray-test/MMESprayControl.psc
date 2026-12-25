@@ -170,12 +170,16 @@ EndFunction
 
 ; Borrow a combat follower's hands for one fight. Peaceful healers keep their gear.
 Function WatchMage()
-    ReadOptions()
+    ReadOptions(false)
+    ApplyOrders()
+EndFunction
+
+Function ApplyOrders()
     Float reach = 0
     If options[55]
         reach = options[1] * 7.68
     EndIf
-    MMEExtensionsNative.BeginMilkMage(owner,ordinaryShield,logging,reach)
+    MMEExtensionsNative.BeginMilkMageOrders(owner,ordinaryShield,logging,reach,options[47] > 0)
 EndFunction
 
 Function ChangeMode(Bool enable)
@@ -321,7 +325,7 @@ Event OnCombatStateChanged(Actor enemy, Int stateCode)
 EndEvent
 
 ; Queue work on the ability. Never hold up the room scan or player dialogue.
-Function Consider(Actor[] nearby)
+Function Consider(Actor[] nearby, Bool healthyRoom = false)
     If !owner || switching || owner == Game.GetPlayer()
         Return
     EndIf
@@ -329,6 +333,10 @@ Function Consider(Actor[] nearby)
         room = nearby
     EndIf
     If pending || active || changing || assisting || firing || ordering
+        Return
+    EndIf
+    ; Preserve combat cleanup even if everyone has healed.
+    If healthyRoom && !inFight && !sillyFight && owner.GetCombatState() == 0
         Return
     EndIf
     CheckFight()
@@ -404,6 +412,9 @@ Function Assist()
         ; Leave blocked shots to the movement package.
         Keyword orderKey = Game.GetFormFromFile(0x834,"MMESprayTest.esp") as Keyword
         If !options[55] || owner.GetDistance(enemy) > reach
+            If options[47] <= 0
+                Return
+            EndIf
             orderKey = Game.GetFormFromFile(0x835,"MMESprayTest.esp") as Keyword
         EndIf
         If !orderKey || owner.GetLinkedRef(orderKey) != enemy || active || changing || switching
@@ -896,6 +907,13 @@ EndEvent
 Function ApplyWardrobe()
     Int mode = MMESprayWardrobe.Mode(owner)
     Bool held = mode == 2 && HoldingMagic()
+    If (held || active) && !MMESprayWardrobe.Eligible(owner)
+        If active
+            CancelSpray()
+        EndIf
+        Dress()
+        Return
+    EndIf
     If !active && !held
         If !changing && !firing
             Dress()
@@ -936,18 +954,21 @@ Function InitSlots()
 EndFunction
 
 ; Refresh once on equip and only after a menu or tool change.
-Function ReadOptions()
+Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
     If !options || options.Length != 58 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
+        If updateOrders && mageOrders && sillyFight && !switching
+            ApplyOrders()
+        EndIf
     EndIf
 EndFunction
 
 ; Keep the worn copy, including player enchantments. Never replace a new outfit.
 Function Dress()
-    If !removedBody || (!ending && MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic())
+    If !removedBody || (!ending && MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic() && MMESprayWardrobe.Eligible(owner))
         Return
     EndIf
     Armor body = removedBody
@@ -983,6 +1004,11 @@ Bool Function PrepareBody()
     Int reasonCode
     If checkedBody == body && checkedCopy == copyID && castStart >= checkedAt && castStart - checkedAt < 0.8
         reasonCode = checkedReason
+        ; A lock can start on the same item between wind-up and release.
+        If reasonCode <= 0 && MMESprayWardrobe.Locked(owner,body)
+            Block(body,-1)
+            Return false
+        EndIf
     Else
         reasonCode = MMESprayWardrobe.Inspect(owner, body)
     EndIf
@@ -1004,7 +1030,7 @@ EndFunction
 
 Bool Function TakeOff(Armor body, Int copyID)
     ; Trying another ordinary shirt must not replace the original saved copy.
-    If ending || (MMETimedArmorLock.IsLocked(owner) && MMETimedArmorLock.GetLockedArmor(owner) == body)
+    If ending || MMESprayWardrobe.Locked(owner,body)
         Return false
     EndIf
     If !removedBody
@@ -1056,7 +1082,7 @@ Event OnControlDown(String control)
     EndIf
     Armor body = owner.GetWornForm(4) as Armor
     ; Do not wait for a registry scan while a locked caster is winding up.
-    If body && MMETimedArmorLock.IsLocked(owner) && MMETimedArmorLock.GetLockedArmor(owner) == body
+    If body && MMESprayWardrobe.Locked(owner,body)
         Block(body, -1)
         Return
     EndIf
@@ -2037,7 +2063,8 @@ Bool Function FireLance(Actor enemy = None)
     ReadOptions()
     Float cost = options[39] * 0.1
     If !playerCast
-        If !Allowed()
+        ; A higher peak cannot raise zero base damage. NPC Lance has no healing role.
+        If options[47] <= 0 || !Allowed()
             firing = false
             Return false
         EndIf
@@ -2051,7 +2078,7 @@ Bool Function FireLance(Actor enemy = None)
         If !shotTarget
             shotTarget = owner.GetCombatTarget()
         EndIf
-        If (!options[47] && !options[48]) || !FreeToHelp() || !MMESprayAssist.Enemy(owner,shotTarget,6400)
+        If !FreeToHelp() || !MMESprayAssist.Enemy(owner,shotTarget,6400)
             firing = false
             Return false
         EndIf

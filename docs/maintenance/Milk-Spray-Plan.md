@@ -1,6 +1,6 @@
 # Milk Spray casting and puddles
 
-**Local prototype · See [test notes](../../tools/spray-test/Testing.md)**
+**Original design notes.** For the current two-handed spells and three armor modes, see [Milk Magic testing](../../tools/spray-test/Testing.md).
 
 Milk Spray should leave a trail wherever the stream lands. When the stream stops, the caster gets one normal leak request. A dry cast does neither.
 

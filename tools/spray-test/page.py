@@ -115,10 +115,29 @@ m = replace(m,'    Pages[6] =','    Pages[5] = MMELocalization.Text("Milk Spray"
 m = replace(m,'Event OnPageReset(String page)','Int[] sprayIDs\nBool sprayPage\nInt sprayArmorMenu\nEvent OnPageReset(String page)\n    sprayPage = false')
 m = replace(m,'    ElseIf page == Pages[4]','    ElseIf page == Pages[5]\n        DrawSpray()\n    ElseIf page == Pages[4]')
 player = (source/'MMEAlertsController.psc').read_text(encoding='utf-8-sig')
+player = replace(player,'Function DisableController()', 'Function DisableController()\n    MMESprayWardrobe.Refresh(true)')
 player = replace(player,'        MMEDwemerAttachment.ReportLegacy()', '        MMESpraySettings.Sync()\n        MMEDwemerAttachment.ReportLegacy()')
-player = replace(player,'        MMEArmorFamiliarity.Observe(nearbyActors)','        MMEArmorFamiliarity.Observe(nearbyActors)\n        MMESprayRoster.Refresh()')
+player = replace(player,'        MMEReactionAnimation.RestorePlayerMovementIfNeeded(Game.GetPlayer(), "native load event")', '''        MMEReactionAnimation.RestorePlayerMovementIfNeeded(Game.GetPlayer(), "native load event")
+        If !IsExtensionsEnabled()
+            MMESprayWardrobe.Refresh(true)
+        EndIf''')
+player = replace(player,'    ; Re-apply the configurable stripping master toggle', '    MMESprayWardrobe.Refresh(true)\n    ; Re-apply the configurable stripping master toggle')
 player = replace(player,'    MMEAlertsSkyrimNet.SendMilkmaidCreated(candidate)','    MMEAlertsSkyrimNet.SendMilkmaidCreated(candidate)\n    If candidate != Game.GetPlayer() && MMESprayRoster.Wants(candidate) && MMESprayRoster.Eligible(candidate)\n        MMESprayRoster.Apply(candidate,true)\n    EndIf')
-player = replace(player,'    Float afterArmor = 0.0','    MMESprayRoster.Observe(nearbyActors)\n    Float afterArmor = 0.0')
+player = replace(player,'    If scanTime >= NextOutfitRecheck || NextOutfitRecheck > scanTime + 15.0', '''    Bool checkRoster = scanTime >= NextOutfitRecheck || NextOutfitRecheck > scanTime + 15.0
+    If checkRoster''')
+# Keep threshold reactions ahead of companion maintenance.
+player = replace(player,'    ; Prompt maintenance can take several seconds in a crowd.', '''    Float magicStart
+    If measure
+        magicStart = Utility.GetCurrentRealTime()
+    EndIf
+    If checkRoster
+        MMESprayRoster.Refresh()
+    EndIf
+    MMESprayRoster.Observe(nearbyActors)
+    If measure && MMELog.Elapsed(scanTime, activeStart, scanSession) >= 0.0
+        MMELog.MasterDiagnostic("[Milk Magic] room seconds=" + (Utility.GetCurrentRealTime() - magicStart) + " | refresh=" + checkRoster)
+    EndIf
+    ; Prompt maintenance can take several seconds in a crowd.''')
 player += '\n' + Path(__file__).with_name('voice.inc').read_text(encoding='utf-8')
 (out/'MMEAlertsController.psc').write_text(player,encoding='utf-8')
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
