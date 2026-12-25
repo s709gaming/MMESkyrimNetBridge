@@ -20,9 +20,9 @@
 {% set is_hit = isValidActor(triggeringEvent.targetActor) and (lance or contains(event_text, " with Milk Spray (") or aid) %}
 {% else if triggeringEvent.type == "direct_narration" and existsIn(triggeringEvent, "targetActor") and isValidActor(triggeringEvent.targetActor) %}
 {% set fact = format_event(triggeringEvent, "verbose") %}
-{% set lance = contains(fact, "One high-pressure burst of milk from ") and contains(fact, "'s breasts hits ") %}
-{% set aid = contains(fact, " casts Milk Aid. A quick burst of breast milk hits ") %}
-{% set directed = lance or aid or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts hit ")) %}
+{% set lance = contains(fact, "A high-pressure burst of milk from ") and contains(fact, "'s breasts ") %}
+{% set aid = contains(fact, "A burst of breast milk from ") and (contains(fact, " heals ") or contains(fact, " brings ")) %}
+{% set directed = lance or aid or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts ")) %}
 {% endif %}
 {% if (is_cast or is_hit or directed) and existsIn(triggeringEvent, "originatingActor") and isValidActor(triggeringEvent.originatingActor) %}
 {% set source_id = triggeringEvent.originatingActor %}
@@ -31,121 +31,95 @@
 {% if directed %}
 {% set subject = triggeringEvent.originatingActor %}
 {% set source_id = triggeringEvent.targetActor %}
-{# A queued reply can outlive the cast. Read the result from the original fact. #}
-{% if contains(fact, "back on both feet.") %}
+{# A queued reply can outlive the cast. Read its original outcome. #}
+{% if contains(fact, "back from the brink of death.") %}
 {% set outcome = 5 %}
-{% else if contains(fact, "scalding milk burns") %}
+{% else if contains(fact, "'s breasts blast ") or contains(fact, "'s breasts blasts ") %}
 {% set outcome = 3 %}
-{% else if contains(fact, "milk heals") %}
-{% if contains(fact, "in battle.") %}
+{% else if contains(fact, "'s wounds mid-battle.") %}
 {% set outcome = 2 %}
-{% else %}
+{% else if contains(fact, "'s wounds.") %}
 {% set outcome = 4 %}
-{% endif %}
-{% else if contains(fact, "playful splash") %}
+{% else if contains(fact, "in a playful splash.") %}
 {% set outcome = 1 %}
 {% endif %}
-{% else %}
-{% if not lance %}
+{% else if not lance %}
 {% set spray = papyrus_util("GetIntValue", source_id, "MME.Spray.Active", 0) %}
 {% if spray > 0 and papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0) == spray %}
 {% set outcome = papyrus_util("GetIntValue", subject, "MME.Spray.Result", 0) %}
 {% endif %}
 {% endif %}
 {% endif %}
-{% endif %}
 {% set caster = get_name(source_id) %}
 {% set casting = npc.UUID == source_id %}
-{% if not directed and source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) > 0 %}
+{% set blocked = not directed and source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) > 0 %}
+{% if blocked %}
 {{ caster }} couldn't fire the milk spell. Nobody was hit.
-{% if casting %}
-You tried to cast it. Make light of your mishap.
-{% else %}
-You witnessed the failed cast. Tease {{ caster }} about the mishap.
-{% endif %}
 {% else if is_cast %}
 {% if lance %}
-One high-pressure burst of milk shoots from {{ caster }}'s breasts.
-{% else %}
-{% if aid %}
+A high-pressure burst of milk shoots from {{ caster }}'s breasts.
+{% else if aid %}
 {{ caster }} casts Milk Aid, a quick burst of breast milk meant to heal.
 {% else %}
 {{ caster }} casts Milk Spray. Milk streams from both breasts.
 {% endif %}
-{% endif %}
-{% if casting %}
-You cast it. Make a cheeky remark about your magic.
-{% else %}
-You see {{ caster }} casting. Joke about the magic itself.
-{% endif %}
 {% else %}
 {% set recipient = get_name(subject) %}
+{# Direct narration already supplied the fact. Ordinary hits need it here. #}
 {% if not directed %}
 {% if lance %}
-One high-pressure burst of milk from {{ caster }}'s breasts hits {{ recipient }}.
+A high-pressure burst of milk from {{ caster }}'s breasts hits {{ recipient }}.
+{% else if aid %}
+{% if outcome == 5 %}
+A burst of breast milk from {{ caster }} brings {{ recipient }} back from the brink of death.
+{% else if outcome == 2 %}
+A burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds mid-battle.
+{% else if outcome == 4 %}
+A burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds.
 {% else %}
-{% if aid %}
 {{ caster }} hits {{ recipient }} with a burst of breast milk meant to heal.
+{% endif %}
+{% else if outcome == 3 %}
+Twin jets of milk from {{ caster }}'s breasts blast {{ recipient }}.
+{% else if outcome == 2 %}
+Twin jets of milk from {{ caster }}'s breasts heal {{ recipient }}'s wounds mid-battle.
+{% else if outcome == 4 %}
+Twin jets of milk from {{ caster }}'s breasts heal {{ recipient }}'s wounds.
+{% else if outcome == 1 %}
+Twin jets of milk from {{ caster }}'s breasts hit {{ recipient }} in a playful splash.
 {% else %}
 Twin jets of milk from {{ caster }}'s breasts hit {{ recipient }}.
 {% endif %}
 {% endif %}
-{% if outcome == 5 %}
-The milk gets {{ recipient }} back on both feet.
-{% else if outcome == 3 %}
-The scalding milk burns {{ recipient }}.
-{% else if outcome == 2 %}
-The milk heals {{ recipient }} in battle.
-{% else if outcome == 4 %}
-The milk heals {{ recipient }}'s wounds.
-{% else if outcome == 1 %}
-It's a playful splash of fresh milk, just for fun.
-{% endif %}
 {% endif %}
 {% if casting %}
-{% if lance %}
-You splashed {{ recipient }} with one burst of breast milk.
-{% else if aid %}
-You gave {{ recipient }} Milk Aid.
+{% if blocked %}
+Make light of your failed cast.
 {% else %}
-You sprayed {{ recipient }}.
+Enjoy the absurdity of your own unconventional magic.
 {% endif %}
+{% else if blocked or is_cast %}
+React with amusement to the spectacle unfolding before you.
 {% else if npc.UUID == subject %}
-{% if lance %}
-You got a sudden burst of breast milk from {{ caster }}.
-{% else if aid %}
-{{ caster }} gave you Milk Aid.
-{% else %}
-You were sprayed by {{ caster }}. Reply to {{ caster }}.
-{% endif %}
 {% if outcome == 5 %}
-Joke about what just saved your life.
+React to the delicious irony of what just saved your life.
+{% else if outcome == 3 and lance %}
+React to the absurd power of such an unconventional weapon.
 {% else if outcome == 3 %}
-Give {{ caster }} a witty comeback about the absurd sting of hot milk.
+React to the pain and indignity of being attacked with breast milk.
 {% else if outcome == 2 %}
-Find the absurdity in being healed this way mid-battle.
+Respond with amused appreciation for {{ caster }}'s unusual battlefield medicine.
 {% else if outcome == 4 %}
-Joke about the unexpected medicinal benefits.
+Respond warmly to {{ caster }}'s rather personal brand of medicine.
 {% else if outcome == 1 %}
-Laugh along and tease {{ caster }} playfully.
+Respond to {{ caster }} with good humor and a little mischief.
 {% else %}
-React to the surprise of getting sprayed.
+React to the surprise of getting sprayed by {{ caster }}.
 {% endif %}
 {% else %}
-{% if lance %}
-You witnessed {{ caster }} splash {{ recipient }} with one burst of breast milk.
-{% else if aid %}
-You witnessed {{ caster }} give {{ recipient }} Milk Aid.
-{% else %}
-You witnessed {{ caster }} spray {{ recipient }}.
+React with amusement to the spectacle unfolding before you.
 {% endif %}
-{% endif %}
-{% endif %}
-{% if outcome == 1 %}
-Join in the mischief with one warm, cheeky joke.
-{% else %}
-Give one short, in-character quip about the absurdity of the milk. Innocent at first glance, cheeky on second thought.
-{% endif %}
+Stay in character. Keep it brief and playful. Find a fresh way to make someone chuckle, with innocent words and delightfully naughty implications.
 {% endif %}
 {% endif %}
 {% endif %}

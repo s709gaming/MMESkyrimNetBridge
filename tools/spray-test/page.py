@@ -237,7 +237,7 @@ settings += '    Return values\nEndFunction\n'
 bridge = (source/'MMEAlertsSkyrimNet.psc').read_text(encoding='utf-8-sig')
 # Only the test plugin includes milk spells. Keep each Maid's existing lore and custom edits.
 maid_lore = 'Return MMENarrationText.Text("Lore", "milkmaid_lore", "actor", ResolveActorName(participant, "The Milk Maid"))'
-bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- Milk Maids can squeeze their breasts and spray milk to heal allies, scald enemies, or simply cause mischief."')
+bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- Milk Maids can squeeze their breasts and spray milk to heal allies, blast enemies, or simply cause mischief."')
 (out/'MMEAlertsSkyrimNet.psc').write_text(bridge+'\n'+Path(__file__).with_name('outcome.inc').read_text(), encoding='utf-8')
 
 # Keep the optional Magelight roster independent of the release build.

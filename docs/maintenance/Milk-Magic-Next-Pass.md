@@ -75,15 +75,15 @@ A trained NPC can help a living ally back to their feet. A successful rescue sta
 
 - A cast alone tells witnesses what was fired. Only a confirmed hit names a recipient. Report healing after health rises, damage after health falls and a rescue after the patient gets up.
 - Distinguish a sustained Milk Spray stream, a single high-pressure Milk Lance shot and a short Milk Aid burst. Use the actual caster and recipient, including when the player is the recipient.
-- Example Spray fact — “Lydia hits the bandit with Milk Spray, a continuous stream of breast milk. The scalding milk burns the bandit.”
+- Example Spray fact — “Twin jets of milk from Lydia’s breasts blast the bandit.”
 - Keep **Milk Lance** as the spell name in game. In MME's SkyrimNet cast, hit and memory text, describe the milk directly. Replace weapon metaphors in speaker cues too. Use the same wording for player and NPC casts.
-- Cast only — “One high-pressure burst of milk shoots from Lydia’s breasts.”
-- Confirmed damage — “One high-pressure burst of milk from Lydia’s breasts scalds the bandit.”
-- Confirmed healing — “One high-pressure burst of milk from Alex’s breasts hits Lydia and heals her wounds.” Use the player's actual name in game.
-- Update the direct narration check alongside the new facts. It currently looks for “fired Milk Lance at”. Preserve spell ID and raw hit detection. Inspect the final prompt for any separate SkyrimNet event text that still suggests a physical weapon.
-- Example rescue fact — “Lydia casts Milk Aid. A burst of breast milk gets Erik back on both feet.”
+- Cast only — “A high-pressure burst of milk shoots from Lydia’s breasts.”
+- Confirmed damage — “A high-pressure burst of milk from Lydia’s breasts blasts the bandit.”
+- Confirmed healing — “A high-pressure burst of milk from Alex’s breasts heals Lydia’s wounds.” Use the player's actual name in game.
+- Match queued replies to their original facts, even if another cast has started. Preserve spell ID and raw hit detection. Inspect the final prompt for any separate SkyrimNet event text that still suggests a physical weapon.
+- Example rescue fact — “A burst of breast milk from Lydia brings Erik back from the brink of death.”
 - Give the caster, recipient or witness one short cue for their perspective. Use Disney-style double meanings. The surface joke should work on its own, with a cheeky second meaning for adults. Avoid explicit vocabulary and canned punchlines.
-- Suggested direction — “Play up the absurdity of the milk with one silly, in-character quip. Innocent at first glance, cheeky on second thought.”
+- Shared direction — “Stay in character. Keep it brief and playful. Find a fresh way to make someone chuckle, with innocent words and delightfully naughty implications.”
 - **Check the enemy response path.** The recent Lydia-to-bandit log contained the damage fact. The custom humor cue was visible for healing but unconfirmed for the bandit. Inspect the final prompt sent to each speaker. If the cue is missing, fix the routing without adding a second request.
 
 ## Notification drafts

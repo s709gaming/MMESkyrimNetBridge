@@ -29,7 +29,12 @@ cue = cue.replace('exists("triggeringEvent")', 'true')
 rendered = 0
 
 
-def render(speaker, kind, source, target, data, mode=None):
+tone = 'Stay in character. Keep it brief and playful. Find a fresh way to make someone chuckle, with innocent words and delightfully naughty implications.'
+cast_line = 'Enjoy the absurdity of your own unconventional magic.'
+watch_line = 'React with amusement to the spectacle unfolding before you.'
+
+
+def render(speaker, kind, source, target, data, mode=None, template=cue):
     global rendered
     event = dict(type=kind, originatingActor=int(source['uuid'], 16),
                  targetActor=int(target['uuid'], 16), data=data)
@@ -37,61 +42,100 @@ def render(speaker, kind, source, target, data, mode=None):
     prefix = ('{% set triggeringEvent = ' + json.dumps(event) + ' %}\n'
               '{% set render_mode = "' + mode + '" %}\n')
     body = preview('render-template-preview',
-                   dict(actorUUID=speaker['uuid'], content=prefix + cue))['renderedContent'].strip()
-    assert 'Milk Lance' not in body and 'weapon' not in body and "'s breast hits" not in body, body
+                   dict(actorUUID=speaker['uuid'], content=prefix + template))['renderedContent'].strip()
+    assert not any(w in body for w in ('Milk Lance', 'scald', 'burn', 'hot milk', "'s breast hits")), body
+    if body:
+        assert body.count(tone) == 1, body
     rendered += 1
     return body
+
+
+def check_role(text, expected):
+    assert expected in text, text
+    assert (cast_line in text) == (expected == cast_line), text
+    assert (watch_line in text) == (expected == watch_line), text
+
+
+# Simulate a confirmed hit in the preview without editing actor storage.
+def hit_state(code, ticket=12):
+    return (cue.replace('papyrus_util("GetIntValue", source_id, "MME.Spray.Active", 0)', '12')
+            .replace('papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0)', str(ticket))
+            .replace('papyrus_util("GetIntValue", subject, "MME.Spray.Result", 0)', str(code)))
 
 
 for caster, patient, witness in [(player, first, second), (first, second, player), (second, player, first)]:
     who, whom = caster['name'], patient['name']
     hit = dict(aggressor=who, target=whom, weapon_id=weapon, projectile_id=0, flags=[])
-    observed = f'You witnessed {who} spray {whom}'
-    received = f'You were sprayed by {who}'
-    for actor, role in [(caster, f'You sprayed {whom}'), (patient, received), (witness, observed)]:
-        text = render(actor, 'hit', caster, patient, hit)
-        assert role in text and not any(x in text for x in ('burns', 'heals', 'playful splash')), text
     for number in (4, 33, 34, 40, 42):
         spell = dict(spell_editor_id=f'MMESpraySpell{number}')
-        for actor, role in [(caster, 'You cast it'), (witness, f'You see {who} casting')]:
+        for actor, role in [(caster, cast_line), (witness, watch_line)]:
             text = render(actor, 'spell_cast', caster, patient, spell)
-            assert role in text and whom not in text, text
+            check_role(text, role)
+            assert who in text and whom not in text, text
             assert ('meant to heal' in text) == (number == 34), text
             assert ('high-pressure' in text) == (number in (40, 42)), text
             assert ('both breasts' in text) == (number in (4, 33)), text
-            assert 'scalding milk burns' not in text and 'milk heals' not in text, text
-    for fact, tone in [("It's a playful splash of fresh milk, just for fun.", 'playfully'),
-                       (f'The milk heals {whom} in battle.', 'mid-battle'),
-                       (f"The milk heals {whom}'s wounds.", 'medicinal'),
-                       (f'The scalding milk burns {whom}.', 'witty comeback')]:
-        data = dict(narration=f"Twin jets of milk from {who}'s breasts hit {whom}. {fact}")
-        reply = render(patient, 'direct_narration', patient, caster, data)
-        aside = render(witness, 'direct_narration', patient, caster, data)
-        assert received in reply and tone in reply and observed not in reply, reply
-        assert observed in aside and tone not in aside, aside
-        assert ('warm, cheeky joke' in reply) == ('playful splash' in fact), reply
-        data = dict(narration=f"One high-pressure burst of milk from {who}'s breasts hits {whom}. {fact}")
-        for actor, role in [(caster, f'You splashed {whom}'), (patient, f'You got a sudden burst of breast milk from {who}'), (witness, f'You witnessed {who} splash {whom}')]:
-            text = render(actor, 'direct_narration', patient, caster, data)
-            assert role in text and (tone in text) == (actor == patient), text
 
-    for form, marker in [(weapon+36, 'high-pressure'), (weapon+38, 'high-pressure'), (weapon+30, 'meant to heal')]:
-        sample = render(patient, 'hit', caster, patient, dict(hit, weapon_id=form))
-        assert marker in sample, sample
-        assert not any(x in sample for x in ('burns', 'heals', 'playful splash', 'back on both feet')), sample
-    splash = dict(narration=f"Twin jets of milk from {who}'s breasts hit {whom}. It's a playful splash of fresh milk, just for fun.")
-    sample = render(caster, 'direct_narration', patient, caster, splash)
-    assert f'You sprayed {whom}' in sample and 'warm, cheeky joke' in sample, sample
-    healed = dict(narration=f"{who} casts Milk Aid. A quick burst of breast milk hits {whom}. The milk heals {whom}'s wounds.")
-    sample = render(patient, 'direct_narration', patient, caster, healed)
-    assert f'{who} gave you Milk Aid' in sample and 'medicinal' in sample, sample
-    aid = dict(narration=f"{who} casts Milk Aid. A quick burst of breast milk hits {whom}. The milk gets {whom} back on both feet.")
-    for actor, role in [(caster, f'You gave {whom} Milk Aid'), (patient, 'saved your life'), (witness, f'You witnessed {who} give {whom} Milk Aid')]:
-        sample = render(actor, 'direct_narration', patient, caster, aid)
-        assert role in sample and 'medicinal' not in sample, sample
+    spray = f"Twin jets of milk from {who}'s breasts"
+    lance = f"A high-pressure burst of milk from {who}'s breasts"
+    aid = f"A burst of breast milk from {who}"
+    directions = {
+        1: f"Respond to {who} with good humor and a little mischief.",
+        2: f"Respond with amused appreciation for {who}'s unusual battlefield medicine.",
+        3: "React to the pain and indignity of being attacked with breast milk.",
+        4: f"Respond warmly to {who}'s rather personal brand of medicine.",
+        5: "React to the delicious irony of what just saved your life.",
+    }
+    for offset, stem, results in [(0, spray, (1, 2, 3, 4)), (30, aid, (2, 4, 5)), (36, lance, (1, 2, 3, 4))]:
+        raw = dict(hit, weapon_id=weapon + offset)
+        end = '' if stem == spray else 's'
+        facts = {1: f'{stem} hit{end} {whom} in a playful splash.',
+                 2: f"{stem} heal{end} {whom}'s wounds mid-battle.",
+                 3: f'{stem} blast{end} {whom}.',
+                 4: f"{stem} heal{end} {whom}'s wounds.",
+                 5: f'{stem} brings {whom} back from the brink of death.'}
+        for code in results:
+            direction = directions[code]
+            if stem == lance and code == 3:
+                direction = 'React to the absurd power of such an unconventional weapon.'
+            fact = facts[code]
+            for actor, role in [(caster, cast_line), (patient, direction), (witness, watch_line)]:
+                # A queued reply should still work after the live turn expires.
+                text = render(actor, 'direct_narration', patient, caster, dict(narration=fact))
+                check_role(text, role)
+                assert fact not in text and (direction in text) == (actor == patient), text
+            if stem != lance:
+                text = render(patient, 'hit', caster, patient, raw, template=hit_state(code))
+                assert fact in text and direction in text, text
 
+    for offset in (0, 30, 36, 38):
+        raw = dict(hit, weapon_id=weapon + offset)
+        text = render(patient, 'hit', caster, patient, raw)
+        assert who in text and whom in text and 'surprise' in text, text
+        assert not any(x in text for x in ('blast', 'wounds', 'playful splash', 'brink of death')), text
+        assert ('high-pressure' in text) == (offset in (36, 38)), text
+    for actor, role in [(caster, cast_line), (witness, watch_line)]:
+        text = render(actor, 'hit', caster, patient, hit, template=hit_state(3))
+        check_role(text, role)
+        assert f"{spray} blast {whom}." in text and directions[3] not in text, text
+    # A Lance hit must not borrow an unrelated Spray result on the same actor.
+    raw = dict(hit, weapon_id=weapon + 36)
+    text = render(patient, 'hit', caster, patient, raw, template=hit_state(2))
+    assert 'surprise' in text and 'wounds' not in text, text
+    stale = render(patient, 'hit', caster, patient, hit, template=hit_state(3, ticket=11))
+    assert 'surprise' in stale and 'blast' not in stale, stale
+
+blocked = cue.replace('papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0)', '1')
+for actor, expected in [(player, 'failed cast'), (second, watch_line)]:
+    text = render(actor, 'spell_cast', player, second, dict(spell_editor_id='MMESpraySpell4'), template=blocked)
+    assert expected in text and 'Nobody was hit.' in text and second['name'] not in text, text
+# A new blocked press cannot cancel an older queued reply.
+queued = dict(narration=f"Twin jets of milk from {player['name']}'s breasts blast {first['name']}.")
+text = render(first, 'direct_narration', first, player, queued, template=blocked)
+assert 'pain and indignity' in text and 'Nobody was hit.' not in text, text
 assert not render(patient, 'hit', caster, patient, hit, 'thoughts')
 assert not render(patient, 'hit', caster, patient, dict(hit, weapon_id=0))
 assert not render(patient, 'spell_cast', caster, patient, dict(spell_editor_id='Healing'))
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='An ordinary greeting.'))
+assert not render(patient, 'direct_narration', patient, caster, dict(narration='A burst of breast milk from a bottle spills.'))
 print(f'{rendered} SkyrimNet previews passed for three speakers, five outcomes and unrelated events.')

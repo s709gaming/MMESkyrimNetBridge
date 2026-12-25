@@ -236,21 +236,25 @@ assert 'MME.Spray.Cast", 0) == spray' in context and 'MME.Spray.Active' in conte
 assert 'npc.UUID == source_id' in context and 'npc.UUID == subject' in context
 cast, hit = context.split('{% set subject = triggeringEvent.targetActor %}')
 assert 'recipient' not in cast and 'MME.Spray.Result' not in cast
-assert 'You sprayed {{ recipient }}' in hit and 'You were sprayed by {{ caster }}' in hit
-assert 'You witnessed {{ caster }} spray {{ recipient }}' in hit
+assert 'Enjoy the absurdity of your own unconventional magic.' in hit
+assert 'React with amusement to the spectacle unfolding before you.' in hit
+assert context.count('Find a fresh way to make someone chuckle') == 1
 assert 'get_scene_context' not in context
 assert 'source_id = triggeringEvent.originatingActor' in context and ' with Milk Spray (' in context
 bridge=Path(__file__).with_name('outcome.inc').read_text()
-for code, detail in [(1,'playful splash'), (2,'in battle.'), (3,'scalding milk burns'), (4,'milk heals'), (5,'back on both feet')]:
+for code, detail in [(1,'playful splash'), (2,'wounds mid-battle.'), (3,' blast '), (4,"'s wounds."), (5,'back from the brink of death.')]:
     assert f'outcome == {code}' in hit and f'resultCode == {code}' in bridge
     assert detail in hit and detail in bridge
 assert bridge.count('DirectNarration(')==1 and bridge.count('RegisterShortLivedEvent(')==1
 assert 'If speak && resultCode >= 1 && resultCode <= 5' in bridge
-assert all('One high-pressure burst of milk from ' in s and 'fired Milk Lance at' not in s for s in (bridge,context))
+assert all('A high-pressure burst of milk from ' in s and 'fired Milk Lance at' not in s for s in (bridge,context))
 assert 'DirectNarration(fact, recipient, caster)' in bridge and 'fact, fact, 5000, caster, recipient' in bridge
 assert 'subject = triggeringEvent.originatingActor' in hit and 'source_id = triggeringEvent.targetActor' in hit
 assert 'Twin jets of milk from ' in bridge and 'Twin jets of milk from ' in context
-assert 'Tease' not in bridge and 'Reply to' not in bridge
+assert ' blasts ' in hit and ' blasts ' in bridge
+assert 'and lance' in hit and 'unconventional weapon' in hit and 'pain and indignity' in hit
+assert 'chuckle' not in bridge and 'Respond to' not in bridge and 'React to' not in bridge
+assert (root/'Scripts/MMEAlertsSkyrimNet.pex').read_bytes().find(b'back from the brink of death.') >= 0
 print('Verified optional cast, outcome and witness prompt guards')
 
 # Guard the local overlay against an old DLL, a hard Milk FX dependency or extra timers.
@@ -447,5 +451,11 @@ for kind in ['Aid','Spray','Burst','Playful']:
     assert 'MMESpray.Voice'+('Aid' if kind=='Aid' else 'Attack') in action
     assert 'is_in_combat' not in action and 'name: targetName' in action
 assert 'stream.RequestCast(target, kindCode)' in controller and 'empty && npc && aidCast && voiceAid' in control
-assert (gen/'MMEAlertsSkyrimNet.psc').read_text().count('Milk Maids can squeeze their breasts and spray milk') == 1
+generated = (gen/'MMEAlertsSkyrimNet.psc').read_text()
+assert generated.endswith(bridge)
+assert generated.count('Milk Maids can squeeze their breasts and spray milk to heal allies, blast enemies') == 1
+attack = (bundle/'actions/mmerequestmilkspray.yaml').read_text()
+assert 'blast a nearby enemy' in attack
+for text in (context, bridge, attack):
+    assert not any(word in text.lower() for word in ('scald', 'burn', 'hot milk'))
 print('Verified four SkyrimNet spell actions, Milk Maid lore and the voice-only aid exception')

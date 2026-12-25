@@ -246,12 +246,12 @@ that history.
 - A friendly splash (1) is playful. Actual healing outside combat uses outcome 4.
 - During combat only a measured health gain above regeneration gives healing (2).
   A full ally gets a contact fact (0) without a forced line.
-- A hostile adult (3) gets the scalding hit. Check actual damage with Target(0).
-- A confirmed Milk Aid rescue (5) mentions getting back up. Check a downed
+- A hostile adult (3) gets the blast description. Check actual damage with Target(0).
+- A confirmed Milk Aid rescue (5) mentions the brink of death. Check a downed
   patient who stays down as well. Neither a cast nor a health increase proves a rescue.
-- Check the final speaker prompt for the one-line humor cue. Look for “witty
-  comeback” on enemy hits, and “high-pressure burst of milk” on Lance casts
-  and hits. SkyrimNet's own raw event list may still name the equipped spell.
+- Check the final speaker prompt for the one-line humor cue. Check for “pain and
+  indignity” on hostile Spray and “absurd power” on hostile Lance. Both use
+  “blast” in the fact. Only the speaker prompt should mention a chuckle.
 - With narrate off (default), expect a five-second fact. With narrate on, the
   first eligible hit requests a reply from the recipient. Repeat inside the
   shared narrationDelay window (15 seconds by default, 5–60 in steps of 5).
