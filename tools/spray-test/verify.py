@@ -61,7 +61,14 @@ for name,school in [(b'MMESprayLance',22),(b'MMESprayLanceAttack',20)]:
     assert unpack_from('<I',data,offset+72)[0]==0x100082b
     assert unpack_from('<II',data,offset+80)==(1,2)
 offset=data.index(b'DATA',data.index(b'MMELanceJet\0'))+6
-assert unpack_from('<Ifff',data,offset)==(0x10001,0,64000,6400)
+# A visible missile at twice vanilla Firebolt speed. Never use instant flight.
+assert unpack_from('<HHfff',data,offset)==(0,1,0,5000,6400)
+assert unpack_from('<f',data,offset+52)[0]==0  # no impact force
+assert data.count(b'MMELance.nif\0') == 1
+burst = (root/'Meshes/MaMi/MMELance.nif').read_bytes()
+assert burst.count(rb'textures\effects\BloodStreams01.dds') == 2 and b'pStringyVomit' not in burst
+assert burst.count(pack('<ff',1100,140)) == burst.count(pack('<ff',.11,.015)) == 2
+assert burst.count(pack('<ff',1.28,180)) == 2 and burst.count(pack('<ff',0,180)) == 2
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
 assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices'}
@@ -121,7 +128,13 @@ for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
                 assert packed >> 12 == 3 and 2035 <= (packed & 0xfff) < 2047
                 source[at+3:at+5] = loop[at+3:at+5]
     walking = dict(steps(stance))
-    assert len(walking) == (18 if stance == 'Standing' else 20)
+    assert len(walking) == (52 if stance == 'Standing' else 27)
+    for hand in ('mlh','mrh'):
+        assert all(f'{hand}_{action}.hkx' in walking for action in ('precharge','chargeloop','readyloop'))
+    assert 'mlh_preready.hkx' in walking
+    if stance == 'Standing':
+        assert sum(name.startswith('magcast_') for name in walking) == 22
+        assert 'magic_sprintforward.hkx' in walking and 'mag_turnright180.hkx' in walking
     originals = movement_files(Path(sys.argv[2]), stance) if len(sys.argv) > 2 else None
     for name in walking:
         path = sub/name
@@ -140,7 +153,7 @@ for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
                 old_mask, lo, hi, _ = before[i]
                 assert raw[mask:mask+4] == original[old_mask:old_mask+4]
                 assert raw[begin:end] == original[lo:hi]
-        if stance == 'Standing':
+        if stance == 'Standing' or walking[name].startswith('XPMSE/'):
             alt = sub/'XPMSE'/('xpe0_' + name)
             expected.add(alt)
             assert alt.read_bytes() == raw
@@ -180,7 +193,7 @@ assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Stagger")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(56):
+for i in range(58):
     if i==2: continue
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
@@ -193,7 +206,7 @@ assert b'FireMilkLance' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
 assert b'SprayHands' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
 for export in (b'AimMilkAttack',b'MilkAttackResult',b'ProbeMilkHit',b'MilkHitReady',b'TakeMilkHit'):
     assert export in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
-print('Verified seven paired range variants, 55 controls and page routing')
+print('Verified seven paired range variants, 57 controls and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -234,7 +247,7 @@ assert rb'textures\milkfx\puddle.dds' in mesh.lower()
 assert b'decalpuddles.dds' not in mesh.lower()
 control = Path(__file__).with_name('MMESprayControl.psc').read_text()
 assert control.index('If !PrepareBody()') < control.index('Spend(0.1)')
-assert control.count('RegisterForSingleUpdate(') == 2
+assert control.count('RegisterForSingleUpdate(') == 4 and 'If sillyFight && !switching && !pending' in control
 assert 'room = None' not in control
 assert control.index('If !PrepareBody()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'owner.SetRestrained(true)' in control and 'owner.SetRestrained(false)' in control
@@ -243,13 +256,16 @@ assert control.count('deadline = firstJet + 3.1') == 2
 assert 'finished = tick >= deadline' in control and 'Min(tick,deadline) - firstJet - billedSeconds' in control
 assert 'Spend(delta,finished)' in control and 'elapsed -= periods * milkPeriod' in control
 assert 'owner.AddToFaction(helperPose)' in control and 'owner.RemoveFromFaction(helperPose)' in control
-assert 'If mending || !active' in control and 'MMESprayAssist.Claim(target)' in control
+assert 'If mending || !active' in control and 'MMESprayAssist.Claim(target,sillyFight)' in control
 assert control.count('Burst(aim,maid)') == 1
 aiming = Path(__file__).with_name('MMESprayAssist.psc').read_text()
 assert 'HasLOS(' not in aiming.split('Actor Function Pick(')[0]
 assert 'caster.HasLOS(ally)' in aiming and 'caster.HasLOS(p)' in aiming
 assert control.index('owner.SetAngle(') < control.index('MMESprayAssist.Probe(owner,aim,') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'If intended && struck != intended' in aiming
+retry = control.split('Bool Function StartStream(')[1].split('EndFunction')[0]
+assert retry.index('If checkCover') < retry.index('MMESprayAssist.Probe(owner,target,reach,false) != target') < retry.index('checkCover = false') < retry.index('assisting = true')
+assert control.index('MMESprayAssist.Probe(owner,aim,') < control.index('checkCover = true') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'nextHeal = now + delay' in control and 'MMESprayAssist.Delay(options[19],options[54])' in control
 assert 'MMESpray.RescueUntil' in control and 'ConfirmRescue()' in control
 assert 'outcome == 4' in context and 'MMESpraySpell34' in context
@@ -258,7 +274,7 @@ assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 56' in control and 'now + options[16]' in control
+assert 'options.Length != 58' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
@@ -289,13 +305,16 @@ assert 'now >= reportAt[slot]' in hit and '!reportAt ||' in control
 assert hit.index('reportAt[slot] = now') < hit.index('PlacePatch(') < hit.index('Publish(')
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
 assert control.index('PlacePatch(target') < control.index('If target.IsHostileToActor')
+wardrobe = control.split("Bool Function PrepareBody()")[1].split("Function Block(")[0]
+assert wardrobe.index("MMESprayWardrobe.Check") < wardrobe.index("If !reasonCode") < wardrobe.index('StorageUtil.GetIntValue(owner,"MMESpray.Strip",1)') < wardrobe.index("owner.UnequipItem")
 print('Verified spray placement, wardrobe, reaction timing and leak handoff')
 
 assert 'MMESpraySpell33' in context and 'source_id, "MME.Spray.Active"' in context
 assert 'MMESprayRoster.Observe(nearbyActors)' in (gen/'MMEAlertsController.psc').read_text()
 view = next(root.rglob('index.html')).read_text()
 ui = (gen/'MMEMaidRosterUI.psc').read_text()
-assert all(k in ui and k in view for k in ('spray_on','spray_off','aid_on','aid_off'))
+assert all(k in ui and k in view for k in ('spray_on','spray_off','aid_on','aid_off','silly_on','silly_off','silly_default','strip_on','strip_off','strip_default'))
+assert 'StorageUtil.GetIntValue(candidate,"MMESpray.Strip",1)' in ui
 assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
 assert 'StartAttackDelay(false)' in control
@@ -308,14 +327,26 @@ assert control.count('MMEExtensionsNative.SprayImpact(') == 4
 assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
 assert 'MMESpray.staggerDelay", 15)' in settings and 'MMESpray.stagger", 1)' in settings
+assert 'WatchMilkCombat'.encode() in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert control.count('CountCast("') == 3 and 'CountCast(' not in spend
+assert 'used < options[56]' in control and 'GetCombatState() != 0' in control
+assert 'support || !owner.IsInCombat()' in assist and 'MMESprayRoster.Duty(owner) != 2' in lance
+assert 'holding && battleCast' in control and 'sillyFight && !battleCast' in control
+assert 'RegisterForModEvent("MMEExt_CombatChanged","PlayerCombat")' in control and 'If !Game.GetPlayer().IsInCombat() || active || pending' in control
+assert 'MMESprayRoster.Duty(caster) == 1' in aiming and 'support && !MMESprayRoster.CanHeal(owner)' in control
+assert 'If !sillyFight && ((empty' in control and 'staminaCost = 0' in control
+assert 'If sillyFight\n            cost = 0' in lance
+assert 'StorageUtil.SetFloatValue(patient,"MMESpray.AidUntil",nextHeal)' in control
+assert 'If !rapid && StorageUtil.GetIntValue(patient,"MMESpray.AidSession"' in aiming
+assert 'RescueUntil' in aiming and 'GetNoBleedoutRecovery' in aiming
 print('Verified NPC controller, spell teaching, per-caster prompts and XP settings')
 
 # Check all three consumers against the same indices and legacy saves.
 import json
 import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
-assert len(set(keys)) == len(keys) == 56
-assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage'.split()
+assert len(set(keys)) == len(keys) == 58
+assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly'.split()
 assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
 assert keys[22:33] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
 assert 'If amount != -1 && !Write(i, amount)' in settings
@@ -333,7 +364,7 @@ assert 'ReadOptions()' not in consider and 'CanHeal(owner)' in consider and 'Can
 assert '"{2} /s", OPTION_FLAG_DISABLED' in page
 assert 'now >= nextHeal' in assist and 'now < nextAssist' in assist
 assert 'GetDistance(enemy) > reach' in assist and '7.68' in assist
-assert control.index('If (aidCast && !options[30])') < control.index('If !PrepareBody()')
+assert control.index('(aidCast && !options[30])') < control.index('If !PrepareBody()')
 assert 'BurstAmount(level,options[31],options[32])' in control
 assert control.index('owner != Game.GetPlayer() || !options[30]') < control.index('target.RestoreActorValue("Health", healPower')
 draw = page.split('Function DrawSpray()')[1]

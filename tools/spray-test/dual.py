@@ -4,7 +4,7 @@ from struct import pack, unpack_from
 
 SOURCE = '85e479162b861e08cd717824f8ce8577ba7931260ab7991a6bb94f66ef636359'
 
-def twin_stream(data, left=0.0, spacing=18.0, reach=1.0):
+def twin_stream(data, left=0.0, spacing=18.0, reach=1.0, burst=False):
     # Block indices below belong only to this texture-fixed Martial Milk mesh.
     if sha256(data).hexdigest() != SOURCE:
         raise ValueError("Expected Martial Milk 0.1.1 texture-fixed stream mesh")
@@ -84,5 +84,19 @@ def twin_stream(data, left=0.0, spacing=18.0, reach=1.0):
             value = unpack_from('<f', blocks[emitter], offset)[0]
             assert value in (2000,1404)
             blocks[emitter][offset:offset+4] = pack('<f', value * reach)
+    if burst:
+        # A Lance travels up to 6400 / 5000 = 1.28 seconds. Start both strips
+        # together and leave a short, dense trail behind the moving missile.
+        for node, controller, rate, visibility, alpha, emitter in (
+                (96,35,47,49,51,104), (114,59,71,73,75,122)):
+            blocks[node][28:64] = pack('<9f',1,0,0, 0,0,-1, 0,1,0)
+            blocks[controller][10:14] = pack('<f',0)
+            blocks[rate][12:16] = pack('<f',180)
+            blocks[rate][24:32] = pack('<ff',1.28,180)
+            blocks[rate][40:44] = pack('<f',1.33)
+            blocks[visibility][13:17] = pack('<f',1.33)
+            blocks[alpha][24:28] = pack('<f',1.28)
+            blocks[emitter][13:21] = pack('<ff',1100,140)
+            blocks[emitter][61:69] = pack('<ff',.11,.015)
     tables = pack(f'<{count}H{count}I', *types, *map(len, blocks))
     return data[:table] + tables + data[table+len(tables):start] + b''.join(blocks) + data[pos:]

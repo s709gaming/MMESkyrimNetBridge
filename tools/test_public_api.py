@@ -130,7 +130,9 @@ class Followers(unittest.TestCase):
                    MMEActorAssignment=NS(ValidateRole=lambda who, milk: "" if who else "invalid_actor"),
                    MMEExtensionsNative=NS(FollowerFacts=lambda who, joining: 1),
                    MMEFollowerCompatibility=NS(Owner=lambda who, flags: {1: "mme", 5: "nff", 65: "sever"}[flags]),
-                   Workers=[None] * 20, Owners=[""] * 20, Sandbox=[None] * 20, Gates=[NS(GetValueInt=lambda: 1)] * 20,
+                   Workers=[None] * 20, WorkHold=[0] * 20, Owners=[""] * 20, Sandbox=[None] * 20, Gates=[NS(GetValueInt=lambda: 1)] * 20,
+                   MMEWorkHandoff=NS(Active=lambda who, token, owner: {9: "sever", 10: "nff"}.get(token) == owner,
+                                     Supported=lambda provider: provider in ("sever", "nff")),
                    MovementGate=NS(GetValueInt=lambda: 1), DistanceMode=1, Expected=list(range(20)),
                    CanInvite=lambda who: "no_sight")
         for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"),
@@ -179,7 +181,7 @@ class Followers(unittest.TestCase):
                    Game=NS(GetFormFromFile=lambda *_: object()), OrderFacts=lambda *_: 1, DutyBlock=lambda *_: "",
                    MMEFollowerCompatibility=NS(Owner=lambda *_: "mme", PauseReason=lambda *_: ""),
                    MMEArmorScript=NS(HasDeviousHeavyBondage=lambda who: False))
-        exec(translate("CheckInvitation", "who,dialogue,member,vacancy", source), env)
+        exec(translate("CheckInvitation", "who,dialogue,member,vacancy,work=False", source), env)
         exec(translate("CanInvite", "who,dialogue=False", source), env)
         invite = env["CanInvite"]
         who = NS(Is3DLoaded=lambda: True, HasKeyword=lambda _: True)
@@ -192,6 +194,9 @@ class Followers(unittest.TestCase):
         self.assertEqual("", invite(who))
         env["MMEFollowerCompatibility"].Owner = lambda *_: "nff"
         self.assertEqual("external", invite(who))
+        self.assertEqual("", env["CheckInvitation"](who, False, 0, 19, True))
+        env["MMEFollowerCompatibility"].Owner = lambda *_: "teammate"
+        self.assertEqual("external", env["CheckInvitation"](who, False, 0, 19, True))
 
     def test_stale_vacancy_never_displaces_another_maid(self):
         api = self.public_api()
@@ -201,7 +206,7 @@ class Followers(unittest.TestCase):
         self.roster[vacancy[0]].occupant = other
         self.env.update(OrderFacts=lambda *_: 1, DutyBlock=lambda *_: "")
         source = (SCRIPTS / "MMEActorManager.psc").read_text()
-        exec(translate("ClaimSlot", "who,rev,dialogue,i", source), self.env)
+        exec(translate("ClaimSlot", "who,rev,dialogue,i,work=False", source), self.env)
         for slot in (vacancy[0], -1, len(self.roster)):
             self.assertEqual("stale", self.env["ClaimSlot"](who, 1, False, slot))
         self.assertIs(other, self.roster[vacancy[0]].occupant)
@@ -233,9 +238,9 @@ class Followers(unittest.TestCase):
                     pending = dialogue and outcome in ("working", "waiting")
                     self.assertIs(env["DialogueActor"], who if pending else None)
                     self.assertFalse(env["Writing"])
-                    env["CheckInvitation"].assert_called_once_with(who, False, 0, 2)
-                    env["ClaimSlot"].assert_called_once_with(who, 1, False, 2)
-                    env["ApplyDuty"].assert_called_once_with(2, who, True, 1, dialogue, work, True)
+                    env["CheckInvitation"].assert_called_once_with(who, False, 0, 2, work)
+                    env["ClaimSlot"].assert_called_once_with(who, 1, False, 2, work)
+                    env["ApplyDuty"].assert_called_once_with(2, who, True, 1, dialogue, work, True, True)
                     if outcome in ("working", "waiting"):
                         calls.storage.SetIntValue.assert_called_once_with(who, "MMEExt.FollowSlot", 2)
                         calls.publish.assert_called_once_with(2, who, "mme")
@@ -291,8 +296,11 @@ class Followers(unittest.TestCase):
                 self.assertEqual("external", api.GetFollowerOrderState(who))
                 api.Owners[2] = provider
                 self.assertEqual("external", api.GetFollowerOrderState(who))
+                api.WorkHold[2] = 9 if provider == "sever" else 10
+                self.assertEqual("work", api.GetFollowerOrderState(who))
                 api.MMEExtensionsNative.FollowerFacts = lambda *_: 1
                 self.assertEqual("external", api.GetFollowerOrderState(who))
+                api.WorkHold[2] = 0
                 api.Owners[2] = "mme"
                 self.assertEqual("work", api.GetFollowerOrderState(who))
 
@@ -556,6 +564,102 @@ class Followers(unittest.TestCase):
         env["Tick"]()
         gate.SetValue.assert_called_once_with(0)
         env["Reconcile"].assert_called_once_with(1, env["TimedActor"], None)
+
+
+class WorkHandoff(unittest.TestCase):
+    def setUp(self):
+        self.maid = Mock()
+        self.maid.IsDeleted.return_value = False
+        self.maid.Is3DLoaded.return_value = True
+        self.maid.GetAV.return_value = 0
+        self.maid.SetAV.side_effect = lambda _, value: setattr(self.maid.GetAV, "return_value", value)
+        self.seat = Mock(isWaiting=False, waitTime=0)
+        self.seat.GetID.return_value = 11
+        self.env = dict(Math=NS(LogicalAnd=lambda a, b: a & b), Game=NS(GetModByName=lambda _: 0),
+                        StorageUtil=Memory(), Utility=Mock(), MMEExtensionsNative=Mock(), ActorUtil=Mock(),
+                        MMELog=Mock(), MMEWorkSever=Mock(), MMEFollowerCompatibility=Mock(),
+                        NetherSlot=Mock(return_value=self.seat))
+        self.env["MMEFollowerCompatibility"].Owner.return_value = "nff"
+        source = (SCRIPTS / "MMEWorkHandoff.psc").read_text().replace("FollowerAliasScript member", "Actor member")
+        source = source.replace('actor=" + who)', 'actor=" + str(who))')
+        for name, args in [("Matches", "token,owner"), ("Active", "who,token,owner"), ("Check", "who,token,owner"),
+                           ("Begin", "who,owner,temporary"), ("Finish", "who,token,localWork")]:
+            exec(translate(name, args, source), self.env)
+
+    def test_nff_rearmed_unload_timer_does_not_replace_the_original_deadline(self):
+        self.maid.GetAV.return_value = 1
+        self.seat.isWaiting, self.seat.waitTime = True, 12.5
+        self.env["Utility"].GetCurrentGameTime.return_value = 10
+        token = self.env["Begin"](self.maid, "nff", True)
+        self.assertEqual(token, 382)
+        self.assertFalse(self.seat.isWaiting)
+        self.maid.Is3DLoaded.return_value = False
+        self.seat.isWaiting, self.seat.waitTime = True, 14
+        self.assertTrue(self.env["Check"](self.maid, token, "nff"))
+        self.assertFalse(self.seat.isWaiting)
+        self.env["Utility"].GetCurrentGameTime.return_value = 50
+        self.env["Finish"](self.maid, token, "point")
+        self.assertEqual(self.seat.waitTime, 52.5)
+        self.assertTrue(self.seat.isWaiting)
+        self.maid.SetAV.assert_not_called()
+        self.assertEqual({}, self.env["StorageUtil"].values)
+
+    def test_nff_follow_resumes_unless_the_seat_changed(self):
+        for seat in (self.seat, None):
+            self.env["NetherSlot"].return_value = self.seat
+            token = self.env["Begin"](self.maid, "nff", False)
+            self.assertEqual(self.maid.GetAV.return_value, 1)
+            self.env["NetherSlot"].return_value = seat
+            self.env["Finish"](self.maid, token, "point")
+            self.assertEqual(self.maid.GetAV.return_value, 0 if seat else 1)
+
+    def test_sever_preserves_wait_and_yields_to_another_owner(self):
+        self.maid.GetAV.return_value = 1
+        self.env["MMEFollowerCompatibility"].Owner.return_value = "sever"
+        token = self.env["Begin"](self.maid, "sever", True)
+        self.env["Finish"](self.maid, token, "point")
+        self.env["MMEFollowerCompatibility"].Owner.return_value = "nff"
+        self.env["Finish"](self.maid, token, "point")
+        self.env["MMEWorkSever"].ReturnFollower.assert_called_once_with(self.maid, True)
+        self.maid.SetAV.assert_not_called()
+
+    def test_sever_parks_without_adding_a_competing_leisure_package(self):
+        controller = Mock()
+        self.env["Game"].GetFormFromFile = lambda *_: controller
+        source = (SCRIPTS / "MMEWorkSever.psc").read_text()
+        source = source.replace("SeverActions_Follow controller", "Actor controller").replace(" as SeverActions_Follow", "")
+        for name, args in (("Hold", "who,alreadyWaiting"), ("ReturnFollower", "who,wasWaiting")):
+            exec(translate(name, args, source), self.env)
+        self.assertTrue(self.env["Hold"](self.maid, False))
+        controller.SetSandboxFlag.assert_called_once_with(self.maid, True)
+        controller.SetActivelyFollowing.assert_called_once_with(self.maid, False)
+        controller.YieldSafeInteriorToWait.assert_called_once_with(self.maid, None)
+        controller.SandboxHeld.assert_not_called()
+        self.env["ReturnFollower"](self.maid, False)
+        controller.StopSandbox.assert_called_once_with(self.maid)
+        self.assertTrue(self.env["Hold"](self.maid, True))
+        controller.RemoveWaitSandboxPackages.assert_called_once_with(self.maid)
+        self.env["ReturnFollower"](self.maid, True)
+        controller.SandboxHeld.assert_called_once_with(self.maid, -1, False)
+
+    def test_sever_reset_is_bounded_and_only_for_its_wait(self):
+        source = (SCRIPTS / "MMEWorkSever.psc").read_text().replace("Package observed =", "Actor observed =")
+        source = re.sub(r'MMELog\.MasterDiagnostic\(.*\)', 'Trace()', source)
+        self.env["IsWaitPackage"] = lambda package: package == "sever-wait"
+        exec(translate("StartLocal", "who,work", source), self.env)
+        util = self.env["ActorUtil"]
+        self.maid.GetAV.return_value = 1
+        self.maid.IsInCombat.return_value = False
+        self.maid.GetCurrentScene.return_value = None
+        self.maid.GetCurrentPackage.return_value = "other"
+        self.env["StartLocal"](self.maid, "work")
+        util.RemovePackageOverride.assert_not_called()
+        self.maid.GetCurrentPackage.return_value = "sever-wait"
+        util.RemovePackageOverride.return_value = True
+        self.env["StartLocal"](self.maid, "work")
+        self.assertEqual([call.args[1] for call in util.RemovePackageOverride.call_args_list],
+                         ["sever-wait"] * 5 + ["work"])
+        util.AddPackageOverride.assert_called_once_with(self.maid, "work", 100, 1)
 
 
 class FieldOrders(unittest.TestCase):

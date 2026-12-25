@@ -21,6 +21,16 @@ for (const [order,expected] of Object.entries({
  const buttons=elements.rows.children[0].children[2].children[1].children;
  assert.deepEqual(buttons.map(x=>x.firstChild.disabled),expected,order);
 }
+for(const [extra,expected] of [
+ [{order:'external',canWork:1},[true,false,true,true,false]],
+ [{order:'work',workHold:1},[false,true,true,true,false]],
+]){
+ window.setRoster({session:'2',rows:[{player:0,name:'Lydia',available:1,nearby:1,token:'2:0',...extra}]});
+ const buttons=elements.rows.children[0].children[2].children[1].children;
+ assert.deepEqual(buttons.map(x=>x.firstChild.disabled),expected);
+ buttons[extra.canWork?1:0].firstChild.listeners.click();
+ assert(calls.pop()[1].endsWith(extra.canWork?'|work':'|resume'));
+}
 window.setRoster({session:'3',rows:[{player:0,name:'Hulda',available:1,nearby:0,token:'3:0',order:'Wait'}]});
 const far=elements.rows.children[0].children[2].children[1].children;
 assert.deepEqual(far.map(x=>x.firstChild.disabled),[true,true,true,false,false]);

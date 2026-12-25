@@ -89,9 +89,11 @@ for i, percent in enumerate(range(50,201,25)):
 effects += effect(39,'Lance',0x1C10) + effect(41,'LanceAttack',0x1C10)
 lances = spell(40,'Milk Lance',[39]) + spell(42,'Milk Lance',[41])
 bolt = model.with_name('MMELance.nif')
-(out/'Meshes'/bolt).write_bytes(source)
+(out/'Meshes'/bolt).write_bytes(twin_stream(source,left=-3,spacing=6,burst=True))
 proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(bolt))
-proj += sub('DATA',pack('<Ifff8Iff4IfffII',0x10001,0,64000,6400,*([0]*8),0,0,0,0,0,0,0,0,0,0,0))
+# Skyrim.esm FireboltProjectile01 (00012E84) travels at 2500. Only the
+# gameplay ray is instant. The shared visual missile needs time to fly.
+proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,2*2500,6400,*([0]*8),.15,0,0,0,0,0,4,0,.25,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
 plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+impact+lances)+group('PROJ',jets)
 # Keep the eight user-supplied loops in the local test package only.

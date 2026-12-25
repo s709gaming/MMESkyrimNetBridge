@@ -41,6 +41,13 @@ def condition(name, **fields):
 
 
 def steps(stance):
+    # Lance uses separate wind-up and hold clips. Keep the original timings
+    # and spell cues, including the longer charge while crouched.
+    for hand in ('mlh', 'mrh'):
+        for action in ('precharge', 'chargeloop', 'readyloop'):
+            name = f'{hand}_{action}.hkx'
+            yield name, 'XPMSE/xpe0_' + name
+    yield 'mlh_preready.hkx', 'XPMSE/xpe0_mlh_preready.hkx'
     if stance == 'Sneaking':
         for gait, directions in [
             ('run', 'forward backward frwrdleft frwrdright bckwrdleft bckwrdright left right'),
@@ -62,13 +69,24 @@ def steps(stance):
                 yield 'mag_' + stem, src
                 if gait == 'run' and direction in ('left', 'right'):
                     yield 'mag_runstrafe' + direction + '.hkx', src
+        # Skyrim swaps to these steps during a cast. Spellings match magicbehavior.hkx.
+        for gait, directions in [
+            ('magcast_run', 'forward backward left right forwardleft frwrdright backwrdleft bckwrdright strafeleft straferight'),
+            ('magcast_walk', 'forward backward left right forwrdleft frwrdright bckwrdleft bckwrdrht'),
+            ('mag_turn', 'left60 right60 left180 right180'),
+            ('magcast_turn', 'left60 right60 left180 right180'),
+            ('magic_sprint', 'forward'),
+        ]:
+            for direction in directions.split():
+                name = gait + direction + '.hkx'
+                yield name, 'XPMSE/xpe0_' + name
 
 
 # These are build inputs only. The Modesty sneak set turns around on retreat,
 # so use forward-facing steps for the drawn spell.
 GAITS = {
-    'Standing': 'a04c6af786550daeafaddcb2bbda52b347031d63cd3b816a86795796d2406efe',
-    'Sneaking': '83f3b56c79dbeeeb1fabb57005c30794db43758aba2aaccffe694bb195aa5494',
+    'Standing': 'e4e8fd63154df14a39fe02e6733844b22838bd2f4edfaa0af7581962d9389193',
+    'Sneaking': '9aae6d602e02fd68d4f272fcfcbb3e209800f3b79b7ed09135e33d53b0e0c82e',
 }
 
 
@@ -78,7 +96,9 @@ def movement_files(mods, stance):
         base = mods/'Dynamic Feminine Female Modesty Animations OAR'/animations/'OpenAnimationReplacer/KP_nudePC'
     else:
         base = mods/'Devious Devices [SE][AE][VR] 5.2.7z'/animations/'DD'
-    files = {src: (base/src).read_bytes() for _, src in steps(stance)}
+    magic = mods/'XP32 Maximum Skeleton Special Extended'/animations
+    files = {src: ((magic if src.startswith('XPMSE/') else base)/src).read_bytes()
+             for _, src in steps(stance)}
     if sha256(b''.join(files[k] for k in sorted(files))).hexdigest() != GAITS[stance]:
         raise ValueError(f'Recheck the {stance} movement sources before changing tracks')
     return files
@@ -89,7 +109,7 @@ def build_poses(out, motion):
     folder.mkdir(parents=True, exist_ok=True)
     (folder/'config.json').write_text(json.dumps({
         'name': 'MME Milk Spray',
-        'description': 'Hold the squeeze while Milk Spray is drawn. Lower hands by sheathing.'
+        'description': 'Hold the squeeze while Milk Spray or Milk Lance is drawn. Lower hands by sheathing.'
     }, indent=2))
     arms = arm_pose(pose_data('Standing')[0])
     # Scripted casts don't enter Skyrim's player casting graph. Give the
@@ -132,13 +152,12 @@ def build_poses(out, motion):
             (sub/'sneakmtidle.hkx').write_bytes(data)
         else:
             data = face_forward(data)
-        # Ready movement owns the arms. While firing, Skyrim layers the spell
-        # over its own magcast footwork, so leave those files alone.
+        # Change only the arms on movement and Lance charge clips.
         files = movement_files(motion, stance)
         for name, src in steps(stance):
             walking = apply_pose(files[src], arms)
             (sub/name).write_bytes(walking)
-            if stance == 'Standing':
+            if stance == 'Standing' or src.startswith('XPMSE/'):
                 (sub/'XPMSE'/('xpe0_' + name)).write_bytes(walking)
         for name in (*LOOPS, *TRANSITIONS):
             clip = data.copy()

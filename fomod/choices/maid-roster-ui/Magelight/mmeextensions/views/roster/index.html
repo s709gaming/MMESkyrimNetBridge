@@ -160,7 +160,7 @@ window.setRoster=function(payload){
      let reason='Refresh the roster and try again.';
      if(typeof maid.token!=='string')reason='Refresh the roster and try again.';
      else if(kind.startsWith('mode_'))reason=modeReason||'Check the milking mode in MME.';
-     else if(icons[kind]&&order==='external')reason='Another follower mod controls her orders.';
+     else if(icons[kind]&&((order==='external'&&!(kind==='work'&&maid.canWork))||(maid.workHold&&kind!=='resume'&&kind!=='work')))reason='Another follower mod controls her orders.';
      else if(order===kind)reason=({follow:'Already following you.',work:'Already working here.',wait:'Already waiting here.'})[kind]||reason;
      else if(maid.blocked==='combat')reason='Wait until combat ends.';
      else if(maid.blocked==='inactive')reason='This Milk Maid is no longer active.';
@@ -182,11 +182,11 @@ window.setRoster=function(payload){
    if(!player&&maid.order){
     group=document.createElement('div');group.className='actions orders';actionCell.appendChild(group);
     const duty=maid.order.toLowerCase();
-    const external=duty==='external',member=duty!=='none'&&!external;
+    const borrowed=maid.workHold===1,external=duty==='external'||borrowed,member=duty!=='none'&&!external;
     const near=maid.nearby===1||maid.nearby===true;
-    const resume=member&&duty!=='follow';
-    actionButton(resume?'Resume following':'Follow',resume?'resume':'follow',external||duty==='follow'||!near,'Come with me.');
-    actionButton('Work Here','work',external||!near||duty==='work','Find patrons here.');
+    const resume=borrowed||(member&&duty!=='follow');
+    actionButton(borrowed?'End shift':resume?'Resume following':'Follow',resume?'resume':'follow',(external&&!borrowed)||duty==='follow'||!near,borrowed?'Return to her previous follower orders.':'Come with me.');
+    actionButton('Work Here','work',(external&&!maid.canWork)||!near||duty==='work','Find patrons here.');
     actionButton('Wait Here','wait',external||!near||duty==='wait','Stay here until called.');
     actionButton('Teleport to Me','teleport',external,'Bring her here and have her follow you.');
     actionButton('Collect Gold','collect',false,'Take all the gold she carries.');

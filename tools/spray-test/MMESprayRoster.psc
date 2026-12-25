@@ -23,8 +23,57 @@ Bool Function Trained(Actor who, Bool aid = false) Global
     Return choice == 1
 EndFunction
 
+; 1 = MME's peaceful follower, 2 = fighting follower. Workers and bystanders never attack.
+Int Function Duty(Actor who) Global
+    If !who || who == Game.GetPlayer() || who.GetActorValue("WaitingForPlayer") > 0
+        Return 0
+    EndIf
+    If StorageUtil.GetIntValue(who,"MMEExt.FollowSlot",0) > 0
+        If MMEExtensionsAPI.GetFollowerAssignment(who) != "follow"
+            Return 0
+        EndIf
+        Spell peaceful = Game.GetFormFromFile(0x9D0,"MME Extensions - Followers.esp") as Spell
+        If peaceful && who.HasSpell(peaceful)
+            Return 1
+        EndIf
+    EndIf
+    If who.IsPlayerTeammate()
+        Return 2
+    EndIf
+    ; Current follower, NFF, SeverActions companion or vanilla follower alias.
+    If Math.LogicalAnd(MMEExtensionsNative.FollowerFacts(who,false),1094)
+        Return 2
+    EndIf
+    Return 0
+EndFunction
+
+; A personal choice overrides the MCM. It never rewrites ordinary training.
+Bool Function Silly(Actor who) Global
+    If !who || who == Game.GetPlayer()
+        Return false
+    EndIf
+    Int pick = StorageUtil.GetIntValue(who,"MMESpray.SillyOverride",-1)
+    If pick < 0
+        pick = StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.silly",0)
+    EndIf
+    Return pick == 1
+EndFunction
+
+Bool Function ChooseSilly(Actor who, Int choice) Global
+    If !Eligible(who) || who == Game.GetPlayer() || choice < -1 || choice > 1 || !MMEExtensionsAPI.IsMilkMaid(who)
+        Return false
+    EndIf
+    If choice < 0
+        StorageUtil.UnsetIntValue(who,"MMESpray.SillyOverride")
+    Else
+        StorageUtil.SetIntValue(who,"MMESpray.SillyOverride",choice)
+    EndIf
+    Apply(who,Wants(who))
+    Return choice < 0 || Silly(who) == (choice == 1)
+EndFunction
+
 Bool Function Wants(Actor who) Global
-    Return Trained(who) || Trained(who,true)
+    Return Trained(who) || Trained(who,true) || Silly(who)
 EndFunction
 
 ; The same flags feed the combat helper and SkyrimNet. MCM switches pause a role.
@@ -69,6 +118,18 @@ Spell Function Lance(Actor who) Global
     Return Game.GetFormFromFile(0x82A,"MMESprayTest.esp") as Spell
 EndFunction
 
+; A refresh during the casting pose must leave borrowed spells in place.
+Bool Function TemporarySpells(Actor who) Global
+    If !Silly(who) || Duty(who) != 2
+        Return false
+    EndIf
+    If who.GetCombatState() != 0
+        Return true
+    EndIf
+    MMESprayControl stream = Control(who)
+    Return stream && stream.InBattlePose()
+EndFunction
+
 Function Apply(Actor who, Bool learn) Global
     If !who || who.IsDeleted()
         Return
@@ -81,7 +142,16 @@ Function Apply(Actor who, Bool learn) Global
         Return
     EndIf
     Bool npc = who != Game.GetPlayer()
-    Bool attack = learn && (!npc || Trained(who))
+    Bool temporary = npc && learn && TemporarySpells(who)
+    Bool attack = learn && (!npc || Trained(who) || temporary)
+    Bool aid = npc && learn && (Trained(who,true) || temporary)
+    MMESprayControl stream
+    If npc && who.HasSpell(training)
+        stream = Control(who)
+        If stream && !learn
+            stream.ChangeMode(false)
+        EndIf
+    EndIf
     If !attack && who.HasSpell(bolt)
         If who.GetEquippedSpell(0) == bolt
             who.UnequipSpell(bolt,0)
@@ -101,15 +171,17 @@ Function Apply(Actor who, Bool learn) Global
         If !who.HasSpell(training)
             who.AddSpell(training,false)
         EndIf
-        If !who.HasSpell(shot)
+        If (attack || aid) && !who.HasSpell(shot)
             who.AddSpell(shot,false)
+        ElseIf !attack && !aid && who.HasSpell(shot)
+            who.RemoveSpell(shot)
         EndIf
     Else
         If who.GetEquippedSpell(0) == shot
             who.UnequipSpell(shot,0)
         EndIf
         If who.HasSpell(training)
-            MMESprayControl stream = Control(who)
+            stream = Control(who)
             If stream
                 stream.CancelSpray()
             EndIf
@@ -125,10 +197,15 @@ Function Apply(Actor who, Bool learn) Global
             StorageUtil.FormListRemove(None,"MMESpray.Taught",who,true)
         EndIf
     EndIf
-    Bool aid = npc && learn && Trained(who,true)
     If npc
         StorageUtil.SetIntValue(who,"MMESpray.VoiceAttack",attack as Int)
         StorageUtil.SetIntValue(who,"MMESpray.VoiceAid",aid as Int)
+        If learn && stream
+            stream.CheckFight()
+            If who.IsInCombat() || Game.GetPlayer().IsInCombat()
+                stream.Consider(new Actor[1])
+            EndIf
+        EndIf
     EndIf
     MMELog.MasterDiagnostic("[Milk Magic] actor=" + who + " attack=" + attack + " aid=" + aid)
 EndFunction
@@ -161,7 +238,7 @@ Bool Function SetRole(Actor who, Int choice, String roleKey) Global
     StorageUtil.SetIntValue(who,roleKey,choice)
     Bool learn = Wants(who)
     Apply(who,learn)
-    Return who.HasSpell(Jet(who)) == learn && who.HasSpell(Lance(who)) == Trained(who)
+    Return HasLoadout(who)
 EndFunction
 
 ; Keep older calls that teach or forget both roles.
@@ -182,7 +259,15 @@ Bool Function Choose(Actor who, Int choice) Global
     EndIf
     Bool learn = Wants(who)
     Apply(who,learn)
+    If who != Game.GetPlayer()
+        Return HasLoadout(who)
+    EndIf
     Return who.HasSpell(Jet(who)) == learn && who.HasSpell(Lance(who)) == learn
+EndFunction
+
+Bool Function HasLoadout(Actor who) Global
+    Bool attack = Trained(who) || (TemporarySpells(who))
+    Return who.HasSpell(Jet(who)) == (attack || Trained(who,true)) && who.HasSpell(Lance(who)) == attack
 EndFunction
 
 ; Only visit trained Maids in the shared room scan.
@@ -201,7 +286,7 @@ Function Observe(Actor[] nearby) Global
 EndFunction
 
 Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
-    Bool automatic = StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.teach",0) == 1
+    Bool automatic = StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.teach",0) == 1 || StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.silly",0) == 1
     Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
     If !automatic && !i && !afterLoad && !defaultsChanged
         Return
@@ -227,7 +312,9 @@ Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
         i -= 1
         Actor a = maids[i]
         If a && a != p && Wants(a) && Eligible(a)
-            If afterLoad || defaultsChanged || !a.HasSpell(training) || !a.HasSpell(Jet(a)) || a.HasSpell(Lance(a)) != Trained(a) || StorageUtil.FormListFind(None,"MMESpray.Taught",a) < 0
+            Bool both = TemporarySpells(a)
+            Bool attack = both || Trained(a)
+            If afterLoad || defaultsChanged || !a.HasSpell(training) || a.HasSpell(Jet(a)) != (attack || Trained(a,true)) || a.HasSpell(Lance(a)) != attack || StorageUtil.FormListFind(None,"MMESpray.Taught",a) < 0
                 Apply(a,true)
             EndIf
             If afterLoad

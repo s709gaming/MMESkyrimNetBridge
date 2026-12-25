@@ -219,7 +219,13 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x826,"MMESprayTest.esp") || MMESpraySettings.Write(21,0)
         Return "Stagger protection failed"
     EndIf
-    If MMESpraySettings.Count() != 56 || MMESpraySettings.Write(56,1) || MMESpraySettings.Write(29,2)
+    If MMESpraySettings.Initial(56) != 2 || MMESpraySettings.Low(56) != 1 || MMESpraySettings.High(56) != 10 || MMESpraySettings.StepSize(56) != 1 || MMESpraySettings.Initial(57) != 0
+        Return "Combat defaults failed"
+    EndIf
+    If MMESprayRoster.Silly(Game.GetPlayer()) || MMESprayRoster.Duty(Game.GetPlayer()) || MMESpraySettings.Low(57) != 0 || MMESpraySettings.High(57) != 1
+        Return "NPC combat boundaries failed"
+    EndIf
+    If MMESpraySettings.Count() != 58 || MMESpraySettings.Write(58,1) || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1

@@ -590,14 +590,22 @@ Function RefreshRoster()
                         EndIf
                     EndIf
                     String order = ""
+                    String outside = ""
                     Bool nearby = False
                     Int follower = 0
                     If takesOrders
                         ; Read her slot once. Clicks still check the live roster and owner.
                         follower = manager.FollowerSlot(candidate)
                         If follower >= 0
-                            If MMEFollowerCompatibility.Owner(candidate, MMEExtensionsNative.FollowerFacts(candidate, False)) != "mme"
+                            String owner = MMEFollowerCompatibility.Owner(candidate, MMEExtensionsNative.FollowerFacts(candidate, False))
+                            If follower > 0 && manager.WorkToken(follower)
+                                order = "work"
+                                outside = "\"workHold\":1,"
+                            ElseIf owner != "mme"
                                 order = "external"
+                                If MMEWorkHandoff.Supported(owner)
+                                    outside = "\"canWork\":1,"
+                                EndIf
                             ElseIf follower > 0
                                 order = manager.Assignment(follower)
                             Else
@@ -612,7 +620,7 @@ Function RefreshRoster()
                     ElseIf economy
                         market = MMEMilkCraze.Market(economy, candidate.GetCurrentLocation())
                     EndIf
-                    String details = "\"market\":" + market + ",\"kind\":" + MMEMilkCraze.MilkKind(economy, candidate) + ",\"blocked\":\"" + blocked + "\","
+                    String details = outside + "\"market\":" + market + ",\"kind\":" + MMEMilkCraze.MilkKind(economy, candidate) + ",\"blocked\":\"" + blocked + "\","
                     rows += "{" + details + "\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"nearby\":" + (nearby as Int) + ",\"order\":\"" + order + "\",\"status\":\"" + actorStatus + "\"}"
                     rowCount += 1
                 Else

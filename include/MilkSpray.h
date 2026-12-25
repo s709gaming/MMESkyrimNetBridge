@@ -6,6 +6,7 @@ namespace MME::Spray
     void Initialize(std::atomic_bool&);
     void Reset();
     void Track(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*, bool);
+    void WatchCombat(RE::StaticFunctionTag*, RE::Actor*, bool, bool);
     void Lance(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, bool);
     int Aim(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, bool, bool);
     int Result(RE::StaticFunctionTag*, int, bool);

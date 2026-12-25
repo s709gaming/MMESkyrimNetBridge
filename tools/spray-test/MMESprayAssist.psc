@@ -3,9 +3,12 @@ Scriptname MMESprayAssist Hidden
 ; Only friends with a substantial wound need a turn. Protect bystanders.
 Bool Function Friend(Actor caster, Actor other) Global
     If other == Game.GetPlayer()
-        Return caster.IsPlayerTeammate() || caster.GetRelationshipRank(other) >= 1
+        Return caster.IsPlayerTeammate() || caster.GetRelationshipRank(other) >= 1 || MMESprayRoster.Duty(caster) == 1
     EndIf
-    Return (caster.IsPlayerTeammate() && other.IsPlayerTeammate()) || caster.GetRelationshipRank(other) >= 1 || caster.GetFactionReaction(other) >= 2
+    If (caster.IsPlayerTeammate() && other.IsPlayerTeammate()) || caster.GetRelationshipRank(other) >= 1 || caster.GetFactionReaction(other) >= 2
+        Return true
+    EndIf
+    Return MMESprayRoster.Duty(caster) == 1 && MMESprayRoster.Duty(other) > 0
 EndFunction
 
 ; Check awareness when choosing a target. Turning to cast can briefly clear HasLOS.
@@ -80,13 +83,13 @@ Float Function BurstAmount(Int level, Int baseHeal = 40, Int bonus = 1) Global
     Return baseHeal * (1.0 + level * 0.01 * bonus)
 EndFunction
 
-Bool Function Available(Actor patient) Global
+Bool Function Available(Actor patient, Bool rapid = false) Global
     If !patient || patient.IsDead()
         Return false
     EndIf
     Int session = MMEExtensionsNative.GetMovementSlapSession()
     Float now = MMEExtensionsNative.MilkLeakTime()
-    If StorageUtil.GetIntValue(patient,"MMESpray.AidSession",-1) == session && now < StorageUtil.GetFloatValue(patient,"MMESpray.AidUntil")
+    If !rapid && StorageUtil.GetIntValue(patient,"MMESpray.AidSession",-1) == session && now < StorageUtil.GetFloatValue(patient,"MMESpray.AidUntil")
         Return false
     EndIf
     ; Respect follower mods that reserve recovery until combat ends.
@@ -100,38 +103,51 @@ Bool Function Enemy(Actor caster, Actor foe, Float reach) Global
     Return foe && !foe.IsBleedingOut() && caster.IsHostileToActor(foe) && Reachable(caster,foe,reach)
 EndFunction
 
-Bool Function Claim(Actor patient) Global
+Bool Function Claim(Actor patient, Bool rapid = false) Global
     If StorageUtil.FormListAdd(None,"MMESpray.PendingAid",patient,false) < 0
         Return false
     EndIf
-    If Available(patient)
+    If Available(patient,rapid)
         Return true
     EndIf
     StorageUtil.FormListRemove(None,"MMESpray.PendingAid",patient,true)
     Return false
 EndFunction
 
-Actor Function Pick(Actor caster, Float reach, Actor[] around, Bool canHeal = true, Bool canAttack = true) Global
+Actor Function Pick(Actor caster, Float reach, Actor[] around, Bool canHeal = true, Bool canAttack = true, Bool rapid = false, Bool support = false) Global
     Actor p = Game.GetPlayer()
-    If canHeal && Wounded(caster,p,reach) && Available(p) && caster.HasLOS(p) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",p) < 0
-        Return p
+    Actor best
+    Float lowest = 1.0
+    If canHeal && Wounded(caster,p,reach) && Available(p,rapid) && caster.HasLOS(p) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",p) < 0
+        If !rapid || p.IsBleedingOut()
+            Return p
+        EndIf
+        best = p
+        lowest = p.GetActorValuePercentage("Health")
     EndIf
-    ; Only consult nearby actors when the caster is in a fight or accompanying the player.
-    If canHeal && (caster.IsInCombat() || caster.IsPlayerTeammate())
-        If around.Length <= 1
+    ; A peaceful follower may help an ally without joining the fight.
+    If canHeal && (support || caster.IsInCombat() || caster.IsPlayerTeammate())
+        If !around || around.Length <= 1
             around = MMEExtensionsNative.GetNearbyActors(reach + caster.GetDistance(p))
         EndIf
         Int i = around.Length
         While i > 0
             i -= 1
             Actor ally = around[i]
-            If ally != p && Wounded(caster,ally,reach) && Available(ally) && caster.HasLOS(ally) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",ally) < 0
-                Return ally
+            If ally != p && Wounded(caster,ally,reach) && Available(ally,rapid) && caster.HasLOS(ally) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",ally) < 0
+                If !rapid || ally.IsBleedingOut()
+                    Return ally
+                EndIf
+                Float hp = ally.GetActorValuePercentage("Health")
+                If hp < lowest
+                    best = ally
+                    lowest = hp
+                EndIf
             EndIf
         EndWhile
     EndIf
-    If !canAttack
-        Return None
+    If best || !canAttack || support
+        Return best
     EndIf
     Actor foe = caster.GetCombatTarget()
     If Enemy(caster,foe,reach) && caster.HasLOS(foe)

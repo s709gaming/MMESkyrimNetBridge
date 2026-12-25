@@ -1454,6 +1454,7 @@ namespace
         vm->RegisterFunction("ReportBossChestLoggingSetting", "MMEExtensionsNative", ReportBossChestLoggingSetting);
         vm->RegisterFunction("WatchMilkImpacts", "MMEExtensionsNative", MME::MovementPlayback::WatchImpacts);
         vm->RegisterFunction("TrackSpray", "MMEExtensionsNative", MME::Spray::Track);
+        vm->RegisterFunction("WatchMilkCombat", "MMEExtensionsNative", MME::Spray::WatchCombat);
         vm->RegisterFunction("TakeSpraySeconds", "MMEExtensionsNative", MME::Spray::TakeSeconds);
         vm->RegisterFunction("FireMilkLance", "MMEExtensionsNative", MME::Spray::Lance);
         vm->RegisterFunction("AimMilkAttack", "MMEExtensionsNative", MME::Spray::Aim);

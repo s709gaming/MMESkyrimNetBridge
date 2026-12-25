@@ -117,12 +117,13 @@ Bool Function Write(Int i, Int amount) Global
         StorageUtil.SetIntValue(p,"MMESpray.sprayCost",amount * 10)
     ElseIf i == 0
         MMESprayRoster.Apply(p,amount == 1)
-    ElseIf i == 18
-        MMESprayRoster.Refresh(false,true)
     ElseIf i == 1
         Reach(amount)
     EndIf
     StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
+    If i == 18 || i == 57
+        MMESprayRoster.Refresh(false,true)
+    EndIf
     MMELog.MasterDiagnostic("[Milk Spray] " + Key(i) + "=" + amount)
     Return true
 EndFunction

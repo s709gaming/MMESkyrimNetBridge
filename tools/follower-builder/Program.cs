@@ -123,6 +123,13 @@ void RequireUnassignedMaid(DialogResponses reply) {
         });
 }
 
+// Gate 5 is a confirmed Work Here handoff. Wait, follow and combat keep their original guards.
+ConditionFloat Borrowed(int i) {
+    var gate = Enabled(gates[i]);
+    gate.ComparisonValue = 5;
+    return gate;
+}
+
 void Dialogue(string action, string prompt, string reply) {
     bool memberOnly = action is "Dismiss" or "Trade";
     string name = "MMEExt_Follower" + action;
@@ -175,10 +182,19 @@ void Dialogue(string action, string prompt, string reply) {
                 idle.CompareOperator = CompareOperator.LessThan;
                 idle.ComparisonValue = 3;
                 response.Conditions.Add(idle);
+                state.Flags = Condition.Flag.OR;
             }
             response.Conditions.Add(state);
-            response.Conditions.Add(Member(current, 0));
-            response.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+            var faction = Member(current, action == "Work" ? 1 : 0);
+            var teammate = new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = action == "Work" ? 1 : 0 };
+            if (action is "Work" or "Resume") faction.Flags = Condition.Flag.OR;
+            response.Conditions.Add(faction);
+            if (action == "Resume") {
+                response.Conditions.Add(Borrowed(i));
+                teammate.Flags = Condition.Flag.OR;
+            }
+            response.Conditions.Add(teammate);
+            if (action == "Resume") response.Conditions.Add(Borrowed(i));
             topic.Responses.Add(response);
         }
         if (action is "Wait" or "Work") {
@@ -186,8 +202,10 @@ void Dialogue(string action, string prompt, string reply) {
             var first = info.Duplicate(new FormKey(mod.ModKey, action == "Wait" ? 0x9DBu : 0x9DCu));
             first.EditorID += "First";
             RequireUnassignedMaid(first);
-            first.Conditions.Add(Member(current, 0));
-            first.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+            if (action == "Wait") {
+                first.Conditions.Add(Member(current, 0));
+                first.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+            }
             topic.Responses.Add(first);
         }
     } else {
@@ -261,11 +279,15 @@ for (int i = 1; i <= count; ++i) {
     wait.CompareOperator = CompareOperator.GreaterThanOrEqualTo;
     sandbox.Conditions.Add(wait);
     var offDuty = Enabled(gates[i]);
-    offDuty.CompareOperator = CompareOperator.LessThan;
+    offDuty.CompareOperator = CompareOperator.NotEqualTo;
     offDuty.ComparisonValue = 4;
     sandbox.Conditions.Add(offDuty);
-    sandbox.Conditions.Add(Member(current, 0));
-    sandbox.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0 });
+    var solo = Member(current, 0);
+    solo.Flags = Condition.Flag.OR;
+    sandbox.Conditions.Add(solo);
+    sandbox.Conditions.Add(Borrowed(i));
+    sandbox.Conditions.Add(new ConditionFloat { Data = new GetPlayerTeammateConditionData(), ComparisonValue = 0, Flags = Condition.Flag.OR });
+    sandbox.Conditions.Add(Borrowed(i));
     mod.Packages.Add(sandbox);
     quest.Aliases.Single(a => a.ID == ActorId(i)).PackageData.Add(new FormLink<IPackageGetter>(sandbox.FormKey));
 }
@@ -346,7 +368,7 @@ if (!check.ModHeader.Flags.HasFlag(SkyrimModHeader.HeaderFlag.Small)
     || check.DialogTopics.Count != commands.Length + 1
     || check.DialogTopics.Where(t => added.Contains(t.FormKey)).SelectMany(t => t.Responses).Count(r =>
         !r.Conditions.Any(c => c.Data is GetPlayerTeammateConditionData or GetSittingConditionData) &&
-        r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 1
+        r.Conditions.Any(c => c.Data is GetSleepingConditionData)) != 2
     || check.Packages.Count != count * 5 || check.Globals.Count != count + 2)
     throw new InvalidDataException("Invalid follower component");
 foreach (var action in new[] { "Wait", "Work" }) {
@@ -357,8 +379,8 @@ foreach (var action in new[] { "Wait", "Work" }) {
         rules.Any(c => c.Flags.HasFlag(Condition.Flag.OR) || c.CompareOperator != CompareOperator.EqualTo) ||
         !rules.Any(c => c.Data is GetGlobalValueConditionData g && g.Global.Link.FormKey == controls.FormKey && c.ComparisonValue == 1) ||
         !rules.Any(c => c.Data is GetInFactionConditionData f && f.Faction.Link.FormKey == maid && c.ComparisonValue == 1) ||
-        !rules.Any(c => c.Data is GetInFactionConditionData f && f.Faction.Link.FormKey == current && c.ComparisonValue == 0) ||
-        !rules.Any(c => c.Data is GetPlayerTeammateConditionData && c.ComparisonValue == 0) ||
+        rules.Any(c => c.Data is GetInFactionConditionData f && f.Faction.Link.FormKey == current && c.ComparisonValue == 0) != (action == "Wait") ||
+        rules.Any(c => c.Data is GetPlayerTeammateConditionData && c.ComparisonValue == 0) != (action == "Wait") ||
         !rules.Any(c => c.Data is GetSleepingConditionData && c.ComparisonValue == 0) ||
         !rules.Any(c => c.Data is IsChildConditionData && c.ComparisonValue == 0) ||
         !Enumerable.Range(1, count).All(i => rules.Any(c => c.Data is GetIsAliasRefConditionData a && a.ReferenceAliasIndex == ActorId(i) && c.ComparisonValue == 0)))
@@ -371,7 +393,9 @@ for (int i = 1; i <= count; i++) {
     var point = ((PackageDataLocation)waitPack.Data[0]).Location!;
     if (waitPack.FormKey.ID != (i <= 10 ? 0x831 : 0xA80) + i || waitPack.OwnerQuest.FormKey != q.FormKey || point.Radius != 512 ||
         point.Target is not LocationFallback { Type: LocationTargetRadius.LocationType.AliasForReference } alias ||
-        alias.Data != PointId(i) || ((ConditionFloat)waitPack.Conditions[1]).ComparisonValue != 2)
+        alias.Data != PointId(i) || ((ConditionFloat)waitPack.Conditions[1]).ComparisonValue != 2 ||
+        waitPack.Conditions[2].CompareOperator != CompareOperator.NotEqualTo ||
+        waitPack.Conditions.Count(c => c is ConditionFloat { ComparisonValue: 5 } && c.Data is GetGlobalValueConditionData g && g.Global.Link.FormKey == gates[i].FormKey) != 2)
         throw new InvalidDataException($"Invalid wait point for slot {i}");
     foreach (var action in new[] {"Wait", "Resume", "Work", "Rest"}) {
         var replies = check.DialogTopics.Single(t => t.EditorID == "MMEExt_Follower" + action).Responses;

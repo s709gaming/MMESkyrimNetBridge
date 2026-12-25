@@ -209,6 +209,8 @@ Int Function BeginActorPromptRefresh(Actor target) Global Native
 Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global Native
 
 Function TrackSpray(Actor caster, Spell channel, Bool trace) Global Native
+; Save the follower's gear first. Watch keeps Spray equipped until combat ends or reload.
+Function WatchMilkCombat(Actor caster, Bool enabled, Bool trace) Global Native
 Float Function TakeSpraySeconds() Global Native
 Function FireMilkLance(Actor caster, Actor target, Bool trace) Global Native
 ; Check the path on the game thread. Lance also launches a single shot.

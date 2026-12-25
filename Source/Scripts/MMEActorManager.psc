@@ -20,6 +20,8 @@ Package[] Expected
 Package[] Sandbox
 ReferenceAlias[] Points
 Actor[] Workers
+; A nonzero token belongs only to an explicit Work Here on an outside follower.
+Int[] WorkHold
 Bool WorkScanning
 Float RetryWork
 Float LastWork = -1.0
@@ -117,6 +119,9 @@ Function Recover()
     ElseIf Workers.Length < 20
         Workers = PapyrusUtil.ResizeActorArray(Workers, 20)
     EndIf
+    If !WorkHold
+        WorkHold = new Int[20]
+    EndIf
     RegisterForModEvent("MMEExt_CheckWork", "CheckWork")
     RegisterForModEvent("MMEExt_CombatChanged", "CombatChanged")
     Ready = False
@@ -181,6 +186,9 @@ Function Recover()
             Sandbox[i] = Game.GetFormFromFile(0xA80 + i, File) as Package
         EndIf
         Shields[i] = protection.GetAlias(i) as ReferenceAlias
+        If WorkHold[i] && (!Workers[i] || !Slots[i] || Workers[i] != Slots[i].GetActorRef() || !Points[i] || !Points[i].GetReference())
+            EndWorkHold(i, Workers[i])
+        EndIf
         If Points[i] && Sandbox[i] && Points[i].GetReference() && Slots[i] && Slots[i].GetActorRef()
             Expected[i] = Sandbox[i]
             If Workers[i] != Slots[i].GetActorRef()
@@ -528,7 +536,7 @@ String Function CanInvite(Actor who, Bool dialogue = False)
     Return CheckInvitation(who, dialogue, member, vacancy[0])
 EndFunction
 
-String Function CheckInvitation(Actor who, Bool dialogue, Int member, Int vacancy)
+String Function CheckInvitation(Actor who, Bool dialogue, Int member, Int vacancy, Bool work = False)
     If !Ready || !Controls || !MMEAlertsController.IsExtensionsEnabled()
         Return "disabled"
     EndIf
@@ -549,9 +557,14 @@ String Function CheckInvitation(Actor who, Bool dialogue, Int member, Int vacanc
     reason = DutyBlock(who, facts, !dialogue)
     If reason != ""
         Return reason
-    ElseIf !dialogue && MMEFollowerCompatibility.Owner(who, facts) != "mme"
-        Return "external"
-    ElseIf MMEArmorScript.HasDeviousHeavyBondage(who)
+    EndIf
+    If !dialogue
+        String provider = MMEFollowerCompatibility.Owner(who, facts)
+        If provider != "mme" && !(work && MMEWorkHandoff.Supported(provider))
+            Return "external"
+        EndIf
+    EndIf
+    If MMEArmorScript.HasDeviousHeavyBondage(who)
         Trace("invite blocked actor=" + who + " reason=restraints")
         Return "busy_actor"
     EndIf
@@ -588,7 +601,9 @@ String Function OrderState(Actor who)
     String provider = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False))
     String result = "none"
     ; An outside framework can release the actor before our next package update.
-    If provider != "mme" || (i > 0 && Owners[i] != "mme")
+    If i > 0 && Working(i) && WorkHold[i] && MMEWorkHandoff.Active(who, WorkHold[i], provider)
+        result = "work"
+    ElseIf provider != "mme" || (i > 0 && Owners[i] != "mme")
         result = "external"
     ElseIf i > 0
         result = Assignment(i)
@@ -608,6 +623,30 @@ Int Function MovementMode(Int i, Bool allow)
         Return 2
     EndIf
     Return 1
+EndFunction
+
+; Gate 5 allows the work package only. Public order 3 still means working.
+Int Function GateMode(Int i, Bool allow)
+    If allow && WorkHold[i] && Working(i)
+        Return 5
+    EndIf
+    Return MovementMode(i, allow)
+EndFunction
+
+Int Function WorkToken(Int i)
+    If i > 0 && WorkHold && i < WorkHold.Length
+        Return WorkHold[i]
+    EndIf
+    Return 0
+EndFunction
+
+Function EndWorkHold(Int i, Actor who)
+    Int token = WorkHold[i]
+    If token
+        WorkHold[i] = 0
+        MMEWorkHandoff.Finish(who, token, Sandbox[i])
+        Trace("work return actor=" + who + " slot=" + i + " token=" + token)
+    EndIf
 EndFunction
 
 Function ClearPoint(Int i)
@@ -654,14 +693,14 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     EndIf
     String result = ""
     If joining
-        result = CheckInvitation(who, False, i, vacancy[0])
+        result = CheckInvitation(who, False, i, vacancy[0], work)
         If result == ""
             i = vacancy[0]
-            result = ClaimSlot(who, rev, False, i)
+            result = ClaimSlot(who, rev, False, i, work)
         EndIf
         If result == ""
             ; Skip Follow so she stays for her reply.
-            result = ApplyDuty(i, who, True, rev, dialogue, work, True)
+            result = ApplyDuty(i, who, True, rev, dialogue, work, True, True)
             If result == "waiting" || result == "working"
                 StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
             Else
@@ -677,19 +716,27 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     LastOrderRevision = Revision
     If dialogue
         LastDispatch = started - clicked
-        If result == "working" || result == "waiting" || result == "resumed"
+        If result == "working" || result == "waiting" || (result == "resumed" && Slots[i].GetActorRef() == who)
             DialogueActor = who
             ClickTime = clicked
         EndIf
     EndIf
     Writing = False
     If result == "working" || result == "waiting" || result == "resumed"
-        PublishOrder(i, who, Owners[i])
-        If joining
-            who.SendModEvent("MMEExtensions_FollowerJoined", Owners[i], i)
+        If result == "resumed" && !Slots[i].GetActorRef()
+            NotifyDismissed(who, "work_complete", i)
+        Else
+            PublishOrder(i, who, Owners[i])
+            If joining
+                who.SendModEvent("MMEExtensions_FollowerJoined", Owners[i], i)
+            EndIf
+            who.SendModEvent("MMEExtensions_AssignmentChanged", Assignment(i), i)
         EndIf
-        who.SendModEvent("MMEExtensions_AssignmentChanged", Assignment(i), i)
-        MMEOrderFeedback.Report(who, result)
+        If result == "resumed" && who.GetAV("WaitingForPlayer") > 0
+            MMEOrderFeedback.Report(who, "waiting")
+        Else
+            MMEOrderFeedback.Report(who, result)
+        EndIf
     EndIf
     Trace("assignment actor=" + who + " slot=" + i + " result=" + result + " dialogue=" + dialogue + " joining=" + joining + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
     QueueTick()
@@ -741,7 +788,11 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
     EndIf
     Int facts = OrderFacts(who, rosterOrder)
     ; The saved assignment can match even while another framework is giving orders.
-    If Owners[i] != "mme" || MMEFollowerCompatibility.Owner(who, facts) != "mme"
+    String owner = MMEFollowerCompatibility.Owner(who, facts)
+    Bool borrowed = WorkHold[i] != 0
+    If borrowed && (stay || !MMEWorkHandoff.Active(who, WorkHold[i], owner))
+        Return "external"
+    ElseIf !borrowed && (Owners[i] != "mme" || owner != "mme") && !(work && stay && MMEWorkHandoff.Supported(owner))
         Return "external"
     ElseIf stay == Waiting(i) && work == Working(i)
         Return "unchanged"
@@ -761,10 +812,29 @@ String Function SetAssignment(Int i, Actor who, Bool stay, Int rev, Bool dialogu
             Return "busy_actor"
         EndIf
     EndIf
+    If borrowed
+        If !Ready || !Controls || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
+            Return "stale"
+        EndIf
+        If Math.LogicalAnd(WorkHold[i], 8)
+            If ReleaseSlot(i, who, "work_complete") != "dismissed"
+                Return "release_failed"
+            EndIf
+        Else
+            Gates[i].SetValue(0)
+            EndWorkHold(i, who)
+            ClearPoint(i)
+            Expected[i] = DistancePackage(i, DistanceMode)
+            Paused[i] = "external"
+            Revision += 1
+            who.EvaluatePackage()
+        EndIf
+        Return "resumed"
+    EndIf
     Return ApplyDuty(i, who, stay, rev, dialogue, work, rosterOrder)
 EndFunction
 
-String Function ApplyDuty(Int i, Actor who, Bool stay, Int rev, Bool dialogue, Bool work, Bool rosterOrder)
+String Function ApplyDuty(Int i, Actor who, Bool stay, Int rev, Bool dialogue, Bool work, Bool rosterOrder, Bool joining = False)
     If !Points[i] || !Sandbox[i]
         Alarm(who, "missing wait package or point in slot " + i)
         Return "unavailable"
@@ -790,13 +860,34 @@ String Function ApplyDuty(Int i, Actor who, Bool stay, Int rev, Bool dialogue, B
     ; Placing a marker can span frames. Check ownership again before enabling either package.
     Int facts = OrderFacts(who, rosterOrder)
     Bool unsafe = DutyBlock(who, facts, rosterOrder || !dialogue) != "" || MMEPatronEncounterCoordinator.Reserved(who)
-    unsafe = unsafe || MMEFollowerCompatibility.Owner(who, facts) != "mme" || MMEAnimationSafety.GetOwner(who) != ""
+    String owner = MMEFollowerCompatibility.Owner(who, facts)
+    Bool externalWork = work && stay && MMEWorkHandoff.Supported(owner)
+    unsafe = unsafe || (owner != "mme" && !externalWork) || MMEAnimationSafety.GetOwner(who) != ""
     unsafe = unsafe || StorageUtil.GetStringValue(who, "MMEExtensions.ActorPreparation.Owner", "") != ""
     If unsafe || !target || ShutdownPending || !Ready || !Controls || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
         If placed
             ClearPoint(i)
         EndIf
         Return "stale"
+    EndIf
+    If externalWork
+        Int token = MMEWorkHandoff.Begin(who, owner, joining)
+        facts = OrderFacts(who, rosterOrder)
+        String live = MMEFollowerCompatibility.Owner(who, facts)
+        unsafe = DutyBlock(who, facts, rosterOrder || !dialogue) != "" || MMEPatronEncounterCoordinator.Reserved(who) || MMEAnimationSafety.GetOwner(who) != ""
+        If unsafe || !token || !MMEWorkHandoff.Active(who, token, live) || ShutdownPending || !Ready || !Controls || !MMEActorAssignment.Matches(who, Slots[i].GetActorRef(), rev, Revision)
+            MMEWorkHandoff.Finish(who, token, target)
+            If placed
+                ClearPoint(i)
+            EndIf
+            Trace("work refused actor=" + who + " owner=" + owner + " current=" + live)
+            Return "external"
+        EndIf
+        WorkHold[i] = token
+        Owners[i] = owner
+        ; Let patron travel and scene preparation take precedence over work.
+        ActorUtil.AddPackageOverride(who, target, 49, 0)
+        Trace("work hold actor=" + who + " owner=" + owner + " slot=" + i + " token=" + token)
     EndIf
     Gates[i].SetValue(0)
     Expected[i] = target
@@ -960,7 +1051,7 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool dialogue = False, F
     Return result
 EndFunction
 
-String Function ClaimSlot(Actor who, Int rev, Bool dialogue, Int i)
+String Function ClaimSlot(Actor who, Int rev, Bool dialogue, Int i, Bool work = False)
     If i == 0
         Return "full"
     EndIf
@@ -996,7 +1087,7 @@ String Function ClaimSlot(Actor who, Int rev, Bool dialogue, Int i)
         Return blocked
     EndIf
     Owners[i] = MMEFollowerCompatibility.Owner(who, facts)
-    If !dialogue && Owners[i] != "mme"
+    If !dialogue && Owners[i] != "mme" && !(work && MMEWorkHandoff.Supported(Owners[i]))
         ReleaseSlot(i, who, "rollback")
         Return "external"
     EndIf
@@ -1034,7 +1125,10 @@ Function StartMovement(Int i, Actor who)
     IssuedActive = MMELog.ActiveTime()
     TimedActor = who
     Paused[i] = ""
-    Gates[i].SetValue(MovementMode(i, True))
+    Gates[i].SetValue(GateMode(i, True))
+    If Math.LogicalAnd(WorkHold[i], 1)
+        MMEWorkSever.StartLocal(who, Expected[i])
+    EndIf
     who.EvaluatePackage()
 EndFunction
 
@@ -1071,6 +1165,7 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
         Return "release_failed"
     EndIf
     Package releasedPackage = Expected[i]
+    EndWorkHold(i, who)
     MMEExtensionsNative.ReleaseFollowerOutfit(who)
     If Waiting(i)
         ClearPoint(i)
@@ -1305,7 +1400,7 @@ Function Tick()
             active += 1
             If Reconcile(i, who, milk)
                 pausedActor = True
-            ElseIf Workers[i] && Owners[i] == "mme"
+            ElseIf Workers[i] && (Owners[i] == "mme" || WorkHold[i])
                 onDuty = True
             EndIf
         EndIf
@@ -1341,7 +1436,11 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
         reason = MMEFollowerCompatibility.Block(facts, False)
         remove = reason != "" && reason != "unavailable"
     EndIf
-    If reason == "" && owner == "mme"
+    If WorkHold[i] && !MMEWorkHandoff.Check(who, WorkHold[i], owner)
+        reason = "work_overridden"
+        remove = True
+    EndIf
+    If reason == "" && (owner == "mme" || WorkHold[i])
         reason = MMEFollowerCompatibility.PauseReason(who, milk)
     EndIf
     Actor current = Slots[i].GetActorRef()
@@ -1369,7 +1468,7 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
         StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
     EndIf
     Bool starting = Paused[i] == "dialogue"
-    If owner != "mme" && (reason == "" || reason == "unloaded")
+    If owner != "mme" && !WorkHold[i] && (reason == "" || reason == "unloaded")
         reason = "external"
     EndIf
     ; Keep the assigned package while unloaded, including a wait point in another cell.
@@ -1385,7 +1484,19 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
     If rev != Revision || Writing || !Ready || Slots[i].GetActorRef() != who
         Return True
     EndIf
-    Int mode = MovementMode(i, allow)
+    Int mode = GateMode(i, allow)
+    ; SeverActions can reissue a manual wait on load. Yield only that specific package.
+    If mode == 5 && owner == "sever" && !Math.LogicalAnd(WorkHold[i], 32) && who.Is3DLoaded() && who.GetCurrentPackage() != Expected[i] && MMEWorkSever.IsWaitPackage(who.GetCurrentPackage()) && !Writing && rev == Revision
+        Writing = True
+        If MMEWorkSever.Hold(who, True)
+            ; One repair per shift. Do not fight a subsequent order from the player.
+            WorkHold[i] = WorkHold[i] + 32
+            MMEWorkSever.StartLocal(who, Expected[i])
+            who.EvaluatePackage()
+            Trace("work restored after SeverActions wait actor=" + who)
+        EndIf
+        Writing = False
+    EndIf
     If ours && Game.GetPlayer().IsInCombat() && who.Is3DLoaded() && (reason == "" || reason == "in combat") && !who.IsOnMount() && !who.IsSwimming() && !who.GetSitState() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == ""
         mode = 4
         CheckSoon = True
@@ -1454,7 +1565,7 @@ String Function Status(Actor who)
                     wanted = Game.GetFormFromFile(0xAA0 + i, File) as Package
                 EndIf
             EndIf
-            result += "|movementOwner=" + Owners[i] + "|assignment=" + Assignment(i) + "|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + wanted.GetFormID()
+            result += "|movementOwner=" + Owners[i] + "|assignment=" + Assignment(i) + "|gate=" + Gates[i].GetValueInt() + "|pause=" + Paused[i] + "|expected=" + wanted.GetFormID() + "|workHold=" + WorkHold[i]
             If Waiting(i)
                 ObjectReference point = Points[i].GetReference()
                 If point
@@ -1512,7 +1623,7 @@ Bool Function OnDuty(Actor who)
         Return False
     EndIf
     Int i = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
-    Return i > 0 && i < Slots.Length && Workers[i] == who && Owners[i] == "mme" && Slots[i].GetActorRef() == who
+    Return i > 0 && i < Slots.Length && Workers[i] == who && (Owners[i] == "mme" || WorkHold[i]) && Slots[i].GetActorRef() == who
 EndFunction
 
 Bool Function WorkDue()
@@ -1579,7 +1690,7 @@ Bool Function CanDispatchWork(Actor who, Int epoch)
         Return False
     EndIf
     Int slot = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
-    Return slot > 0 && slot < Slots.Length && Gates[slot].GetValueInt() == 3 && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
+    Return slot > 0 && slot < Slots.Length && Gates[slot].GetValueInt() == GateMode(slot, True) && MMEWorkHandoff.Active(who, WorkHold[slot], MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)))
 EndFunction
 
 ; The update is in game hours. A long sleep can cross several midnights.
@@ -1688,7 +1799,7 @@ Event OnUpdateGameTime()
             Int owed = day - PaidThrough[i]
             Bool valid = enabled && !who.IsDisabled() && Slots[i].GetActorRef() == who && MMEActorAssignment.ValidateRole(who, milk) == ""
             If valid
-                valid = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) == "mme"
+                valid = MMEWorkHandoff.Active(who, WorkHold[i], MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)))
             EndIf
             If epoch == Session && Workers[i] == who && PaidThrough[i] < day
                 PaidThrough[i] = day
@@ -1792,7 +1903,7 @@ Function PublishOrder(Int i, Actor who, String owner)
         Return
     EndIf
     Int stateCode = -1
-    If owner == "mme"
+    If owner == "mme" || WorkHold[i]
         stateCode = MovementMode(i, True)
     EndIf
     If StorageUtil.GetIntValue(who, "MMEExt.Order", 0) != stateCode
@@ -1969,7 +2080,7 @@ Function SpeakOrder(Actor who, String actionName, Int gold = 0)
         MMEOrderFeedback.Report(None, "blocked")
         Return
     EndIf
-    If MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) != "mme"
+    If actionName != "work" && actionName != "resume" && MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) != "mme"
         MMEOrderFeedback.Report(None, "blocked")
         Return
     EndIf

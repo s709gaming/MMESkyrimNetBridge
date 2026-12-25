@@ -9,6 +9,11 @@
 #include <ranges>
 #include <unordered_map>
 
+// Windows also defines GetObject, used below by Skyrim's default equipment slots.
+#ifdef GetObject
+#undef GetObject
+#endif
+
 namespace MME::Spray
 {
     namespace
@@ -21,6 +26,9 @@ namespace MME::Spray
         std::atomic<float> streamSeconds{};
         std::atomic_bool busy{}, queued{};
         RE::SpellItem* impactSpell{};
+        RE::SpellItem* npcLance{};
+        RE::SpellItem* playerLance{};
+        RE::BGSEquipSlot* rightHand{};
         std::array<RE::SpellItem*,3> channels{};
         std::atomic_bool* logging{};
         std::mutex gate;
@@ -319,6 +327,154 @@ namespace MME::Spray
         struct Check { RE::ActorHandle victim; float until; };
         std::vector<Check> checks;
 
+        // A launch handle alone does not tell us whether the moving model loaded.
+        // Sample up to three frames with diagnostics on. Never launch or apply a hit here.
+        struct Flight
+        {
+            RE::ActorHandle actor;
+            RE::SpellItem* spell;
+            RE::ProjectileHandle shot;
+            unsigned frames{};
+
+            bool Observed()
+            {
+                auto a = actor.get();
+                if (!a || !logging->load()) return true;
+                auto p = shot.get();
+                if (!shot.native_handle()) {
+                    Stream lookup{};
+                    lookup.channel = spell;
+                    p = lookup.Shot(a.get());
+                    shot = lookup.shot;
+                }
+                auto* model = p ? p->Get3D() : nullptr;
+                const float moved = p ? p->GetProjectileRuntimeData().distanceMoved : 0.f;
+                if (++frames < 3 && (!model || moved <= 0.f)) return false;
+                const bool pair = Find(model,"pMilkStream-Emitter") && Find(model,"pFluidDrops-Emitter");
+                SKSE::log::info("[Milk Lance] flight actor={:08X} shot={:08X} paired={} speed={:.0f} moved={:.1f}",
+                    a->GetFormID(),shot.native_handle(),pair,p ? p->GetSpeed() : 0.f,moved);
+                return true;
+            }
+        };
+        std::vector<Flight> flights;
+
+        // Papyrus saves and returns both hands. Only watch the named combat follower.
+        // Never edit a combat style, AI package, movement flag or inventory count.
+        struct Guard
+        {
+            RE::ActorHandle actor;
+            bool trace{};
+            float next{}, equipAt{};
+            unsigned melee{}, bow{}, spells{}, accepted{}, equips{};
+        };
+        std::unordered_map<RE::FormID,Guard> guards;
+
+        // Event callbacks can arrive off the game thread. Keep their counts separate.
+        struct Evidence final : RE::BSTEventSink<RE::TESHitEvent>
+        {
+            struct Counts { unsigned hits{}, casts{}; };
+            std::atomic_bool active{};
+            std::mutex lock;
+            std::unordered_map<RE::FormID,Counts> counts;
+
+            void Record(RE::FormID id, RE::FormID source, bool cast)
+            {
+                {
+                    std::scoped_lock guard(lock);
+                    if (!counts.contains(id)) return;
+                }
+                // The game's form table has its own lock.
+                if (cast) {
+                    auto* spell = RE::TESForm::LookupByID<RE::SpellItem>(source);
+                    if (!spell || spell == npcLance || spell == impactSpell ||
+                        spell->GetSpellType() != RE::MagicSystem::SpellType::kSpell) return;
+                } else if (!RE::TESForm::LookupByID<RE::TESObjectWEAP>(source)) return;
+                std::scoped_lock guard(lock);
+                auto found = counts.find(id);
+                if (found == counts.end()) return;
+                auto& n = cast ? found->second.casts : found->second.hits;
+                if (++n == 1) SKSE::log::info("[Silly] actor={:08X} observed={} source={:08X}",id,cast ? "other spell" : "weapon hit",source);
+            }
+
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* e, RE::BSTEventSource<RE::TESHitEvent>*) override
+            {
+                if (active && logging->load() && e && e->cause && e->source)
+                    Record(e->cause->GetFormID(),e->source,false);
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        } evidence;
+
+        void ReleaseGuard(RE::FormID id, const Guard& g)
+        {
+            std::scoped_lock guard(evidence.lock);
+            if (auto it = evidence.counts.find(id); it != evidence.counts.end()) {
+                if (logging->load()) SKSE::log::info("[Silly] end actor={:08X} stops melee={} bow={} spell={} weaponHits={} otherCasts={} accepted={} equips={}",
+                    id,g.melee,g.bow,g.spells,it->second.hits,it->second.casts,g.accepted,g.equips);
+                evidence.counts.erase(it);
+                evidence.active = !evidence.counts.empty();
+            }
+        }
+
+        bool GuardCombat(Guard& g, float now)
+        {
+            if (now < g.next) return true;
+            g.next = now + .05f;
+            auto a = g.actor.get();
+            if (!a || a->IsDead() || a->IsDisabled() || !a->Is3DLoaded() || !a->IsInCombat()) return false;
+            const auto* state = a->AsActorState();
+            using Attack = RE::ATTACK_STATE_ENUM;
+            using Cast = RE::MagicCaster::State;
+            const auto attack = state->GetAttackState();
+            const bool draw = attack == Attack::kBowDraw || attack == Attack::kBowAttached || attack == Attack::kBowDrawn;
+            const bool swing = attack == Attack::kDraw || attack == Attack::kSwing || attack == Attack::kBash;
+            auto active = [](RE::MagicCaster* hand) {
+                return hand && hand->currentSpell && hand->state.any(Cast::kCharging,Cast::kCasting);
+            };
+            auto milk = [](RE::MagicItem* spell) {
+                return spell == npcLance || std::ranges::find(channels,spell) != channels.end();
+            };
+            // Read just the existing hands. A fighter may have no spell casters at all.
+            auto& hands = a->GetActorRuntimeData().magicCasters;
+            using Slot = RE::Actor::SlotTypes;
+            auto* left = hands[Slot::kLeftHand];
+            auto* right = hands[Slot::kRightHand];
+            const bool equip = now >= g.equipAt && a->GetEquippedObject(false) != channels[1];
+            if (!equip && !draw && !swing && !active(left) && !active(right)) return true;
+            if (state->IsBleedingOut() || state->IsStaggered() || state->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal ||
+                state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal || a->IsInKillMove() ||
+                a->GetCurrentScene() || a->IsOnMount() || a->IsInRagdollState()) return true;
+
+            // Leave both hands alone during a milk cast. Never interrupt voice or instant casts.
+            if ((active(left) && milk(left->currentSpell)) || (active(right) && milk(right->currentSpell))) return true;
+            if (draw || swing) {
+                if (a->NotifyAnimationGraph(draw ? "bowStop" : "attackStop")) ++g.accepted;
+                ++(draw ? g.bow : g.melee);
+            }
+            for (auto slot : { Slot::kLeftHand, Slot::kRightHand }) {
+                auto* hand = hands[slot];
+                if (!active(hand) || milk(hand->currentSpell)) continue;
+                const auto type = hand->currentSpell->GetSpellType();
+                using Type = RE::MagicSystem::SpellType;
+                if (type == Type::kSpell || type == Type::kStaffEnchantment || type == Type::kScroll) {
+                    hand->InterruptCast(hand->state == Cast::kCharging);
+                    ++g.spells;
+                }
+            }
+            // A stop event alone can leave an archer aiming. Fill both hands before
+            // the draw and again if combat AI switches weapons between casts.
+            if (equip) {
+                if (!a->HasSpell(channels[1])) return false;
+                if (auto* manager = RE::ActorEquipManager::GetSingleton(); manager && rightHand) {
+                    manager->EquipSpell(a.get(),channels[1],rightHand);
+                    if (++g.equips == 1 && g.trace && logging->load())
+                        SKSE::log::info("[Silly] equip actor={:08X} sprayInHand={}",a->GetFormID(),a->GetEquippedObject(false)==channels[1]);
+                }
+                g.equipAt = now + .4f;
+            }
+            g.next = now + .1f;
+            return true;
+        }
+
         // Begin at release even if the Papyrus cast event is waiting in the queue.
         struct Release final : RE::BSTEventSink<RE::TESSpellCastEvent>
         {
@@ -328,9 +484,21 @@ namespace MME::Spray
                     for (auto* spell : channels) {
                         if (spell && spell->GetFormID() == e->spell) {
                             Track(nullptr,e->object->As<RE::Actor>(),spell,logging->load());
-                            break;
+                            return RE::BSEventNotifyControl::kContinue;
                         }
                     }
+                    if (logging->load()) {
+                        for (auto* spell : { playerLance,npcLance }) {
+                            if (!spell || spell->GetFormID() != e->spell) continue;
+                            auto* caster = e->object->As<RE::Actor>();
+                            if (caster) SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),spell,generation=epoch.load()] {
+                                if (generation != epoch) return;
+                                flights.push_back({actor,spell,{}});
+                                busy = true;
+                            });
+                        }
+                    }
+                    if (evidence.active && logging->load()) evidence.Record(e->object->GetFormID(),e->spell,true);
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -365,7 +533,13 @@ namespace MME::Spray
                                 SKSE::log::info("[Spray] stagger observed {:08X} {}",target->GetFormID(),stagger);
                                 return true;
                             });
-                            busy = !streams.empty() || !checks.empty();
+                            std::erase_if(guards,[now](auto& item) {
+                                if (GuardCombat(item.second,now)) return false;
+                                ReleaseGuard(item.first,item.second);
+                                return true;
+                            });
+                            std::erase_if(flights,[](Flight& f) { return f.Observed(); });
+                            busy = !streams.empty() || !checks.empty() || !guards.empty() || !flights.empty();
                         }
                         queued = false;
                     });
@@ -388,7 +562,15 @@ namespace MME::Spray
         channels = { files->LookupForm<RE::SpellItem>(0x804,"MMESprayTest.esp"),
                      files->LookupForm<RE::SpellItem>(0x821,"MMESprayTest.esp"),
                      files->LookupForm<RE::SpellItem>(0x822,"MMESprayTest.esp") };
-        if (auto* events = RE::ScriptEventSourceHolder::GetSingleton()) events->AddEventSink(&release);
+        npcLance = files->LookupForm<RE::SpellItem>(0x82A,"MMESprayTest.esp");
+        playerLance = files->LookupForm<RE::SpellItem>(0x828,"MMESprayTest.esp");
+        if (const auto* defaults = RE::BGSDefaultObjectManager::GetSingleton())
+            rightHand = defaults->GetObject<RE::BGSEquipSlot>(RE::DEFAULT_OBJECT::kRightHandEquip);
+        if (!rightHand) SKSE::log::warn("[Silly] Missing right hand slot. Automatic Milk Spray equip disabled.");
+        if (auto* events = RE::ScriptEventSourceHolder::GetSingleton()) {
+            events->AddEventSink(&release);
+            events->AddEventSink(&evidence);
+        }
         if (auto* input = RE::BSInputDeviceManager::GetSingleton()) input->AddEventSink(&driver);
     }
 
@@ -399,7 +581,11 @@ namespace MME::Spray
         busy = false;
         streams.clear();
         checks.clear();
-        std::scoped_lock lock(gate,aimGate);
+        guards.clear();
+        flights.clear();
+        std::scoped_lock lock(gate,aimGate,evidence.lock);
+        evidence.active = false;
+        evidence.counts.clear();
         ready.clear();
         shots.clear();
         shotAlarm = false;
@@ -450,6 +636,36 @@ namespace MME::Spray
         });
     }
 
+    void WatchCombat(RE::StaticFunctionTag*, RE::Actor* caster, bool enabled, bool trace)
+    {
+        if (!caster || !logging || caster->IsPlayerRef()) return;
+        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),enabled,trace,generation=epoch.load()] {
+            if (generation != epoch) return;
+            auto a = actor.get();
+            if (!a) return;
+            const auto id = a->GetFormID();
+            if (!enabled) {
+                if (auto it = guards.find(id); it != guards.end()) {
+                    ReleaseGuard(id,it->second);
+                    guards.erase(it);
+                }
+                return;
+            }
+            if (!channels[1] || !a->IsInCombat() || a->IsChild() || a->IsDead() || !a->Is3DLoaded()) return;
+            auto [it,added] = guards.try_emplace(id,Guard{actor,trace});
+            busy = true;
+            if (trace && logging->load()) {
+                std::scoped_lock guard(evidence.lock);
+                if (evidence.counts.try_emplace(id).second) SKSE::log::info("[Silly] start actor={:08X}",id);
+                evidence.active = true;
+            }
+            if (added && !GuardCombat(it->second,Now())) {
+                ReleaseGuard(id,it->second);
+                guards.erase(it);
+            }
+        });
+    }
+
     static RE::ActorHandle ResolveHit(RE::Actor*, RE::Actor*, float, bool);
 
     static bool Attack(RE::Actor* a, RE::Actor* b, bool lance, bool trace)
@@ -470,7 +686,7 @@ namespace MME::Spray
         if (!(range > 0.f && range <= 6400.f)) return false;
         auto* files = RE::TESDataHandler::GetSingleton();
         if (!files) return false;
-        auto* spell = files->LookupForm<RE::SpellItem>(0x82A,"MMESprayTest.esp");
+        auto* spell = npcLance;
         auto* projectile = files->LookupForm<RE::BGSProjectile>(0x82B,"MMESprayTest.esp");
         if (!spell || !projectile) return false;
         const RE::Projectile::ProjectileRot angles{ -std::atan2(diff.z,std::hypot(diff.x,diff.y)), std::atan2(diff.x,diff.y) };
@@ -481,8 +697,13 @@ namespace MME::Spray
         data.autoAim = false;
         RE::ProjectileHandle shot{};
         RE::Projectile::Launch(&shot,data);
-        if (trace && logging && logging->load())
+        if (trace && logging && logging->load()) {
             SKSE::log::info("[Milk Lance] {:08X} -> {:08X} range={:.1f} shot={:08X}",a->GetFormID(),b->GetFormID(),range,shot.native_handle());
+            if (shot.native_handle()) {
+                flights.push_back({a->GetHandle(),spell,shot});
+                busy = true;
+            }
+        }
         return shot.native_handle() != 0;
     }
 

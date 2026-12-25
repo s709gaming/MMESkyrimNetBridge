@@ -11,8 +11,10 @@ def tracks(clip, rotations=None):
     # The local fixups link the spline header to masks and packed transform data.
     start, local, glob = unpack_from('<III', clip, clip.index(b'__data__') + 20)
     pointers = dict(unpack_from('<II', clip, start+i) for i in range(local, glob-7, 8))
-    # Our two source layouts place the animation 16 bytes apart.
-    anim = next(a for a in (224, 240) if a+152 in pointers and a+104 in pointers)
+    # The XPMSSE clips have extra data before the animation. Some earlier
+    # pointers also match, so check the bone count before choosing a layout.
+    anim = next(a for a in (224, 240, 304) if a+152 in pointers and a+104 in pointers
+                and unpack_from('<I', clip, start+a+24)[0] in (99, 156, 242))
     count, floats = unpack_from('<II', clip, start+anim+24)
     blocks, _, mask_size = unpack_from('<III', clip, start+anim+60)
     if clip[16] != 8 or blocks != 1 or count not in (99, 156, 242) or floats not in (0, 4):

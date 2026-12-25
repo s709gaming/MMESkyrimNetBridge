@@ -115,6 +115,12 @@ String Function Team(Int mode, Int slot) Global
     ElseIf mode == 16
         a.MoveTo(p,0,-160,0)
         a.SetAngle(0,0,0)
+    ElseIf mode >= 17 && mode <= 19
+        MMESprayRoster.ChooseSilly(a,mode - 18)
+    ElseIf mode == 20
+        a.SetPlayerTeammate(false)
+    ElseIf mode == 21
+        a.SetPlayerTeammate(true)
     ElseIf mode == 99
         If b
             b.Disable()
@@ -133,7 +139,7 @@ String Function Team(Int mode, Int slot) Global
     String diag = a.GetDisplayName() + " " + a + " hp=" + a.GetActorValue("Health") + " essential=" + a.IsEssential() + " down=" + a.IsBleedingOut() + " ready=" + MMESprayAssist.Available(a)
     diag += " attack=" + MMESprayRoster.CanAttack(a) + " aid=" + MMESprayRoster.CanHeal(a) + " sees=" + a.HasLOS(p) + " time=" + MMEExtensionsNative.MilkLeakTime()
     If MMEExtensionsAPI.IsMilkMaid(a)
-        diag += " milk=" + MME_Storage.getMilkCurrent(a)
+        diag += " milk=" + MME_Storage.getMilkCurrent(a) + " duty=" + MMESprayRoster.Duty(a) + " silly=" + MMESprayRoster.Silly(a) + " casts=" + StorageUtil.GetIntValue(a,"MMESpray.FightCasts") + " stamina=" + a.GetActorValue("Stamina")
     EndIf
     If b
         diag += " foe=" + b + " hp=" + b.GetActorValue("Health") + " los=" + a.HasLOS(b) + " target=" + a.GetCombatTarget()

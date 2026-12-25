@@ -2,12 +2,12 @@
 
 Start a fresh `coc QASmoke` session at the main menu. This is a separate MO2 mod, excluded from the release.
 Build the native plugin first, then run Build.ps1 with the local Martial Milk texture fix.
-The build reads two local movement sources from MO2. Standing uses Dynamic
-Feminine Female Modesty Animations OAR 4.30 (Gunslicer, edited by Kahvipannu84)
-and crouched steps use the forward-facing abc0 set from Devious Devices 5.2.
-The squeeze comes from the project's standing fullness clip. Neither movement
-source needs to be enabled or installed by the player. Check permissions for
-those assets and Martial Milk before any public packaging.
+The QA build reads three movement sources from MO2. Standing uses Dynamic
+Feminine Female Modesty Animations OAR 4.30 (Gunslicer, edited by Kahvipannu84).
+Crouched steps use the forward-facing abc0 set from Devious Devices 5.2.
+XP32 Maximum Skeleton Special Extended supplies charging, movement while
+casting, turns and sprinting. The squeeze comes from the standing fullness
+clip. Check permissions for all borrowed assets before public packaging.
 The fullness installer option and the old XPMSSE animation archive are unnecessary.
 Install only the output folder under build/spray. Do not distribute borrowed assets.
 
@@ -57,6 +57,7 @@ for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
 | xp | npcAttack, npcHeal, npcBurst, npcBurstBonus |
 | | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation |
 | | healDelay, healVariation |
+| | combatLimit, silly |
 
 The sprayCost, lanceCost and npcLanceCost keys use tenths of a milk unit.
 Five means 0.5 in the MCM. The old milk key writes whole units for compatibility.
@@ -71,6 +72,25 @@ Each target has one stagger cooldown across casters. Milk Spell Notifications
 (`notify`) start on. Their shared `cooldown` defaults to 15 seconds, adjustable
 from 5 to 300 in steps of 5. Test in QASmoke and check
 MMESprayTests.Regression after setting different costs for each column.
+
+## Group combat
+
+- `combatLimit` defaults to two spells per NPC per fight (1–10). Mix Spray,
+  Lance and Aid. A stream counts once. Failed wind-ups cost no turn. Change
+  targets, exhaust the limit, then end combat and check for a fresh count.
+- `silly` defaults off. In Magelight click 😂 for a personal choice or
+  right-click to use the MCM setting. Fighting followers borrow both roles
+  in battle, with free casts and a short recovery. Check both hands and
+  normal training after combat. A shot already in flight can still land.
+- MME peaceful followers only heal with ✚ enabled. Check the regular healing
+  delay and cast cap, then try Silly Mode with an empty reserve. A downed
+  patient still has the five-minute safeguard.
+- 👕 removes ordinary body armor by default. Turn it off for one caster
+  and check Spray, Lance and Aid. A lock or possessive fitting still wins.
+- Check Papyrus for `[Milk Magic] combat cast` and `combat ended`. With master
+  logging on, check MMEExtensions.log for `[Silly]` and `[Milk Lance] flight`.
+  Aim down a long corridor. The paired visual travels at twice Firebolt speed
+  and the original aim check resolves the hit once.
 
 ## NPC casting
 
@@ -112,7 +132,9 @@ MMESprayTests.Regression after setting different costs for each column.
   an opponent (3), then start combat (4). Leave one teammate untrained.
   Check health and roles (0), wound (5), down an essential ally (6), restore
   health (7) or empty a caster's milk (8). Modes 10–13 select neither role,
-  attack, aid or both. Run 99 per slot for cleanup, then quit without saving.
+  attack, aid or both. Modes 17–19 reset, disable or enable Silly Mode.
+  Modes 20 and 21 clear or set the teammate flag. Run 99 per slot for
+  cleanup, then quit without saving.
 - `MMESprayLab.Order(slot, kind, name)` tests the same handler as voice chat.
   Use 1 for Aid, 2 for Lance, 3 for Spray and 4 for a playful splash.
   A splash requires an adult outside combat, shares the attack timer and never changes health.
@@ -147,6 +169,12 @@ the idle recovery rate over the same interval. Never save changes to relationshi
   and sneak state, casting, speed, wrist distances to the chest, left emitter
   distance and pitch. A missing node reads -1. Compare on the same character.
   Check both visible streams and actual hits separately.
+- Hold the mouse to charge Milk Lance. Repeat the movement test before releasing.
+  Motion's cast flag tracks Spray only. Confirm a single Lance shot on release.
+  Watch the elbows and compare both hands with the upper torso on dry ground.
+  Chest anchors move with physics. For a stable comparison, use MMESprayTests.Gap
+  between NPC L Hand [LHnd] and NPC R Hand [RHnd], then from each hand to
+  NPC Spine2 [Spn2]. Compare with the same character standing still.
 - Interrupt by running out of milk. Hands should stay ready if still drawn.
   Switch to ordinary magic and check normal casting. The spray clips have no
   added footstep cues. Ready movement keeps the source stride with the squeeze

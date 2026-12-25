@@ -9,6 +9,18 @@ Event OnLoad()
     Changed()
 EndEvent
 
+; NFF can restart its dismissal clock as a worker leaves the loaded area.
+Event OnUnload()
+    Actor who = GetActorRef()
+    If who
+        MMEActorManager manager = GetOwningQuest() as MMEActorManager
+        Int slot = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
+        If Math.LogicalAnd(manager.WorkToken(slot), 2)
+            manager.Wake()
+        EndIf
+    EndIf
+EndEvent
+
 Event OnDeath(Actor killer)
     Changed()
 EndEvent
