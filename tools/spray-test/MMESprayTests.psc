@@ -15,7 +15,7 @@ String Function Check(Int mode = 0) global
     ElseIf mode == 4
         p.RemoveSpell(learn)
     EndIf
-    Return "pose=" + p.IsInFaction(Game.GetFormFromFile(0x806,"MMESprayTest.esp") as Faction) + " learn=" + p.HasSpell(learn) + " shot=" + p.HasSpell(shot) + " left=" + (p.GetEquippedSpell(0)==shot) + " right=" + (p.GetEquippedSpell(1)==shot) + " cast=" + PO3_SKSEFunctions.IsCasting(p,shot) + " sex=" + p.GetActorBase().GetSex() + " node=" + NiOverride.GetNodeDestination(p,false,true,"NPC L MagicNode [LMag]") + " maid=" + MMEExtensionsAPI.IsMilkMaid(p) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
+    Return "pose=" + p.IsInFaction(Game.GetFormFromFile(0x806,"MMESprayTest.esp") as Faction) + " learn=" + p.HasSpell(learn) + " shot=" + p.HasSpell(shot) + " equipped=" + (p.GetEquippedSpell(1)==shot) + " cast=" + PO3_SKSEFunctions.IsCasting(p,shot) + " sex=" + p.GetActorBase().GetSex() + " node=" + NiOverride.GetNodeDestination(p,false,true,"NPC L MagicNode [LMag]") + " maid=" + MMEExtensionsAPI.IsMilkMaid(p) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
 EndFunction
 
 String Function Position(Actor p, String node) global
@@ -123,10 +123,27 @@ String Function Regression() Global
     If !attack || attack.GetAssociatedSkill() != "Destruction"
         Return "NPC Lance school failed"
     EndIf
-    If MMESpraySettings.Initial(33) != 5 || MMESpraySettings.Initial(39) != 5 || MMESpraySettings.Scale(1,0,60,5,50,25,60) != 25
-        Return "Milk magic defaults failed"
+    Spell spray = MMESprayRoster.Jet(Game.GetPlayer())
+    EquipSlot both = Game.GetForm(0x13F45) as EquipSlot
+    If !both || !spray || spray.GetEquipType() != both || lance.GetEquipType() != both
+        Return "Player spells must use both hands"
     EndIf
-    If MMESpraySettings.Scale(60,10,60,5,50,8,40) != 60 || MMESpraySettings.Scale(100,11,60,5,50,25,60) != 90 || MMESpraySettings.Scale(10,0,1,5,50,25,60) != 25
+    If MMESpraySettings.Initial(33) != 10 || MMESpraySettings.Initial(39) != 10 || MMESpraySettings.Initial(3) != 5 || MMESpraySettings.Initial(4) != 10
+        Return "Player milk or stamina costs failed"
+    EndIf
+    If MMESpraySettings.Initial(34) != 16 || MMESpraySettings.Initial(36) != 80 || MMESpraySettings.Initial(40) != 50 || MMESpraySettings.Initial(42) != 120
+        Return "Player damage defaults failed"
+    EndIf
+    If MMESpraySettings.Initial(35) != 8 || MMESpraySettings.Initial(37) != 40 || MMESpraySettings.Initial(41) != 25 || MMESpraySettings.Initial(43) != 60
+        Return "Player healing defaults changed"
+    EndIf
+    If MMESpraySettings.Initial(22) != 1 || MMESpraySettings.Initial(23) != 5 || MMESpraySettings.Initial(24) != 5 || MMESpraySettings.Initial(49) != 5
+        Return "NPC costs changed"
+    EndIf
+    If MMESpraySettings.Initial(47) != 25 || MMESpraySettings.Initial(48) != 60 || MMESpraySettings.Initial(55) != 100
+        Return "NPC damage defaults changed"
+    EndIf
+    If MMESpraySettings.Scale(60,10,60,5,50,16,80) != 120 || MMESpraySettings.Scale(100,11,60,5,50,50,120) != 180 || MMESpraySettings.Scale(10,0,1,5,50,50,120) != 50
         Return "Milk magic scaling failed"
     EndIf
     Int i = 0
@@ -162,9 +179,37 @@ String Function Regression() Global
     If !npcHit || npcHit.GetAssociatedSkill() != "Destruction" || !Game.GetFormFromFile(0x821,"MMESprayTest.esp")
         Return "Missing NPC spell"
     EndIf
-    If MMESpraySettings.Initial(19) != 15 || MMESpraySettings.Low(19) != 5 || MMESpraySettings.High(19) != 60 || MMESpraySettings.StepSize(19) != 5
+    If MMESpraySettings.Initial(19) != 30 || MMESpraySettings.Low(19) != 5 || MMESpraySettings.High(19) != 60 || MMESpraySettings.StepSize(19) != 1
         Return "Healing interval failed"
     EndIf
+    If MMESpraySettings.Initial(50) != 24 || MMESpraySettings.Initial(51) != 6 || MMESpraySettings.Initial(52) != 24 || MMESpraySettings.Initial(53) != 6 || MMESpraySettings.Initial(54) != 5
+        Return "Helper timing failed"
+    EndIf
+    If MMESprayAssist.Delay(24,0) != 24 || MMESprayAssist.Delay(5,30) != 5 || MMESprayAssist.Delay(0,10) != 5
+        Return "Fixed or minimum delay failed"
+    EndIf
+    If MMESpraySettings.Initial(13) != 15 || MMESpraySettings.Low(13) != 5 || MMESpraySettings.High(13) != 300 || MMESpraySettings.StepSize(13) != 5
+        Return "HUD timing failed"
+    EndIf
+    i = 0
+    While i < 5
+        Float roll = MMESprayAssist.Delay(24,6)
+        If roll < 18 || roll > 30
+            Return "Cooldown out of range"
+        EndIf
+        Int pool = 2
+        While pool <= 7
+            If pool != 4
+                String line = MMESprayNotices.Line(pool,i,"Lydia","Erik")
+                If line == "" || StringUtil.GetLength(line) >= 89
+                    Return "Notice failed " + pool + "/" + i
+                EndIf
+            EndIf
+            pool += 1
+        EndWhile
+        i += 1
+    EndWhile
+    i = 0
     If !Game.GetFormFromFile(0x822,"MMESprayTest.esp") || MMESprayAssist.BurstAmount(0) != 40 || MMESprayAssist.BurstAmount(100) != 80
         Return "NPC burst failed"
     EndIf
@@ -174,7 +219,7 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x826,"MMESprayTest.esp") || MMESpraySettings.Write(21,0)
         Return "Stagger protection failed"
     EndIf
-    If MMESpraySettings.Count() != 50 || MMESpraySettings.Write(50,1) || MMESpraySettings.Write(29,2)
+    If MMESpraySettings.Count() != 56 || MMESpraySettings.Write(56,1) || MMESpraySettings.Write(29,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1
@@ -183,6 +228,9 @@ String Function Regression() Global
     Actor playerRef = Game.GetPlayer()
     Int[] mine = MMESpraySettings.Snapshot(playerRef,false)
     Int[] theirs = MMESpraySettings.Snapshot(playerRef,true)
+    If mine[33] != MMESpraySettings.Read(33) || mine[39] != MMESpraySettings.Read(39) || theirs[49] != MMESpraySettings.Read(49)
+        Return "Milk cost routing failed"
+    EndIf
     If !mine[29] || !mine[30] || theirs[29] != MMESpraySettings.Read(29) || theirs[30] != MMESpraySettings.Read(30)
         Return "NPC casting permissions failed"
     EndIf

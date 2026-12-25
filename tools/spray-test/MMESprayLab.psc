@@ -1,4 +1,160 @@
 Scriptname MMESprayLab Hidden
+
+; Disposable test cell only. Compare the reticle with a directed shot at the same actor.
+String Function Ray(Int slot = 0) Global
+    Actor p = Game.GetPlayer()
+    Actor ally = StorageUtil.GetFormValue(p,"MMESprayLab.Team" + slot) as Actor
+    Actor sight = MMESprayAssist.Probe(p,None,6400,true)
+    Actor aimed
+    If ally
+        aimed = MMESprayAssist.Probe(ally,p,6400,true)
+    EndIf
+    Return "crosshair=" + sight + " ally=" + ally + " directed=" + aimed
+EndFunction
+
+String Function PlayerKit(Int spellID = 0) Global
+    Actor p = Game.GetPlayer()
+    If spellID && p.GetParentCell() == Game.GetForm(0x32ae7)
+        If !MMEExtensionsAPI.IsMilkMaid(p)
+            MMEState.Milk().AssignSlotMaid(p)
+        EndIf
+        If MMEExtensionsAPI.IsMilkMaid(p)
+            MME_Storage.setMilkCurrent(p,4.0,false)
+            MMESprayRoster.Choose(p,1)
+            Spell selected = Game.GetFormFromFile(spellID,"MMESprayTest.esp") as Spell
+            If selected && p.HasSpell(selected)
+                p.EquipSpell(selected,1)
+                p.DrawWeapon()
+            EndIf
+        EndIf
+    EndIf
+    Return "l=" + p.GetEquippedSpell(0) + " r=" + p.GetEquippedSpell(1) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
+EndFunction
+
+; Disposable party in QASmoke. Start ordinary fights without forcing spell selection.
+String Function Team(Int mode, Int slot) Global
+    Actor p = Game.GetPlayer()
+    If p.GetParentCell() != Game.GetForm(0x32ae7) || slot < 0 || slot > 2
+        Return "Use QASmoke and slot 0-2"
+    EndIf
+    String teamKey = "MMESprayLab.Team" + slot
+    Actor a = StorageUtil.GetFormValue(p,teamKey) as Actor
+    Actor b = StorageUtil.GetFormValue(p,teamKey + ".enemy") as Actor
+    If mode == 1 && !a
+        Int baseID = 0xa2c8e
+        If slot == 1
+            baseID = 0x13bab
+        ElseIf slot == 2
+            baseID = 0x13478
+        EndIf
+        a = p.PlaceAtMe(Game.GetForm(baseID),1) as Actor
+        If !a
+            Return "Missing caster"
+        EndIf
+        StorageUtil.SetFormValue(p,teamKey,a)
+        a.SetPlayerTeammate(true)
+        a.SetActorValue("Health",1000)
+        a.SetActorValue("HealRate",0)
+        a.SetActorValue("HealRateMult",0)
+        a.MoveTo(p,200.0 + 160 * slot,0,0)
+        a.SetAngle(0,0,270)
+    ElseIf !a
+        Return "No caster"
+    ElseIf mode == 2
+        If !MMEExtensionsAPI.IsMilkMaid(a)
+            MMEState.Milk().AssignSlotMaid(a)
+        EndIf
+        If MMEExtensionsAPI.IsMilkMaid(a)
+            MME_Storage.setMilkCurrent(a,8.0,false)
+            MMESprayRoster.Choose(a,1)
+        EndIf
+    ElseIf mode == 3 && !b
+        b = p.PlaceAtMe(Game.GetForm(0x3de8a),1) as Actor
+        If !b
+            Return "Missing opponent"
+        EndIf
+        StorageUtil.SetFormValue(p,teamKey+".enemy",b)
+        b.SetActorValue("Health",2500)
+        b.SetActorValue("HealRate",0)
+        b.SetRestrained(true)
+        a.MoveTo(p,160.0 - slot * 160,-130,0)
+        b.MoveTo(p,160.0 - slot * 160,-580.0 - slot * 120,0)
+        a.SetAngle(0,0,180)
+        b.SetAngle(0,0,0)
+    ElseIf mode == 4 && b
+        b.SetRestrained(false)
+        a.StartCombat(b)
+        b.StartCombat(a)
+    ElseIf mode == 5
+        a.DamageActorValue("Health",a.GetActorValue("Health") * 0.7)
+    ElseIf mode == 6 && a.IsEssential()
+        a.DamageActorValue("Health",a.GetActorValue("Health") + 10)
+    ElseIf mode == 7
+        a.RestoreActorValue("Health",2000)
+    ElseIf mode == 8 && MMEExtensionsAPI.IsMilkMaid(a)
+        MME_Storage.setMilkCurrent(a,0.0,false)
+    ElseIf mode == 9
+        a.MoveTo(p,200.0 + slot * 120,slot * 80,0)
+        a.SetAngle(0,0,270)
+    ElseIf mode >= 10 && mode <= 13
+        MMESprayRoster.ChooseAttack(a,(mode - 10) % 2)
+        MMESprayRoster.ChooseAid(a,(mode - 10) / 2)
+    ElseIf mode == 14 && b
+        a.MoveTo(p,0,-160,0)
+        b.MoveTo(p,0,-650,0)
+        a.SetAngle(0,0,180)
+        b.SetRestrained(true)
+        a.SetRestrained(false)
+        a.StartCombat(b)
+    ElseIf mode == 15 && b
+        MMESprayControl stream = MMESprayRoster.Control(a)
+        If !stream
+            Return "No controller"
+        EndIf
+        Return "directed burst=" + stream.RequestCast(b,2) + " target health=" + b.GetActorValue("Health")
+    ElseIf mode == 16
+        a.MoveTo(p,0,-160,0)
+        a.SetAngle(0,0,0)
+    ElseIf mode == 99
+        If b
+            b.Disable()
+            b.Delete()
+            StorageUtil.UnsetFormValue(p,teamKey+".enemy")
+        EndIf
+        If MMEExtensionsAPI.IsMilkMaid(a)
+            MMEState.Milk().SingleMaidReset(a)
+        EndIf
+        a.SetPlayerTeammate(false)
+        a.Disable()
+        a.Delete()
+        StorageUtil.UnsetFormValue(p,teamKey)
+        Return "Removed team " + slot
+    EndIf
+    String diag = a.GetDisplayName() + " " + a + " hp=" + a.GetActorValue("Health") + " essential=" + a.IsEssential() + " down=" + a.IsBleedingOut() + " ready=" + MMESprayAssist.Available(a)
+    diag += " attack=" + MMESprayRoster.CanAttack(a) + " aid=" + MMESprayRoster.CanHeal(a) + " sees=" + a.HasLOS(p) + " time=" + MMEExtensionsNative.MilkLeakTime()
+    If MMEExtensionsAPI.IsMilkMaid(a)
+        diag += " milk=" + MME_Storage.getMilkCurrent(a)
+    EndIf
+    If b
+        diag += " foe=" + b + " hp=" + b.GetActorValue("Health") + " los=" + a.HasLOS(b) + " target=" + a.GetCombatTarget()
+    EndIf
+    Return diag
+EndFunction
+
+; Exercise the actual SkyrimNet quest entry points without relying on a model's timing.
+String Function Order(Int slot, Int kindCode, String targetName) Global
+    Actor p = Game.GetPlayer()
+    If p.GetParentCell() != Game.GetForm(0x32ae7) || slot < 0 || slot > 2
+        Return "Use QASmoke and slot 0-2"
+    EndIf
+    Actor a = StorageUtil.GetFormValue(p,"MMESprayLab.Team" + slot) as Actor
+    MMEAlertsController bridge = Game.GetFormFromFile(0x800,"MMEAlert.esp") as MMEAlertsController
+    If !bridge || !a
+        Return "Missing bridge or caster"
+    EndIf
+    Bool started = bridge.RequestMilkMagic(a,targetName,kindCode)
+    Return "target=" + targetName + " started=" + started + " player=" + p.GetActorValue("Health")
+EndFunction
 ; Disposable actors in the smoke test cell only. No changes to real followers.
 String Function Skills() Global
     ActorValueInfo heal = ActorValueInfo.GetAVIByName("Restoration")

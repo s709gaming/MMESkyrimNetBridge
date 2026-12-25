@@ -211,6 +211,15 @@ Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global 
 Function TrackSpray(Actor caster, Spell channel, Bool trace) Global Native
 Float Function TakeSpraySeconds() Global Native
 Function FireMilkLance(Actor caster, Actor target, Bool trace) Global Native
+; Check the path on the game thread. Lance also launches a single shot.
+Int Function AimMilkAttack(Actor caster, Actor target, Bool lance, Bool trace) Global Native
+; 0 pending, 1 clear or launched, -1 blocked. Reading a final result releases it.
+Int Function MilkAttackResult(Int ticket, Bool cancel) Global Native
+; Trace from the chest. Pass None for the player's crosshair or a single intended target.
+Int Function ProbeMilkHit(Actor caster, Actor intended, Float reach, Bool trace) Global Native
+Bool Function MilkHitReady(Int ticket) Global Native
+; Take once. Reading early cancels a pending ray.
+Actor Function TakeMilkHit(Int ticket) Global Native
 Int Function SprayHands(Actor caster, Spell channel) Global Native
 Float Function SprayImpact(Actor caster, Actor target, Int cooldown, Bool trace) Global Native
 Function WatchMilkImpacts(Actor[] maids) Global Native

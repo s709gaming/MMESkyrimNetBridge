@@ -1,15 +1,43 @@
 Scriptname MMESprayRoster Hidden
-; Preferences belong to actors, never to roster slots. -1 inherits the NPC default.
-Bool Function Wants(Actor who) Global
+; Keep both roles from an older save until the first individual choice.
+Bool Function Trained(Actor who, Bool aid = false) Global
+    If !who
+        Return false
+    EndIf
     Actor p = Game.GetPlayer()
     If who == p
-        Return StorageUtil.GetIntValue(p,"MMESpray.enabled",1) == 1
+        Return !aid && StorageUtil.GetIntValue(p,"MMESpray.enabled",1) == 1
     EndIf
-    Int choice = StorageUtil.GetIntValue(who,"MMESpray.Learn",-1)
+    Int choice = -1
+    If aid
+        choice = StorageUtil.GetIntValue(who,"MMESpray.Aid",-1)
+    Else
+        choice = StorageUtil.GetIntValue(who,"MMESpray.Attack",-1)
+    EndIf
+    If choice < 0
+        choice = StorageUtil.GetIntValue(who,"MMESpray.Learn",-1)
+    EndIf
     If choice < 0
         choice = StorageUtil.GetIntValue(p,"MMESpray.teach",0)
     EndIf
     Return choice == 1
+EndFunction
+
+Bool Function Wants(Actor who) Global
+    Return Trained(who) || Trained(who,true)
+EndFunction
+
+; The same flags feed the combat helper and SkyrimNet. MCM switches pause a role.
+Bool Function CanAttack(Actor who) Global
+    Actor p = Game.GetPlayer()
+    If who == p
+        Return Trained(p)
+    EndIf
+    Return who && StorageUtil.GetIntValue(who,"MMESpray.VoiceAttack") && StorageUtil.GetIntValue(p,"MMESpray.npcAttack",1)
+EndFunction
+
+Bool Function CanHeal(Actor who) Global
+    Return who && StorageUtil.GetIntValue(who,"MMESpray.VoiceAid") && StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.npcHeal",1)
 EndFunction
 
 Bool Function Eligible(Actor who) Global
@@ -49,11 +77,22 @@ Function Apply(Actor who, Bool learn) Global
     Spell shot = Jet(who)
     Spell bolt = Lance(who)
     If !bolt || !training || !shot
+        MMELog.Alarm("[Milk Magic] cannot teach actor=" + who + " missing spell")
         Return
     EndIf
     Bool npc = who != Game.GetPlayer()
+    Bool attack = learn && (!npc || Trained(who))
+    If !attack && who.HasSpell(bolt)
+        If who.GetEquippedSpell(0) == bolt
+            who.UnequipSpell(bolt,0)
+        EndIf
+        If who.GetEquippedSpell(1) == bolt
+            who.UnequipSpell(bolt,1)
+        EndIf
+        who.RemoveSpell(bolt)
+    EndIf
     If learn
-        If !who.HasSpell(bolt)
+        If attack && !who.HasSpell(bolt)
             who.AddSpell(bolt,false)
         EndIf
         If npc
@@ -68,15 +107,6 @@ Function Apply(Actor who, Bool learn) Global
     Else
         If who.GetEquippedSpell(0) == shot
             who.UnequipSpell(shot,0)
-        EndIf
-        If who.HasSpell(bolt)
-            If who.GetEquippedSpell(0) == bolt
-                who.UnequipSpell(bolt,0)
-            EndIf
-            If who.GetEquippedSpell(1) == bolt
-                who.UnequipSpell(bolt,1)
-            EndIf
-            who.RemoveSpell(bolt)
         EndIf
         If who.HasSpell(training)
             MMESprayControl stream = Control(who)
@@ -95,22 +125,64 @@ Function Apply(Actor who, Bool learn) Global
             StorageUtil.FormListRemove(None,"MMESpray.Taught",who,true)
         EndIf
     EndIf
-    MMELog.MasterDiagnostic("[Milk Spray] learn=" + learn + " actor=" + who + " known=" + who.HasSpell(shot))
+    Bool aid = npc && learn && Trained(who,true)
+    If npc
+        StorageUtil.SetIntValue(who,"MMESpray.VoiceAttack",attack as Int)
+        StorageUtil.SetIntValue(who,"MMESpray.VoiceAid",aid as Int)
+    EndIf
+    MMELog.MasterDiagnostic("[Milk Magic] actor=" + who + " attack=" + attack + " aid=" + aid)
 EndFunction
 
-; Same call for Magelight and Papyrus clients. Zero forgets, one teaches.
+; Zero forgets, one teaches, -1 returns an NPC to the MCM default.
+Bool Function ChooseAttack(Actor who, Int choice) Global
+    If who == Game.GetPlayer()
+        Return Choose(who,choice)
+    EndIf
+    Return SetRole(who,choice,"MMESpray.Attack")
+EndFunction
+
+Bool Function ChooseAid(Actor who, Int choice) Global
+    Return SetRole(who,choice,"MMESpray.Aid")
+EndFunction
+
+Bool Function SetRole(Actor who, Int choice, String roleKey) Global
+    If who == Game.GetPlayer() || !Eligible(who) || !MMEExtensionsAPI.IsMilkMaid(who) || choice < -1 || choice > 1
+        Return false
+    EndIf
+    If roleKey != "MMESpray.Attack" && roleKey != "MMESpray.Aid"
+        Return false
+    EndIf
+    Int legacy = StorageUtil.GetIntValue(who,"MMESpray.Learn",-1)
+    If legacy >= 0
+        StorageUtil.SetIntValue(who,"MMESpray.Attack",legacy)
+        StorageUtil.SetIntValue(who,"MMESpray.Aid",legacy)
+        StorageUtil.UnsetIntValue(who,"MMESpray.Learn")
+    EndIf
+    StorageUtil.SetIntValue(who,roleKey,choice)
+    Bool learn = Wants(who)
+    Apply(who,learn)
+    Return who.HasSpell(Jet(who)) == learn && who.HasSpell(Lance(who)) == Trained(who)
+EndFunction
+
+; Keep older calls that teach or forget both roles.
 Bool Function Choose(Actor who, Int choice) Global
-    If !Eligible(who) || !MMEExtensionsAPI.IsMilkMaid(who) || choice < 0 || choice > 1
+    If !Eligible(who) || !MMEExtensionsAPI.IsMilkMaid(who) || choice < -1 || choice > 1
         Return false
     EndIf
     If who == Game.GetPlayer()
+        If choice < 0
+            Return false
+        EndIf
         StorageUtil.SetIntValue(who,"MMESpray.enabled",choice)
         StorageUtil.AdjustIntValue(who,"MMESpray.Revision",1)
     Else
-        StorageUtil.SetIntValue(who,"MMESpray.Learn",choice)
+        StorageUtil.UnsetIntValue(who,"MMESpray.Learn")
+        StorageUtil.SetIntValue(who,"MMESpray.Attack",choice)
+        StorageUtil.SetIntValue(who,"MMESpray.Aid",choice)
     EndIf
-    Apply(who,choice == 1)
-    Return who.HasSpell(Jet(who)) == (choice == 1) && who.HasSpell(Lance(who)) == (choice == 1)
+    Bool learn = Wants(who)
+    Apply(who,learn)
+    Return who.HasSpell(Jet(who)) == learn && who.HasSpell(Lance(who)) == learn
 EndFunction
 
 ; Only visit trained Maids in the shared room scan.
@@ -128,10 +200,10 @@ Function Observe(Actor[] nearby) Global
     EndWhile
 EndFunction
 
-Function Refresh(Bool afterLoad = false) Global
+Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
     Bool automatic = StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.teach",0) == 1
     Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
-    If !automatic && !i && !afterLoad
+    If !automatic && !i && !afterLoad && !defaultsChanged
         Return
     EndIf
     MilkQUEST milk = MMEState.Milk()
@@ -155,7 +227,7 @@ Function Refresh(Bool afterLoad = false) Global
         i -= 1
         Actor a = maids[i]
         If a && a != p && Wants(a) && Eligible(a)
-            If !a.HasSpell(training) || !a.HasSpell(Jet(a)) || !a.HasSpell(Lance(a)) || StorageUtil.FormListFind(None,"MMESpray.Taught",a) < 0
+            If afterLoad || defaultsChanged || !a.HasSpell(training) || !a.HasSpell(Jet(a)) || a.HasSpell(Lance(a)) != Trained(a) || StorageUtil.FormListFind(None,"MMESpray.Taught",a) < 0
                 Apply(a,true)
             EndIf
             If afterLoad

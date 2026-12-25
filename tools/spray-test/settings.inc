@@ -4,6 +4,41 @@ Int Function Read(Int i) Global
     Return StorageUtil.GetIntValue(Game.GetPlayer(), "MMESpray." + Key(i), Initial(i))
 EndFunction
 
+; Leave at least five seconds even on the shortest roll.
+Int Function BaseSlot(Int variation) Global
+    If variation == 51 || variation == 53
+        Return variation - 1
+    ElseIf variation == 54
+        Return 19
+    EndIf
+    Return -1
+EndFunction
+
+Int Function High(Int i) Global
+    Int base = BaseSlot(i)
+    If base >= 0
+        Return Read(base) - 5
+    EndIf
+    Return Maximum(i)
+EndFunction
+
+Int Function ResetValue(Int i) Global
+    Int amount = Initial(i)
+    If BaseSlot(i) >= 0
+        Int maxDelay = High(i)
+        If amount > maxDelay
+            Return maxDelay
+        EndIf
+    EndIf
+    Return amount
+EndFunction
+
+String Function DelayRange(Int i) Global
+    Int base = Read(BaseSlot(i))
+    Int spread = Read(i)
+    Return " (" + (base - spread) + "-" + (base + spread) + " s)"
+EndFunction
+
 Float Function Strength(Int level, Int maid, Int cap, Int multiplier, Int bonus) Global
     If level > cap
         level = cap
@@ -67,18 +102,28 @@ Bool Function Write(Int i, Int amount) Global
     EndIf
     Actor p = Game.GetPlayer()
     SplitDefaults(p)
+    UpgradePlayer(p)
     StorageUtil.SetIntValue(p, "MMESpray." + Key(i), amount)
-    StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
-    If i == 2
+    If i == 19 || i == 50 || i == 52
+        Int spread = i + 1
+        If i == 19
+            spread = 54
+        EndIf
+        Int current = StorageUtil.GetIntValue(p,"MMESpray." + Key(spread),Initial(spread))
+        If current > amount - 5
+            StorageUtil.SetIntValue(p,"MMESpray." + Key(spread),amount - 5)
+        EndIf
+    ElseIf i == 2
         StorageUtil.SetIntValue(p,"MMESpray.sprayCost",amount * 10)
     ElseIf i == 0
         MMESprayRoster.Apply(p,amount == 1)
     ElseIf i == 18
-        MMESprayRoster.Refresh()
+        MMESprayRoster.Refresh(false,true)
     ElseIf i == 1
         Reach(amount)
     EndIf
-    MMELog.Diagnostic("[Milk Spray] " + Key(i) + "=" + amount)
+    StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
+    MMELog.MasterDiagnostic("[Milk Spray] " + Key(i) + "=" + amount)
     Return true
 EndFunction
 
@@ -99,9 +144,13 @@ String Function Setting(String name = "", Int amount = -1) Global
                 scope = "NPC"
             EndIf
             If i == 33 || i == 39 || i == 49
-                Return name + "=" + Read(i) + " [" + scope + "] Tenths of milk (5 = 0.5). " + Help(i) + " Range 0-100, step 1"
+                Return name + "=" + Read(i) + " [" + scope + "] Tenths of milk (10 = 1). Default " + Initial(i) + ". " + Help(i) + " Range 0-100, step 1"
             EndIf
-            Return name + "=" + Read(i) + " [" + scope + "] " + Help(i) + " Range " + Low(i) + "-" + High(i) + ", step " + StepSize(i)
+            String timing = ""
+            If BaseSlot(i) >= 0
+                timing = DelayRange(i)
+            EndIf
+            Return name + "=" + Read(i) + timing + " [" + scope + "] " + Help(i) + " Range " + Low(i) + "-" + High(i) + ", step " + StepSize(i)
         EndIf
         keys += Key(i) + " "
         i += 1
@@ -120,13 +169,65 @@ Function Inherit(Actor p, String oldKey, String newKey) Global
     EndIf
 EndFunction
 
+; Split older shared settings before updating player defaults. Keep custom values, including zero.
+Function UpgradePlayer(Actor p) Global
+    If StorageUtil.GetIntValue(p,"MMESpray.TwoHanded")
+        Return
+    EndIf
+    Int oldMilk = StorageUtil.GetIntValue(p,"MMESpray.milk",-1)
+    If oldMilk >= 0 && !StorageUtil.HasIntValue(p,"MMESpray.sprayCost")
+        StorageUtil.SetIntValue(p,"MMESpray.sprayCost",oldMilk * 10)
+    EndIf
+    UpgradeDefault(p,4,5)
+    UpgradeDefault(p,33,5)
+    UpgradeDefault(p,34,8)
+    UpgradeDefault(p,36,40)
+    UpgradeDefault(p,39,5)
+    UpgradeDefault(p,40,25)
+    UpgradeDefault(p,42,60)
+    StorageUtil.SetIntValue(p,"MMESpray.TwoHanded",1)
+    StorageUtil.AdjustIntValue(p,"MMESpray.Revision",1)
+    MMELog.MasterDiagnostic("[Milk Magic] two-handed player defaults ready")
+EndFunction
+
+Function UpgradeDefault(Actor p, Int slot, Int oldValue) Global
+    String settingKey = "MMESpray." + Key(slot)
+    If StorageUtil.GetIntValue(p,settingKey,-1) == oldValue
+        StorageUtil.SetIntValue(p,settingKey,Initial(slot))
+    EndIf
+EndFunction
+
 Function Sync() Global
     StorageUtil.FormListClear(None,"MMESpray.PendingAid")
     StorageUtil.IntListClear(None,"MME.Spray.VoiceClaim")
+    StorageUtil.IntListClear(None,"MME.Spray.NoticeClaim")
+    StorageUtil.UnsetFloatValue(None,"MME.Spray.NextNotice")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
     Actor p = Game.GetPlayer()
     SplitDefaults(p)
+    UpgradePlayer(p)
+    ; SkyrimNet reads these directly, including on new saves.
+    If !StorageUtil.HasIntValue(p,"MMESpray.npcAttack")
+        StorageUtil.SetIntValue(p,"MMESpray.npcAttack",1)
+    EndIf
+    If !StorageUtil.HasIntValue(p,"MMESpray.npcHeal")
+        StorageUtil.SetIntValue(p,"MMESpray.npcHeal",1)
+    EndIf
+    If !StorageUtil.HasIntValue(p,"MMESpray.Timing")
+        ; An existing custom healing delay stays fixed until edited.
+        If StorageUtil.HasIntValue(p,"MMESpray.healDelay") && !StorageUtil.HasIntValue(p,"MMESpray.healVariation")
+            StorageUtil.SetIntValue(p,"MMESpray.healVariation",0)
+        EndIf
+        Int oldDelay = StorageUtil.GetIntValue(p,"MMESpray.cooldown",15)
+        If oldDelay < 5
+            StorageUtil.SetIntValue(p,"MMESpray.cooldown",5)
+        ElseIf oldDelay % 5 != 0
+            StorageUtil.SetIntValue(p,"MMESpray.cooldown",((oldDelay + 2) / 5) * 5)
+        EndIf
+        StorageUtil.SetIntValue(p,"MMESpray.Timing",1)
+        StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
+    EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     StorageUtil.UnsetFloatValue(None,"MME.Spray.NextVoice")
     StorageUtil.UnsetIntValue(p,"MME.Spray.Active")
@@ -139,7 +240,7 @@ Function Sync() Global
         MMESprayRoster.Refresh(true)
     EndIf
     Reach(Read(1))
-    MMELog.Diagnostic("[Milk Spray] sync training=" + p.HasSpell(training))
+    MMELog.MasterDiagnostic("[Milk Spray] sync training=" + p.HasSpell(training))
 EndFunction
 
 ; A friendly splash is refreshments outside combat. A combat hit without

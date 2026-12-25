@@ -8,8 +8,65 @@ Bool Function Friend(Actor caster, Actor other) Global
     Return (caster.IsPlayerTeammate() && other.IsPlayerTeammate()) || caster.GetRelationshipRank(other) >= 1 || caster.GetFactionReaction(other) >= 2
 EndFunction
 
+; Check awareness when choosing a target. Turning to cast can briefly clear HasLOS.
+; The native ray checks cover after the caster faces the chosen target.
 Bool Function Reachable(Actor caster, Actor other, Float reach) Global
-    Return other && caster != other && !other.IsDead() && !other.IsChild() && other.Is3DLoaded() && !other.IsDisabled() && caster.GetDistance(other) <= reach && caster.HasLOS(other)
+    Return caster && other && caster != other && !other.IsDead() && !other.IsChild() && other.Is3DLoaded() && !other.IsDisabled() && caster.GetDistance(other) <= reach
+EndFunction
+
+Bool Function Playmate(Actor caster, Actor other, Float reach) Global
+    Return Reachable(caster,other,reach) && other.HasKeyword(Game.GetForm(0x13794) as Keyword) && !other.IsBleedingOut() && !caster.IsInCombat() && !other.IsInCombat() && !caster.IsHostileToActor(other) && !other.IsHostileToActor(caster)
+EndFunction
+
+; One game-thread ray per paid sample. A late answer expires with its ticket.
+Actor Function Probe(Actor caster, Actor intended, Float reach, Bool logging) Global
+    Int ticket = MMEExtensionsNative.ProbeMilkHit(caster,intended,reach,logging)
+    If ticket <= 0
+        Return None
+    EndIf
+    Int tries = 0
+    While tries < 6 && !MMEExtensionsNative.MilkHitReady(ticket)
+        Utility.Wait(0.015)
+        tries += 1
+    EndWhile
+    Actor struck = MMEExtensionsNative.TakeMilkHit(ticket)
+    If intended && struck != intended
+        Return None
+    EndIf
+    Return struck
+EndFunction
+
+; One roll per cast. Changing targets never rerolls the timer.
+Float Function Delay(Int baseSeconds, Int variation) Global
+    If baseSeconds < 5
+        Return 5.0
+    EndIf
+    If variation > baseSeconds - 5
+        variation = baseSeconds - 5
+    EndIf
+    If variation <= 0
+        Return baseSeconds as Float
+    EndIf
+    Return Utility.RandomFloat(baseSeconds - variation,baseSeconds + variation)
+EndFunction
+
+; Ask the game thread once. A blocked or cancelled shot costs nothing.
+Bool Function AimAttack(Actor caster, Actor target, Bool lance, Bool logging) Global
+    Int ticket = MMEExtensionsNative.AimMilkAttack(caster,target,lance,logging)
+    If ticket <= 0
+        Return false
+    EndIf
+    Int tries = 0
+    Int result = MMEExtensionsNative.MilkAttackResult(ticket,false)
+    While !result && tries < 6
+        Utility.Wait(0.04)
+        tries += 1
+        result = MMEExtensionsNative.MilkAttackResult(ticket,tries == 6)
+    EndWhile
+    If logging && result != 1
+        Debug.Trace("[Milk Magic] shot blocked caster=" + caster + " target=" + target + " lance=" + lance)
+    EndIf
+    Return result == 1
 EndFunction
 
 Bool Function Wounded(Actor caster, Actor ally, Float reach) Global
@@ -24,7 +81,23 @@ Float Function BurstAmount(Int level, Int baseHeal = 40, Int bonus = 1) Global
 EndFunction
 
 Bool Function Available(Actor patient) Global
-    Return StorageUtil.GetIntValue(patient,"MMESpray.AidSession",-1) != MMEExtensionsNative.GetMovementSlapSession() || MMEExtensionsNative.MilkLeakTime() >= StorageUtil.GetFloatValue(patient,"MMESpray.AidUntil")
+    If !patient || patient.IsDead()
+        Return false
+    EndIf
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Float now = MMEExtensionsNative.MilkLeakTime()
+    If StorageUtil.GetIntValue(patient,"MMESpray.AidSession",-1) == session && now < StorageUtil.GetFloatValue(patient,"MMESpray.AidUntil")
+        Return false
+    EndIf
+    ; Respect follower mods that reserve recovery until combat ends.
+    If !patient.IsBleedingOut()
+        Return true
+    EndIf
+    Return !patient.GetNoBleedoutRecovery() && (StorageUtil.GetIntValue(patient,"MMESpray.RescueSession",-1) != session || now >= StorageUtil.GetFloatValue(patient,"MMESpray.RescueUntil"))
+EndFunction
+
+Bool Function Enemy(Actor caster, Actor foe, Float reach) Global
+    Return foe && !foe.IsBleedingOut() && caster.IsHostileToActor(foe) && Reachable(caster,foe,reach)
 EndFunction
 
 Bool Function Claim(Actor patient) Global
@@ -40,7 +113,7 @@ EndFunction
 
 Actor Function Pick(Actor caster, Float reach, Actor[] around, Bool canHeal = true, Bool canAttack = true) Global
     Actor p = Game.GetPlayer()
-    If canHeal && Wounded(caster,p,reach) && Available(p) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",p) < 0
+    If canHeal && Wounded(caster,p,reach) && Available(p) && caster.HasLOS(p) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",p) < 0
         Return p
     EndIf
     ; Only consult nearby actors when the caster is in a fight or accompanying the player.
@@ -52,7 +125,7 @@ Actor Function Pick(Actor caster, Float reach, Actor[] around, Bool canHeal = tr
         While i > 0
             i -= 1
             Actor ally = around[i]
-            If ally != p && Wounded(caster,ally,reach) && Available(ally) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",ally) < 0
+            If ally != p && Wounded(caster,ally,reach) && Available(ally) && caster.HasLOS(ally) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",ally) < 0
                 Return ally
             EndIf
         EndWhile
@@ -61,7 +134,7 @@ Actor Function Pick(Actor caster, Float reach, Actor[] around, Bool canHeal = tr
         Return None
     EndIf
     Actor foe = caster.GetCombatTarget()
-    If foe && caster.IsHostileToActor(foe) && Reachable(caster,foe,reach) && !foe.IsBleedingOut()
+    If Enemy(caster,foe,reach) && caster.HasLOS(foe)
         Return foe
     EndIf
     Return None

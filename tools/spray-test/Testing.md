@@ -1,6 +1,6 @@
 # Milk Spray local prototype
 
-Use a disposable test save. This is a separate MO2 mod, excluded from the release.
+Start a fresh `coc QASmoke` session at the main menu. This is a separate MO2 mod, excluded from the release.
 Build the native plugin first, then run Build.ps1 with the local Martial Milk texture fix.
 The build reads two local movement sources from MO2. Standing uses Dynamic
 Feminine Female Modesty Animations OAR 4.30 (Gunslicer, edited by Kahvipannu84)
@@ -17,8 +17,9 @@ OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
 
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and OAR.
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
-after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray or Milk Lance in either hand.
-Test one hand, both hands, then release one while holding the other. Settings are stored per save. This local build
+after Movement. Training defaults on. Toggle it off and on if needed. Start with a shield equipped.
+Each player spell should occupy both hands. Check one cost and one result per burst or stream tick.
+Settings are stored per save. This local build
 overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to any of these scripts.
 Use Learn Milk Magic to forget both spells. Do not save the QA session.
 
@@ -26,47 +27,67 @@ Use Learn Milk Magic to forget both spells. Do not save the QA session.
 
 Milk Spray has two columns. Player settings are on the left and NPC Milk Maids
 on the right. Shared settings below them apply to everyone. Existing saves copy
-custom costs, stream scaling and stagger choices to NPCs once. Magelight still
-controls who knows both spells. Role switches control how NPCs use it.
+custom costs, stream scaling and stagger choices to NPCs once. Old player defaults
+upgrade once. A deliberately chosen value equal to an old default also upgrades.
+
+In Magelight, 💦 teaches an NPC Milk Spray and Milk Lance. The green ✚ teaches
+Milk Aid. Try all four combinations. Turning one off must leave the other
+unchanged. The player keeps a single button for both spells. Older individual
+choices carry over to both NPC roles until edited. The MCM switches Attack
+Enemies and Heal Allies pause a role for all NPCs without erasing training.
 
 Use either MCP bridge to call the global function MMESpraySettings.Setting.
 Pass both arguments. Use ["",-1] to list keys, ["npcHeal",-1] to read a switch,
 or ["npcAttack",0] to turn attacks off. Values apply to the next cast.
 
+For one NPC, call MMESprayRoster.ChooseAttack or MMESprayRoster.ChooseAid
+with the actor and 1 to teach, 0 to forget or -1 to follow the MCM default.
+Check MMESprayRoster.Trained(actor, false) for attacks or Trained(actor, true)
+for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
+
 | Player | NPC Milk Maids |
 | --- | --- |
 | enabled | teach |
 | sprayCost, period, stamina | npcMilk, npcPeriod, npcStamina |
-| sprayDamage, sprayHeal, sprayMax, sprayMaxHeal, masteryCap | |
+| sprayDamage, sprayHeal, sprayMax, sprayMaxHeal, masteryCap | npcSprayDamage (%) |
 | lanceCost, lanceDamage, lanceMax | npcLanceCost, npcLance, npcLancePeak |
 | lanceHeal, lanceMaxHeal, lanceCap, lanceBonus, lanceLimit | |
 | level, bonus, cap | npcLevel, npcBonus, npcCap |
 | stagger | npcStagger |
-| xp | npcAttack, npcHeal, npcBurst, npcBurstBonus, healDelay |
+| xp | npcAttack, npcHeal, npcBurst, npcBurstBonus |
+| | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation |
+| | healDelay, healVariation |
 
 The sprayCost, lanceCost and npcLanceCost keys use tenths of a milk unit.
 Five means 0.5 in the MCM. The old milk key writes whole units for compatibility.
 
+Both attacks default to 24 ±6 seconds. Aid defaults to 30 ±5 seconds.
+Old custom healing delays stay fixed. Check the range beside Variation.
+Set it to zero for fixed timing. Lowering a base trims variation so the
+shortest delay stays at least five seconds.
+
 Range, stagger cooldown, reactions, sound and SkyrimNet settings are shared.
-Each target has one stagger cooldown across casters. Both NPC roles start on.
-Turn off attacks for a healer or healing for an attacker. Turning both off
-keeps the spell learned. Test each combination on a disposable save and check
+Each target has one stagger cooldown across casters. Milk Spell Notifications
+(`notify`) start on. Their shared `cooldown` defaults to 15 seconds, adjustable
+from 5 to 300 in steps of 5. Test in QASmoke and check
 MMESprayTests.Regression after setting different costs for each column.
 
 ## NPC casting
 
 - Teach Milk Maids starts off. It teaches adult female NPC Milk Maids.
-  Magelight overrides that default for the selected maid. Player learning starts on.
-  Disabling either spell removes it. Removing an NPC from the roster also removes
-  training on the next roster check.
+  In Magelight check attack only, aid only, both and neither. Changing one
+  must preserve the other. Player learning starts on. Removing an NPC from
+  the roster also removes training on the next roster check.
 - The helper reuses the room scan and checks again on combat entry. It looks for
   a visible friend below 70% health, starting with the player. Otherwise it may
   attack the current enemy if neither hand already holds an offensive spell.
-  The helper holds the pose for three seconds from the first spray. An attack
-  deals stream damage and has its own 18–30 second cooldown. An aid cast heals
-  once for 40 HP plus 1% per Maid level. Its stream has no hit script.
-  Healing Cooldown covers both healer and patient. Check the default of
-  15 seconds, the 5 and 60 second limits and rejection of off-step values.
+  The helper holds the pose for three seconds from the first spray. A ranged
+  attack fires once. Both attacks share the delay rolled for the spell used.
+  Aid heals once for 40 HP plus 1% per Maid level. Its stream has no hit script.
+  Healing Cooldown covers both healer and patient. A confirmed rescue starts
+  a separate five-minute wait for that patient across all NPC healers.
+  For a quick check, set Aid to a fixed five seconds. Try both healers again
+  after ten seconds, try a second patient, then retry the first after five minutes.
   Test a hostile crossing the stream and a second healer targeting the same ally.
   During wind-up move the patient behind cover or beyond spell range. Confirm
   no burst lands and the next healer can still claim the patient.
@@ -86,6 +107,18 @@ MMESprayTests.Regression after setting different costs for each column.
   for leak and provider state. Check the provider log for actual puddles.
   Mode 46 attempts an NPC Lance at the other actor. Verify the hit, cost and
   health change in the logs. A blocked shot should leave the cost untouched.
+- For a group test in QASmoke, call `MMESprayLab.Team(mode, slot)` for slots
+  0–2. Create a temporary teammate (1), train and refill a caster (2), add
+  an opponent (3), then start combat (4). Leave one teammate untrained.
+  Check health and roles (0), wound (5), down an essential ally (6), restore
+  health (7) or empty a caster's milk (8). Modes 10–13 select neither role,
+  attack, aid or both. Run 99 per slot for cleanup, then quit without saving.
+- `MMESprayLab.Order(slot, kind, name)` tests the same handler as voice chat.
+  Use 1 for Aid, 2 for Lance, 3 for Spray and 4 for a playful splash.
+  A splash requires an adult outside combat, shares the attack timer and never changes health.
+  Check the actual result in
+  Papyrus. A started cast can miss. Use a fresh game in QASmoke or an isolated
+  test history. Loading an older save can roll back SkyrimNet memories.
   Mode 47 stages a fight at 490 units. Set range to 50% to test automatic
   Lance selection beyond Spray range. Check visibility with mode 31.
   Remove both test actors (98 then 99) and quit without saving.
@@ -125,7 +158,7 @@ Use 0 or 1 for switches. Setting("range", 150) selects 150% reach.
 With tracing on, check these settings and the [Milk Spray] footprints.
 
 - Equip Milk Spray and check the Restoration school. Change RestorationPowerMod
-  on a disposable save. Compare power and actual health changes at the same level.
+  in QASmoke. Compare power and actual health changes at the same level.
 - Hold past the end of a sample. Expect one loop ID until release, then a new
   random selection on each cast. Match stop IDs on release, interruption and
   depletion. Check volume (0–100%, steps of 5, default 100) and master sound mute.
@@ -134,16 +167,24 @@ With tracing on, check these settings and the [Milk Spray] footprints.
   Flames. Normal magic and unrelated greetings should remain available.
 - Check Milk Spray labels and hints with the installed language pack. MCP keys stay in English.
 
-- At level 60 and Maid level 10, expect 60 per stream per second and 90 per Lance.
-- With regeneration disabled, check five seconds costs 0.5 milk per stream and 25 stamina total.
+- At level 60 and Maid level 10, expect 120 damage per second or 180 per Lance.
+  Healing stays at 60 per second or 90 per Lance.
+- With regeneration disabled, check five seconds costs one milk and 50 stamina total.
   Release and resume partway through. Zero cost should ignore only that resource.
-- Check a neutral bystander and a teammate for healing without hostility. With tracing on,
-  look for [Milk Spray] every two seconds and a different message every five seconds.
-  Expect no friendly reactions during combat. Check both voices, mute, and arousal cap.
+- Use `MMESprayLab.PlayerKit(2052)` for Spray or 2088 for Lance in QASmoke.
+  Call it with zero to inspect both hands and milk. A four-unit refill covers four bursts.
+  `MMESprayLab.Ray(0)` compares the reticle with the first helper's aim back at the player.
+  Check a clear shot, a miss and cover. Only the ray can apply a result.
+- Check a neutral bystander and a teammate for healing without hostility. Check both
+  voices, mute and the arousal cap. Friendly reactions run outside combat only.
+- With master logging on, look for `[Milk Magic] HUD` once per notification. Test 5,
+  15 and 300 seconds across casters, hands and spells. Turn off notifications and
+  check that blocked casts still explain the problem. Check long names and all four
+  languages. A real heal takes precedence over a splash, a rescue over a heal.
 - At 50%, 100% and 200%, compare both visible tips to hits just inside and outside
-  384, 768 and 1536 units. Check hand restoration, reload, and disabling while equipped.
+  384, 768 and 1536 units. Check hand restoration and disabling while equipped.
 
-## Friendly SkyrimNet reactions
+## SkyrimNet reactions
 
 Read both the spell_cast cue and the confirmed hit in SkyrimNet.log. An early
 witness may respond before contact. A miss must leave the recipient unnamed.
@@ -160,6 +201,11 @@ that history.
 - During combat only a measured health gain above regeneration gives healing (2).
   A full ally gets a contact fact (0) without a forced line.
 - A hostile adult (3) gets the scalding hit. Check actual damage with Target(0).
+- A confirmed Milk Aid rescue (5) mentions getting back up. Check a downed
+  patient who stays down as well. Neither a cast nor a health increase proves a rescue.
+- Check the final speaker prompt for the one-line humor cue. Look for “witty
+  comeback” on enemy hits, and “high-pressure burst of milk” on Lance casts
+  and hits. SkyrimNet's own raw event list may still name the equipped spell.
 - With narrate off (default), expect a five-second fact. With narrate on, the
   first eligible hit requests a reply from the recipient. Repeat inside the
   shared narrationDelay window (15 seconds by default, 5–60 in steps of 5).
@@ -188,7 +234,7 @@ that history.
   Check both the vanilla fallback and the optional texture.
 - A normal leak request follows restoration. Milk FX may decline under clothing.
   Only a confirmed leak should give a notice. Check the leak and provider logs
-  separately. Restore any temporary settings before leaving the test save.
+  separately. Restore any temporary settings before leaving QASmoke.
 - Use a fresh test session when replacing a speaker with another copy of the
   same NPC. Skyrim can reuse the reference ID. Check SkyrimNet for missing
   actor UUIDs and verify speech separately from event dispatch.

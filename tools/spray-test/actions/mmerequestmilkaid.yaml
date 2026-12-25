@@ -1,0 +1,26 @@
+name: MMERequestMilkAid
+label: Heal with Milk Aid
+description: "Use when a Milk Maid agrees to heal someone now with a burst of breast milk."
+questEditorId: MMEAlertDebugQuest
+scriptName: MMEAlertsController
+executionFunctionName: MMERequestMilkAid
+defaultPriority: 8
+parameterMapping:
+  - type: speaker
+    name: maid
+    description: "The Milk Maid casting the spell."
+  - type: dynamic
+    name: targetName
+    description: "Use 'player' for the player or the exact name of one wounded ally."
+eligibilityRules:
+  - conditions:
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "currentActor", "MMESpray.VoiceAid"]
+        comparisonOperator: "=="
+        expectedValue: 1
+      - decoratorName: "papyrus_util"
+        arguments: ["GetIntValue", "player", "MMESpray.npcHeal"]
+        comparisonOperator: "=="
+        expectedValue: 1
+    logicalOperator: "AND"
+    required: true

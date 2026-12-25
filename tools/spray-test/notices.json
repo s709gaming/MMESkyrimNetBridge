@@ -1,0 +1,182 @@
+{
+  "You": [
+    "Вы",
+    "你",
+    "당신"
+  ],
+  "you": [
+    "Вы",
+    "你",
+    "당신"
+  ],
+  "Milk Aid saved a life! What a pair of heroes!": [
+    "Молоко спасло жизнь! Вот это парочка!",
+    "乳汁救了命！真是一对英雄！",
+    "모유가 생명을 구했다! 멋진 한 쌍!"
+  ],
+  "Wounds healed. Excellent nursing!": [
+    "Раны зажили. Вот это уход!",
+    "伤口愈合了。护理真周到！",
+    "상처가 나았다. 훌륭한 간호!"
+  ],
+  "A direct hit! That milk has a kick!": [
+    "Прямо в цель! Молоко с характером!",
+    "正中目标！这奶可真烈！",
+    "명중! 매운맛이 나는 우유다!"
+  ],
+  "Complimentary refreshments!": [
+    "Угощение за счёт заведения!",
+    "免费招待！",
+    "무료 음료 제공!"
+  ],
+  "{target} giggled at the unexpected dairy shower!": [
+    "{target} — смех и молочный душ!",
+    "{target}被突如其来的牛奶浴逗笑了！",
+    "{target}, 뜻밖의 우유 샤워에 킥킥!"
+  ],
+  "{target} opened wide. Waste not, want not!": [
+    "{target} — рот пошире! Ни капли мимо!",
+    "{target}张大了嘴。一滴也别浪费！",
+    "{target}, 입을 크게! 한 방울도 아깝지!"
+  ],
+  "{target} loved the complimentary refreshments!": [
+    "{target} — в восторге от угощения!",
+    "{target}很喜欢这份免费饮品！",
+    "{target}, 공짜 음료에 대만족!"
+  ],
+  "{target} licked their lips. One serving wasn't enough!": [
+    "{target} — одной порции маловато!",
+    "{target}舔了舔嘴唇。一份可不够！",
+    "{target}, 입맛을 다시네. 한 잔 더?"
+  ],
+  "{target} soaked up the attention. And the milk!": [
+    "{target} — в лучах внимания. И в молоке!",
+    "{target}沉浸在关爱里。还有奶里！",
+    "{target}, 관심에 흠뻑. 우유에도!"
+  ],
+  "{caster} nursed {target} back to health. Emphasis on the nursing!": [
+    "{caster} → {target}. Уход с молоком!",
+    "{caster}用心照料，{target}康复了。真是乳此贴心！",
+    "{caster} → {target}. 젖 먹던 힘까지 회복!"
+  ],
+  "{caster} delivered a generous dose of bedside medicine to {target}!": [
+    "{caster} → {target}. Щедрая доза заботы!",
+    "{caster}给了{target}足量的贴身良药！",
+    "{caster} → {target}. 넉넉한 약 한 모금!"
+  ],
+  "{caster} patched {target} up with two outstanding qualifications!": [
+    "{caster} → {target}. Два веских диплома!",
+    "{caster}凭两项傲人的资质治好了{target}！",
+    "{caster} → {target}. 두 자격증이 빛난다!"
+  ],
+  "{caster} gave {target} first aid. Suddenly, getting hurt seems worthwhile!": [
+    "{caster} → {target}. Ради этого и болеют!",
+    "{caster}给{target}急救。受伤突然也值了！",
+    "{caster} → {target}. 다칠 보람이 있네!"
+  ],
+  "{caster} put those ample medical supplies to good use on {target}!": [
+    "{caster} → {target}. Запас солидный!",
+    "{caster}为{target}用上了丰厚的医疗储备！",
+    "{caster} → {target}. 풍부한 의료 자원!"
+  ],
+  "{target} got an eyeful! And the view was so lovely a moment ago!": [
+    "{target} — прямо в глаз! А вид был хорош!",
+    "{target}被喷了一眼！刚才风景还真好！",
+    "{target}, 눈에 맞았다! 경치 좋았는데!"
+  ],
+  "{caster} dazzled {target} with sheer generosity. Both barrels of it!": [
+    "{caster} → {target}. Сразу из обоих!",
+    "{caster}双管齐下，晃花了{target}的眼！",
+    "{caster} → {target}. 둘 다 너무 눈부셔!"
+  ],
+  "{target} learned the hard way that staring has consequences!": [
+    "{target} — вот цена долгого взгляда!",
+    "{target}终于知道盯着看的代价了！",
+    "{target}, 너무 빤히 본 대가다!"
+  ],
+  "{target} wanted a closer look. Naturally, {caster} obliged!": [
+    "{target} — вид поближе? {caster} за!",
+    "{target}想凑近看，{caster}成全了这个愿望！",
+    "{target}, 더 가까이? {caster} 덕에 성공!"
+  ],
+  "{caster} gave {target} a warm, creamy reminder to keep those eyes up here!": [
+    "{caster} → {target}. Глаза выше!",
+    "{caster}温柔地提醒{target}，眼睛往上看！",
+    "{caster} → {target}. 눈은 위로!"
+  ],
+  "{caster} gave {target} two very compelling reasons to keep living!": [
+    "{caster} → {target}. Два повода жить!",
+    "{caster}给了{target}两个活下去的好理由！",
+    "{caster} → {target}. 살아갈 이유가 둘!"
+  ],
+  "{caster} saved {target} from death's cold embrace with a much softer one!": [
+    "{caster} → {target}. Смерть так не обнимет!",
+    "{caster}用更柔软的怀抱把{target}从死神手里抢了回来！",
+    "{caster} → {target}. 저승보다 포근해!"
+  ],
+  "{caster} brought {target} back from Sovngarde. The view is better down here!": [
+    "{caster} → {target}. Тут вид лучше!",
+    "{caster}把{target}从松加德拉回来了。这里风景更好！",
+    "{caster} → {target}. 여기가 경치가 낫지!"
+  ],
+  "{caster} granted {target} one last taste. Apparently, it wasn't the last!": [
+    "{caster} → {target}. Ещё глоток жизни!",
+    "{caster}给了{target}最后一口。看来还能再来一口！",
+    "{caster} → {target}. 마지막 한 모금 더!"
+  ],
+  "{caster} revived {target}! First words? 'The other one, please.'": [
+    "{caster} → {target}. «Теперь из другой!»",
+    "{caster}救活了{target}！第一句话是“换另一边！”",
+    "{caster} → {target}. “이젠 반대쪽도!”"
+  ],
+  "You delivered first aid to {target} from across the battlefield. Remarkable aim!": [
+    "{target} — помощь издалека. Вот меткость!",
+    "你隔着战场为{target}急救。好准头！",
+    "멀리서 {target} 응급 처치! 명사수!"
+  ],
+  "{target} received a long-distance delivery from your personal dairy!": [
+    "{target} — личная доставка издалека!",
+    "{target}收到了你家牧场的远程特供！",
+    "{target}, 당신의 목장에서 장거리 배달!"
+  ],
+  "You gave {target} a generous shot of the good stuff!": [
+    "{target} — щедрая порция лучшего!",
+    "你给{target}来了一大剂好东西！",
+    "{target}, 진한 한 모금으로 회복!"
+  ],
+  "You proved that distance is no obstacle to excellent nursing!": [
+    "Расстояние заботе не помеха!",
+    "你证明了距离挡不住贴身护理！",
+    "멀리서도 완벽한 간호!"
+  ],
+  "{target} received a concentrated dose of your finest medicine!": [
+    "{target} — концентрат вашей заботы!",
+    "{target}收到了你最好的浓缩良药！",
+    "{target}, 진하게 농축된 특효약!"
+  ],
+  "{target} got an eyeful. So much for keeping a safe distance!": [
+    "{target} — в глаз! Вот тебе и дистанция!",
+    "{target}被喷了一眼。说好的安全距离呢？",
+    "{target}, 눈에 명중! 안전거리라며?"
+  ],
+  "{caster} gave {target} a penetrating lesson in dairy warfare!": [
+    "{caster} → {target}. Урок молочного боя!",
+    "{caster}给{target}上了一堂深入的奶战课！",
+    "{caster} → {target}. 깊이 새긴 우유 전술!"
+  ],
+  "{target} discovered that those magnificent things are also weapons!": [
+    "{target} — и эта красота тоже оружие!",
+    "{target}发现那对宝贝也是武器！",
+    "{target}, 저 멋진 두 개도 무기였어!"
+  ],
+  "{caster} scored a direct hit! The Greybeards would be speechless.": [
+    "{caster} — в цель! Седобородые молчат.",
+    "{caster}正中目标！灰胡子都无言以对！",
+    "{caster}, 명중! 그레이비어즈도 말문이 턱!"
+  ],
+  "{target} underestimated the range. And the cup size!": [
+    "{target} — недооценка дальности и чашки!",
+    "{target}低估了射程。还有罩杯！",
+    "{target}, 사거리도 컵 크기도 얕봤다!"
+  ]
+}

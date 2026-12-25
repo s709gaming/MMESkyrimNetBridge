@@ -7,6 +7,11 @@ namespace MME::Spray
     void Reset();
     void Track(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*, bool);
     void Lance(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, bool);
+    int Aim(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, bool, bool);
+    int Result(RE::StaticFunctionTag*, int, bool);
+    int Probe(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, float, bool);
+    bool HitReady(RE::StaticFunctionTag*, int);
+    RE::Actor* TakeHit(RE::StaticFunctionTag*, int);
     float TakeSeconds(RE::StaticFunctionTag*);
     int Hands(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*);
     float Impact(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, bool);

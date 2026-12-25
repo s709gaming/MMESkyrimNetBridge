@@ -1456,6 +1456,11 @@ namespace
         vm->RegisterFunction("TrackSpray", "MMEExtensionsNative", MME::Spray::Track);
         vm->RegisterFunction("TakeSpraySeconds", "MMEExtensionsNative", MME::Spray::TakeSeconds);
         vm->RegisterFunction("FireMilkLance", "MMEExtensionsNative", MME::Spray::Lance);
+        vm->RegisterFunction("AimMilkAttack", "MMEExtensionsNative", MME::Spray::Aim);
+        vm->RegisterFunction("MilkAttackResult", "MMEExtensionsNative", MME::Spray::Result);
+        vm->RegisterFunction("ProbeMilkHit", "MMEExtensionsNative", MME::Spray::Probe);
+        vm->RegisterFunction("MilkHitReady", "MMEExtensionsNative", MME::Spray::HitReady);
+        vm->RegisterFunction("TakeMilkHit", "MMEExtensionsNative", MME::Spray::TakeHit);
         vm->RegisterFunction("SprayHands", "MMEExtensionsNative", MME::Spray::Hands);
         vm->RegisterFunction("SprayImpact", "MMEExtensionsNative", MME::Spray::Impact);
         vm->RegisterFunction("PlaceSprayPuddle", "MMEExtensionsNative", MME::MovementPlayback::SprayPuddle);

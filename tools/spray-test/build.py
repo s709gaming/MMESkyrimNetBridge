@@ -1,4 +1,5 @@
 """Build the local test plugin from the tester's own assets."""
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -37,10 +38,8 @@ def effect(idx, name, flags):
         pack_into('<I',data,72,base+43)
         pack_into('<I',data,80,1)
     body = sub('EDID','MMESpray'+name)
-    script = b'MMESprayControl' if ability else b'MMESprayHit'
-    if idx in (39,41):
-        script = b'MMEMilkLanceHit'
-    if idx != 35:
+    if ability:
+        script = b'MMESprayControl'
         body += sub('VMAD',pack('<4H',5,2,1,len(script))+script+b'\0\0\0')
     return rec('MGEF',idx,body+sub('FULL',name)+sub('DATA',data)+sub('DNAM',''))
 
@@ -48,13 +47,16 @@ def spell(idx, name, effects):
     ability = idx == 5
     body = sub('EDID','MMESpraySpell'+str(idx))+sub('OBND',bytes(12))+sub('FULL',name)
     if not ability and idx != 34:
-        body += sub('ETYP',0x13f45 if idx == 33 else 0x13f44)
+        body += sub('ETYP',0x13f45 if idx in (4,33,40) else 0x13f44)
     lance = idx in (40,42)
-    desc = 'Fire a single jet of milk. Heal an ally or harm an enemy at long range.' if lance else 'Spray milk to heal friends or hurt enemies. Each hand spends milk independently.'
+    desc = {4:'Use both hands to spray milk and heal friends or hurt enemies.',
+            33:'Spray milk at an enemy.',34:'Heal a wounded ally.',
+            40:'Use both hands to fire a burst of milk. Heal a friend or harm an enemy at long range.',
+            42:'Fire a burst of milk at a distant enemy.'}.get(idx,'')
     body += sub('DESC','' if ability else desc)
     body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else (1 if lance else 2),0 if ability else 2,0,0,6400 if lance else 0))
     for i in effects:
-        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',0 if ability else (25 if lance else 8),0,0))
+        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',{4:16,40:50,42:25,5:0}.get(idx,8),0,0))
     return rec('SPEL',idx,body)
 
 header = sub('HEDR',pack('<fII',1.7,46,0x82c))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
@@ -129,3 +131,14 @@ build_poses(out, motion)
 prompts = out/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions'
 prompts.mkdir(exist_ok=True, parents=True)
 shutil.copyfile(Path(__file__).with_name('0790_mme_spray.prompt'), prompts/'0790_mme_spray.prompt')
+
+# Keep the base bundle intact when this optional test layer is disabled.
+bundle = prompts.parents[2]
+manifest = json.loads((Path(__file__).resolve().parents[2]/'SkyrimNet/manifest.json').read_text(encoding='utf-8'))
+invocation = manifest['invocation']
+invocation['purpose'] += ' A Milk Maid can also spray milk for fun, heal a friend, or attack an enemy.'
+(bundle/'actions').mkdir(exist_ok=True)
+for action in sorted(Path(__file__).with_name('actions').glob('*.yaml')):
+    shutil.copyfile(action, bundle/'actions'/action.name)
+    invocation['actions'].append(dict(file='actions/'+action.name, source_mods=invocation['actions'][0]['source_mods']))
+(bundle/'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8')

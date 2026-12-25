@@ -64,15 +64,19 @@ offset=data.index(b'DATA',data.index(b'MMELanceJet\0'))+6
 assert unpack_from('<Ifff',data,offset)==(0x10001,0,64000,6400)
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
 print(f'{record_count} new records, no overrides, {len(clips)} 64-bit clips')
-# Only NPC Spray still requires both hands.
-assert data.count(b'ETYP\x04\x00'+pack('<I',0x13f44)) == 3
-assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 1
+# Player spells and the NPC channel take both hands. NPC burst keeps its AI slot.
+for idx, equip, magnitude in [(4,0x13f45,16),(33,0x13f45,8),(40,0x13f45,50),(42,0x13f44,25)]:
+    start = data.index(f'MMESpraySpell{idx}\0'.encode())
+    record = data[start:data.index(b'EFIT',start)+10]
+    assert b'ETYP\x04\x00'+pack('<I',equip) in record
+    assert unpack_from('<f',record,len(record)-4)[0] == magnitude
+assert b'MMESprayHit' not in data and b'MMEMilkLanceHit' not in data and data.count(b'VMAD') == 1
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
 # Keep ordinary movement outside the drawn spell. No draw or sheathe replacements.
 import json
@@ -176,7 +180,7 @@ assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Stagger")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(50):
+for i in range(56):
     if i==2: continue
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
@@ -187,7 +191,9 @@ assert 'value *= 10.0' in page and 'SetSliderDialogInterval(0.1)' in page
 assert b'TakeSpraySeconds' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
 assert b'FireMilkLance' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
 assert b'SprayHands' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
-print('Verified seven paired range variants, 49 controls and page routing')
+for export in (b'AimMilkAttack',b'MilkAttackResult',b'ProbeMilkHit',b'MilkHitReady',b'TakeMilkHit'):
+    assert export in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+print('Verified seven paired range variants, 55 controls and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -207,11 +213,12 @@ assert 'You witnessed {{ caster }} spray {{ recipient }}' in hit
 assert 'get_scene_context' not in context
 assert 'source_id = triggeringEvent.originatingActor' in context and ' with Milk Spray (' in context
 bridge=Path(__file__).with_name('outcome.inc').read_text()
-for code, detail in [(1,'playful splash'), (2,'in battle.'), (3,'scalding milk burns'), (4,'milk heals')]:
+for code, detail in [(1,'playful splash'), (2,'in battle.'), (3,'scalding milk burns'), (4,'milk heals'), (5,'back on both feet')]:
     assert f'outcome == {code}' in hit and f'resultCode == {code}' in bridge
     assert detail in hit and detail in bridge
 assert bridge.count('DirectNarration(')==1 and bridge.count('RegisterShortLivedEvent(')==1
-assert 'If speak && resultCode >= 1 && resultCode <= 4' in bridge
+assert 'If speak && resultCode >= 1 && resultCode <= 5' in bridge
+assert all('One high-pressure burst of milk from ' in s and 'fired Milk Lance at' not in s for s in (bridge,context))
 assert 'DirectNarration(fact, recipient, caster)' in bridge and 'fact, fact, 5000, caster, recipient' in bridge
 assert 'subject = triggeringEvent.originatingActor' in hit and 'source_id = triggeringEvent.targetActor' in hit
 assert 'Twin jets of milk from ' in bridge and 'Twin jets of milk from ' in context
@@ -232,18 +239,26 @@ assert 'room = None' not in control
 assert control.index('If !PrepareBody()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'owner.SetRestrained(true)' in control and 'owner.SetRestrained(false)' in control
 assert control.index('If !PrepareBody()') < control.index('IdleStaticPoseBStart') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
-assert 'firstJet + 3.1' in control and 'MilkLeakTime() >= deadline' in control
+assert control.count('deadline = firstJet + 3.1') == 2
+assert 'finished = tick >= deadline' in control and 'Min(tick,deadline) - firstJet - billedSeconds' in control
+assert 'Spend(delta,finished)' in control and 'elapsed -= periods * milkPeriod' in control
 assert 'owner.AddToFaction(helperPose)' in control and 'owner.RemoveFromFaction(helperPose)' in control
-assert 'If mending || !paid' in control and 'MMESprayAssist.Claim(target)' in control
+assert 'If mending || !active' in control and 'MMESprayAssist.Claim(target)' in control
 assert control.count('Burst(aim,maid)') == 1
-assert 'nextHeal = MMEExtensionsNative.MilkLeakTime() + options[19]' in control
+aiming = Path(__file__).with_name('MMESprayAssist.psc').read_text()
+assert 'HasLOS(' not in aiming.split('Actor Function Pick(')[0]
+assert 'caster.HasLOS(ally)' in aiming and 'caster.HasLOS(p)' in aiming
+assert control.index('owner.SetAngle(') < control.index('MMESprayAssist.Probe(owner,aim,') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
+assert 'If intended && struck != intended' in aiming
+assert 'nextHeal = now + delay' in control and 'MMESprayAssist.Delay(options[19],options[54])' in control
+assert 'MMESpray.RescueUntil' in control and 'ConfirmRescue()' in control
 assert 'outcome == 4' in context and 'MMESpraySpell34' in context
 assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 50' in control and 'now + options[16]' in control
+assert 'options.Length != 56' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
@@ -261,6 +276,17 @@ assert '&& ClaimVoice(now)' in control
 assert control.index('submitted = Utility.GetCurrentRealTime()') < control.index('MMEAlertsSkyrimNet.SprayOutcome(') < control.index('Float returned = Utility.GetCurrentRealTime()')
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
 assert 'options[15] && now >= narrateAt' in control and 'target.IsChild()' in control
+hit = control.split('Function Hit(Actor target, Float delta)',1)[1].split('EndFunction',1)[0]
+assert 'SprayHands(' not in control and 'delta *= 2' not in control
+spend = control.split('Function Spend(')[1].split('EndFunction')[0]
+assert spend.index('seconds = MMEExtensionsNative.TakeSpraySeconds()') < spend.index('Float charge = seconds') < spend.index('billedSeconds += seconds') < spend.index('Hit(struck,seconds)')
+assert 'Spend(0.0,true)' in control and '== previousHit' in spend
+assert 'Min(now - last, 0.5)' not in control
+assert control.count('Hit(struck,seconds)') == 1 and 'MMESprayAssist.Probe(owner,intended' in control
+assert 'If playful && (owner.IsInCombat()' in hit and 'MMESprayAssist.Playmate(owner,target' in control
+assert hit.index('Publish(target,ticket,1,now)') < hit.index('React(target,slot,now)\n        Return') < hit.index('DamageActorValue')
+assert 'now >= reportAt[slot]' in hit and '!reportAt ||' in control
+assert hit.index('reportAt[slot] = now') < hit.index('PlacePatch(') < hit.index('Publish(')
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
 assert control.index('PlacePatch(target') < control.index('If target.IsHostileToActor')
 print('Verified spray placement, wardrobe, reaction timing and leak handoff')
@@ -269,9 +295,13 @@ assert 'MMESpraySpell33' in context and 'source_id, "MME.Spray.Active"' in conte
 assert 'MMESprayRoster.Observe(nearbyActors)' in (gen/'MMEAlertsController.psc').read_text()
 view = next(root.rglob('index.html')).read_text()
 ui = (gen/'MMEMaidRosterUI.psc').read_text()
-assert all(k in ui and k in view for k in ('spray_on','spray_off'))
+assert all(k in ui and k in view for k in ('spray_on','spray_off','aid_on','aid_off'))
 assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
-assert 'Utility.RandomFloat(18.0,30.0)' in control and 'owner.InterruptCast()' in control
+assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
+assert 'StartAttackDelay(false)' in control
+lance = control.split('Function FireLance(')[1].split('EndFunction')[0]
+assert lance.index('AimAttack(') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
+assert lance.index('MMESprayAssist.Probe(') < lance.index('changeMilkCurrent(') < lance.index('LanceHit(struck)')
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert control.index('If target.IsHostileToActor(owner)') < control.index('If lost > 0 && impact') < control.index('MMEExtensionsNative.SprayImpact(')
 assert control.count('MMEExtensionsNative.SprayImpact(') == 4
@@ -284,7 +314,8 @@ print('Verified NPC controller, spell teaching, per-caster prompts and XP settin
 import json
 import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
-assert len(set(keys)) == len(keys) == 50
+assert len(set(keys)) == len(keys) == 56
+assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage'.split()
 assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
 assert keys[22:33] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
 assert 'If amount != -1 && !Write(i, amount)' in settings
@@ -298,18 +329,37 @@ for slot,other in zip([2,3,4,5,6,7,20],range(22,29)):
         assert f'values[{slot}] = StorageUtil.GetIntValue(p, "MMESpray.{key}",' in branch
 assert 'Snapshot(playerRef,owner != playerRef)' in control
 consider = control.split('Function Consider(')[1].split('EndFunction')[0]
-assert 'ReadOptions()' not in consider and 'MMESpray.npcHeal' in consider and 'MMESpray.npcAttack' in consider
+assert 'ReadOptions()' not in consider and 'CanHeal(owner)' in consider and 'CanAttack(owner)' in consider
 assert '"{2} /s", OPTION_FLAG_DISABLED' in page
-assert 'options[30] && now >= nextHeal,options[29] && now >= nextAssist' in assist
+assert 'now >= nextHeal' in assist and 'now < nextAssist' in assist
+assert 'GetDistance(enemy) > reach' in assist and '7.68' in assist
 assert control.index('If (aidCast && !options[30])') < control.index('If !PrepareBody()')
 assert 'BurstAmount(level,options[31],options[32])' in control
-assert control.index('If !options[30]') < control.index('target.RestoreActorValue("Health", healPower')
+assert control.index('owner != Game.GetPlayer() || !options[30]') < control.index('target.RestoreActorValue("Health", healPower')
 draw = page.split('Function DrawSpray()')[1]
 assert draw.index('Text("Player")') < draw.index('SetCursorPosition(1)') < draw.index('Text("NPC Milk Maids")')
 assert 'SetInfoText(MMELocalization.Text(MMESpraySettings.Help(si)))' in page
 texts = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
+texts.update(json.loads(Path(__file__).with_name('notices.json').read_text(encoding='utf-8')))
 for lang in ['ru','zh-CN','ko']:
     path=root/'SKSE/Plugins/StorageUtilData/MMEAlerts/Localization'/(lang+'.json')
     strings=json.loads(path.read_text(encoding='utf-8'))['strings']
     assert all(strings.get(key) for key in texts)
 print('Verified player/NPC routing, shared cooldown, legacy MCP keys and three translations')
+
+bundle = root/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions'
+manifest = json.loads((bundle/'manifest.json').read_text())
+actions = [entry['file'] for entry in manifest['invocation']['actions']]
+controller = (gen/'MMEAlertsController.psc').read_text()
+assert len(set(actions)) == len(actions)
+for kind in ['Aid','Spray','Burst','Playful']:
+    name = 'MMEPlayfulMilkSpray' if kind == 'Playful' else 'MMERequestMilk'+kind
+    path = 'actions/'+name.lower()+'.yaml'
+    assert path in actions and (bundle/path).read_bytes() == (Path(__file__).parent/path).read_bytes()
+    action = (bundle/path).read_text()
+    assert 'executionFunctionName: '+name in action and 'Function '+name+'(Actor maid, String targetName)' in controller
+    assert 'MMESpray.Voice'+('Aid' if kind=='Aid' else 'Attack') in action
+    assert 'is_in_combat' not in action and 'name: targetName' in action
+assert 'stream.RequestCast(target, kindCode)' in controller and 'empty && npc && aidCast && voiceAid' in control
+assert (gen/'MMEAlertsSkyrimNet.psc').read_text().count('Milk Maids can squeeze their breasts and spray milk') == 1
+print('Verified four SkyrimNet spell actions, Milk Maid lore and the voice-only aid exception')

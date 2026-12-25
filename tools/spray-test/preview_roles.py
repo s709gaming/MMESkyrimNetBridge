@@ -18,7 +18,7 @@ def preview(action, body=None):
 weapon = int(argv[1], 16)
 actors = preview('nearby-actors-preview&radius=1150')['actors']
 player = next(a for a in actors if a['isPlayer'])
-others = [a for a in actors if not a['isPlayer']]
+others = list({a['name']: a for a in actors if not a['isPlayer'] and a['name'] != player['name']}.values())
 if len(others) < 2:
     raise SystemExit("Position two named NPCs within 1150 units for the role previews.")
 first, second = others[:2]
@@ -26,16 +26,21 @@ assert len({a['name'] for a in (player, first, second)}) == 3
 cue = Path(__file__).with_name('0790_mme_spray.prompt').read_text()
 # Preview supplies no event. A local Inja variable is invisible to exists().
 cue = cue.replace('exists("triggeringEvent")', 'true')
+rendered = 0
 
 
 def render(speaker, kind, source, target, data, mode=None):
+    global rendered
     event = dict(type=kind, originatingActor=int(source['uuid'], 16),
                  targetActor=int(target['uuid'], 16), data=data)
     mode = mode or ('transform' if speaker['isPlayer'] else 'full')
     prefix = ('{% set triggeringEvent = ' + json.dumps(event) + ' %}\n'
               '{% set render_mode = "' + mode + '" %}\n')
-    return preview('render-template-preview',
+    body = preview('render-template-preview',
                    dict(actorUUID=speaker['uuid'], content=prefix + cue))['renderedContent'].strip()
+    assert 'Milk Lance' not in body and 'weapon' not in body and "'s breast hits" not in body, body
+    rendered += 1
+    return body
 
 
 for caster, patient, witness in [(player, first, second), (first, second, player), (second, player, first)]:
@@ -51,31 +56,42 @@ for caster, patient, witness in [(player, first, second), (first, second, player
         for actor, role in [(caster, 'You cast it'), (witness, f'You see {who} casting')]:
             text = render(actor, 'spell_cast', caster, patient, spell)
             assert role in text and whom not in text, text
-            assert ('quick healing burst' in text) == (number == 34), text
+            assert ('meant to heal' in text) == (number == 34), text
             assert ('high-pressure' in text) == (number in (40, 42)), text
-    for fact, tone in [("It's a playful splash of fresh milk.", 'suggestive dairy'),
+            assert ('both breasts' in text) == (number in (4, 33)), text
+            assert 'scalding milk burns' not in text and 'milk heals' not in text, text
+    for fact, tone in [("It's a playful splash of fresh milk, just for fun.", 'playfully'),
                        (f'The milk heals {whom} in battle.', 'mid-battle'),
                        (f"The milk heals {whom}'s wounds.", 'medicinal'),
-                       (f'The scalding milk burns {whom} in battle.', 'indignant')]:
+                       (f'The scalding milk burns {whom}.', 'witty comeback')]:
         data = dict(narration=f"Twin jets of milk from {who}'s breasts hit {whom}. {fact}")
         reply = render(patient, 'direct_narration', patient, caster, data)
         aside = render(witness, 'direct_narration', patient, caster, data)
         assert received in reply and tone in reply and observed not in reply, reply
         assert observed in aside and tone not in aside, aside
-        data = dict(narration=f"{who} fired Milk Lance at {whom}, one high-pressure burst of breast milk. {fact}")
-        for actor, role in [(caster, f'You fired one burst at {whom}'), (patient, f'You took a single blast from {who}'), (witness, f'You witnessed {who} blast {whom} once')]:
+        assert ('warm, cheeky joke' in reply) == ('playful splash' in fact), reply
+        data = dict(narration=f"One high-pressure burst of milk from {who}'s breasts hits {whom}. {fact}")
+        for actor, role in [(caster, f'You splashed {whom}'), (patient, f'You got a sudden burst of breast milk from {who}'), (witness, f'You witnessed {who} splash {whom}')]:
             text = render(actor, 'direct_narration', patient, caster, data)
             assert role in text and (tone in text) == (actor == patient), text
 
-    for form, marker in [(weapon+36, 'single blast'), (weapon+38, 'single blast'), (weapon+30, 'meant to heal')]:
+    for form, marker in [(weapon+36, 'high-pressure'), (weapon+38, 'high-pressure'), (weapon+30, 'meant to heal')]:
         sample = render(patient, 'hit', caster, patient, dict(hit, weapon_id=form))
         assert marker in sample, sample
-    for detail in ["'s breast in a continuous stream.", " in a single healing burst."]:
-        sample = render(patient,'direct_narration',patient,caster,dict(narration=f"{whom} was hit with Milk Spray from {who}{detail} The milk heals {whom}'s wounds."))
-        assert received in sample and 'medicinal' in sample, sample
+        assert not any(x in sample for x in ('burns', 'heals', 'playful splash', 'back on both feet')), sample
+    splash = dict(narration=f"Twin jets of milk from {who}'s breasts hit {whom}. It's a playful splash of fresh milk, just for fun.")
+    sample = render(caster, 'direct_narration', patient, caster, splash)
+    assert f'You sprayed {whom}' in sample and 'warm, cheeky joke' in sample, sample
+    healed = dict(narration=f"{who} casts Milk Aid. A quick burst of breast milk hits {whom}. The milk heals {whom}'s wounds.")
+    sample = render(patient, 'direct_narration', patient, caster, healed)
+    assert f'{who} gave you Milk Aid' in sample and 'medicinal' in sample, sample
+    aid = dict(narration=f"{who} casts Milk Aid. A quick burst of breast milk hits {whom}. The milk gets {whom} back on both feet.")
+    for actor, role in [(caster, f'You gave {whom} Milk Aid'), (patient, 'saved your life'), (witness, f'You witnessed {who} give {whom} Milk Aid')]:
+        sample = render(actor, 'direct_narration', patient, caster, aid)
+        assert role in sample and 'medicinal' not in sample, sample
 
 assert not render(patient, 'hit', caster, patient, hit, 'thoughts')
 assert not render(patient, 'hit', caster, patient, dict(hit, weapon_id=0))
 assert not render(patient, 'spell_cast', caster, patient, dict(spell_editor_id='Healing'))
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='An ordinary greeting.'))
-print('118 SkyrimNet previews passed for three speakers, four outcomes and unrelated events.')
+print(f'{rendered} SkyrimNet previews passed for three speakers, five outcomes and unrelated events.')

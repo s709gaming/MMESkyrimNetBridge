@@ -6,6 +6,7 @@
 {% set is_cast = false %}
 {% set is_hit = false %}
 {% set directed = false %}
+{% set outcome = 0 %}
 {% if triggeringEvent.type == "spell_cast" and existsIn(triggeringEvent, "data") %}
 {% if existsIn(triggeringEvent.data, "spell_editor_id") %}
 {% set lance = triggeringEvent.data.spell_editor_id == "MMESpraySpell40" or triggeringEvent.data.spell_editor_id == "MMESpraySpell42" %}
@@ -19,19 +20,21 @@
 {% set is_hit = isValidActor(triggeringEvent.targetActor) and (lance or contains(event_text, " with Milk Spray (") or aid) %}
 {% else if triggeringEvent.type == "direct_narration" and existsIn(triggeringEvent, "targetActor") and isValidActor(triggeringEvent.targetActor) %}
 {% set fact = format_event(triggeringEvent, "verbose") %}
-{% set lance = contains(fact, " fired Milk Lance at ") and contains(fact, "one high-pressure burst of breast milk") %}
-{% set directed = lance or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts hit ")) or contains(fact, " hit with Milk Spray from ") %}
+{% set lance = contains(fact, "One high-pressure burst of milk from ") and contains(fact, "'s breasts hits ") %}
+{% set aid = contains(fact, " casts Milk Aid. A quick burst of breast milk hits ") %}
+{% set directed = lance or aid or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts hit ")) %}
 {% endif %}
 {% if (is_cast or is_hit or directed) and existsIn(triggeringEvent, "originatingActor") and isValidActor(triggeringEvent.originatingActor) %}
 {% set source_id = triggeringEvent.originatingActor %}
 {% if directed or is_hit %}
 {% set subject = triggeringEvent.targetActor %}
-{% set outcome = 0 %}
 {% if directed %}
 {% set subject = triggeringEvent.originatingActor %}
 {% set source_id = triggeringEvent.targetActor %}
 {# A queued reply can outlive the cast. Read the result from the original fact. #}
-{% if contains(fact, "scalding milk burns") %}
+{% if contains(fact, "back on both feet.") %}
+{% set outcome = 5 %}
+{% else if contains(fact, "scalding milk burns") %}
 {% set outcome = 3 %}
 {% else if contains(fact, "milk heals") %}
 {% if contains(fact, "in battle.") %}
@@ -62,73 +65,87 @@ You witnessed the failed cast. Tease {{ caster }} about the mishap.
 {% endif %}
 {% else if is_cast %}
 {% if lance %}
-{{ caster }} fires Milk Lance, one sudden high-pressure jet of breast milk. It's over in a flash.
+One high-pressure burst of milk shoots from {{ caster }}'s breasts.
 {% else %}
 {% if aid %}
-{{ caster }} casts Milk Spray Aid, a quick healing burst of breast milk.
+{{ caster }} casts Milk Aid, a quick burst of breast milk meant to heal.
 {% else %}
-{{ caster }} casts Milk Spray, streaming milk straight from the chest.
+{{ caster }} casts Milk Spray. Milk streams from both breasts.
 {% endif %}
 {% endif %}
 {% if casting %}
 You cast it. Make a cheeky remark about your magic.
 {% else %}
-You see {{ caster }} casting. Joke about the magic itself. Don't assume anyone got wet.
+You see {{ caster }} casting. Joke about the magic itself.
 {% endif %}
 {% else %}
 {% set recipient = get_name(subject) %}
 {% if not directed %}
 {% if lance %}
-{{ caster }} hits {{ recipient }} with Milk Lance, one sudden high-pressure burst of breast milk.
+One high-pressure burst of milk from {{ caster }}'s breasts hits {{ recipient }}.
 {% else %}
 {% if aid %}
 {{ caster }} hits {{ recipient }} with a burst of breast milk meant to heal.
 {% else %}
-{{ caster }} hits {{ recipient }} with a continuous spray of breast milk.
+Twin jets of milk from {{ caster }}'s breasts hit {{ recipient }}.
 {% endif %}
 {% endif %}
-{% if outcome == 3 %}
-The scalding milk burns {{ recipient }} in battle.
+{% if outcome == 5 %}
+The milk gets {{ recipient }} back on both feet.
+{% else if outcome == 3 %}
+The scalding milk burns {{ recipient }}.
 {% else if outcome == 2 %}
 The milk heals {{ recipient }} in battle.
 {% else if outcome == 4 %}
 The milk heals {{ recipient }}'s wounds.
 {% else if outcome == 1 %}
-It's a playful splash of fresh milk.
+It's a playful splash of fresh milk, just for fun.
 {% endif %}
 {% endif %}
 {% if casting %}
 {% if lance %}
-You fired one burst at {{ recipient }}. Treat your breasts like precision weapons.
+You splashed {{ recipient }} with one burst of breast milk.
+{% else if aid %}
+You gave {{ recipient }} Milk Aid.
 {% else %}
-You sprayed {{ recipient }}. Tease them about your unconventional magic.
+You sprayed {{ recipient }}.
 {% endif %}
 {% else if npc.UUID == subject %}
 {% if lance %}
-You took a single blast from {{ caster }}. Reply to {{ caster }}.
+You got a sudden burst of breast milk from {{ caster }}.
+{% else if aid %}
+{{ caster }} gave you Milk Aid.
 {% else %}
 You were sprayed by {{ caster }}. Reply to {{ caster }}.
 {% endif %}
-{% if outcome == 3 %}
-Give an indignant retort about this ridiculous attack.
+{% if outcome == 5 %}
+Joke about what just saved your life.
+{% else if outcome == 3 %}
+Give {{ caster }} a witty comeback about the absurd sting of hot milk.
 {% else if outcome == 2 %}
 Find the absurdity in being healed this way mid-battle.
 {% else if outcome == 4 %}
 Joke about the unexpected medicinal benefits.
 {% else if outcome == 1 %}
-Tease the caster with suggestive dairy humor.
+Laugh along and tease {{ caster }} playfully.
 {% else %}
 React to the surprise of getting sprayed.
 {% endif %}
 {% else %}
 {% if lance %}
-You witnessed {{ caster }} blast {{ recipient }} once. Find the absurdity in the firepower.
+You witnessed {{ caster }} splash {{ recipient }} with one burst of breast milk.
+{% else if aid %}
+You witnessed {{ caster }} give {{ recipient }} Milk Aid.
 {% else %}
-You witnessed {{ caster }} spray {{ recipient }}. Make a wry observation about the spectacle.
+You witnessed {{ caster }} spray {{ recipient }}.
 {% endif %}
 {% endif %}
 {% endif %}
-Make the player laugh. Give one short, in-character punchline about what just happened. Innuendo welcome. Stop there.
+{% if outcome == 1 %}
+Join in the mischief with one warm, cheeky joke.
+{% else %}
+Give one short, in-character quip about the absurdity of the milk. Innocent at first glance, cheeky on second thought.
+{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}
