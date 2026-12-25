@@ -13,10 +13,27 @@
 
 ## NPC combat rhythm
 
-- Aim for occasional spell use between ordinary attacks. Replace the helper's random 18–30 second delay with a 15-second minimum per NPC. Recommend one timer shared by Spray and Lance. Changing targets or giving a voice order must not reset it.
+### MCM · NPC spell cooldowns
+
+Give each row a **Base Cooldown** slider and a **Variation (±)** slider. Show the resulting range beside them. For this draft, melee means close-range Milk Spray. Leave ordinary weapon attacks alone.
+
+| NPC spell | Base | Variation | Possible delay |
+| --- | ---: | ---: | ---: |
+| Milk Lance (ranged) | 25 s | ±5 s | 20–30 s |
+| Milk Spray (close range) | 25 s | ±5 s | 20–30 s |
+| Milk Aid | 30 s | ±5 s | 25–35 s |
+
+- The current offensive helper uses 18–30 seconds, equivalent to 24 ±6. Allow one-second adjustments to reproduce it. Set variation to zero for a fixed cooldown. Limit variation so even the shortest delay is at least five seconds.
+- Roll once per Maid when the cooldown starts. Use an even chance across the range. The base is the average delay before another cast is allowed. Ordinary combat can make the actual wait longer.
+- Spray and Lance share one offensive timer per Maid. The spell just fired sets its duration. Changing spells, targets or giving a voice order cannot bypass it. Milk Aid has its own timer.
+- Reuse Milk Aid's existing Healing Cooldown slider for the base. Preserve saved settings and start existing custom healing delays with zero variation. Include the new controls in translations and MCP.
+
+### Casting and checks
+
 - Keep normal costs. Allow roughly three seconds of Spray or up to three seconds to line up one paid Lance shot. Start the timer on the first actual jet or shot, including a miss. The helper currently starts the Lance timer before the spell can fail. Check every cast path for bypasses.
 - Check the gap in automatic selection. At default range, Spray considers enemies through 690 units and Lance only beyond 768. Test both edges and use the actual reachable distance for the handoff.
-- Change the existing Milk Aid cooldown default from 15 to 30 seconds. It covers the healer even when switching patients and also protects the patient from repeat healing. Keep saved choices. A successful rescue also starts the separate five-minute patient timer.
+- After a successful heal, use the same rolled delay for the healer and patient. Switching patients cannot reset the healer's timer. A successful rescue also starts the separate five-minute patient timer.
+- Check fixed and randomized delays, independent slider settings and the minimum delay. Log each rolled delay once under master logging. Verify that the next eligible time stays the same across repeated checks, spell swaps and voice requests.
 - Test several Milk Maids against multiple enemies over several cooldowns, first without forced casts. Mix melee and ranged opponents, moving targets, cover, wounded allies and low milk. Check for idle casters, synchronized volleys, constant casting and lost ordinary attacks. Count actual casts, hits, healing, cost and time between casts per Maid. Revise and repeat if use is too frequent or too rare.
 
 ## SkyrimNet voice actions
