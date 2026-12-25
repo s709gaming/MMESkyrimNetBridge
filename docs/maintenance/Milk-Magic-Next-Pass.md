@@ -10,7 +10,26 @@
 - Preserve the existing player and NPC balance controls. Check that Spray and Lance each let players lower NPC damage without weakening their own attacks or changing healing.
 - Keep MCM defaults and individual Magelight choices consistent. Check older saves, language packs and MCP access to both roles.
 - Preserve the player's single Milk Lance spell. It heals friendly targets and damages enemies. NPC Lance is offensive only. NPC healing uses Milk Aid.
-- Check how often NPCs fire Lance during combat. The current helper fires once at range. The roughly three-second hold belongs to Spray. Repeated Lance shots are an open question.
+
+## NPC combat rhythm
+
+- Aim for occasional spell use between ordinary attacks. Replace the helper's random 18–30 second delay with a 15-second minimum per NPC. Recommend one timer shared by Spray and Lance. Changing targets or giving a voice order must not reset it.
+- Keep normal costs. Allow roughly three seconds of Spray or up to three seconds to line up one paid Lance shot. Start the timer on the first actual jet or shot, including a miss. The helper currently starts the Lance timer before the spell can fail. Check every cast path for bypasses.
+- Check the gap in automatic selection. At default range, Spray considers enemies through 690 units and Lance only beyond 768. Test both edges and use the actual reachable distance for the handoff.
+- Change the existing Milk Aid cooldown default from 15 to 30 seconds. It covers the healer even when switching patients and also protects the patient from repeat healing. Keep saved choices. A successful rescue also starts the separate five-minute patient timer.
+- Test several Milk Maids against multiple enemies over several cooldowns, first without forced casts. Mix melee and ranged opponents, moving targets, cover, wounded allies and low milk. Check for idle casters, synchronized volleys, constant casting and lost ordinary attacks. Count actual casts, hits, healing, cost and time between casts per Maid. Revise and repeat if use is too frequent or too rare.
+
+## SkyrimNet voice actions
+
+The installed SkyrimNet selector uses exact nearby actor names. MME already passes a speaker and named ally to Papyrus. The existing milk-sharing action and SeverActions' generic spell action exclude combat. Plan three dedicated YAML actions that pass the request to the normal NPC casting code. Combat voice selection still needs a live test.
+
+- “Lydia, heal me.” Use the speaker as healer and the player as patient. Keep Milk Aid's usual wound, range, role, stamina and cooldown checks. Test a named wounded ally separately.
+- “Lydia, use Milk Lance on that archer.” Allow one ranged opener against an identifiable hostile before melee. A distant enemy may be outside SkyrimNet's nearby list.
+- “Lydia, spray that bandit.” Use the short stream within reach. For “your enemy” use the Maid's current combat target. Ask for clarification if a named target is missing or ambiguous. Never redirect to another actor.
+
+Check the actual target, hostility, clear shot, spell and costs just before casting. A request may fail. Report only what happened. Test duplicate names, allies crossing the shot, interruptions and repeated orders while automatic casting is active.
+
+**Proposed exception.** Read milk from MME directly. At zero milk only, allow one explicitly requested Milk Aid cast to skip the milk cost. Carry that exception through the start and spending checks, then clear it even on interruption. Keep normal costs with milk available, on all attacks and for automatic aid. Never refill reserves or change global settings.
 
 ## Rescuing downed allies
 
@@ -18,7 +37,7 @@ A trained NPC can help a living ally back to their feet. A successful rescue sta
 
 - Have one healer claim the patient before casting. Release the claim if the cast fails, is interrupted or the patient recovers independently.
 - Confirm the ally got back up before starting the timer or showing a rescue notice. Skip downed allies on cooldown during target selection and recheck before casting. Ordinary healing must never bypass that protection.
-- Keep the existing healing cooldown for allies on their feet. Leave manual player casts alone. Check how follower mods handle bleedout before deciding how to detect a rescue.
+- Apply the normal Milk Aid cooldown to ordinary healing. Leave manual player casts alone. Check how follower mods handle bleedout before deciding how to detect a rescue.
 
 ## Shared HUD settings
 
