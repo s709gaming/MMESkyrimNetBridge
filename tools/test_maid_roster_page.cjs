@@ -6,19 +6,29 @@ class Element {
  appendChild(child){this.children.push(child);return child;}get firstChild(){return this.children[0];}
  setAttribute(name,value){this[name]=value;}addEventListener(name,fn){this.listeners[name]=fn;}
 }
-const elements={};for(const id of ['rows','empty','count','notice','collect-all','collect-milk','refresh','close','tooltip','arousal-heading','roster-tab','lore-tab','roster-panel','lore-panel','lore-text','lore-status','lore-save','lore-reset','lore-length','lore-validation','lore-source','lore-path','lore-reload','lore-confirm','confirm-message','confirm-cancel','confirm-accept'])elements[id]=new Element('div');
+const elements={};for(const id of ['rows','combat-toggle','empty','count','notice','collect-all','collect-milk','refresh','close','tooltip','arousal-heading','roster-tab','lore-tab','roster-panel','lore-panel','lore-text','lore-status','lore-save','lore-reset','lore-length','lore-validation','lore-source','lore-path','lore-reload','lore-confirm','confirm-message','confirm-cancel','confirm-accept'])elements[id]=new Element('div');
 elements['lore-confirm'].hidden=true;
 const handlers={},calls=[];const document={getElementById:id=>elements[id],createElement:tag=>new Element(tag),addEventListener:(name,fn)=>handlers[name]=fn};
 const window={requestEditorClose:()=>{},confirm:()=>true,mmeLoreRequest:s=>calls.push(['lore',s]),mmeRosterAction:s=>calls.push(['action',s]),mmeRosterRefresh:s=>calls.push(['refresh',s]),mmeRosterClose:s=>calls.push(['close',s]),mmeRosterError:s=>calls.push(['error',s])};
 const html=fs.readFileSync(process.argv[2],'utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];vm.runInNewContext(script,{window,document,Number,Math,JSON,Error});
 
+function rosterOrders(row){
+ const [economy,followers]=row.children[2].children;
+ const [follow,wait,teleport]=followers.children;
+ const [work,collect]=economy.children.slice(4);
+ assert.equal(economy.children.length,6);
+ assert.equal(followers.children.length,3);
+ assert.deepEqual(economy.children.slice(3).map(slot=>slot.firstChild['aria-label']),['Find a Patron','Work Here','Collect Gold']);
+ assert.deepEqual([wait,teleport].map(slot=>slot.firstChild['aria-label']),['Wait Here','Teleport to Me']);
+ return [follow,work,wait,teleport,collect];
+}
 for (const [order,expected] of Object.entries({
  None:[false,false,false,false,false], Follow:[true,false,false,false,false],
  Wait:[false,false,true,false,false], Work:[false,true,false,false,false],
  External:[true,true,true,true,false]
 })) {
  window.setRoster({session:'2',rows:[{player:0,name:'Hulda',available:1,nearby:1,token:'2:0',order}]});
- const buttons=elements.rows.children[0].children[2].children[1].children;
+ const buttons=rosterOrders(elements.rows.children[0]);
  assert.deepEqual(buttons.map(x=>x.firstChild.disabled),expected,order);
 }
 for(const [extra,expected] of [
@@ -26,13 +36,13 @@ for(const [extra,expected] of [
  [{order:'work',workHold:1},[false,true,true,true,false]],
 ]){
  window.setRoster({session:'2',rows:[{player:0,name:'Lydia',available:1,nearby:1,token:'2:0',...extra}]});
- const buttons=elements.rows.children[0].children[2].children[1].children;
+ const buttons=rosterOrders(elements.rows.children[0]);
  assert.deepEqual(buttons.map(x=>x.firstChild.disabled),expected);
  buttons[extra.canWork?1:0].firstChild.listeners.click();
  assert(calls.pop()[1].endsWith(extra.canWork?'|work':'|resume'));
 }
 window.setRoster({session:'3',rows:[{player:0,name:'Hulda',available:1,nearby:0,token:'3:0',order:'Wait'}]});
-const far=elements.rows.children[0].children[2].children[1].children;
+const far=rosterOrders(elements.rows.children[0]);
 assert.deepEqual(far.map(x=>x.firstChild.disabled),[true,true,true,false,false]);
 far[3].firstChild.listeners.mouseenter();
 assert.equal(elements.tooltip.textContent,'Bring her here and have her follow you.');
@@ -40,7 +50,7 @@ far[3].firstChild.listeners.click();
 assert(calls.pop()[1].endsWith('|teleport'));
 window.setRoster({session:'4',rows:[{player:1,token:'4:0'},{player:0,name:'Hulda',available:0,nearby:1,token:'4:1',order:'Work'}]});
 assert.equal(elements.rows.children[0].children[2].children.length,1);
-const duty=elements.rows.children[1].children[2].children[1].children;
+const duty=rosterOrders(elements.rows.children[1]);
 assert.deepEqual(duty.map(x=>x.firstChild['aria-label']),['Resume following','Work Here','Wait Here','Teleport to Me','Collect Gold']);
 assert(duty[1].firstChild.disabled);
 duty[0].firstChild.listeners.click();assert.deepEqual(calls.pop(),['action','4|4:1|resume']);
@@ -107,7 +117,7 @@ console.log('PASS: optional arousal column, old payload compatibility, 0/50/100/
 
 const alignmentCell=elements.rows.children[0];
 window.setRoster({session:'13',rows:[{name:'Maid',milk:2,capacity:4,percent:50}]});
-const actionCell=elements.rows.children[0].children[2];assert.equal(actionCell.tagName,'td');assert.notEqual(actionCell.className,'actions');assert.equal(actionCell.firstChild.tagName,'div');assert.equal(actionCell.firstChild.className,'actions');
+const actionCell=elements.rows.children[0].children[2];assert.equal(actionCell.tagName,'td');assert.notEqual(actionCell.className,'actions');assert.equal(actionCell.firstChild.tagName,'div');assert.equal(actionCell.firstChild.className,'actions economy');
 
 // Robot mirrors the real MME mode, independently of milk/scene availability.
 for(const [mode,pressed,next,label] of [[0,'false','mode_auto','Manual'],[2,'true','mode_manual','Auto'],[1,'false','mode_auto','Off (set in MME)']]){

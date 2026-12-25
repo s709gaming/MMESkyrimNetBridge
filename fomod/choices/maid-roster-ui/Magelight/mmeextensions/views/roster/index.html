@@ -15,7 +15,18 @@
  .lactacid-meter{margin-top:14px;padding-top:10px;border-top:1px solid #4b4033}.lactacid-amount{font-size:12px;color:#b8caea;font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:5px}.lactacid-meter .bar{width:100%;height:8px;border-color:#7589ac}.lactacid-meter .fill{background:linear-gradient(#c3d6ff,#829bd1)}.lactacid-meter:focus-visible{outline:2px solid #b8caea;outline-offset:4px;border-radius:3px}
 .preset-group{margin:12px 0;padding:10px 12px;border:1px solid #665642;border-radius:5px}.preset-group h3{margin:0;color:#f7dfb4;font-size:15px}.preset-group .editor-filters{margin-top:7px}.preset-recovery{margin-top:12px}.preset-recovery-item{margin:10px 0}.preset-tools[open]{padding-right:8px}.confirm-card p{white-space:pre-line}#editor-preset-list{min-width:170px}
 .entry-title{display:inline}.rename-title{margin-left:10px;padding:2px 8px;vertical-align:middle}.rename-box{margin:8px 12px;padding:12px;border:1px solid #a88b57;border-radius:4px}.rename-box input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:7px 9px;font:inherit;color:#eee2cf;background:#15130f;border:1px solid #a88b57;border-radius:4px}.rename-box .editor-hint{margin:6px 0}.rename-box .error:empty{display:none}.user-title{white-space:normal}
-.orders{margin-top:5px;gap:5px}.orders .icon-button{width:39px;height:38px;font-size:21px;padding:3px}
+#rows .actions{flex-wrap:nowrap;gap:6px;min-width:max-content}
+#rows .actions+.actions{margin-top:6px}
+#rows .action-slot{flex:none}
+#rows .icon-button{width:42px;height:39px;font-size:22px;padding:4px}
+#rows .economy .action-slot:nth-child(4){margin-left:5px}
+#rows .icon-button[data-art]{font-size:0}
+#roster-panel th{z-index:1}
+@media(max-width:1000px){
+ #roster-panel td,#roster-panel th{padding:12px 10px}
+ #rows .actions{gap:4px}
+ #rows .icon-button{width:36px;height:36px;padding:2px;font-size:20px}
+}
 #collect-all,#collect-milk{font-family:"Segoe UI","Segoe UI Emoji",sans-serif}
 #market-panel{overflow:auto;min-height:0;padding:0 24px 14px}
 #market-panel td,#market-panel th{padding:9px 14px;text-align:left;white-space:normal}
@@ -144,7 +155,7 @@ window.setRoster=function(payload){
     arousalMeter.className='arousal-meter';arousalWrap.className='fullness';const label=cell('span',arousal===null?'N/A':arousal.toFixed(1)+'%');label.className='percent';arousalWrap.appendChild(label);
     arousalBar.className='bar';arousalFill.className='fill';arousalFill.style.width=(arousal===null?0:arousal)+'%';arousalBar.setAttribute('aria-hidden','true');arousalBar.appendChild(arousalFill);arousalWrap.appendChild(arousalBar);arousalMeter.appendChild(arousalWrap);arousalCell.appendChild(arousalMeter);row.appendChild(arousalCell);
    }
-   const actionCell=document.createElement('td'),action=document.createElement('div');action.className='actions';actionCell.appendChild(action);
+   const actionCell=document.createElement('td'),action=document.createElement('div');action.className='actions economy';actionCell.appendChild(action);
    const mode=number(maid.milkingMode),validMode=mode===0||mode===1||mode===2,auto=mode===2;
    const modeLabel=mode===2?'Auto':mode===0?'Manual':mode===1?'Off (set in MME)':'Unknown';
    const modeReason=typeof maid.modeReason==='string'?maid.modeReason:'mode data unavailable';
@@ -180,16 +191,16 @@ window.setRoster=function(payload){
    const modeButton=actionButton('Milking: '+modeLabel,auto?'mode_manual':'mode_auto',!validMode||modeReason!=='','Switch to '+(auto?'manual':'automatic')+' milking in MME.');
    if(!player)actionButton('Find a Patron','patron',!available||maid.canOfferMilk===0,'Find a Patron. Offer a service to a nearby customer.');
    if(!player&&maid.order){
-    group=document.createElement('div');group.className='actions orders';actionCell.appendChild(group);
     const duty=maid.order.toLowerCase();
     const borrowed=maid.workHold===1,external=duty==='external'||borrowed,member=duty!=='none'&&!external;
     const near=maid.nearby===1||maid.nearby===true;
     const resume=borrowed||(member&&duty!=='follow');
-    actionButton(borrowed?'End shift':resume?'Resume following':'Follow',resume?'resume':'follow',(external&&!borrowed)||duty==='follow'||!near,borrowed?'Return to her previous follower orders.':'Come with me.');
     actionButton('Work Here','work',(external&&!maid.canWork)||!near||duty==='work','Find patrons here.');
+    actionButton('Collect Gold','collect',false,'Take all the gold she carries.');
+    group=document.createElement('div');group.className='actions orders';actionCell.appendChild(group);
+    actionButton(borrowed?'End shift':resume?'Resume following':'Follow',resume?'resume':'follow',(external&&!borrowed)||duty==='follow'||!near,borrowed?'Return to her previous follower orders.':'Come with me.');
     actionButton('Wait Here','wait',external||!near||duty==='wait','Stay here until called.');
     actionButton('Teleport to Me','teleport',external,'Bring her here and have her follow you.');
-    actionButton('Collect Gold','collect',false,'Take all the gold she carries.');
    }
    modeButton.className+=' '+(auto?'mode-auto':'mode-manual');modeButton.setAttribute('aria-pressed',String(auto));row.appendChild(actionCell);rows.appendChild(row);
   });

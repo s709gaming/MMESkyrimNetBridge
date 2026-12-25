@@ -5,7 +5,8 @@ const test = `
 Object.defineProperty(Element.prototype, 'classList', {get(){return {add:name=>this.className+=' '+name}}});
 function magicButtons(player,spray,aid,language,silly,sillyDefault,strip,stripDefault) {
   window.setRoster({session:'301',language,rows:[{player,spray,aid,silly,sillyDefault,strip,stripDefault,token:'77:0',available:0,nearby:0}]});
-  return elements.rows.children[0].children[2].firstChild.children.map(slot=>slot.firstChild);
+  const lines=elements.rows.children[0].children[2].children;
+  return lines.flatMap(line=>line.children.map(slot=>slot.firstChild));
 }
 for(const player of [0,1]) for(const spray of [-1,0,1]) for(const aid of [-1,0,1]) {
   for(const [kind,label,state] of [['spray',player?'Milk Magic':'Milk Spray',spray],['aid','Milk Aid',player?-1:aid]]) {
@@ -32,6 +33,36 @@ function resetPreference(button) {
   button.listeners.contextmenu({preventDefault:()=>{prevented=true}});
   assert(prevented);
 }
+const toggle=elements['combat-toggle'];
+const sample={session:'307',rows:[
+ {name:'Hulda',order:'Work',player:0,spray:1,aid:1,silly:0,strip:1,token:'56:0'},
+ {name:'Player',player:1,spray:1,strip:0,token:'56:1'}]};
+window.setRoster(sample);
+assert.equal(toggle.hidden,false);
+assert.equal(toggle.textContent,'Show Combat');
+assert.equal(elements.rows['data-combat'],'closed');
+assert.deepEqual(elements.rows.children.map(row=>row.children[2].children.map(line=>line.children.length)),[[6,3,4],[3,2]]);
+const saved=new Map([['mme-dashboard-tab','market']]);
+window.localStorage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)};
+const previous=calls.length;
+toggle.listeners.click();
+assert.equal(calls.length,previous);
+assert.equal(toggle['aria-expanded'],'true');
+assert.equal(elements.rows['data-combat'],'open');
+assert.equal(saved.get('mme-dashboard-tab'),'market');
+function reopen(){
+ const fresh={localStorage:window.localStorage};
+ vm.runInNewContext(script,{window:fresh,document,Number,Math,JSON,Error});
+ fresh.setRoster(sample);
+}
+reopen();
+assert.equal(toggle.textContent,'Hide Combat');
+toggle.listeners.click();
+reopen();
+assert.equal(toggle['aria-expanded'],'false');
+assert.equal(elements.rows['data-combat'],'closed');
+assert(html.includes('flex-wrap:nowrap') && html.includes('#rows:not([data-combat="open"]) .combat-row{display:none}'));
+console.log('PASS: compact roster, all combat rows, session persistence and no gameplay dispatch');
 const face=b=>b.textContent==='😂';
 assert(!magicButtons(1,1,-1,'en',1,0).some(face));
 assert(!magicButtons(0,1,1,'en').some(face));
@@ -87,7 +118,7 @@ for(const player of [0,1]){
   }
 }
 window.setRoster({session:'302',rows:[{player:1,strip:1,token:'78:0'},{player:0,strip:0,token:'78:1'}]});
-const shirts=elements.rows.children.map(row=>row.children[2].firstChild.children.map(slot=>slot.firstChild).find(shirt));
+const shirts=elements.rows.children.map(row=>row.children[2].children.flatMap(line=>line.children.map(slot=>slot.firstChild)).find(shirt));
 assert.equal(shirts[0].textContent,'👕');
 assert.equal(shirts[1].textContent,'🛡️');
 shirts[1].listeners.click();

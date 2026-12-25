@@ -302,9 +302,33 @@ ui = replace(ui,'    If !isOrder && parts[2] != "patron"', """    Bool sillyActi
 (out/'MMEMaidRosterUI.psc').write_text(ui,encoding='utf-8')
 view = Path('Magelight/mmeextensions/views/roster')
 html = (roster/view/'index.html').read_text(encoding='utf-8')
-html = replace(html, '</style>', '.icon-button.milk-aid{color:#99e690;font-family:"Segoe UI Symbol",Arial,sans-serif}.milk-aid.mode-auto{background:#233f27;border-color:#99e690;box-shadow:inset 0 0 0 1px #99e690}.actions.magic-row{gap:4px}.magic-row .icon-button{width:37px;padding:3px}</style>')
-words = json.dumps({k:translations[k] for k in buttons}, ensure_ascii=False)
-html = replace(html, 'const icons={follow:', "const magicWords="+words+";\nconst icons={spray_on:'💦',spray_off:'💦',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',follow:")
+html = replace(html, '</style>', '''.icon-button.milk-aid{color:#99e690;font-family:"Segoe UI Symbol",Arial,sans-serif}
+.milk-aid.mode-auto{background:#233f27;border-color:#99e690;box-shadow:inset 0 0 0 1px #99e690}
+#rows:not([data-combat="open"]) .combat-row{display:none}
+#combat-toggle{margin-left:12px;padding:4px 10px;font-size:14px;letter-spacing:normal;white-space:nowrap}
+#combat-toggle::after{content:" ▸"}
+#combat-toggle[aria-expanded="true"]::after{content:" ▾"}
+</style>''')
+html = replace(html, '<th>Action</th>', '<th>Action<button id="combat-toggle" type="button" aria-controls="rows" aria-expanded="false" hidden></button></th>')
+words = {k:translations[k] for k in buttons}
+words['Show Combat'] = ['Показать боевые навыки','显示战斗选项','전투 표시']
+words['Hide Combat'] = ['Скрыть боевые навыки','隐藏战斗选项','전투 숨기기']
+html = replace(html, 'const icons={follow:', "const magicWords="+json.dumps(words,ensure_ascii=False)+";\nconst icons={spray_on:'💦',spray_off:'💦',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',follow:")
+html = replace(html, "let collectionToken='';", '''let collectionToken='';
+const combatToggle=document.getElementById('combat-toggle');
+const combatKey='mme-roster-combat';
+let showCombat=false,combatLabel=key=>key;
+try{showCombat=window.localStorage.getItem(combatKey)==='1';}catch(error){}
+function displayCombat(){
+ rows.setAttribute('data-combat',showCombat?'open':'closed');
+ combatToggle.setAttribute('aria-expanded',String(showCombat));
+ combatToggle.textContent=combatLabel(showCombat?'Hide Combat':'Show Combat');
+}
+combatToggle.addEventListener('click',()=>{
+ showCombat=!showCombat;
+ displayCombat();
+ try{window.localStorage.setItem(combatKey,showCombat?'1':'0');}catch(error){}
+});''')
 html = replace(html, "    button.addEventListener('click',function(){if(button.disabled)return;const sent=post('mmeRosterAction',session+'|'+maid.token+'|'+kind);if(sent){for(const line of actionCell.children)for(const child of line.children)child.firstChild.disabled=true;}});",
 """    function send(order){
      if(button.disabled)return;
@@ -323,8 +347,13 @@ html = replace(html, "    button.addEventListener('click',function(){if(button.d
     }""")
 html = replace(html, '  const sortedRows=', """  const language=['ru','zh-CN','ko'].indexOf(data.language);
   const say=key=>language<0?key:magicWords[key][language];
+  combatLabel=say;
+  combatToggle.hidden=true;
+  displayCombat();
   const sortedRows=""")
-html = replace(html, "   if(!player)actionButton('Find a Patron'", """   function magicButton(kind,label,learn,forget){
+html = replace(html, "   modeButton.className+=", """   group=document.createElement('div');
+   group.className='actions combat-row';
+   function magicButton(kind,label,learn,forget){
     const state=maid[kind];
     if(state!==0&&state!==1)return;
     let title=say(label)+': '+say(state?'On':'Off');
@@ -332,7 +361,6 @@ html = replace(html, "   if(!player)actionButton('Find a Patron'", """   functio
     if(!player){
      title+=' ('+say(kind==='silly'&&maid.sillyDefault===1?'MCM default':'Preference')+')';
      if(kind==='silly'){
-      action.classList.add('magic-row');
       hint+=' '+say('Free, unlimited casts in battle. Combat followers attack and heal. Peaceful followers only heal with ✚ on.');
       if(maid.sillyDefault!==1)hint+=' '+say('Right-click to restore the MCM default.');
      }
@@ -359,7 +387,11 @@ html = replace(html, "   if(!player)actionButton('Find a Patron'", """   functio
     const armor=actionButton(title,next,false,hint);
     armor.textContent=icon;
    }
-   if(!player)actionButton('Find a Patron' """.rstrip())
+   if(group.children.length){
+    actionCell.appendChild(group);
+    combatToggle.hidden=false;
+   }
+   modeButton.className+=""")
 target = out.parent/'MME Milk Spray Test'/view
 target.mkdir(parents=True,exist_ok=True)
 (target/'index.html').write_text(html,encoding='utf-8')
