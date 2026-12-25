@@ -1,6 +1,7 @@
 #include "../include/MilkSpray.h"
 #include <SKSE/SKSE.h>
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <ranges>
 #include <unordered_map>
@@ -14,6 +15,7 @@ namespace MME::Spray
         using Source = RE::MagicSystem::CastingSource;
         using Pair = std::array<Point,2>;
         std::atomic_uint epoch{};
+        std::atomic<float> streamSeconds{};
         std::atomic_bool busy{}, queued{};
         RE::SpellItem* impactSpell{};
         std::array<RE::SpellItem*,3> channels{};
@@ -172,12 +174,14 @@ namespace MME::Spray
             RE::NiPointer<Node> body, root;
             std::array<Tip,2> tips{};
             RE::ProjectileHandle shot;
+            RE::ProjectileHandle second;
+            float nextCheck{};
             Pair points{};
             RE::NiPointer<Node> mesh, left, right;
             float searchAt{};
             unsigned frames{}, hits{};
             bool trace{}, valid{};
-            float start{}, sample{};
+            float start{}, sample{}, meter{};
 
             bool Locate(RE::Actor* a)
             {
@@ -266,7 +270,46 @@ namespace MME::Spray
                 if (!l || !r || !l->parent || !r->parent) return;
                 if (!hits) sample = now;
                 ++hits;
+                // Each player projectile carries the paired NPC mesh.
+                // Align both emitters to the hand that actually fired it.
+                if (a->IsPlayerRef() && Hands(nullptr,a,channel) == 3) {
+                    auto other = second.get();
+                    if ((!Match(other.get(),a) || other == p) && now >= nextCheck) {
+                        nextCheck = now+.1f;
+                        auto* manager = RE::Projectile::Manager::GetSingleton();
+                        if (manager) {
+                            std::vector<RE::ProjectileHandle> candidates;
+                            {
+                                const RE::BSSpinLockGuard guard(manager->projectileLock);
+                                for (const auto* list : { &manager->unlimited, &manager->limited, &manager->pending })
+                                    for (auto h : *list) candidates.push_back(h);
+                            }
+                            for (auto h : std::views::reverse(candidates)) {
+                                auto candidate = h.get();
+                                if (Match(candidate.get(),a) && candidate != p &&
+                                    candidate->GetProjectileRuntimeData().castingSource != p->GetProjectileRuntimeData().castingSource) {
+                                    second = h;
+                                    other = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (Match(other.get(),a) && other != p) {
+                        const auto side = other->GetProjectileRuntimeData().castingSource == Source::kLeftHand ? 0 : 1;
+                        for (auto name : {"pMilkStream-Emitter","pFluidDrops-Emitter"}) {
+                            auto* emitter = Find(other->Get3D(),name);
+                            if (!emitter || !emitter->parent || emitter->parent->world.scale < .001f) continue;
+                            emitter->local.translate = emitter->parent->world.Invert() * points[side];
+                            RE::NiUpdateData data{};
+                            emitter->Update(data);
+                        }
+                    }
+                }
                 const auto before = l->world.translate.GetDistance(points[0]);
+                const auto hand = a->IsPlayerRef() ? (p->GetProjectileRuntimeData().castingSource == Source::kLeftHand ? 1 : 2) : 3;
+                if (hand == 1) points[1] = points[0];
+                if (hand == 2) points[0] = points[1];
                 unsigned i=0;
                 for (auto* node : {l,r}) {
                     if (node->parent->world.scale < .001f) return;
@@ -313,6 +356,13 @@ namespace MME::Spray
                                 auto& s = item.second;
                                 auto a = s.actor.get();
                                 if (!a || a->IsDead() || !a->IsCasting(s.channel)) return true;
+                                if (a->IsPlayerRef() && s.channel == channels[0]) {
+                                    // Bill active hands at frame cadence, independent of Papyrus scheduling.
+                                    const auto hands = Hands(nullptr,a.get(),s.channel);
+                                    const float dt = std::clamp(now-s.meter,0.f,.1f);
+                                    streamSeconds.fetch_add(dt*(hands == 3 ? 2.f : 1.f));
+                                    s.meter = now;
+                                }
                                 s.Align(a.get(),now);
                                 return false;
                             });
@@ -354,6 +404,7 @@ namespace MME::Spray
     void Reset()
     {
         ++epoch;
+        streamSeconds = 0.f;
         busy = false;
         streams.clear();
         checks.clear();
@@ -396,9 +447,62 @@ namespace MME::Spray
             s.channel = spell;
             s.trace = trace;
             s.start = Now();
+            s.meter = s.start;
             s.Align(a.get(),s.start);
             busy = true;
         });
+    }
+
+    // Aim once from the chest. The engine still resolves cover and the first collision.
+    void Lance(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, bool trace)
+    {
+        if (!caster || !target || caster == target || caster->IsPlayerRef()) return;
+        SKSE::GetTaskInterface()->AddTask([source=caster->GetHandle(), victim=target->GetHandle(), trace, generation=epoch.load()] {
+            if (generation != epoch) return;
+            const auto a = source.get(), b = victim.get();
+            if (!a || !b || a->IsDead() || b->IsDead() || b->IsChild() || !a->IsHostileToActor(b.get())) return;
+            auto* chest = Find(a->Get3D(false),"BreastMagic L");
+            auto* aim = Find(b->Get3D(false),"NPC Spine2 [Spn2]");
+            if (!chest || !b->Get3D(false)) return;
+            auto end = b->GetPosition();
+            end.z += b->GetHeight()*.55f;
+            if (aim) end = aim->world.translate;
+            auto start = chest->world.translate;
+            const auto diff = end - start;
+            const float range = diff.Length();
+            if (!(range > 0.f && range <= 6400.f)) return;
+            auto* files = RE::TESDataHandler::GetSingleton();
+            auto* spell = files->LookupForm<RE::SpellItem>(0x82A,"MMESprayTest.esp");
+            auto* projectile = files->LookupForm<RE::BGSProjectile>(0x82B,"MMESprayTest.esp");
+            if (!spell || !projectile) return;
+            const RE::Projectile::ProjectileRot angles{ -std::atan2(diff.z,std::hypot(diff.x,diff.y)), std::atan2(diff.x,diff.y) };
+            RE::Projectile::LaunchData data(projectile,a.get(),start,angles);
+            data.spell = spell;
+            data.castingSource = Source::kLeftHand;
+            data.useOrigin = true;
+            data.autoAim = false;
+            RE::ProjectileHandle shot{};
+            RE::Projectile::Launch(&shot,data);
+            if (trace && logging && logging->load())
+                SKSE::log::info("[Milk Lance] {:08X} -> {:08X} range={:.1f} shot={:08X}",a->GetFormID(),b->GetFormID(),range,shot.native_handle());
+        });
+    }
+
+    float TakeSeconds(RE::StaticFunctionTag*)
+    {
+        return streamSeconds.exchange(0.f);
+    }
+
+    int Hands(RE::StaticFunctionTag*, RE::Actor* actor, RE::SpellItem* spell)
+    {
+        if (!actor || !spell) return 0;
+        int mask = 0;
+        for (auto source : { Source::kLeftHand, Source::kRightHand }) {
+            auto* hand = actor->GetMagicCaster(source);
+            if (hand && hand->currentSpell == spell && hand->state == RE::MagicCaster::State::kCasting)
+                mask |= source == Source::kLeftHand ? 1 : 2;
+        }
+        return mask;
     }
 
     // One reservation per victim, even when multiple Maids hit at once.
@@ -407,6 +511,8 @@ namespace MME::Spray
         if (!caster || !target || caster == target || !impactSpell || impactSpell->effects.empty() ||
             delay < 5 || delay > 60 || delay%5) return 1.f;
         trace = trace && logging && logging->load();
+        const bool friendly = !target->IsHostileToActor(caster);
+        if (friendly && (caster->IsInCombat() || target->IsInCombat())) return 1.f;
         const auto victim = target->GetHandle();
         const auto id = victim.native_handle();
         const auto now = Now();
@@ -419,10 +525,11 @@ namespace MME::Spray
             }
             ready.emplace(id,now+delay);
         }
-        SKSE::GetTaskInterface()->AddTask([source=caster->GetHandle(),victim,trace,generation=epoch.load()]{
+        SKSE::GetTaskInterface()->AddTask([source=caster->GetHandle(),victim,friendly,trace,generation=epoch.load()]{
             if (generation != epoch) return;
             const auto a = source.get(), b = victim.get();
-            if (!a || !b || b->IsDead() || b->IsChild() || !b->Is3DLoaded() || !b->IsHostileToActor(a.get()) ||
+            if (!a || !b || b->IsDead() || b->IsChild() || !b->Is3DLoaded() || friendly == b->IsHostileToActor(a.get()) ||
+                (friendly && (a->IsInCombat() || b->IsInCombat())) ||
                 b->IsInKillMove() || b->IsInRagdollState() || b->IsStaggering()) return;
             const auto* state = b->AsActorState();
             if (!state || (state->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive && !state->IsReanimated()) ||

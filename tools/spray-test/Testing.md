@@ -17,17 +17,17 @@ OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
 
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and OAR.
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
-after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray
-once. It should occupy both hands. Settings are stored per save. This local build
+after Movement. Training defaults on. Toggle it off and on if needed. Equip Milk Spray or Milk Lance in either hand.
+Test one hand, both hands, then release one while holding the other. Settings are stored per save. This local build
 overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to any of these scripts.
-Use the player toggle to forget the spell. Do not save the QA session.
+Use Learn Milk Magic to forget both spells. Do not save the QA session.
 
 ## Player and NPC settings
 
 Milk Spray has two columns. Player settings are on the left and NPC Milk Maids
 on the right. Shared settings below them apply to everyone. Existing saves copy
 custom costs, stream scaling and stagger choices to NPCs once. Magelight still
-controls who knows the spell. Role switches control how NPCs use it.
+controls who knows both spells. Role switches control how NPCs use it.
 
 Use either MCP bridge to call the global function MMESpraySettings.Setting.
 Pass both arguments. Use ["",-1] to list keys, ["npcHeal",-1] to read a switch,
@@ -36,13 +36,19 @@ or ["npcAttack",0] to turn attacks off. Values apply to the next cast.
 | Player | NPC Milk Maids |
 | --- | --- |
 | enabled | teach |
-| milk, period, stamina | npcMilk, npcPeriod, npcStamina |
+| sprayCost, period, stamina | npcMilk, npcPeriod, npcStamina |
+| sprayDamage, sprayHeal, sprayMax, sprayMaxHeal, masteryCap | |
+| lanceCost, lanceDamage, lanceMax | npcLanceCost, npcLance, npcLancePeak |
+| lanceHeal, lanceMaxHeal, lanceCap, lanceBonus, lanceLimit | |
 | level, bonus, cap | npcLevel, npcBonus, npcCap |
 | stagger | npcStagger |
 | xp | npcAttack, npcHeal, npcBurst, npcBurstBonus, healDelay |
 
+The sprayCost, lanceCost and npcLanceCost keys use tenths of a milk unit.
+Five means 0.5 in the MCM. The old milk key writes whole units for compatibility.
+
 Range, stagger cooldown, reactions, sound and SkyrimNet settings are shared.
-Each enemy has one stagger cooldown across casters. Both NPC roles start on.
+Each target has one stagger cooldown across casters. Both NPC roles start on.
 Turn off attacks for a healer or healing for an attacker. Turning both off
 keeps the spell learned. Test each combination on a disposable save and check
 MMESprayTests.Regression after setting different costs for each column.
@@ -78,6 +84,10 @@ MMESprayTests.Regression after setting different costs for each column.
   three seconds in QASmoke. The equipped spell alone cannot prove the pose.
   Use 35 to open Magelight, 36/37 for a strong player/NPC stagger and 38/39
   for leak and provider state. Check the provider log for actual puddles.
+  Mode 46 attempts an NPC Lance at the other actor. Verify the hit, cost and
+  health change in the logs. A blocked shot should leave the cost untouched.
+  Mode 47 stages a fight at 490 units. Set range to 50% to test automatic
+  Lance selection beyond Spray range. Check visibility with mode 31.
   Remove both test actors (98 then 99) and quit without saving.
 
 ## Live checks
@@ -124,8 +134,8 @@ With tracing on, check these settings and the [Milk Spray] footprints.
   Flames. Normal magic and unrelated greetings should remain available.
 - Check Milk Spray labels and hints with the installed language pack. MCP keys stay in English.
 
-- At level 60 with Milk Maid level 50, expect 45 health per second in either direction.
-- With regeneration disabled, check five seconds of spray costs one milk and 25 stamina.
+- At level 60 and Maid level 10, expect 60 per stream per second and 90 per Lance.
+- With regeneration disabled, check five seconds costs 0.5 milk per stream and 25 stamina total.
   Release and resume partway through. Zero cost should ignore only that resource.
 - Check a neutral bystander and a teammate for healing without hostility. With tracing on,
   look for [Milk Spray] every two seconds and a different message every five seconds.
@@ -146,7 +156,7 @@ For live lines, check the speaker, listener and hit in the same turn. A witness
 may join later through conversation history. Keep acting instructions out of
 that history.
 
-- Friendly outside combat (1) gives playful refreshment, even on an injured ally.
+- A friendly splash (1) is playful. Actual healing outside combat uses outcome 4.
 - During combat only a measured health gain above regeneration gives healing (2).
   A full ally gets a contact fact (0) without a forced line.
 - A hostile adult (3) gets the scalding hit. Check actual damage with Target(0).
@@ -179,3 +189,6 @@ that history.
 - A normal leak request follows restoration. Milk FX may decline under clothing.
   Only a confirmed leak should give a notice. Check the leak and provider logs
   separately. Restore any temporary settings before leaving the test save.
+- Use a fresh test session when replacing a speaker with another copy of the
+  same NPC. Skyrim can reuse the reference ID. Check SkyrimNet for missing
+  actor UUIDs and verify speech separately from event dispatch.

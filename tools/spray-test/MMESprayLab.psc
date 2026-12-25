@@ -171,6 +171,20 @@ String Function Run(Int mode) Global
         EndIf
         MMEMilkFX.Play(subjectFX,1,2.0)
         Return "Reference requested"
+    ElseIf mode == 46 && a && b
+        MMESprayControl controller = MMESprayRoster.Control(a)
+        If !controller || !a.HasSpell(MMESprayRoster.Lance(a))
+            Return "Missing NPC training"
+        EndIf
+        controller.FireLance(b)
+        Return "NPC attempt, milk=" + MME_Storage.getMilkCurrent(a) + " hp=" + b.GetActorValue("Health")
+    ElseIf mode == 47 && a && b
+        a.MoveTo(p,0,-160,0)
+        b.MoveTo(p,0,-650,0)
+        a.SetAngle(0,0,180)
+        b.SetRestrained(true)
+        a.SetRestrained(false)
+        a.StartCombat(b)
     ElseIf mode == 98 && b
         b.SetPlayerTeammate(false)
         b.Disable()

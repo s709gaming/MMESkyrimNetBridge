@@ -20,6 +20,7 @@ while offset < len(data):
     offset += 24 + size
 assert offset == len(data)
 assert records.pop(0) == b'TES4'
+record_count = len(records)
 assert len(records) + groups == unpack_from('<I', data, 34)[0]
 import wave
 from struct import pack
@@ -52,16 +53,26 @@ assert data.count(b'EFID\x04\x00'+pack('<I',0x1000823)) == 1
 npc_hit=data.index(b'DATA',data.index(b'MMESprayCompanion\0'))+6
 assert unpack_from('<I',data,npc_hit+12)[0] == 20
 assert data.count(b'EFID\x04\x00'+pack('<I',0x1000820))==1
+for i,kind in enumerate([b'MGEF',b'SPEL',b'MGEF',b'SPEL',b'PROJ'],39):
+    assert records.pop(0x1000800+i)==kind
+for name,school in [(b'MMESprayLance',22),(b'MMESprayLanceAttack',20)]:
+    offset=data.index(b'DATA',data.index(name+b'\0'))+6
+    assert unpack_from('<I',data,offset+12)[0]==school
+    assert unpack_from('<I',data,offset+72)[0]==0x100082b
+    assert unpack_from('<II',data,offset+80)==(1,2)
+offset=data.index(b'DATA',data.index(b'MMELanceJet\0'))+6
+assert unpack_from('<Ifff',data,offset)==(0x10001,0,64000,6400)
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
-print(f'{len(records)+29} new records, no overrides, {len(clips)} 64-bit clips')
-# BothHands and just one hit effect. Extra damage must not ride on the second jet.
-assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 2
+print(f'{record_count} new records, no overrides, {len(clips)} 64-bit clips')
+# Only NPC Spray still requires both hands.
+assert data.count(b'ETYP\x04\x00'+pack('<I',0x13f44)) == 3
+assert data.count(b'ETYP\x04\x00' + (0x13f45).to_bytes(4, 'little')) == 1
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
 # Keep ordinary movement outside the drawn spell. No draw or sheathe replacements.
 import json
@@ -156,18 +167,27 @@ for percent in range(50,201,25):
     from struct import pack
     assert path.read_bytes().count(pack('<ff',20*percent,14.04*percent))==2
 gen = root.parent/'source'
+if not (gen/'MMEAlertsMCM.psc').is_file():
+    gen = Path(__file__).resolve().parents[2]/'build/spray/source'
 page = (gen/'MMEAlertsMCM.psc').read_text()
 settings = (gen/'MMESpraySettings.psc').read_text()
 assert 'Pages[5] = MMELocalization.Text("Milk Spray")' in page
 assert page.count('si = sprayIDs.Find(option)')==5
-assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Flinching")')==1
+assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Stagger")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(33):
+for i in range(50):
+    if i==2: continue
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
 assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
-print('Verified seven paired range variants, 33 controls and page routing')
+for i in (33,39,49):
+    assert f'MMESpraySettings.Read({i}) * 0.1' in page
+assert 'value *= 10.0' in page and 'SetSliderDialogInterval(0.1)' in page
+assert b'TakeSpraySeconds' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert b'FireMilkLance' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert b'SprayHands' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+print('Verified seven paired range variants, 49 controls and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -223,7 +243,7 @@ assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 33' in control and 'now + options[16]' in control
+assert 'options.Length != 50' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
@@ -231,7 +251,7 @@ assert 'stream.Recover()' in settings and 'MMESprayRoster.Control(p)' in setting
 assist = control.split('Function Assist()')[1].split('EndFunction')[0]
 assert assist.index('pendingSession != MMEExtensionsNative.GetMovementSlapSession()') < assist.index('MMESprayAssist.Pick')
 assert 'UnregisterForUpdate()' in control.split('Function CancelSpray()')[1].split('EndFunction')[0]
-assert control.index('Utility.Wait(0.38)') < control.index('!ReadyToCast()') < control.index('PO3_SKSEFunctions.CastEx(')
+assert control.index('Utility.Wait(0.38)') < control.index('!ReadyToCast()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel')
 assert 'MMESprayAssist.Wounded(owner,patient,' in control
 claim = control.split('Function ClaimVoice(')[1].split('EndFunction')[0]
 assert claim.index('IntListAdd') < claim.index('GetFloatValue') < claim.index('SetFloatValue') < claim.index('IntListRemove')
@@ -254,7 +274,7 @@ assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'Utility.RandomFloat(18.0,30.0)' in control and 'owner.InterruptCast()' in control
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert control.index('If target.IsHostileToActor(owner)') < control.index('If lost > 0 && impact') < control.index('MMEExtensionsNative.SprayImpact(')
-assert control.count('MMEExtensionsNative.SprayImpact(') == 1
+assert control.count('MMEExtensionsNative.SprayImpact(') == 4
 assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
 assert 'MMESpray.staggerDelay", 15)' in settings and 'MMESpray.stagger", 1)' in settings
@@ -264,9 +284,9 @@ print('Verified NPC controller, spell teaching, per-caster prompts and XP settin
 import json
 import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
-assert len(set(keys)) == len(keys) == 33
+assert len(set(keys)) == len(keys) == 50
 assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
-assert keys[22:] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
+assert keys[22:33] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
 assert 'If amount != -1 && !Write(i, amount)' in settings
 assert 'SplitDefaults(p)' in settings.split('Function Write(')[1].split('StorageUtil.SetIntValue')[0]
 assert 'SplitDefaults(p)' in settings.split('Function Sync()')[1].split('EndFunction')[0]
@@ -283,7 +303,7 @@ assert '"{2} /s", OPTION_FLAG_DISABLED' in page
 assert 'options[30] && now >= nextHeal,options[29] && now >= nextAssist' in assist
 assert control.index('If (aidCast && !options[30])') < control.index('If !PrepareBody()')
 assert 'BurstAmount(level,options[31],options[32])' in control
-assert control.index('If !options[30]') < control.index('target.RestoreActorValue("Health", power')
+assert control.index('If !options[30]') < control.index('target.RestoreActorValue("Health", healPower')
 draw = page.split('Function DrawSpray()')[1]
 assert draw.index('Text("Player")') < draw.index('SetCursorPosition(1)') < draw.index('Text("NPC Milk Maids")')
 assert 'SetInfoText(MMELocalization.Text(MMESpraySettings.Help(si)))' in page

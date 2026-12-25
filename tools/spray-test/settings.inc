@@ -18,8 +18,25 @@ Float Function Strength(Int level, Int maid, Int cap, Int multiplier, Int bonus)
     Return amount * (1.0 + 0.01 * bonus * maid)
 EndFunction
 
+Float Function Scale(Int level, Int maid, Int cap, Int bonus, Int limit, Float start, Float peak, Int growth = 100) Global
+    Float strength = start
+    If cap > 1 && level > 1 && peak > start && start > 0
+        If level > cap
+            level = cap
+        EndIf
+        strength += (peak - start) * (level - 1) / (cap - 1) * growth * 0.01
+    EndIf
+    Int extra = maid * bonus
+    If extra > limit
+        extra = limit
+    ElseIf extra < 0
+        extra = 0
+    EndIf
+    Return strength * (1.0 + extra * 0.01)
+EndFunction
+
 Float Function Power(Actor p) Global
-    Return Strength(p.GetLevel(), MMEExtensionsAPI.GetMilkMaidLevel(p), Read(7), Read(5), Read(6))
+    Return Scale(p.GetLevel(), MMEExtensionsAPI.GetMilkMaidLevel(p), Read(7), Read(6), Read(38), Read(34), Read(36), Read(5))
 EndFunction
 
 Function Reach(Int percent) Global
@@ -52,7 +69,9 @@ Bool Function Write(Int i, Int amount) Global
     SplitDefaults(p)
     StorageUtil.SetIntValue(p, "MMESpray." + Key(i), amount)
     StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
-    If i == 0
+    If i == 2
+        StorageUtil.SetIntValue(p,"MMESpray.sprayCost",amount * 10)
+    ElseIf i == 0
         MMESprayRoster.Apply(p,amount == 1)
     ElseIf i == 18
         MMESprayRoster.Refresh()
@@ -74,10 +93,13 @@ String Function Setting(String name = "", Int amount = -1) Global
                 Return "Invalid value"
             EndIf
             String scope = "Shared"
-            If i == 0 || (i >= 2 && i <= 7) || i == 17 || i == 20
+            If i == 0 || (i >= 2 && i <= 7) || i == 17 || i == 20 || (i >= 33 && i <= 46)
                 scope = "Player"
             ElseIf i == 18 || i == 19 || i >= 22
                 scope = "NPC"
+            EndIf
+            If i == 33 || i == 39 || i == 49
+                Return name + "=" + Read(i) + " [" + scope + "] Tenths of milk (5 = 0.5). " + Help(i) + " Range 0-100, step 1"
             EndIf
             Return name + "=" + Read(i) + " [" + scope + "] " + Help(i) + " Range " + Low(i) + "-" + High(i) + ", step " + StepSize(i)
         EndIf

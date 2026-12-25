@@ -1,11 +1,18 @@
 ; Dispatch one targeted request or a short-lived scene fact, never both.
-Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak) Global
+Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak, Int kind = 0) Global
     If !caster || !recipient || recipient.IsDead() || recipient.IsChild() || !IsAvailable() || !IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         Return
     EndIf
     String who = caster.GetDisplayName()
     String whom = recipient.GetDisplayName()
     String fact = "Twin jets of milk from " + who + "'s breasts hit " + whom + "."
+    If kind == 1
+        fact = who + " fired Milk Lance at " + whom + ", one high-pressure burst of breast milk."
+    ElseIf kind == 2
+        fact = whom + " was hit with Milk Spray from " + who + "'s breast in a continuous stream."
+    ElseIf kind == 3
+        fact = whom + " was hit with Milk Spray from " + who + " in a single healing burst."
+    EndIf
     If resultCode == 2
         fact += " The milk heals " + whom + " in battle."
     ElseIf resultCode == 4

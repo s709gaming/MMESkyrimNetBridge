@@ -24,7 +24,7 @@ def effect(idx, name, flags):
     data = bytearray(152)
     ability = idx == 3
     pack_into('<IfIII', data, 0, flags, 0, 0, 0xffffffff if ability else 22, 0xffffffff)
-    if idx == 32:
+    if idx in (32,41):
         # NPCs get a distinct Destruction spell. Keep the stream non-hostile
         # so an ally crossing its path never receives a hostile magic effect.
         pack_into('<I', data, 12, 20)
@@ -33,8 +33,13 @@ def effect(idx, name, flags):
     pack_into('<f', data, 60, 1)
     pack_into('<7I', data, 64, 1, 0xffffffff,
               0 if ability else base, 0, 0 if ability else 2, 0 if ability else 2, 0xffffffff)
+    if idx in (39,41):
+        pack_into('<I',data,72,base+43)
+        pack_into('<I',data,80,1)
     body = sub('EDID','MMESpray'+name)
     script = b'MMESprayControl' if ability else b'MMESprayHit'
+    if idx in (39,41):
+        script = b'MMEMilkLanceHit'
     if idx != 35:
         body += sub('VMAD',pack('<4H',5,2,1,len(script))+script+b'\0\0\0')
     return rec('MGEF',idx,body+sub('FULL',name)+sub('DATA',data)+sub('DNAM',''))
@@ -43,14 +48,16 @@ def spell(idx, name, effects):
     ability = idx == 5
     body = sub('EDID','MMESpraySpell'+str(idx))+sub('OBND',bytes(12))+sub('FULL',name)
     if not ability and idx != 34:
-        body += sub('ETYP',0x13f45)
-    body += sub('DESC','' if ability else 'Heal friends and bystanders or hurt enemies. Adjust strength and costs in Milk Spray.')
-    body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else 2,0 if ability else 2,0,0,0))
+        body += sub('ETYP',0x13f45 if idx == 33 else 0x13f44)
+    lance = idx in (40,42)
+    desc = 'Fire a single jet of milk. Heal an ally or harm an enemy at long range.' if lance else 'Spray milk to heal friends or hurt enemies. Each hand spends milk independently.'
+    body += sub('DESC','' if ability else desc)
+    body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else (1 if lance else 2),0 if ability else 2,0,0,6400 if lance else 0))
     for i in effects:
-        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',0 if ability else 8,0,0))
+        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',0 if ability else (25 if lance else 8),0,0))
     return rec('SPEL',idx,body)
 
-header = sub('HEDR',pack('<fII',1.7,41,0x827))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,46,0x82c))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -77,7 +84,14 @@ for i, percent in enumerate(range(50,201,25)):
     proj = sub('EDID','MMESprayJet'+(str(percent) if idx else ''))+sub('OBND',bytes(12))+sub('MODL',str(path))
     proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768*percent/100,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
     jets += rec('PROJ',idx,proj+sub('NAM1','')+sub('VNAM',1))
-plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+impact)+group('PROJ',jets)
+effects += effect(39,'Lance',0x1C10) + effect(41,'LanceAttack',0x1C10)
+lances = spell(40,'Milk Lance',[39]) + spell(42,'Milk Lance',[41])
+bolt = model.with_name('MMELance.nif')
+(out/'Meshes'/bolt).write_bytes(source)
+proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(bolt))
+proj += sub('DATA',pack('<Ifff8Iff4IfffII',0x10001,0,64000,6400,*([0]*8),0,0,0,0,0,0,0,0,0,0,0))
+jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
+plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+impact+lances)+group('PROJ',jets)
 # Keep the eight user-supplied loops in the local test package only.
 # Skyrim's sound manager repeats the loop points until StopInstance.
 markers = descriptors = b''

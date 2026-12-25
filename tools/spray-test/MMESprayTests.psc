@@ -115,6 +115,20 @@ String Function Regression() Global
     If MMESpraySettings.Outcome(0,0) != 0 || MMESpraySettings.Outcome(0.2,0.3) != 0 || MMESpraySettings.Outcome(1,0,false) != 1 || MMESpraySettings.Outcome(0.8,0.1) != 2
         Return "Outcome failed"
     EndIf
+    Spell lance = MMESprayRoster.Lance(Game.GetPlayer())
+    If !lance || lance.GetNthEffectMagicEffect(0).GetAssociatedSkill() != "Restoration"
+        Return "Player Lance school failed"
+    EndIf
+    MagicEffect attack = Game.GetFormFromFile(0x829,"MMESprayTest.esp") as MagicEffect
+    If !attack || attack.GetAssociatedSkill() != "Destruction"
+        Return "NPC Lance school failed"
+    EndIf
+    If MMESpraySettings.Initial(33) != 5 || MMESpraySettings.Initial(39) != 5 || MMESpraySettings.Scale(1,0,60,5,50,25,60) != 25
+        Return "Milk magic defaults failed"
+    EndIf
+    If MMESpraySettings.Scale(60,10,60,5,50,8,40) != 60 || MMESpraySettings.Scale(100,11,60,5,50,25,60) != 90 || MMESpraySettings.Scale(10,0,1,5,50,25,60) != 25
+        Return "Milk magic scaling failed"
+    EndIf
     Int i = 0
     MagicEffect effect = Game.GetFormFromFile(0x801, "MMESprayTest.esp") as MagicEffect
     If !effect || effect.GetAssociatedSkill() != "Restoration"
@@ -160,7 +174,7 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x826,"MMESprayTest.esp") || MMESpraySettings.Write(21,0)
         Return "Stagger protection failed"
     EndIf
-    If MMESpraySettings.Count() != 33 || MMESpraySettings.Write(33,1) || MMESpraySettings.Write(29,2)
+    If MMESpraySettings.Count() != 50 || MMESpraySettings.Write(50,1) || MMESpraySettings.Write(29,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1

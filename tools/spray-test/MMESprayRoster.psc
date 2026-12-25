@@ -34,17 +34,28 @@ MMESprayControl Function Control(Actor who) Global
     Return None
 EndFunction
 
+Spell Function Lance(Actor who) Global
+    If who == Game.GetPlayer()
+        Return Game.GetFormFromFile(0x828,"MMESprayTest.esp") as Spell
+    EndIf
+    Return Game.GetFormFromFile(0x82A,"MMESprayTest.esp") as Spell
+EndFunction
+
 Function Apply(Actor who, Bool learn) Global
     If !who || who.IsDeleted()
         Return
     EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     Spell shot = Jet(who)
-    If !training || !shot
+    Spell bolt = Lance(who)
+    If !bolt || !training || !shot
         Return
     EndIf
     Bool npc = who != Game.GetPlayer()
     If learn
+        If !who.HasSpell(bolt)
+            who.AddSpell(bolt,false)
+        EndIf
         If npc
             StorageUtil.FormListAdd(None,"MMESpray.Taught",who,false)
         EndIf
@@ -55,6 +66,18 @@ Function Apply(Actor who, Bool learn) Global
             who.AddSpell(shot,false)
         EndIf
     Else
+        If who.GetEquippedSpell(0) == shot
+            who.UnequipSpell(shot,0)
+        EndIf
+        If who.HasSpell(bolt)
+            If who.GetEquippedSpell(0) == bolt
+                who.UnequipSpell(bolt,0)
+            EndIf
+            If who.GetEquippedSpell(1) == bolt
+                who.UnequipSpell(bolt,1)
+            EndIf
+            who.RemoveSpell(bolt)
+        EndIf
         If who.HasSpell(training)
             MMESprayControl stream = Control(who)
             If stream
@@ -87,7 +110,7 @@ Bool Function Choose(Actor who, Int choice) Global
         StorageUtil.SetIntValue(who,"MMESpray.Learn",choice)
     EndIf
     Apply(who,choice == 1)
-    Return who.HasSpell(Jet(who)) == (choice == 1)
+    Return who.HasSpell(Jet(who)) == (choice == 1) && who.HasSpell(Lance(who)) == (choice == 1)
 EndFunction
 
 ; Only visit trained Maids in the shared room scan.
@@ -132,7 +155,7 @@ Function Refresh(Bool afterLoad = false) Global
         i -= 1
         Actor a = maids[i]
         If a && a != p && Wants(a) && Eligible(a)
-            If !a.HasSpell(training) || !a.HasSpell(Jet(a)) || StorageUtil.FormListFind(None,"MMESpray.Taught",a) < 0
+            If !a.HasSpell(training) || !a.HasSpell(Jet(a)) || !a.HasSpell(Lance(a)) || StorageUtil.FormListFind(None,"MMESpray.Taught",a) < 0
                 Apply(a,true)
             EndIf
             If afterLoad
