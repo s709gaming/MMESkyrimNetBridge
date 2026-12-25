@@ -92,6 +92,19 @@ for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
         for idle in ('sneak1hm_idle.hkx', 'sneakmtidle.hkx'):
             expected.add(sub/idle)
             assert (sub/idle).read_bytes() == source
+    else:
+        # Check the installed loop independently of the pose generator.
+        loop = (sub/'dmagaimconloop.hkx').read_bytes()
+        rotations = {}
+        tracks(source, rotations)
+        for joint in (24, 25, 26):
+            keys = rotations[joint]
+            assert loop[keys[0]:keys[0]+5] == loop[keys[-1]:keys[-1]+5]
+            for at in keys:
+                packed = unpack_from('<H', loop, at+3)[0]
+                # Positive W and under half a degree of counterturn per joint.
+                assert packed >> 12 == 3 and 2035 <= (packed & 0xfff) < 2047
+                source[at+3:at+5] = loop[at+3:at+5]
     walking = dict(steps(stance))
     assert len(walking) == (18 if stance == 'Standing' else 20)
     originals = movement_files(Path(sys.argv[2]), stance) if len(sys.argv) > 2 else None

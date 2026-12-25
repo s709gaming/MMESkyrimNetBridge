@@ -1,4 +1,5 @@
-"""Local build only. Put the standing arm pose on matching single-block SE clips."""
+"""Local build only. Adjust Milk Spray poses on single-block SE clips."""
+from math import radians, sin, sqrt
 from struct import pack_into, unpack_from
 
 # Clavicles through forearms, hands, twist bones and fingers. Leave the spine,
@@ -6,7 +7,7 @@ from struct import pack_into, unpack_from
 ARMS = (*range(27, 33), 38, 39, *range(52, 60), *range(67, 97))
 
 
-def tracks(clip):
+def tracks(clip, rotations=None):
     # The local fixups link the spline header to masks and packed transform data.
     start, local, glob = unpack_from('<III', clip, clip.index(b'__data__') + 20)
     pointers = dict(unpack_from('<II', clip, start+i) for i in range(local, glob-7, 8))
@@ -44,6 +45,8 @@ def tracks(clip):
         before = at
         vector(pos)
         points = spline() if rot >> 4 else int(bool(rot))
+        if rotations is not None:
+            rotations[i] = range(at, at + 5*points, 5)
         first = clip[at:at+5] if points else b''
         at = (at + 5*points + 3) & ~3
         vector(scale)
@@ -51,6 +54,24 @@ def tracks(clip):
     if at != end:
         raise ValueError("Unexpected transform block size")
     return chunks, boundary, start + anim
+
+
+def face_forward(standing):
+    # One degree of counterturn across the spine centers the emitters in game.
+    # Keep the idle's breathing motion and hip sway.
+    rotations = {}
+    tracks(standing, rotations)
+    clip = bytearray(standing)
+    z = round(2047 + 2047 * sqrt(2) * sin(radians(-1 / 3) / 2))
+    for joint, count in ((24, 20), (25, 18), (26, 18)):
+        if len(rotations[joint]) != count:
+            raise ValueError("Unexpected standing spine spline")
+        for at in rotations[joint]:
+            # 40-bit quaternion with positive W omitted. Only replace Z.
+            if clip[at+4] >> 4 != 3:
+                raise ValueError("Unexpected standing spine rotation")
+            pack_into('<H', clip, at+3, 0x3000 | z)
+    return clip
 
 
 def arm_pose(standing):

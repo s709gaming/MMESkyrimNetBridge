@@ -3,7 +3,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 from struct import pack_into, unpack_from
-from arm_tracks import apply_pose, arm_pose
+from arm_tracks import apply_pose, arm_pose, face_forward
 
 ROOT = Path(__file__).resolve().parents[2]
 OAR = Path('Meshes/actors/character/animations/OpenAnimationReplacer/MME_MilkSpray')
@@ -130,6 +130,8 @@ def build_poses(out, motion):
             data = apply_pose(data, arms)
             (sub/'sneak1hm_idle.hkx').write_bytes(data)
             (sub/'sneakmtidle.hkx').write_bytes(data)
+        else:
+            data = face_forward(data)
         # Ready movement owns the arms. While firing, Skyrim layers the spell
         # over its own magcast footwork, so leave those files alone.
         files = movement_files(motion, stance)
