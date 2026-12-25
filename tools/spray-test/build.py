@@ -59,7 +59,11 @@ def spell(idx, name, effects):
         body += sub('EFID',base+i)+sub('EFIT',pack('<fII',{4:16,40:50,42:25,5:0}.get(idx,8),0,0))
     return rec('SPEL',idx,body)
 
-header = sub('HEDR',pack('<fII',1.7,46,0x82c))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+from mage_package import packages
+from mage_alias import aliases
+orders = packages()
+mage_quest, mage_list = aliases([key for key, _ in orders])
+header = sub('HEDR',pack('<fII',1.7,57+len(orders),0x842))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -95,7 +99,7 @@ proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(bolt))
 # gameplay ray is instant. The shared visual missile needs time to fly.
 proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,2*2500,6400,*([0]*8),.15,0,0,0,0,0,4,0,.25,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
-plugin = rec('TES4',-1,header)+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+impact+lances)+group('PROJ',jets)
+plugin = rec('TES4',-1,header)+group('KYWD',b''.join(rec('KYWD',i,sub('EDID','MMEMage'+name)) for i,name in enumerate(('Enemy','Close','Far'),51)))+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+impact+lances)+group('PROJ',jets)
 # Keep the eight user-supplied loops in the local test package only.
 # Skyrim's sound manager repeats the loop points until StopInstance.
 markers = descriptors = b''
@@ -112,6 +116,14 @@ for i in range(8):
     desc += sub('LNAM',0x01001001)+sub('BNAM',bytes.fromhex('000080008400'))
     descriptors += rec('SNDR',24+i,desc)
 plugin += group('SOUN',markers)+group('SNDR',descriptors)
+# Private combat style for the active Silly Mode controller. Only magic scores.
+style = sub('EDID','MMEMilkMageStyle') + sub('CSGD',pack('<10f',1,0,1,0,10,0,0,0,0,.25))
+style += sub('CSME',bytes(32)) + sub('CSCR',pack('<4f',.6,.8,.3,.4))
+style += sub('CSLR',pack('<f',.5)) + sub('CSFL',pack('<8f',*([.5]*8))) + sub('DATA',1)
+plugin += group('QUST',rec('QUST',64,mage_quest))
+plugin += group('PACK',b''.join(rec('PACK',key-base,body) for key, body in orders))
+plugin += group('CSTY',rec('CSTY',44,style))
+plugin += group('FLST',rec('FLST',65,mage_list))
 (out/'MMESprayTest.esp').write_bytes(plugin)
 shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
 # Milk FX animates its skinned meshes in its DLL. Use only its installed

@@ -102,11 +102,14 @@ Bool rescuePending
 Bool ordering
 Bool inFight
 Bool sillyFight
+Bool mageOrders
+Float retryOrderAt
 Bool switching
 Bool support
 Int used
 Float readyAt
 Form savedLeft
+Armor ordinaryShield
 Form savedRight
 Int savedLeftID
 Int savedRightID
@@ -127,11 +130,15 @@ Function CheckFight()
         fighting = true
     EndIf
     Int duty = 0
-    If fighting || Game.GetPlayer().IsInCombat()
+    Bool playerFighting = Game.GetPlayer().IsInCombat()
+    If fighting || playerFighting
         duty = MMESprayRoster.Duty(owner)
     EndIf
-    Bool helper = duty == 1 && Game.GetPlayer().IsInCombat()
-    If !helper && !fighting
+    Bool helper = duty == 1 && playerFighting
+    ; The pose can briefly drop combat. Keep the budget until both are clear,
+    ; without making a bystander eligible to attack.
+    Bool sharedFight = inFight && duty == 2 && playerFighting
+    If !helper && !fighting && !sharedFight
         If inFight
             MMELog.MasterDiagnostic("[Milk Magic] combat ended actor=" + owner + " used=" + used)
             used = 0
@@ -155,14 +162,29 @@ Function CheckFight()
 EndFunction
 
 ; Borrow a combat follower's hands for one fight. Peaceful healers keep their gear.
+Function WatchMage()
+    ReadOptions()
+    Float reach = 0
+    If options[55]
+        reach = options[1] * 7.68
+    EndIf
+    MMEExtensionsNative.BeginMilkMage(owner,ordinaryShield,logging,reach)
+EndFunction
+
 Function ChangeMode(Bool enable)
-    If switching || !owner || enable == sillyFight || owner == Game.GetPlayer()
+    ; GetPlayer may yield. Recheck both local flags after it, immediately
+    ; before claiming the hands, so simultaneous combat events enter once.
+    If !owner || owner == Game.GetPlayer() || switching || enable == sillyFight
         Return
     EndIf
     switching = true
     readyAt = 0
     logging = JsonUtil.GetIntValue("/MMEAlerts/Settings","enablePapyrusTrace",0) == 1
     If !enable && !support
+        If mageOrders
+            MMEMageAliases.Stop(owner)
+            mageOrders = false
+        EndIf
         MMEExtensionsNative.WatchMilkCombat(owner,false,logging)
     EndIf
     If active || pending || assisting
@@ -174,6 +196,15 @@ Function ChangeMode(Bool enable)
         savedRight = owner.GetEquippedObject(1)
         savedLeftID = owner.GetEquippedItemId(0)
         savedRightID = owner.GetEquippedItemId(1)
+        ; Only the exact ordinary shield in this outfit can skip the MME
+        ; equip hooks. Keep registered, locked and fitted items on the usual path.
+        ordinaryShield = savedLeft as Armor
+        If ordinaryShield
+            MilkQUEST milk = MMEState.Milk()
+            If ordinaryShield.GetSlotMask() != 512 || !milk || MMETimedArmorLock.GetLockedArmor(owner) == ordinaryShield || MMEArmorScript.ClassifyArmorQuiet(milk,ordinaryShield,owner)
+                ordinaryShield = None
+            EndIf
+        EndIf
         If !owner.HasSpell(spray)
             owner.AddSpell(spray,false)
         EndIf
@@ -182,11 +213,18 @@ Function ChangeMode(Bool enable)
         EndIf
         StorageUtil.SetIntValue(owner,"MMESpray.VoiceAttack",1)
         StorageUtil.SetIntValue(owner,"MMESpray.VoiceAid",1)
-        MMEExtensionsNative.WatchMilkCombat(owner,true,logging)
+        WatchMage()
+        mageOrders = MMEMageAliases.Start(owner)
+        retryOrderAt = MMEExtensionsNative.MilkLeakTime() + 7.5
     ElseIf !enable && !support
         ResetPose()
-        If owner.GetEquippedSpell(1) == spray
-            owner.UnequipSpell(spray,1)
+        Spell mainHand = owner.GetEquippedSpell(1)
+        If mainHand && (mainHand == spray || mainHand == bolt)
+            owner.UnequipSpell(mainHand,1)
+        EndIf
+        Spell otherHand = owner.GetEquippedSpell(0)
+        If otherHand && (otherHand == spray || otherHand == bolt)
+            owner.UnequipSpell(otherHand,0)
         EndIf
         Bool attack = MMESprayRoster.Trained(owner)
         Bool aid = MMESprayRoster.Trained(owner,true)
@@ -203,10 +241,11 @@ Function ChangeMode(Bool enable)
             MMESprayAssist.ReturnItem(owner,savedLeft,savedLeftID,0)
         EndIf
         savedRight = None
+        ordinaryShield = None
         savedLeft = None
     EndIf
     If logging
-        Debug.Trace("[Milk Magic] silly=" + enable + " support=" + support + " actor=" + owner + " right=" + owner.GetEquippedObject(1) + " left=" + owner.GetEquippedObject(0))
+        Debug.Trace("[Milk Magic] silly=" + enable + " support=" + support + " package=" + mageOrders + " actor=" + owner + " right=" + owner.GetEquippedObject(1) + " left=" + owner.GetEquippedObject(0))
     EndIf
     switching = false
 EndFunction
@@ -222,6 +261,7 @@ EndFunction
 Function CountCast(String kind)
     If sillyFight
         readyAt = MMEExtensionsNative.MilkLeakTime() + 1.8
+        retryOrderAt = readyAt + 5.7
     ElseIf inFight
         used = StorageUtil.AdjustIntValue(owner,"MMESpray.FightCasts",1)
     Else
@@ -247,7 +287,7 @@ EndFunction
 
 ; Peaceful followers never receive their own combat-start event.
 Event PlayerCombat(String eventName, String detail, Float value, Form sender)
-    If owner && owner.Is3DLoaded() && (support || StorageUtil.GetIntValue(owner,"MMEExt.FollowSlot",0) > 0)
+    If owner && owner.Is3DLoaded() && (inFight || support || StorageUtil.GetIntValue(owner,"MMEExt.FollowSlot",0) > 0)
         If !Game.GetPlayer().IsInCombat() || active || pending
             CheckFight()
         Else
@@ -261,10 +301,11 @@ Event OnCombatStateChanged(Actor enemy, Int stateCode)
         If stateCode == 0 && holding && battleCast
             Return
         EndIf
+        Bool resuming = sillyFight && !support
         CheckFight()
         If stateCode == 1
-            If sillyFight && !support
-                MMEExtensionsNative.WatchMilkCombat(owner,true,logging)
+            If resuming && sillyFight && !support && !switching
+                WatchMage()
             EndIf
             Consider(new Actor[1])
         EndIf
@@ -332,7 +373,13 @@ Function Assist()
     Bool canHeal = (sillyFight && !support) || ((sillyFight || now >= nextHeal) && MMESprayRoster.CanHeal(owner))
     Actor target = MMESprayAssist.Pick(owner,reach,nearby,canHeal,false,sillyFight,support)
     If target
-        StartStream(target,true,false)
+        If StartStream(target,true,false) || !mageOrders
+            Return
+        EndIf
+    EndIf
+    ; Give UseMagic the first turn. A stagger can leave the package idle
+    ; with its spell drawn. One directed recovery uses this same update.
+    If mageOrders && (now < retryOrderAt || !owner.GetLinkedRef(Game.GetFormFromFile(0x833,"MMESprayTest.esp") as Keyword))
         Return
     EndIf
     If support || !owner.IsInCombat() || (!sillyFight && (now < nextAssist || !MMESprayRoster.CanAttack(owner))) || MMESprayRoster.Duty(owner) != 2
@@ -341,6 +388,12 @@ Function Assist()
     Actor enemy = owner.GetCombatTarget()
     If !enemy || enemy.IsBleedingOut() || !owner.IsHostileToActor(enemy) || !owner.HasLOS(enemy)
         Return
+    EndIf
+    If mageOrders
+        retryOrderAt = now + 7.5
+        If logging
+            Debug.Trace("[Milk Magic] idle package recovery actor=" + owner + " target=" + enemy)
+        EndIf
     EndIf
     If !sillyFight
         Spell other = owner.GetEquippedSpell(1)
@@ -411,14 +464,16 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
     ElseIf !options[55] || !MMESprayAssist.Enemy(owner,target,reach)
         Return false
     EndIf
-    ; After a blocked stream, wait for a clear path before changing gear again.
+    ; Reject obstructed combat streams before taking over the hands or outfit.
     ; The final ray after the wind-up still catches actors walking into the way.
-    If checkCover
+    If checkCover || owner.IsInCombat()
         If MMESprayAssist.Probe(owner,target,reach,false) != target
             Return false
         EndIf
-        checkCover = false
-        MMELog.MasterDiagnostic("[Milk Magic] path clear again actor=" + owner + " target=" + target)
+        If checkCover
+            checkCover = false
+            MMELog.MasterDiagnostic("[Milk Magic] path clear again actor=" + owner + " target=" + target)
+        EndIf
     EndIf
     Bool voiceAid = asked && heal
     If (!sillyFight && ((!voiceAid && options[2] && MME_Storage.getMilkCurrent(owner) <= 0) || (options[4] && owner.GetActorValue("Stamina") < options[4]))) || active || assisting || changing || firing
@@ -898,6 +953,9 @@ Event OnSpellCast(Form item)
     If switching || !owner
         Return
     EndIf
+    If mageOrders && logging && !assisting && (item == spray || item == bolt)
+        Debug.Trace("[Milk Magic] package cast actor=" + owner + " spell=" + item + " order=" + owner.GetCurrentPackage() + " target=" + owner.GetCombatTarget())
+    EndIf
     If bolt && item == bolt
         If firing || (shotSession == MMEExtensionsNative.GetMovementSlapSession() && Utility.GetCurrentRealTime() - shotAt < 0.35)
             Return
@@ -909,6 +967,10 @@ Event OnSpellCast(Form item)
         Return
     EndIf
     BeginFlow()
+    ; A rejected package cast may have cancelled a pending aid check.
+    If mageOrders && !active
+        NextTurn()
+    EndIf
 EndEvent
 
 Function BeginFlow(Bool voiceAid = false)
@@ -967,6 +1029,9 @@ Function BeginFlow(Bool voiceAid = false)
                 permitted = MMESprayAssist.Enemy(owner,owner.GetCombatTarget(),options[1] * 7.68)
             EndIf
         EndIf
+        If mageOrders && !assisting && !moved
+            SyncHand()
+        EndIf
         If !permitted || !Allowed() || !MMEExtensionsAPI.IsMilkMaid(owner) || !moved || owner.GetEquippedSpell(1) != spray || owner.GetEquippedSpell(0) != spray
             owner.InterruptCast()
             changing = false
@@ -985,6 +1050,14 @@ Function BeginFlow(Bool voiceAid = false)
         Return
     EndIf
     logging = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
+    If mageOrders && !assisting
+        Actor intendedTarget = owner.GetCombatTarget()
+        If !intendedTarget || MMESprayAssist.Probe(owner,intendedTarget,options[1]*7.68,false) != intendedTarget
+            owner.InterruptCast()
+            changing = false
+            Return
+        EndIf
+    EndIf
     If !PrepareBody()
         changing = false
         Return
@@ -1789,12 +1862,28 @@ Bool Function FireLance(Actor enemy = None)
         Return false
     EndIf
     logging = JsonUtil.GetIntValue("/MMEAlerts/Settings","enablePapyrusTrace",0) == 1
+    ; A hand cast already launched. Resolve it once, before changing gear.
+    Actor struck
+    If !enemy && !playerCast
+        struck = MMESprayAssist.Probe(owner,shotTarget,6400,logging)
+        If struck != shotTarget
+            firing = false
+            Return false
+        EndIf
+    EndIf
+    ; Check cover before stripping for a directed burst. Check again at
+    ; release since a target can move while the body slot is being freed.
+    If enemy && !active && owner.GetWornForm(4) && StorageUtil.GetIntValue(owner,"MMESpray.Strip",1)
+        If !MMESprayAssist.AimAttack(owner,enemy,false,logging)
+            firing = false
+            Return false
+        EndIf
+    EndIf
     If !active && !PrepareBody()
         firing = false
         Return false
     EndIf
     ; A directed burst checks the ray and launches the visual in one game frame.
-    Actor struck
     If enemy
         If (!sillyFight && !MMESprayRoster.CanAttack(owner)) || !MMESprayAssist.AimAttack(owner,enemy,true,logging)
             Dress()
@@ -1802,7 +1891,7 @@ Bool Function FireLance(Actor enemy = None)
             Return false
         EndIf
         struck = enemy
-    Else
+    ElseIf playerCast
         struck = MMESprayAssist.Probe(owner,shotTarget,6400,logging)
     EndIf
     shotSession = MMEExtensionsNative.GetMovementSlapSession()

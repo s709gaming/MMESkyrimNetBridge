@@ -96,6 +96,14 @@ String Function Outfit() Global
 EndFunction
 
 String Function Regression() Global
+    Quest mages = Game.GetFormFromFile(0x840,"MMESprayTest.esp") as Quest
+    FormList orders = Game.GetFormFromFile(0x841,"MMESprayTest.esp") as FormList
+    If !mages || !orders || orders.GetSize() < 2 || !(orders.GetAt(0) as Package) || !(orders.GetAt(1) as Package)
+        Return "Missing combat overrides"
+    EndIf
+    If MMEMageAliases.Owns(Game.GetPlayer())
+        Return "Player assigned an NPC package"
+    EndIf
     If MMESprayWardrobe.Reason(0,3,false,false) != 5 || MMESprayWardrobe.Reason(0,1,false,false) || MMESprayWardrobe.Reason(0,4,false,false)
         Return "Fitting protection failed"
     EndIf

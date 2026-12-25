@@ -1454,6 +1454,7 @@ namespace
         vm->RegisterFunction("ReportBossChestLoggingSetting", "MMEExtensionsNative", ReportBossChestLoggingSetting);
         vm->RegisterFunction("WatchMilkImpacts", "MMEExtensionsNative", MME::MovementPlayback::WatchImpacts);
         vm->RegisterFunction("TrackSpray", "MMEExtensionsNative", MME::Spray::Track);
+        vm->RegisterFunction("BeginMilkMage", "MMEExtensionsNative", MME::Spray::BeginMage);
         vm->RegisterFunction("WatchMilkCombat", "MMEExtensionsNative", MME::Spray::WatchCombat);
         vm->RegisterFunction("TakeSpraySeconds", "MMEExtensionsNative", MME::Spray::TakeSeconds);
         vm->RegisterFunction("FireMilkLance", "MMEExtensionsNative", MME::Spray::Lance);
@@ -1591,6 +1592,7 @@ namespace
         if (!source || !actor || !armor || !sourceFile) {
             return;
         }
+        if (MME::Spray::IsMageShield(actor, armor)) return;
         if (MME::IsCreatureSkin(actor->GetFormID(), armor)) {
             if (gMasterTraceEnabled.load()) {
                 const auto count = ++gSkippedSkins;

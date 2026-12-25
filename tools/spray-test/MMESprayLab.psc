@@ -121,6 +121,14 @@ String Function Team(Int mode, Int slot) Global
         a.SetPlayerTeammate(false)
     ElseIf mode == 21
         a.SetPlayerTeammate(true)
+    ElseIf mode == 22
+        Return a.GetDisplayName() + " mage=" + MMEMageAliases.Owns(a) + " order=" + a.GetCurrentPackage() + " link=" + a.GetLinkedRef(Game.GetFormFromFile(0x833,"MMESprayTest.esp") as Keyword) + " hands=" + a.GetEquippedObject(1) + "/" + a.GetEquippedObject(0) + " combat=" + a.IsInCombat() + " target=" + a.GetCombatTarget() + " body=" + a.GetWornForm(4) + " casts=" + StorageUtil.GetIntValue(a,"MMESpray.FightCasts")
+    ElseIf mode == 23 && b
+        a.MoveTo(p,0,-120,0)
+        b.MoveTo(p,0,-1300,0)
+        a.SetAngle(0,0,180)
+        b.SetRestrained(true)
+        a.StartCombat(b)
     ElseIf mode == 99
         If b
             b.Disable()

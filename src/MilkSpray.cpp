@@ -1,5 +1,7 @@
 #include "../include/MilkSpray.h"
 #include <SKSE/SKSE.h>
+#include <RE/C/CombatController.h>
+#include <RE/C/CombatInventory.h>
 #include <RE/B/bhkPickData.h>
 #include <RE/B/bhkWorld.h>
 #include <RE/T/TESHavokUtilities.h>
@@ -16,6 +18,8 @@
 
 namespace MME::Spray
 {
+    static RE::ActorHandle ResolveHit(RE::Actor*, RE::Actor*, float, bool);
+
     namespace
     {
         using Point = RE::NiPoint3;
@@ -29,6 +33,10 @@ namespace MME::Spray
         RE::SpellItem* npcLance{};
         RE::SpellItem* playerLance{};
         RE::BGSEquipSlot* rightHand{};
+        RE::TESCombatStyle* mageStyle{};
+        RE::BGSKeyword* mageTarget{};
+        RE::BGSKeyword* nearOrder{};
+        RE::BGSKeyword* farOrder{};
         std::array<RE::SpellItem*,3> channels{};
         std::atomic_bool* logging{};
         std::mutex gate;
@@ -359,13 +367,18 @@ namespace MME::Spray
         std::vector<Flight> flights;
 
         // Papyrus saves and returns both hands. Only watch the named combat follower.
-        // Never edit a combat style, AI package, movement flag or inventory count.
+        // Borrow the current controller only. Never edit NPC bases, shared styles or inventory.
         struct Guard
         {
             RE::ActorHandle actor;
             bool trace{};
             float next{}, equipAt{};
-            unsigned melee{}, bow{}, spells{}, accepted{}, equips{};
+            unsigned melee{}, bow{}, spells{}, accepted{}, equips{}, styles{};
+            RE::CombatController* controller{};  // identity only, never dereference a cached controller
+            RE::TESCombatStyle* previous{};
+            RE::BGSKeyword* order{};
+            float reach{768.f}, nextAim{};
+            RE::ActorHandle target{};
         };
         std::unordered_map<RE::FormID,Guard> guards;
 
@@ -376,6 +389,7 @@ namespace MME::Spray
             std::atomic_bool active{};
             std::mutex lock;
             std::unordered_map<RE::FormID,Counts> counts;
+            std::unordered_map<RE::FormID,RE::FormID> shields;
 
             void Record(RE::FormID id, RE::FormID source, bool cast)
             {
@@ -404,12 +418,28 @@ namespace MME::Spray
             }
         } evidence;
 
+        void ReleaseOrders(const Guard& g)
+        {
+            if (auto a = g.actor.get()) {
+                for (auto* key : {mageTarget,nearOrder,farOrder})
+                    if (key && a->GetLinkedRef(key)) a->extraList.SetLinkedRef(nullptr,key);
+                if (!g.controller || !mageStyle) return;
+                auto* current = a->GetActorRuntimeData().combatController;
+                if (current == g.controller && current->combatStyle == mageStyle) {
+                    current->combatStyle = g.previous;
+                    if (current->inventory) current->inventory->dirty = true;
+                }
+            }
+        }
+
         void ReleaseGuard(RE::FormID id, const Guard& g)
         {
+            ReleaseOrders(g);
             std::scoped_lock guard(evidence.lock);
+            evidence.shields.erase(id);
             if (auto it = evidence.counts.find(id); it != evidence.counts.end()) {
-                if (logging->load()) SKSE::log::info("[Silly] end actor={:08X} stops melee={} bow={} spell={} weaponHits={} otherCasts={} accepted={} equips={}",
-                    id,g.melee,g.bow,g.spells,it->second.hits,it->second.casts,g.accepted,g.equips);
+                if (logging->load()) SKSE::log::info("[Silly] end actor={:08X} stops melee={} bow={} spell={} weaponHits={} otherCasts={} accepted={} equips={} styles={}",
+                    id,g.melee,g.bow,g.spells,it->second.hits,it->second.casts,g.accepted,g.equips,g.styles);
                 evidence.counts.erase(it);
                 evidence.active = !evidence.counts.empty();
             }
@@ -421,6 +451,43 @@ namespace MME::Spray
             g.next = now + .05f;
             auto a = g.actor.get();
             if (!a || a->IsDead() || a->IsDisabled() || !a->Is3DLoaded() || !a->IsInCombat()) return false;
+            // Select from the combat override list only on a change. Skyrim
+            // keeps aiming the current spell without repeated equipment calls.
+            const auto target = a->GetActorRuntimeData().currentCombatTarget;
+            if (mageTarget && nearOrder && farOrder && (target != g.target ||
+                    (now >= g.nextAim && !streams.contains(a->GetFormID())))) {
+                g.nextAim = now + .55f;
+                const auto foe = target.get();
+                RE::BGSKeyword* choice = nullptr;
+                if (foe && foe.get()!=a.get() && !foe->IsDead() && !foe->IsChild() && !foe->AsActorState()->IsBleedingOut()) {
+                    const float distance = a->GetDistance(foe.get());
+                    // Test the stream's actual line, including enemies behind the
+                    // caster. A facing-dependent LOS check can prevent the turn.
+                    if (distance <= 6400.f && a->IsHostileToActor(foe.get()) &&
+                        ResolveHit(a.get(),foe.get(),6400.f,false) == target)
+                        choice = distance <= g.reach ? nearOrder : farOrder;
+                }
+                if (choice != g.order || target != g.target) {
+                    if (g.order && choice != g.order) a->extraList.SetLinkedRef(nullptr,g.order);
+                    if (target != g.target) a->extraList.SetLinkedRef(foe.get(),mageTarget);
+                    if (choice) a->extraList.SetLinkedRef(foe.get(),choice);
+                    g.target = target;
+                    g.order = choice;
+                    a->EvaluatePackage();
+                    if (g.trace && logging->load()) SKSE::log::info("[Silly] order actor={:08X} enemy={:08X} spell={}",a->GetFormID(),foe ? foe->GetFormID() : 0,choice == nearOrder ? "spray" : choice ? "lance" : "move");
+                }
+            }
+            // Let the engine select magic up front. The hand guard still covers
+            // draws already in progress and spells added by other mods.
+            auto* current = a->GetActorRuntimeData().combatController;
+            if (mageStyle && current && current->combatStyle && current->combatStyle != mageStyle &&
+                current != g.controller) {
+                g.controller = current;
+                g.previous = current->combatStyle;
+                current->combatStyle = mageStyle;
+                if (current->inventory) current->inventory->dirty = true;
+                ++g.styles;
+            }
             const auto* state = a->AsActorState();
             using Attack = RE::ATTACK_STATE_ENUM;
             using Cast = RE::MagicCaster::State;
@@ -438,7 +505,9 @@ namespace MME::Spray
             using Slot = RE::Actor::SlotTypes;
             auto* left = hands[Slot::kLeftHand];
             auto* right = hands[Slot::kRightHand];
-            const bool equip = now >= g.equipAt && a->GetEquippedObject(false) != channels[1];
+            // The combat package owns both hands. Only intervene when an
+            // actual weapon attack slips through (for example an existing draw).
+            const bool equip = (draw || swing) && now >= g.equipAt && a->GetEquippedObject(false) != channels[1];
             if (!equip && !draw && !swing && !active(left) && !active(right)) return true;
             if (state->IsBleedingOut() || state->IsStaggered() || state->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal ||
                 state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal || a->IsInKillMove() ||
@@ -460,8 +529,7 @@ namespace MME::Spray
                     ++g.spells;
                 }
             }
-            // A stop event alone can leave an archer aiming. Fill both hands before
-            // the draw and again if combat AI switches weapons between casts.
+            // A stop event alone can leave an archer aiming.
             if (equip) {
                 if (!a->HasSpell(channels[1])) return false;
                 if (auto* manager = RE::ActorEquipManager::GetSingleton(); manager && rightHand) {
@@ -558,6 +626,10 @@ namespace MME::Spray
             impactSpell = nullptr;
             SKSE::log::warn("[Spray] missing impact spell. Reinstall the matching overlay.");
         }
+        nearOrder = files->LookupForm<RE::BGSKeyword>(0x834,"MMESprayTest.esp");
+        farOrder = files->LookupForm<RE::BGSKeyword>(0x835,"MMESprayTest.esp");
+        mageTarget = files->LookupForm<RE::BGSKeyword>(0x833,"MMESprayTest.esp");
+        mageStyle = files->LookupForm<RE::TESCombatStyle>(0x82C,"MMESprayTest.esp");
         logging = &trace;
         channels = { files->LookupForm<RE::SpellItem>(0x804,"MMESprayTest.esp"),
                      files->LookupForm<RE::SpellItem>(0x821,"MMESprayTest.esp"),
@@ -581,11 +653,13 @@ namespace MME::Spray
         busy = false;
         streams.clear();
         checks.clear();
+        for (auto& entry : guards) ReleaseOrders(entry.second);
         guards.clear();
         flights.clear();
         std::scoped_lock lock(gate,aimGate,evidence.lock);
         evidence.active = false;
         evidence.counts.clear();
+        evidence.shields.clear();
         ready.clear();
         shots.clear();
         shotAlarm = false;
@@ -636,10 +710,18 @@ namespace MME::Spray
         });
     }
 
-    void WatchCombat(RE::StaticFunctionTag*, RE::Actor* caster, bool enabled, bool trace)
+    bool IsMageShield(RE::Actor* a, RE::TESObjectARMO* armor)
+    {
+        if (!mageStyle || !armor || !a || !armor->IsShield()) return false;
+        std::scoped_lock lock(evidence.lock);
+        const auto it = evidence.shields.find(a->GetFormID());
+        return it != evidence.shields.end() && it->second == armor->GetFormID();
+    }
+
+    static void Watch(RE::Actor* caster, bool enabled, bool trace, RE::FormID shield, float reach = 768.f)
     {
         if (!caster || !logging || caster->IsPlayerRef()) return;
-        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),enabled,trace,generation=epoch.load()] {
+        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),enabled,trace,shield,reach,generation=epoch.load()] {
             if (generation != epoch) return;
             auto a = actor.get();
             if (!a) return;
@@ -653,6 +735,11 @@ namespace MME::Spray
             }
             if (!channels[1] || !a->IsInCombat() || a->IsChild() || a->IsDead() || !a->Is3DLoaded()) return;
             auto [it,added] = guards.try_emplace(id,Guard{actor,trace});
+            it->second.reach = reach;
+            if (shield) {
+                std::scoped_lock lock(evidence.lock);
+                evidence.shields[id] = shield;
+            }
             busy = true;
             if (trace && logging->load()) {
                 std::scoped_lock guard(evidence.lock);
@@ -666,7 +753,17 @@ namespace MME::Spray
         });
     }
 
-    static RE::ActorHandle ResolveHit(RE::Actor*, RE::Actor*, float, bool);
+    void WatchCombat(RE::StaticFunctionTag*, RE::Actor* caster, bool enabled, bool trace)
+    {
+        Watch(caster,enabled,trace,0);
+    }
+
+    void BeginMage(RE::StaticFunctionTag*, RE::Actor* caster, RE::TESObjectARMO* ordinaryShield, bool trace, float reach)
+    {
+        Watch(caster,true,trace,ordinaryShield && ordinaryShield->IsShield() &&
+            ordinaryShield->GetSlotMask().underlying() == static_cast<std::uint32_t>(RE::BIPED_MODEL::BipedObjectSlot::kShield) ? ordinaryShield->GetFormID() : 0, reach);
+    }
+
 
     static bool Attack(RE::Actor* a, RE::Actor* b, bool lance, bool trace)
     {

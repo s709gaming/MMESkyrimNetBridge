@@ -24,6 +24,16 @@ record_count = len(records)
 assert len(records) + groups == unpack_from('<I', data, 34)[0]
 import wave
 from struct import pack
+for keyword in (0x1000833,0x1000834,0x1000835):
+    assert records.pop(keyword) == b'KYWD'
+assert records.pop(0x1000840) == b'QUST'
+assert records.pop(0x1000841) == b'FLST'
+from mage_package import packages
+for key, body in packages():
+    assert records.pop(key) == b'PACK' and body in data
+    assert b'LNAM'+pack('<H',4)+pack('<I',key) in data
+assert records.pop(0x100082c) == b'CSTY'
+assert unpack_from('<6f',data,data.index(b'CSGD')+18) == (0,10,0,0,0,0)
 for i in range(8):
     assert records.pop(0x1000810+i)==b'SOUN'
     assert records.pop(0x1000818+i)==b'SNDR'
@@ -71,7 +81,7 @@ assert burst.count(pack('<ff',1100,140)) == burst.count(pack('<ff',.11,.015)) ==
 assert burst.count(pack('<ff',1.28,180)) == 2 and burst.count(pack('<ff',0,180)) == 2
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
@@ -319,7 +329,8 @@ assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
 assert 'StartAttackDelay(false)' in control
 lance = control.split('Function FireLance(')[1].split('EndFunction')[0]
-assert lance.index('AimAttack(') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
+assert lance.index('AimAttack(owner,enemy,false') < lance.index('!PrepareBody()') < lance.index('AimAttack(owner,enemy,true')
+assert lance.index('AimAttack(owner,enemy,true') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
 assert lance.index('MMESprayAssist.Probe(') < lance.index('changeMilkCurrent(') < lance.index('LanceHit(struck)')
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert control.index('If target.IsHostileToActor(owner)') < control.index('If lost > 0 && impact') < control.index('MMEExtensionsNative.SprayImpact(')
@@ -327,9 +338,18 @@ assert control.count('MMEExtensionsNative.SprayImpact(') == 4
 assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
 assert 'MMESpray.staggerDelay", 15)' in settings and 'MMESpray.stagger", 1)' in settings
-assert 'WatchMilkCombat'.encode() in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+for binding in (b'WatchMilkCombat', b'BeginMilkMage'):
+    assert binding in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+    assert binding in (root/'Scripts/MMEExtensionsNative.pex').read_bytes()
+assert control.count('WatchMage()') == 3 and 'BeginMilkMage(owner,ordinaryShield,logging,reach)' in control
+assert control.index('ordinaryShield.GetSlotMask() != 512') < control.index('ClassifyArmorQuiet(milk,ordinaryShield,owner)') < control.index('        WatchMage()')
+assert 'If checkCover || owner.IsInCombat()' in retry
 assert control.count('CountCast("') == 3 and 'CountCast(' not in spend
 assert 'used < options[56]' in control and 'GetCombatState() != 0' in control
+assert assist.index('MMESprayAssist.Pick(') < assist.index('If mageOrders') < assist.index('FireLance(enemy)')
+assert control.index('MMEMageAliases.Stop(owner)') < control.index('MMESprayAssist.ReturnItem(owner,savedRight')
+assert 'inFight && duty == 2 && playerFighting' in control and 'If !helper && !fighting && !sharedFight' in control
+assert 'If resuming && sillyFight && !support' in control
 assert 'support || !owner.IsInCombat()' in assist and 'MMESprayRoster.Duty(owner) != 2' in lance
 assert 'holding && battleCast' in control and 'sillyFight && !battleCast' in control
 assert 'RegisterForModEvent("MMEExt_CombatChanged","PlayerCombat")' in control and 'If !Game.GetPlayer().IsInCombat() || active || pending' in control
