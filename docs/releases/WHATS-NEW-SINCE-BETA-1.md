@@ -19,3 +19,4 @@ Changes on `main` since the [published beta](CHANGELOG-2.1.0-BETA-1.md). These a
 - 💓 **Arousal Reactions:** Fixed a mix-up that could skip new Milk Maids and include former ones. Someone finally updated the guest list!
 - 📢 **SkyrimNet Milk Chorus:** Fixed missing context that could make NPCs mistake your magical breastfeeding party for a hostile act. It’s a Thu’um, darling, not a declaration of war!
 - 🔤 **MCM Text:** Fixed garbled apostrophes, inconsistent capitalization and a tooltip that gave the wrong default for Arousal Per Milk.
+- 🐾 **More Nasty Critters Compatibility:** Reduced unnecessary armor checks on creatures. Turns out most of Skyrim’s wildlife doesn’t wear a bra!
