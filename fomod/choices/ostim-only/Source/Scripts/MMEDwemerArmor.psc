@@ -372,11 +372,9 @@ Bool Function HandleMMEMilkingStart(Actor candidate) Global
 EndFunction
 
 Function HandleArmorRemoved(Actor wearer) Global
-    If wearer == None
-        Return
+    If wearer && StorageUtil.UnsetIntValue(wearer, GetThresholdLatchKey())
+        Report("legacy threshold latch cleared on unequip | actor=" + GetActorName(wearer))
     EndIf
-    StorageUtil.UnsetIntValue(wearer, GetThresholdLatchKey())
-    Report("Dwemer armor removal detected | latch cleared | actor=" + GetActorName(wearer))
 EndFunction
 
 Function StoryDisplay(String storyState) Global

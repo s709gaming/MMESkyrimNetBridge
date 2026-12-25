@@ -72,6 +72,29 @@ class Facade(unittest.TestCase):
  def test_dedicated_dwemer_consumer_has_actor_context_and_final_guard(self):
   s=(R/'Source/Scripts/MMEDwemerArmor.psc').read_text();self.assertIn('ClassifyForActor(candidate, wornArmor)',s);self.assertIn('exact Dwemer item changed during activation',s)
   self.assertLess(s.index('exact Dwemer item changed during activation'),s.index('milkController.MilkingToContainer('))
+ def test_unequip_only_checks_outfits_for_a_legacy_latch(self):
+  controller=(R/'Source/Scripts/MMEAlertsController.psc').read_text()
+  cleanup=controller.split('MMECustomArmorRegistry.HandleCustomArmorUnequipped(wearer, unequippedArmor)',1)[1].split('EndEvent',1)[0]
+  dwemer=(R/'Source/Scripts/MMEDwemerArmor.psc').read_text()
+  state=self.ns['StorageUtil'];reports=[];lookups=[]
+  state.UnsetIntValue=lambda actor,key:state.values.pop((actor,key),None) is not None
+  self.ns.update(Report=reports.append,GetActorName=str,MMEArmorFamiliarity=NS(IsBodyArmor=lambda gear:gear=='body'),
+                 MMECustomArmorRegistry=NS(ClassifyCustomArmor=lambda gear:lookups.append(gear) or 0),
+                 MMEDwemerAttachment=NS(Has=lambda wearer,item:self.native.installed))
+  exec(translate('GetThresholdLatchKey','',dwemer),self.ns)
+  exec(translate('HandleArmorRemoved','wearer',dwemer),self.ns)
+  self.ns['MMEDwemerArmor']=NS(GetThresholdLatchKey=self.ns['GetThresholdLatchKey'],HandleArmorRemoved=self.ns['HandleArmorRemoved'])
+  exec(translate('Unequip','wearer,unequippedArmor','Function Unequip()\n'+cleanup+'EndFunction'),self.ns)
+  unequip=self.ns['Unequip']
+  unequip(self.actor,'body')
+  self.assertEqual(lookups,[])
+  state.SetIntValue(self.actor,self.ns['GetThresholdLatchKey'](),1)
+  unequip(self.actor,'boots')
+  self.native.installed=True;unequip(self.actor,'body')
+  self.assertEqual(reports,[])
+  self.native.installed=False;unequip(self.actor,'body');unequip(self.actor,'body')
+  self.assertEqual(lookups,['boots','body','body'])
+  self.assertEqual(len(reports),1)
  def test_native_storage_and_threads(self):
   s=(R/'src/DwemerAttachmentRegistry.cpp').read_text()
   for token in ['AddTask','SetSaveCallback','SetLoadCallback','SetRevertCallback','TESUniqueIDChangeEvent','TESContainerChangedEvent','GetCount()!=1','r.expected!=std::to_string(generation)']:self.assertIn(token,s)

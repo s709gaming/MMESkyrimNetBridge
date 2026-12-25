@@ -52,7 +52,10 @@ Int Function PublishSample(Actor target, Int epoch, MilkQUEST milk, Float lifeti
         EndIf
         current = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0)
         maximum = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", -1.0)
-        safe = MMEAnimationSafety.GetStartBlockReason(target, milk, True) == ""
+        ; Exactly half can trigger a reaction, but the cover idle starts above half.
+        If maximum > 0.0 && current > maximum * 0.5
+            safe = MMEAnimationSafety.GetStartBlockReason(target, milk, True) == ""
+        EndIf
         If maximum <= 0.0 || current < 0.0
             If StorageUtil.GetIntValue(target, "MME.Fullness.InvalidAlarm", 0) == 0
                 MMELog.Alarm("[MME Fullness] snapshot rejected | actor=" + target + " | invalid milk/capacity=" + current + "/" + maximum)

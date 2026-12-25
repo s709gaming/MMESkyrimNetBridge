@@ -80,17 +80,24 @@ class FullnessAddon(unittest.TestCase):
   source=(ROOT/'Source/Scripts/MMEFullnessState.psc').read_text()
   source=re.sub(r'\s*MMELog\.MasterDiagnostic\([^\n]*\)', '\n        Trace("log")',source)
   source=re.sub(r'\s*MMELog\.Alarm\([^\n]*\)', '\n                Alarm()',source)
-  for maid,current,maximum in [(False,3.,4.),(True,3.,4.),(True,0.,4.),(True,4.,8.)]:
-   calls=[];reads=[];alarms=[]
+  for maid,current,maximum,probe in [(False,3.,4.,False),(True,0.,4.,False),(True,1.,4.,False),
+                                      (True,4.,8.,False),(True,4.01,8.,True),(True,8.,8.,True)]:
+   calls=[];reads=[];alarms=[];checks=[]
    actor=NS(Is3DLoaded=lambda:True)
    ns={'Quest':NS(GetQuest=lambda name:object()),'MilkQUEST':lambda x:x,'MMEExtensionsNative':NS(GetFullnessEpoch=lambda:5,PublishFullnessState=lambda *args:calls.append(args) or -2),'MMEAlertsController':NS(IsExtensionsEnabled=lambda:True),'MMEArmorScript':NS(IsValidMilkMaid=lambda *args:maid),'StorageUtil':NS(HasFloatValue=lambda *a:True,GetFloatValue=lambda a,k,d:reads.append(k) or (current if k.endswith('MilkCount') else maximum),UnsetIntValue=lambda *a:None),'MMEAnimationSafety':NS(GetStartBlockReason=lambda *a:''),'JsonUtil':NS(GetFloatValue=lambda *a:15.),'Alarm':lambda:alarms.append(True)}
    exec(translate('SnapshotLifetime','',source),ns)
+   ns['MMEAnimationSafety'].GetStartBlockReason=lambda *a:checks.append(a) or ''
    ns['StorageUtil'].HasIntValue=lambda *a:False
    exec(translate('PublishSample','target,epoch,milk,lifetime,eligible',source),ns)
    exec(translate('RefreshForScan','target,epoch,milk,lifetime',source),ns)
    exec(translate('Refresh','target',source),ns);ns['Refresh'](actor)
    self.assertEqual(reads!=[],maid)
    self.assertEqual(calls[0][2:4],(current,maximum) if maid else (-1.,-1.))
+   self.assertEqual(len(checks),int(probe))
+   self.assertEqual(calls[0][4],probe)
+   if maid and current == maximum * .5:
+    self.assertEqual(ns['PublishSample'](actor,5,None,35.,True),1)
+    self.assertEqual(checks,[])
    self.assertEqual(calls[0][-1],35.)
    self.assertFalse(alarms)
  def test_one_snapshot_per_room_including_sparse_lists(self):

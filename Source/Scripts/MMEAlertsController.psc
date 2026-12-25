@@ -1897,8 +1897,11 @@ Event OnArmorUnequipped(String eventName, String pluginName, Float localArmorFor
         Return
     EndIf
     MMECustomArmorRegistry.HandleCustomArmorUnequipped(wearer, unequippedArmor)
-    If MMECustomArmorRegistry.ClassifyCustomArmor(unequippedArmor) == 4 || (MMEArmorFamiliarity.IsBodyArmor(unequippedArmor) && !MMEDwemerAttachment.Has(wearer, wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor))
-        MMEDwemerArmor.HandleArmorRemoved(wearer)
+    ; Only older saves can have a Dwemer threshold latch.
+    If StorageUtil.GetIntValue(wearer, MMEDwemerArmor.GetThresholdLatchKey(), 0) == 1
+        If MMECustomArmorRegistry.ClassifyCustomArmor(unequippedArmor) == 4 || (MMEArmorFamiliarity.IsBodyArmor(unequippedArmor) && !MMEDwemerAttachment.Has(wearer, wearer.GetWornForm(Armor.GetMaskForSlot(32)) as Armor))
+            MMEDwemerArmor.HandleArmorRemoved(wearer)
+        EndIf
     EndIf
 EndEvent
 
