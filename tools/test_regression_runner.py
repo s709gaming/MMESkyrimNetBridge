@@ -9,9 +9,11 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 from check_mme_live import check_both
 from run_regression import ARCHIVE, ROOT, TOOLS, calls, collect, suites
+from verify_fomod_sources import verify_core_scripts
 
 
 class Coverage(unittest.TestCase):
@@ -44,13 +46,43 @@ class Coverage(unittest.TestCase):
         full = dict(suites(ROOT, candidate, None, "pwsh"))
         source = dict(suites(ROOT, None, None, "pwsh"))
         self.assertNotIn("check_mme_mcm_adapter", full)
-        for name in ("test_external_traps", "test_sse_compat", "test_tentacle_package",
+        for name in ("test_external_traps", "test_sse_compat", "test_tentacle_package", "verify_fomod_sources",
                      "verify_dungeon_package", "developer_files", "installer_xml"):
             self.assertIn(candidate, full[name], name)
             self.assertNotIn(ARCHIVE, full[name], name)
             if name != "test_external_traps":
                 self.assertNotIn(name, source)
         self.assertEqual(full["test_external_traps"], source["test_external_traps"] + [candidate, "--compare-published"])
+
+    def test_core_scripts_must_be_present_and_current_in_the_selected_zip(self):
+        files = {
+            "Source/Scripts/MMEWorkHandoff.psc": b"work",
+            "Scripts/MMEWorkHandoff.pex": b"compiled work",
+            "Source/Scripts/MilkQUEST.psc": b"override",
+            "Scripts/MilkQUEST.pex": b"compiled override",
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder)
+            for name, data in files.items():
+                local = project / name.replace("Scripts/MilkQUEST.psc", "MMECompatibilityOverrides/MilkQUEST.psc")
+                local.parent.mkdir(parents=True, exist_ok=True)
+                local.write_bytes(data)
+
+            def check(contents):
+                with zipfile.ZipFile(io.BytesIO(), "w") as archive:
+                    for name, data in contents.items():
+                        archive.writestr(name, data)
+                    return verify_core_scripts(archive, project)
+
+            self.assertEqual(check(files), 2)
+            for name in files:
+                with self.subTest(name=name):
+                    missing = files.copy()
+                    del missing[name]
+                    with self.assertRaisesRegex(ValueError, "missing " + re.escape(name)):
+                        check(missing)
+                    with self.assertRaisesRegex(ValueError, "stale or empty " + re.escape(name)):
+                        check({**files, name: b"old"})
 
     def test_unexpected_skips_and_replaced_zip_are_reported(self):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):

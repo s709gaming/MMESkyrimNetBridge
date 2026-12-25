@@ -1,7 +1,35 @@
-"""Reject release archives with missing file/folder references in FOMOD XML."""
+"""Check installer references and the core Papyrus files in the release ZIP."""
+from pathlib import Path
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
+
+
+def verify_core_scripts(archive, project):
+    # Discover scripts independently of the builder's list. Optional choices
+    # and compiler shims live outside these two directories.
+    pairs = 0
+    errors = []
+    for folder in ("Source/Scripts", "Source/MMECompatibilityOverrides"):
+        sources = sorted((project / folder).glob("*.psc"))
+        if not sources:
+            raise ValueError(f"No core sources in {folder}")
+        for source in sources:
+            compiled = f"Scripts/{source.stem}.pex"
+            for name, local in ((f"Source/Scripts/{source.name}", source), (compiled, project / compiled)):
+                try:
+                    payload = archive.read(name)
+                except KeyError:
+                    errors.append(f"missing {name}")
+                    continue
+                if not local.is_file():
+                    errors.append(f"missing build input {name}")
+                elif not payload or payload != local.read_bytes():
+                    errors.append(f"stale or empty {name}")
+            pairs += 1
+    if errors:
+        raise ValueError("Core Papyrus archive mismatch: " + ", ".join(errors))
+    return pairs
 
 
 def verify(path):
@@ -27,6 +55,8 @@ def verify(path):
         if missing:
             raise ValueError('Missing FOMOD sources: ' + ', '.join(missing))
         print('PASS: every FOMOD file/folder source exists in the release archive')
+        pairs = verify_core_scripts(archive, Path(__file__).resolve().parents[1])
+        print(f'PASS: {pairs} core Papyrus source and compiled pairs match the build')
 
 
 if __name__ == '__main__':

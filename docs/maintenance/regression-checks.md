@@ -21,6 +21,7 @@ The first line gives the location of `summary.json` under `build/diagnostics/reg
 - The runner continues after failures. A failed check, empty unittest run, missing program or timeout gives a nonzero exit code. The default limit is 180 seconds per suite. Adjust it with `--timeout`.
 - The default ZIP is `dist/MME Extensions.zip`. Use `--archive "dist/your candidate.zip"` for a named build. Check the path and SHA-256 in the report. Replacing the ZIP during a run fails the check.
 - Use `--skip-archive` for local changes. This still tests trap behavior and reports one expected skip for the trap installer. Unexpected unittest skips fail the run. Some checks need compiled scripts.
+- Each core Papyrus script needs its source and compiled file in the ZIP. Both must match the local build.
 - An older ZIP may contain rebuilt OStim or roster files. The audit verifies manifest hashes and compares disassembled scripts when bytes differ. It ignores build metadata, declaration order and jump label numbering. Parameter order, instructions and jump destinations must match. The report lists these files.
 - Release builds still require exact matches to build inputs. Use `build-package.ps1` to create and validate a new candidate.
 

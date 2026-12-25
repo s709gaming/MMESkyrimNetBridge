@@ -17,6 +17,11 @@ Build output, including the root `Scripts/` folder, stays local. Some optional
 FOMOD choices track compiled scripts alongside their source. Keep those pairs
 and their build manifests together.
 
+The plugin builders target .NET 9. On a machine with only .NET 10, set
+`$env:DOTNET_ROLL_FORWARD = 'Major'` in the build shell for that session.
+For [Milk Magic testing](../../tools/spray-test/Testing.md), point `MME_MO2_ROOT`
+at the MO2 instance with the movement animations. The prototype stays outside the installer.
+
 ## Before publishing
 
 - Check the version in `fomod/info.xml` against `fomod/ModuleConfig.xml`, the packaged README and the release name.
