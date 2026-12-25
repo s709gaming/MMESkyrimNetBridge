@@ -56,9 +56,16 @@ class Contracts(unittest.TestCase):
   self.assertNotIn('Bool quiet',a.split('Int Function ClassifyArmor(',1)[1].split('\n',1)[0])
   self.assertNotIn('Bool quiet',a.split('Int Function ClassifyOriginalArmor(',1)[1].split('\n',1)[0])
   self.assertIn('!quiet && GetArmorLookupDiagnostic()',fn(a,'ClassifyOriginalArmorInternal'))
+ def test_mme_actions_and_prompts_have_one_source(self):
+  legacy=R/'SKSE/Plugins/SkyrimNet'
+  for folder,pattern in [('config/actions','mme_*.yaml'),('prompts','*_mme_*.prompt')]:
+   self.assertEqual([],list((legacy/folder).rglob(pattern)))
+  for name in ['actions/mme_breastfeeding_drink_from_target.yaml','actions/mme_breastfeeding_milk_share.yaml',
+               'prompts/0260_mme_extensions_milkmaid.prompt','prompts/0950_mme_extensions_breastfeeding.prompt']:
+   self.assertTrue((R/'SkyrimNet'/name).is_file(),name)
  def test_registration_and_render_time_native_reads(self):
   s=read('SkyrimNet/prompts/0260_mme_extensions_milkmaid.prompt')
-  self.assertEqual(s,read('SKSE/Plugins/SkyrimNet/prompts/submodules/character_bio/0260_mme_extensions_milkmaid.prompt'))
+
   self.assertIn('MME.Prompt.Ready',s);self.assertIn('MME.Prompt.Epoch',s);self.assertNotIn('mme_actor_milk_state(',s)
   for key in ['MME.MilkMaid.MilkCount','MME.MilkMaid.MilkMaximum']:self.assertIn('"'+key+'"',s)
   self.assertNotIn('!IsExtensionsEnabled()',fn(read('Source/Scripts/MMEAlertsSkyrimNet.psc'),'RegisterPromptDecorator'))
