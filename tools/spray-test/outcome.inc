@@ -5,26 +5,20 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak)
     EndIf
     String who = caster.GetDisplayName()
     String whom = recipient.GetDisplayName()
-    String fact
-    String tone
+    String fact = "Twin jets of milk from " + who + "'s breasts hit " + whom + "."
     If resultCode == 2
-        fact = who + "'s nourishing breast milk magically heals " + whom + "'s wounds in battle."
-        tone = "Respond with amused gratitude."
+        fact += " The milk heals " + whom + " in battle."
     ElseIf resultCode == 4
-        fact = who + "'s Milk Spray magically heals " + whom + "'s wounds."
-        tone = "Respond with amused gratitude."
+        fact += " The milk heals " + whom + "'s wounds."
     ElseIf resultCode == 3
-        fact = who + "'s twin jets of scalding breast milk burn " + whom + " in battle."
-        tone = "React with pained disbelief and comic indignation."
+        fact += " The scalding milk burns " + whom + " in battle."
     ElseIf resultCode == 1
-        fact = whom + " welcomes a playful shower of fresh breast milk from " + who + "."
-        tone = "React with playful delight and flirtatious humor."
-    Else
-        fact = who + "'s Milk Spray reaches " + whom + " during battle."
+        fact += " It's a playful splash of fresh milk."
     EndIf
     Int result
-    If speak && tone != "" && recipient != Game.GetPlayer()
-        result = SkyrimNetApi.DirectNarration(fact + " " + tone, recipient, caster)
+    ; SkyrimNet remembers narration as fact. Keep acting directions in the prompt.
+    If speak && resultCode >= 1 && resultCode <= 4 && recipient != Game.GetPlayer()
+        result = SkyrimNetApi.DirectNarration(fact, recipient, caster)
     Else
         result = SkyrimNetApi.RegisterShortLivedEvent("mme_spray_" + recipient.GetFormID(), "mme_spray", fact, fact, 5000, caster, recipient)
     EndIf

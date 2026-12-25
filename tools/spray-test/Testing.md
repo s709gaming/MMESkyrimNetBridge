@@ -115,6 +115,14 @@ The test page and messages are English only.
 Read both the spell_cast cue and the confirmed hit in SkyrimNet.log. An early
 witness may respond before contact. A miss must leave the recipient unnamed.
 
+With the spell idle, two differently named adults nearby and no blocked cast,
+run `python preview_roles.py 1F000804` from this folder. Substitute the Milk Spray
+weapon ID in SkyrimNet.log for this load order. The check uses the local preview
+on port 8080. It supplies sample events without generating dialogue.
+For live lines, check the speaker, listener and hit in the same turn. A witness
+may join later through conversation history. Keep acting instructions out of
+that history.
+
 - Friendly outside combat (1) gives playful refreshment, even on an injured ally.
 - During combat only a measured health gain above regeneration gives healing (2).
   A full ally gets a contact fact (0) without a forced line.

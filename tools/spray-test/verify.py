@@ -175,22 +175,25 @@ context = cue.read_text()
 assert context.count('{% if ') == context.count('{% endif %}')
 assert 'triggeringEvent.type == "spell_cast"' in context
 assert 'spell_editor_id == "MMESpraySpell4"' in context and b'MMESpraySpell4\0' in data
-assert 'is_hostile_to_actor(subject, source_id)' in context
-assert 'MME.Spray.Cast' in context and 'MME.Spray.Active' in context
-assert 'welcomes a playful splash' in context
-assert 'amused anticipation' in context and 'harmless' not in context
-assert 'not is_in_combat(npc.UUID)' in context and 'npc.UUID == subject' in context
-assert 'MME.Spray.Blocked' in context and 'cheeky toast' not in context
+assert 'is_hostile_to_actor' not in context and 'MME.Spray.Blocked' in context
+assert 'MME.Spray.Cast", 0) == spray' in context and 'MME.Spray.Active' in context
+assert 'npc.UUID == source_id' in context and 'npc.UUID == subject' in context
+cast, hit = context.split('{% set subject = triggeringEvent.targetActor %}')
+assert 'recipient' not in cast and 'MME.Spray.Result' not in cast
+assert 'You sprayed {{ recipient }}' in hit and 'You were sprayed by {{ caster }}' in hit
+assert 'You witnessed {{ caster }} spray {{ recipient }}' in hit
 assert 'get_scene_context' not in context
 assert 'source_id = triggeringEvent.originatingActor' in context and ' with Milk Spray (' in context
-assert 'outcome == 3' in context and 'outcome == 2' in context
-assert 'subject = triggeringEvent.targetActor' in context
-assert all(x not in context.lower().split('outcome == 1')[1] for x in ('heal','wound'))
 bridge=Path(__file__).with_name('outcome.inc').read_text()
+for code, detail in [(1,'playful splash'), (2,'in battle.'), (3,'scalding milk burns'), (4,'milk heals')]:
+    assert f'outcome == {code}' in hit and f'resultCode == {code}' in bridge
+    assert detail in hit and detail in bridge
 assert bridge.count('DirectNarration(')==1 and bridge.count('RegisterShortLivedEvent(')==1
-assert 'recipient, caster)' in bridge and 'If speak && tone != ""' in bridge
-assert 'Complimentary refreshments' not in context+bridge
-assert 'burn' in bridge and 'magically heals' in bridge and 'welcomes' in bridge
+assert 'If speak && resultCode >= 1 && resultCode <= 4' in bridge
+assert 'DirectNarration(fact, recipient, caster)' in bridge and 'fact, fact, 5000, caster, recipient' in bridge
+assert 'subject = triggeringEvent.originatingActor' in hit and 'source_id = triggeringEvent.targetActor' in hit
+assert 'Twin jets of milk from ' in bridge and 'Twin jets of milk from ' in context
+assert 'Tease' not in bridge and 'Reply to' not in bridge
 print('Verified optional cast, outcome and witness prompt guards')
 
 # Guard the local overlay against an old DLL, a hard Milk FX dependency or extra timers.
