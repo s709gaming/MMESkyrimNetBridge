@@ -22,9 +22,34 @@ once. It should occupy both hands. Settings are stored per save. This local buil
 overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to any of these scripts.
 Use the player toggle to forget the spell. Do not save the QA session.
 
+## Player and NPC settings
+
+Milk Spray has two columns. Player settings are on the left and NPC Milk Maids
+on the right. Shared settings below them apply to everyone. Existing saves copy
+custom costs, stream scaling and stagger choices to NPCs once. Magelight still
+controls who knows the spell. Role switches control how NPCs use it.
+
+Use either MCP bridge to call the global function MMESpraySettings.Setting.
+Pass both arguments. Use ["",-1] to list keys, ["npcHeal",-1] to read a switch,
+or ["npcAttack",0] to turn attacks off. Values apply to the next cast.
+
+| Player | NPC Milk Maids |
+| --- | --- |
+| enabled | teach |
+| milk, period, stamina | npcMilk, npcPeriod, npcStamina |
+| level, bonus, cap | npcLevel, npcBonus, npcCap |
+| stagger | npcStagger |
+| xp | npcAttack, npcHeal, npcBurst, npcBurstBonus, healDelay |
+
+Range, stagger cooldown, reactions, sound and SkyrimNet settings are shared.
+Each enemy has one stagger cooldown across casters. Both NPC roles start on.
+Turn off attacks for a healer or healing for an attacker. Turning both off
+keeps the spell learned. Test each combination on a disposable save and check
+MMESprayTests.Regression after setting different costs for each column.
+
 ## NPC casting
 
-- Milk Maids Learn Milk Spray starts off. It teaches adult female NPC Milk Maids.
+- Teach Milk Maids starts off. It teaches adult female NPC Milk Maids.
   Magelight overrides that default for the selected maid. Player learning starts on.
   Disabling either spell removes it. Removing an NPC from the roster also removes
   training on the next roster check.
@@ -34,7 +59,7 @@ Use the player toggle to forget the spell. Do not save the QA session.
   The helper holds the pose for three seconds from the first spray. An attack
   deals stream damage and has its own 18–30 second cooldown. An aid cast heals
   once for 40 HP plus 1% per Maid level. Its stream has no hit script.
-  NPC Healing Cooldown covers both healer and patient. Check the default of
+  Healing Cooldown covers both healer and patient. Check the default of
   15 seconds, the 5 and 60 second limits and rejection of off-step values.
   Test a hostile crossing the stream and a second healer targeting the same ally.
   During wind-up move the patient behind cover or beyond spell range. Confirm
@@ -86,11 +111,7 @@ the idle recovery rate over the same interval. Never save changes to relationshi
 
 ## Scaling and reactions
 
-Run MMESprayTests.Regression() to check scaling and saved ranges. Call
-MMESpraySettings.Setting() through either Papyrus bridge for the list of keys.
-Pass a key to read it or a key and integer to change it. For example,
-Setting("range", 150) selects 150% reach. Use 0 or 1 for switches.
-For bridges requiring both arguments use Setting("volume", -1) to read a value.
+Use 0 or 1 for switches. Setting("range", 150) selects 150% reach.
 With tracing on, check these settings and the [Milk Spray] footprints.
 
 - Equip Milk Spray and check the Restoration school. Change RestorationPowerMod
@@ -101,7 +122,7 @@ With tracing on, check these settings and the [Milk Spray] footprints.
 - Check the two guard greeting exclusions in MMEExtensions.log (D27E1, D27E2).
   Check(0) should report pose=true while equipped and false after switching to
   Flames. Normal magic and unrelated greetings should remain available.
-The test page and messages are English only.
+- Check Milk Spray labels and hints with the installed language pack. MCP keys stay in English.
 
 - At level 60 with Milk Maid level 50, expect 45 health per second in either direction.
 - With regeneration disabled, check five seconds of spray costs one milk and 25 stamina.

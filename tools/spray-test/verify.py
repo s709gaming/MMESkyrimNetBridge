@@ -158,16 +158,16 @@ for percent in range(50,201,25):
 gen = root.parent/'source'
 page = (gen/'MMEAlertsMCM.psc').read_text()
 settings = (gen/'MMESpraySettings.psc').read_text()
-assert 'Pages[5] = "Milk Spray"' in page
+assert 'Pages[5] = MMELocalization.Text("Milk Spray")' in page
 assert page.count('si = sprayIDs.Find(option)')==5
-assert page.count(' = AddToggleOption("Friendly Flinching"')==1
+assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Flinching")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(22):
+for i in range(33):
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
 assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
-print('Verified seven paired range variants, 22 controls and page routing')
+print('Verified seven paired range variants, 33 controls and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -223,7 +223,7 @@ assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 22' in control and 'now + options[16]' in control
+assert 'options.Length != 33' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
@@ -250,7 +250,7 @@ assert 'MMESprayRoster.Observe(nearbyActors)' in (gen/'MMEAlertsController.psc')
 view = next(root.rglob('index.html')).read_text()
 ui = (gen/'MMEMaidRosterUI.psc').read_text()
 assert all(k in ui and k in view for k in ('spray_on','spray_off'))
-assert 'MMESprayRoster.Choose' in ui and 'Milk Maids Learn Milk Spray' in page
+assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'Utility.RandomFloat(18.0,30.0)' in control and 'owner.InterruptCast()' in control
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert control.index('If target.IsHostileToActor(owner)') < control.index('If lost > 0 && impact') < control.index('MMEExtensionsNative.SprayImpact(')
@@ -259,3 +259,37 @@ assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
 assert 'MMESpray.staggerDelay", 15)' in settings and 'MMESpray.stagger", 1)' in settings
 print('Verified NPC controller, spell teaching, per-caster prompts and XP settings')
+
+# Check all three consumers against the same indices and legacy saves.
+import json
+import re
+keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
+assert len(set(keys)) == len(keys) == 33
+assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
+assert keys[22:] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
+assert 'If amount != -1 && !Write(i, amount)' in settings
+assert 'SplitDefaults(p)' in settings.split('Function Write(')[1].split('StorageUtil.SetIntValue')[0]
+assert 'SplitDefaults(p)' in settings.split('Function Sync()')[1].split('EndFunction')[0]
+snap = settings.split('Function Snapshot(')[1]
+npc,player = snap.split('If npc')[1].split('Else')
+for slot,other in zip([2,3,4,5,6,7,20],range(22,29)):
+    assert f'Inherit(p,"MMESpray.{keys[slot]}","MMESpray.{keys[other]}")' in settings
+    for branch,key in ((player,keys[slot]),(npc,keys[other])):
+        assert f'values[{slot}] = StorageUtil.GetIntValue(p, "MMESpray.{key}",' in branch
+assert 'Snapshot(playerRef,owner != playerRef)' in control
+consider = control.split('Function Consider(')[1].split('EndFunction')[0]
+assert 'ReadOptions()' not in consider and 'MMESpray.npcHeal' in consider and 'MMESpray.npcAttack' in consider
+assert '"{2} /s", OPTION_FLAG_DISABLED' in page
+assert 'options[30] && now >= nextHeal,options[29] && now >= nextAssist' in assist
+assert control.index('If (aidCast && !options[30])') < control.index('If !PrepareBody()')
+assert 'BurstAmount(level,options[31],options[32])' in control
+assert control.index('If !options[30]') < control.index('target.RestoreActorValue("Health", power')
+draw = page.split('Function DrawSpray()')[1]
+assert draw.index('Text("Player")') < draw.index('SetCursorPosition(1)') < draw.index('Text("NPC Milk Maids")')
+assert 'SetInfoText(MMELocalization.Text(MMESpraySettings.Help(si)))' in page
+texts = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
+for lang in ['ru','zh-CN','ko']:
+    path=root/'SKSE/Plugins/StorageUtilData/MMEAlerts/Localization'/(lang+'.json')
+    strings=json.loads(path.read_text(encoding='utf-8'))['strings']
+    assert all(strings.get(key) for key in texts)
+print('Verified player/NPC routing, shared cooldown, legacy MCP keys and three translations')

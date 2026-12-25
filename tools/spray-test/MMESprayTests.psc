@@ -160,8 +160,28 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x826,"MMESprayTest.esp") || MMESpraySettings.Write(21,0)
         Return "Stagger protection failed"
     EndIf
-    While i < 22
+    If MMESpraySettings.Count() != 33 || MMESpraySettings.Write(33,1) || MMESpraySettings.Write(29,2)
+        Return "Spray setting bounds failed"
+    EndIf
+    If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1
+        Return "Burst tuning failed"
+    EndIf
+    Actor playerRef = Game.GetPlayer()
+    Int[] mine = MMESpraySettings.Snapshot(playerRef,false)
+    Int[] theirs = MMESpraySettings.Snapshot(playerRef,true)
+    If !mine[29] || !mine[30] || theirs[29] != MMESpraySettings.Read(29) || theirs[30] != MMESpraySettings.Read(30)
+        Return "NPC casting permissions failed"
+    EndIf
+    If mine[20] != MMESpraySettings.Read(20) || theirs[20] != MMESpraySettings.Read(28) || mine[21] != theirs[21]
+        Return "Stagger split failed"
+    EndIf
+    While i < MMESpraySettings.Count()
         Int v = MMESpraySettings.Read(i)
+        If i >= 2 && i <= 7
+            If mine[i] != v || theirs[i] != MMESpraySettings.Read(i + 20)
+                Return "Wrong caster for " + MMESpraySettings.Key(i)
+            EndIf
+        EndIf
         If v < MMESpraySettings.Low(i) || v > MMESpraySettings.High(i)
             Return "Invalid " + MMESpraySettings.Key(i)
         EndIf

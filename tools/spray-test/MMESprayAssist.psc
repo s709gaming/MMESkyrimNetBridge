@@ -16,11 +16,11 @@ Bool Function Wounded(Actor caster, Actor ally, Float reach) Global
     Return ally && ally != caster && ally.GetActorValuePercentage("Health") < 0.70 && Reachable(caster,ally,reach) && !caster.IsHostileToActor(ally) && !ally.IsHostileToActor(caster) && Friend(caster,ally)
 EndFunction
 
-Float Function BurstAmount(Int level) Global
+Float Function BurstAmount(Int level, Int baseHeal = 40, Int bonus = 1) Global
     If level < 0
         level = 0
     EndIf
-    Return 40.0 + level * 0.4
+    Return baseHeal * (1.0 + level * 0.01 * bonus)
 EndFunction
 
 Bool Function Available(Actor patient) Global

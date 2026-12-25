@@ -45,10 +45,11 @@ Function Reach(Int percent) Global
 EndFunction
 
 Bool Function Write(Int i, Int amount) Global
-    If i < 0 || i >= 22 || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
+    If i < 0 || i >= Count() || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
         Return false
     EndIf
     Actor p = Game.GetPlayer()
+    SplitDefaults(p)
     StorageUtil.SetIntValue(p, "MMESpray." + Key(i), amount)
     StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
     If i == 0
@@ -66,17 +67,35 @@ EndFunction
 String Function Setting(String name = "", Int amount = -1) Global
     Int i = 0
     String keys = ""
-    While i < 22
+    Int size = Count()
+    While i < size
         If name == Key(i)
             If amount != -1 && !Write(i, amount)
                 Return "Invalid value"
             EndIf
-            Return name + "=" + Read(i) + " " + Help(i)
+            String scope = "Shared"
+            If i == 0 || (i >= 2 && i <= 7) || i == 17 || i == 20
+                scope = "Player"
+            ElseIf i == 18 || i == 19 || i >= 22
+                scope = "NPC"
+            EndIf
+            Return name + "=" + Read(i) + " [" + scope + "] " + Help(i) + " Range " + Low(i) + "-" + High(i) + ", step " + StepSize(i)
         EndIf
         keys += Key(i) + " "
         i += 1
     EndWhile
+    If name != ""
+        Return "Unknown Milk Spray setting: " + name
+    EndIf
     Return keys
+EndFunction
+
+; Copy custom costs and strength once. Later player edits stay independent.
+Function Inherit(Actor p, String oldKey, String newKey) Global
+    Int previous = StorageUtil.GetIntValue(p,oldKey,-1)
+    If previous >= 0 && !StorageUtil.HasIntValue(p,newKey)
+        StorageUtil.SetIntValue(p,newKey,previous)
+    EndIf
 EndFunction
 
 Function Sync() Global
@@ -85,6 +104,7 @@ Function Sync() Global
     StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
     Actor p = Game.GetPlayer()
+    SplitDefaults(p)
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     StorageUtil.UnsetFloatValue(None,"MME.Spray.NextVoice")
     StorageUtil.UnsetIntValue(p,"MME.Spray.Active")

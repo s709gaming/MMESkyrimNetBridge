@@ -103,10 +103,12 @@ Function Consider(Actor[] nearby)
     EndIf
     Float now = MMEExtensionsNative.MilkLeakTime()
     Bool combat = owner.IsInCombat()
-    If nextHeal > now && (nextAssist > now || !combat)
+    ; Keep the shared room scan cheap. Load full settings only for a queued cast.
+    Actor playerRef = Game.GetPlayer()
+    If (nextHeal > now || !StorageUtil.GetIntValue(playerRef,"MMESpray.npcHeal",1)) && (!combat || nextAssist > now || !StorageUtil.GetIntValue(playerRef,"MMESpray.npcAttack",1))
         Return
     EndIf
-    If !combat && !owner.IsPlayerTeammate() && Game.GetPlayer().GetActorValuePercentage("Health") >= 0.7
+    If !combat && !owner.IsPlayerTeammate() && playerRef.GetActorValuePercentage("Health") >= 0.7
         Return
     EndIf
     pendingSession = MMEExtensionsNative.GetMovementSlapSession()
@@ -135,7 +137,7 @@ Function Assist()
         Return
     EndIf
     Float now = MMEExtensionsNative.MilkLeakTime()
-    Actor target = MMESprayAssist.Pick(owner,options[1] * 6.9,nearby,now >= nextHeal,now >= nextAssist)
+    Actor target = MMESprayAssist.Pick(owner,options[1] * 6.9,nearby,options[30] && now >= nextHeal,options[29] && now >= nextAssist && owner.IsInCombat())
     If !target || active || changing || assisting || !MMESprayRoster.Wants(owner)
         Return
     EndIf
@@ -400,8 +402,8 @@ EndFunction
 Function ReadOptions()
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 22 || version != revision
-        options = MMESpraySettings.Snapshot(playerRef)
+    If !options || options.Length != 33 || version != revision
+        options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
     EndIf
 EndFunction
@@ -556,6 +558,13 @@ Function BeginFlow()
     EndIf
     castSession = session
     ReadOptions()
+    ; A normal NPC cast uses the attack spell. Only a directed aid cast uses the healing burst.
+    Bool aidCast = assisting && mending && aim
+    If (aidCast && !options[30]) || (!aidCast && !options[29])
+        owner.InterruptCast()
+        changing = false
+        Return
+    EndIf
     If owner != Game.GetPlayer() && (!MMESprayRoster.Wants(owner) || !MMEExtensionsAPI.IsMilkMaid(owner) || !moved || owner.GetEquippedSpell(1) != spray || owner.GetEquippedSpell(0) != spray)
         owner.InterruptCast()
         changing = false
@@ -674,7 +683,7 @@ Function BeginFlow()
         EndIf
     EndIf
     If logging
-        Debug.Trace("[Milk Spray] start power=" + power + " milk=" + milkCost + "/" + period + " stamina=" + staminaCost)
+        Debug.Trace("[Milk Spray] start actor=" + owner + " healing=" + aidCast + " power=" + power + " milk=" + milkCost + "/" + period + " stamina=" + staminaCost)
     EndIf
 EndFunction
 
@@ -769,7 +778,7 @@ Function Burst(Actor patient, Int level)
     If !paid || !active || patient != aim || !MMESprayAssist.Wounded(owner,patient,options[1] * 7.68)
         Return
     EndIf
-    Float amount = MMESprayAssist.BurstAmount(level)
+    Float amount = MMESprayAssist.BurstAmount(level,options[31],options[32])
     Float before = patient.GetActorValue("Health")
     patient.RestoreActorValue("Health",amount)
     Float restored = patient.GetActorValue("Health") - before
@@ -981,6 +990,10 @@ Function Hit(Actor target)
         If report
             Publish(target, ticket, 3, now)
         EndIf
+        Return
+    EndIf
+    ; An ally crossing an attack stream also respects the healing switch.
+    If !options[30]
         Return
     EndIf
     If logging
