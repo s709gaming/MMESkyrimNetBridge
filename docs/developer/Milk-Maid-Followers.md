@@ -22,9 +22,13 @@ Only active MME followers receive the combat calming ability. They hold position
 
 ## Magelight and SkyrimNet
 
-The dashboard offers Follow or Resume, Work Here, Wait Here, Teleport to Me and Collect Gold. Invitations need a visible NPC within 300 units. Existing followers can take dashboard and SkyrimNet duty orders in the same cell within 2,000 units. Teleport to Me calls her to follow you, ending Wait or Work. A new follower needs a free slot. The API and MCP `teleport` order keeps her assignment. Collect All Gold includes eligible NPC Milk Maids away from the player. Both collection buttons take all carried gold, including personal funds.
+The dashboard offers Follow, Resume, Work Here and Wait Here for loaded Milk Maids in the same interior or outdoor worldspace. Orders can cross an outdoor cell boundary. Follow, Wait and Work can each recruit a new Maid if a slot is free.
 
-SkyrimNet orders apply only to the speaking Milk Maid. Share Earnings transfers all unpaid earnings up to the gold she carries. Collect Gold takes her entire purse. The action checks ownership again before changing duties. Use the original framework for ordinary companion orders.
+**Teleport to Me** brings her to the player and starts Follow, ending Wait or Work. The API and MCP `teleport` order keeps her assignment.
+
+**Collect Gold** takes one Maid's entire purse, including personal funds. **Collect All Gold** and **Collect All Milk** reach eligible NPC Milk Maids at any distance. The milk command takes bottles and leaves fullness unchanged.
+
+SkyrimNet orders apply only to the speaking Milk Maid within 2,000 units. **Share Earnings** transfers her unpaid earnings up to the gold she carries. Use the owning framework for ordinary companion orders.
 
 ## Wait and resume
 
@@ -34,8 +38,8 @@ nearby furniture and wander within 512 units of her assigned spot. Choose
 require MME to control movement. Waiting has no timeout and keeps the slot and
 Essential setting. Dismiss All also releases waiting followers.
 
-Each occupied wait point uses the matching alias 11–20 on the manager. The alias
-holds a marker until resume or dismissal. Distance changes only affect Follow.
+Each slot's marker alias holds its wait point until resume or dismissal.
+Distance changes only affect Follow.
 After loading or an activity, the manager selects the package for the saved order.
 
 ## Work Here
@@ -44,7 +48,7 @@ Male Patron Chance applies to Work Here and Find a Patron. The default is 75% in
 
 Work uses the same 512-unit area as Wait. Changing between them keeps the marker. Resume and dismissal clear it. All three assignments share the same 19 slots. An outside movement owner suspends work.
 
-The manager checks loaded workers on its existing roster update. Native code filters and shuffles candidates. The first confirmed service starts the shared cooldown. A rejected approach alone does not spend it. The default is two encounters every four game hours. A new group waits for the last one to finish.
+The manager checks loaded workers during roster updates. Native code filters and shuffles candidates. Ending a work order cancels a pending offer. A service already underway can finish. The first confirmed service starts the shared cooldown. The default is up to two encounters every four game hours. A new group waits for the last one to finish.
 
 Each working Maid earns one NPC fee with her level bonus per midnight, even when unloaded. The manager stores the day paid through each slot and catches up after sleep or travel. Switching off Daily Milk Maid Earnings stops payment. Work encounters never add a second fee.
 
@@ -65,6 +69,8 @@ On a disposable save, compare both inventories before and after ten trades. Chec
 The invitation reserves a slot during the reply. Movement starts after the conversation ends. Dismissing a follower frees her slot and leaves her Milk Maid registration intact.
 
 NFF, Sever Actions and SkyrimNet are optional. When another framework controls movement, MME keeps the roster slot and optional protection but disables its follow package. Changing distance or dismissing her in MME leaves the other framework's orders alone. If that framework releases her first, MME resumes her saved order when she is free. Use the owning framework to change its orders.
+
+For order buttons, use `GetFollowerOrderState(actor)`. It reports `external` until both the live ownership check and the saved slot agree that MME controls movement. Use `GetFollowerAssignment(actor)` to read the saved order during a handoff.
 
 NFF 2.8.6b can restore a movement package during startup after a very early dismissal. If an NPC keeps following with an empty NFF roster slot, check for `nff_reserved`. MME leaves NFF's package alone. In testing, waiting for startup to finish, recruiting her again in NFF and then dismissing her cleared the assignment.
 
@@ -88,8 +94,8 @@ Enable Papyrus logging and filter for `[MME Followers]`. The roster reports the 
 | `lastReleaseSec` | Time to release a follower or the whole group. |
 | `lastMenuSec` | Time from selecting the line until dialogue closes, including the reply. |
 | `lastCloseToOrderSec` | Time from detecting dialogue closure to enabling MME movement. |
-| `lastPackageSec` | Time from allowing movement until Skyrim selects Follow or Wait. The warning threshold is 0.75 seconds. |
-| `lastDisplacementSec` | Time to move 12 units during the short observation window. A nearby NPC may stay still. |
+| `lastPackageSec` | Unpaused time from allowing movement until Skyrim selects the assigned package. The warning threshold is 0.75 seconds. |
+| `lastDisplacementSec` | Time to move 12 units during the three-second observation window, excluding pauses. A nearby NPC may stay still. |
 | `lastSweepSec` | Time spent checking the whole roster across frames. Only the roster reports this. |
 
 The order log flags processing times of 0.5 seconds or more. The intervals can overlap. A matching package alone does not prove movement. Walk away and check the actor's position.

@@ -1,6 +1,6 @@
 # Vendor dialogue and fitting test plan
 
-**Internal test plan for 2.0.2 Beta.** See the [Whiterun audit](../audits/2.0.2-dialogue-and-fittings.md) for results and remaining checks.
+**Historical test plan for 2.0.2 Beta.** The [Whiterun audit](2.0.2-dialogue-and-fittings.md) records the results. See [current fitting behavior](../maintenance/Armor-Lock-And-Dwemer-Collection.md) for the latest targeting rules.
 
 ## What the player should see
 

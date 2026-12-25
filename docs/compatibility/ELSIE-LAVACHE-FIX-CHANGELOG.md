@@ -6,6 +6,7 @@ This document covers only the optional Elsie LaVache compatibility patch include
 
 - Elsie LaVache 3.4 SE (2020-11-22)
 - The original `CP_Elsie.esp` and its requirements
+- SexLab or SexLab P+
 - MME Extensions
 
 This patch does not contain or replace the original Elsie mod. It installs only independently authored compatibility scripts and targeted record overrides.
@@ -14,13 +15,11 @@ This patch does not contain or replace the original Elsie mod. It installs only 
 
 - Repaired Elsie's autonomous Milk Maid-to-customer breastfeeding fragments so they validate both actors, reject busy participants, verify the selected animation, and detect SexLab thread-start failures.
 - Added automatic fallback from MME's optional 3J breastfeeding registrars to Elsie's bundled `ELV_Taste` animation when necessary.
-- Added a one-shot **Test Elsie Auto Breastfeeding** action to the Milk Drinking MCM page. It uses the same checked starter and completion route as the repaired autonomous fragments.
-- Added master-toggle-controlled Papyrus footprints and always-on smoke alarms for missing aliases, animations, framework objects, and rejected SexLab starts.
+- Missing aliases, animations, framework objects and rejected SexLab starts are logged even when Papyrus diagnostics are off.
 - Added an isolated compatibility facade for Elsie's autonomous `ELV_Taste` SexLab breastfeeding scenes.
 - Completed Elsie breastfeeding scenes can now provide the drinker with MME Extensions' existing breastfeeding milk, arousal, notification, flavor, and optional Skyrim.Net effects.
-- Added a read-only Elsie detection status and a default-on **Elsie Breastfeeding Gives Milk** control under the Milk Drinking MCM page.
-- The existing **Breastfeeding Gives Milk** option remains the master control.
-- Added duplicate-safe, master-toggle-controlled Papyrus footprints for recognized and deliberately skipped Elsie scenes.
+- Under **MCM → Milk Drinking**, check **Elsie LaVache Detected**. Both **Breastfeeding Gives Milk** and **Elsie Breastfeeding Gives Milk** must be on for these effects.
+- Enable Papyrus logging to see which Elsie scenes ran or were skipped.
 - This integration does not subtract stored milk from the source Milk Maid.
 
 ## Initial release
@@ -40,7 +39,7 @@ This patch does not contain or replace the original Elsie mod. It installs only 
 
 ## Installation and load order
 
-The FOMOD selects this component when `CP_Elsie.esp` is active. Keep `MME Extensions - Elsie LaVache Fix.esp` after `CP_Elsie.esp` so its targeted overrides win.
+The installer recommends this patch when `CP_Elsie.esp` is active and you choose a SexLab backend. The OStim-only option disables it. Load `MME Extensions - Elsie LaVache Fix.esp` after `CP_Elsie.esp` so its overrides win.
 
 The fix is designed for both new and existing saves. Make a normal save before changing any scripted mod configuration.
 

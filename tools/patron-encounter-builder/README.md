@@ -1,7 +1,7 @@
 # Random Patron Dialogue Lines
 
 **Implemented · December 24, 2026**
-Related mechanic — [Patron Encounters](Patron-Encounters.md)
+Related mechanic — [Patron Encounters](../../docs/developer/Patron-Encounters.md)
 
 ## Direction
 
@@ -135,7 +135,7 @@ Read each row from left to right. The service occurs between the third and fourt
 
 The manual offer under **Hey there!** keeps opening A and promises breastfeeding. Find Patron and Work Here can choose other services for NPCs. The automatic player route varies the opening and keeps the breastfeeding service.
 
-[PatronLines.cs](../../tools/patron-encounter-builder/PatronLines.cs) contains the final pools, including paid openings, the paid breastfeeding farewell and complimentary alternatives. The prices and service are chosen before Skyrim draws a line. An invitation that already mentioned payment uses the unpriced opening.
+[PatronLines.cs](PatronLines.cs) contains the final pools, including paid openings, the paid breastfeeding farewell and complimentary alternatives. The prices and service are chosen before Skyrim draws a line. An invitation that already mentioned payment uses the unpriced opening.
 
 Run `python tools/test_patron_lines.py` to check the built plugins. Each scene reply passes its own line to the player subtitle and voice fallback.
 

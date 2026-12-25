@@ -1,4 +1,8 @@
-# 🥛 MME Extensions v2.1.0 BETA 1 — Draft
+# 🥛 MME Extensions v2.1.0 Beta
+
+[Published installer](https://github.com/s709gaming/MMESkyrimNetBridge/releases/tag/v2.1.0-beta) · [Source matching the beta gameplay files](https://github.com/s709gaming/MMESkyrimNetBridge/tree/3d80ae084d9af5cac1a290e8b1659b5daa490e50)
+
+The installer calls this build **Beta 1**. The original GitHub tag points to older source. For modding this beta, use the source link above or the files in the installer ZIP.
 
 ## 📝 Summary
 
@@ -60,6 +64,7 @@ This beta introduces Milk Maid followers, prostitution, and new ways to manage y
 - 🔊 **Movement Sounds:** MME skips unnecessary sound checks for bystanders. No bounce, no audition!
 - 💤 **Background Scripts:** MME does less work between milkings and skips unnecessary exhaustion checks. Even our scripts needed a lie-down!
 - 🧠 **SkyrimNet:** MME skips extra checks when no group feeding is underway. Even the rumor mill gets a breather!
+- 📝 **Miscellaneous Improvements:** Polished various instructions, descriptions and notifications for better clarity. Some things are better spelled out than milked for interpretation!
 
 ## 🐛 Bug Fixes
 

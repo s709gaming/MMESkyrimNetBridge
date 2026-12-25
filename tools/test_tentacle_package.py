@@ -6,6 +6,7 @@ import argparse
 import posixpath
 import re
 import zipfile
+from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 from verify_ostim_pairs import verify_payload
 
@@ -59,9 +60,14 @@ def verify_guides(archive):
         if not name.endswith('.md'):
             continue
         text = archive.read(name).decode('utf-8-sig')
-        for link in re.findall(r'\]\(([^):#]+\.md)(?:#[^)]*)?\)', text):
-            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), link))
-            assert target in names, f'{name} links to missing guide {target}'
+        # A relative link can work in GitHub but point outside the installer.
+        for href in re.findall(r'\]\(([^)]+)\)', text):
+            link = urlsplit(href.strip('<>'))
+            if link.scheme or link.netloc or not link.path:
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(link.path)))
+            assert target in names or any(n.startswith(target + '/') for n in names), \
+                f'{name} links to missing archive path {target}'
 
 def verify(path_to_zip, report_path, compare_published=False):
     differences = [] if compare_published else None

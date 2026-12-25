@@ -52,13 +52,16 @@ Set `prostitution.patronMinFullness` to 0 to remove the old percentage requireme
 ## Milk Maid orders (API 36)
 
 Read `GetFollowerStamp()` when showing a roster. An empty string means orders are unavailable.
-`GetFollowerOrderState(actor)` returns `none`, `follow`, `wait`, `work`, `external` or an empty string when unavailable.
+Use `GetFollowerOrderState(actor)` for order buttons. It returns `external` if another
+framework controls movement or MME has yet to reclaim the slot. Otherwise it returns
+`follow`, `wait`, `work` or `none` for a nonmember. An empty string means the actor
+or roster is unavailable or controls are off.
 
 Call `RequestFollowerOrder(actor, order, stamp, amount = 0)` once per confirmed choice.
 Refresh on `stale`. Use `follow`, `resume`, `wait`, `work`, `dismiss`, `trade` or `teleport` for one actor.
-Use None for `collect_all` and `collect_all_milk`. Both `collect` and `collect_all` take all carried gold from eligible NPC Milk Maids.
+Use `collect` for one Maid's carried gold. Pass `None` for `collect_all` (gold) or `collect_all_milk` (bottles) across eligible NPC Milk Maids.
 The API requires an explicit positive amount for `share`. SkyrimNet supplies the full available balance. `GetMilkMaidEarnings(actor)` tracks unpaid service and daily pay, capped by carried gold. An invalid actor returns -1.
-A successful transfer returns `collected|amount=N` and sends `MMEExtensions_GoldCollected` from each paying actor with the amount as its numeric argument.
+A successful gold transfer returns `collected|amount=N` and sends `MMEExtensions_GoldCollected` from each paying actor with the amount as its numeric argument.
 
 ## Follower assignments (API 34)
 
@@ -77,10 +80,10 @@ They read game state without issuing orders or starting effects.
 |---|---|
 | `IsMilkMaidFollower(actor)` | Membership in the MME group, even when another mod leads her. |
 | `GetMilkMaidFollowers()` | A copy of the group in slot order, excluding empty slots and the player. |
-| `GetMilkMaidFollowerCount()` | 0 to 10, or -1 when the roster is unavailable. |
+| `GetMilkMaidFollowerCount()` | 0 to 19 across Follow, Wait and Work, or -1 when the roster is unavailable. |
 | `GetFollowerMovementOwner(actor)` | Last observed owner. See the values below. |
 | `IsFollowerMovementActive(actor)` | True when the loaded actor is running the enabled MME follow package. She can still be standing nearby. |
-| `GetFollowerBlockReason(actor)` | An empty string when a remote invitation is allowed. Otherwise a reason such as `not_maid`, `no_sight`, `busy_actor`, `already_following` or `full`. |
+| `GetFollowerBlockReason(actor)` | An empty string when a remote invitation is allowed. Otherwise a reason such as `not_maid`, `different_cell`, `busy_actor`, `already_following` or `full`. |
 | `GetMilkLeakProvider()` | Effective selection after availability checks. Returns `Off`, `Original MME`, `Oninus Lactis NG` or `Milk FX`. |
 | `RequestMilkLeak(actor)` | Request one leak with the selected effect. Requires milk and no collection gear. Check playback separately. |
 | `IsMilkLeaking(actor)` | Checks active sprays, spells and verified Milk FX output on a loaded actor. A pending request does not count. |
@@ -99,14 +102,14 @@ owner can change before Skyrim selects a package.
 ### Change events
 
 Register with SKSE's `RegisterForModEvent`. The sender is the affected actor.
-The first three events use a slot number from 1 to 10. Each fitting event
-uses a fitting class instead.
+Follower events report a roster slot from 1 to 19. Fitting events report a fitting class.
 
 | Event | String argument | Number argument |
 |---|---|---|
 | `MMEExtensions_FollowerJoined` | Initial movement owner | Assigned slot |
 | `MMEExtensions_FollowerDismissed` | `order`, `dismiss_all` or the reason the actor became ineligible | Former slot |
 | `MMEExtensions_FollowerOwnerChanged` | New movement owner | Current slot |
+| `MMEExtensions_AssignmentChanged` (API 36) | `follow`, `wait` or `work` | Current slot |
 | `MMEExtensions_ArmorFittingChanged` | `add`, `remove` or `refit` | 1 milk, 2 living, 3 parasite, 4 Dwemer |
 
 Read the roster on load. Restoring an existing group does not replay joins or handoffs.
@@ -155,7 +158,7 @@ For a read-only player check use `MMEExtensionsAPI.RunTool("mme_troubleshoot", "
 Check the API version first. The functions work directly in Papyrus without an MCP client.
 Read the connection guide below for field names, side effects and the settings ticket workflow.
 
-Call `MMEExtensionsAPI.GetToolCatalog()` to discover the 33 operations.
+Call `MMEExtensionsAPI.GetToolCatalog()` to list the operations available in the installed version.
 Use `MMEExtensionsAPI.RunTool("mme_status", "{}")` to read MME status.
 Both return JSON text. Check for an error or blocked result before continuing.
 For SkyLink and SkyrimNet examples see [the connection guide](SkyLink-MCM.md).

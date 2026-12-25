@@ -24,7 +24,7 @@ The converted scenes preserve the intended roles: the Milk Maid is the milk sour
 
 ## Installation boundary
 
-These files are installed only by the **All-in-One SexLab P+ Compatibility** FOMOD option. Standard SexLab installations continue to use the standard MME Extensions backend and do not receive the P+-specific MME overrides, animations, or registry.
+Choose **SexLab P+ (OStim Compatible)** in the FOMOD if you use P+, with or without OStim. **Standard SexLab (OStim Compatible)** uses the standard backend and omits the P+ overrides, animations and registry.
 
 ## Credit and permission
 

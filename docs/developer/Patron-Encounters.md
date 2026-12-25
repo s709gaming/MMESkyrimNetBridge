@@ -1,6 +1,6 @@
 # Milk Maid patron encounters
 
-See [Random Patron Dialogue Lines](Random-Patron-Dialogue-Lines.md) for the fixed menu prompt, random replies and paid variants.
+See [Random Patron Dialogue Lines](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/tools/patron-encounter-builder/README.md) for the fixed menu prompt, random replies and paid variants.
 
 ## API v3
 

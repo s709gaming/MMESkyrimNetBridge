@@ -37,10 +37,10 @@ Blacksmiths, alchemists and court mages who trade can all help with an
 checks living, tentacle and Dwemer armor in your current cell. Allies can
 get help even if they aren't Milk Maids.
 
-For a removable fitting, ask the matching specialist. Blacksmiths handle
-milking fittings, alchemists handle living fittings and court mages handle
-tentacle fittings. Choose yourself or one of the three nearest
-eligible Milk Maids.
+For a removable fitting, ask a blacksmith for milking or Dwemer fittings,
+an alchemist for living fittings or a court mage for tentacle fittings.
+Only eligible Milk Maids appear, including the player if eligible.
+With more than four choices, use the page controls to see the rest.
 
 ## Stripping thresholds
 

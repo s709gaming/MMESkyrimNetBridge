@@ -5,10 +5,11 @@ Use the [maintained references](../index.md) for current behavior and setup.
 
 ## Performance and regression evidence
 
-- [2.0.2 Beta dialogue and armor fittings](2.0.2-dialogue-and-fittings.md) compares who can receive or remove each fitting and tracks the greeting retries, Hulda’s eligibility and the shared invitation reply. See the [proposed design and test plan](../maintenance/vendor-dialogue-test-plan.md).
+- [2.0.2 Beta dialogue and armor fittings](2.0.2-dialogue-and-fittings.md) compares who can receive or remove each fitting and tracks the greeting retries, Hulda’s eligibility and the shared invitation reply. See the [proposed design and test plan](vendor-dialogue-test-plan.md).
 - [2.0.0 performance review](MME-2.0.0-performance-audit.md) distinguishes repeated work from measured time savings and records the proposed comparison tests.
 - [Armor events after death](armor-events-after-death.md) records the equipment event stress tests and their limits.
 - [Original MME overrides](MME-Override-Audit.md) explains which original scripts changed and what to retest.
+- [Reverse leveling](reverse-leveling.md) records the original SSEEdit migration and the checks for level changes.
 
 ## Compatibility and design decisions
 

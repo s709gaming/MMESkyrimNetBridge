@@ -1,4 +1,6 @@
-# 🥛 MME Extensions v2.1.0
+# 🥛 MME Extensions v2.1.0 (unreleased)
+
+Already playing the [published beta](CHANGELOG-2.1.0-BETA-1.md)? See [what changed since Beta 1](WHATS-NEW-SINCE-BETA-1.md).
 
 ## 📝 Summary
 

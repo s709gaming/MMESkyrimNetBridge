@@ -1,17 +1,30 @@
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Parameter(Mandatory)]
+    [ValidateNotNullOrEmpty()]
+    [string]$JugsSource
+)
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$jugsSource = "E:\Vortex Mods\skyrimse\JUGs\Scripts\Source"
 $patchSource = Join-Path $projectRoot "fomod\choices\jugs-compatibility\Source\Scripts"
 
-if (!(Test-Path -LiteralPath $jugsSource)) {
-    throw "Installed JUGS source folder not found: $jugsSource"
+if (!(Test-Path -LiteralPath $JugsSource -PathType Container)) {
+    throw "JUGS source folder not found: $JugsSource"
 }
-New-Item -ItemType Directory -Force -Path $patchSource | Out-Null
 
-$sceneSources = @(Get-ChildItem -LiteralPath $jugsSource -Filter "*.psc" | Where-Object {
+$sceneSources = @(Get-ChildItem -LiteralPath $JugsSource -File -Filter "*.psc" | Where-Object {
     (Get-Content -LiteralPath $_.FullName -Raw) -match 'SexLab\.StartSex\(sexActors, anims\)'
 })
+
+if (!$sceneSources.Count) {
+    throw "No unpatched JUGS scenes found in $JugsSource"
+}
+if (!$PSCmdlet.ShouldProcess($patchSource, "Write $($sceneSources.Count) guarded JUGS scene fragments")) {
+    return
+}
+New-Item -ItemType Directory -Force -Path $patchSource | Out-Null
 
 foreach ($sourceFile in $sceneSources) {
     $scriptName = [IO.Path]::GetFileNameWithoutExtension($sourceFile.Name)

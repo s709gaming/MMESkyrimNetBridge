@@ -25,7 +25,7 @@ them. A small call count does not eliminate plugin, installer or support costs.
 
 ## Verified scope
 
-Audited original mod: C:/Users/Donald/AppData/Local/ModOrganizer/VortexToMO2/mods/JUGs.
+The audit used the original JUGs plugin in a Mod Organizer 2 installation.
 Plugin SHA256: 0fae2e73d9f74b5a3bc4564109e09593335fdf0b27f13d8a2725349b53796a36.
 Masters: Skyrim.esm, Update.esm, SexLab.esm. Original JUGS has no MME master.
 

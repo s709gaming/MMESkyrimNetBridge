@@ -1,5 +1,7 @@
 # 🥛 MME Extensions v2.1.0 — What’s New Since Beta 1
 
+Changes on `main` since the [published beta](CHANGELOG-2.1.0-BETA-1.md). These are part of the [upcoming 2.1.0 release](CHANGELOG-2.1.0.md).
+
 ## 🔧 Minor Features
 
 - 🍼 **Collect All Milk:** Collect the milk bottles your Milk Maids are carrying with one click in Magelight. Finally, a milk run you can do sitting down!

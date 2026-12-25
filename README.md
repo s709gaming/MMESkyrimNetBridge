@@ -3,8 +3,9 @@
 Release status: 2.1.0 Beta\
 Main requirement: Milk Mod Economy (and its requirements)
 
-📥 Download:\
-[MME Extensions on LoversLab](https://www.loverslab.com/files/file/50820-mme-milk-mod-economy-extensions/)
+📥 [Download on LoversLab](https://www.loverslab.com/files/file/50820-mme-milk-mod-economy-extensions/) · [GitHub releases](https://github.com/s709gaming/MMESkyrimNetBridge/releases) · [Modder’s guide](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/docs/index.md)
+
+> On GitHub, install the **MME.Extensions…zip** under Assets. GitHub’s automatic source archives lack the compiled mod. This README follows development on `main`. See the [published beta notes](https://github.com/s709gaming/MMESkyrimNetBridge/releases/tag/v2.1.0-beta) for what’s in the download.
 
 ✅ Skyrim SE/AE runtime 1.7.104 is supported!
 
@@ -26,7 +27,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 - **💋 Intimate Services:** Offer breastfeeding, private milk shows, or something a little more personal. There's more than one way to milk a customer!
 
-- **🐄 Your Dairy Empire:** Recruit up to 10 Milk Maid followers, dress them up, put them to work, and manage your growing dairy empire through Magelight UI. Time to milk those profits!
+- **🐄 Your Dairy Empire:** Recruit Milk Maid followers, dress them up, put them to work, and manage your growing dairy empire through Magelight UI. Time to milk those profits!
 
 - **🪱 Lewd Dungeon Traps:** Encounter thirsty mimics, dungeon worms, magical curses, and the occasional tentacled surprise. Even the treasure chests want a taste of your milk!
 
@@ -116,7 +117,8 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 ## 🐄 Milk Maid Followers
 
-- 👣 **Follow Me:** Choose **Hey there!** to invite up to 10 Milk Maids on a milky adventure, even if they aren’t normally followers!
+- 👣 **Follow Me:** Choose **Hey there!** to invite Milk Maids on a milky adventure, even if they aren’t normally followers!
+- 🐄 **Roster Size:** Following, waiting and working Milk Maids share one limit. The published 2.1.0 Beta supports 10. The development build supports 19.
 - 🛋️ **Wait Here:** Let your Milk Maids wander nearby and make themselves comfortable until you ask them to follow again. Even those melons deserve a little downtime!
 - 👗 **Trading:** Exchange items and manage your Milk Maids’ wardrobes, including their default clothing.
 - 🛡️ **Essential Followers:** Keep your followers safe with optional Essential protection, enabled by default. Precious cargo should be handled with care!
@@ -176,12 +178,13 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 > [Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303)
 >
-> Open through the MCM or press Numpad Minus (default hotkey).
+> Select **Open Milk Maid Dashboard** under **MCM → General**, then close the menu. You can assign a hotkey there too.
 
 - 📋 **Milk Maid Roster:** See how horny and milky your busty livestock are, along with their current assignments and market bonuses!
 - 🥛 **Quick Actions:** Milk yourself, give NPCs milk, enable automatic milking, or send a Milk Maid looking for a thirsty patron.
 - 🧲 **Follower Management:** Ask your Milk Maids to follow, wait, work, or teleport directly to you. That's what we call animal magnetism!
 - 💰 **Collect Gold:** Empty an individual Milk Maid's purse or collect everyone's gold at once. Yes, that includes their personal savings!
+- 🍼 **Collect All Milk:** Move the bottles your Milk Maids are carrying into your inventory in one click. Available in the development build.
 - 📖 **Milk Market Ledger:** Track local demand, active Milk Crazes, remaining days, and working Milk Maids across Skyrim. Keeping the books has never been so rewarding!
 - 🧠 **AI Instructions:** Customize how lewd your Milk Maids behave through editable Skyrim.Net instructions.
 - 💬 **Custom Messages:** Rewrite naughty in-game messages to suit your personal tastes!
@@ -361,7 +364,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 # 💻 Source Code
 
-[MME Extensions on GitHub](https://github.com/s709gaming/MMESkyrimNetBridge)
+[Source on GitHub](https://github.com/s709gaming/MMESkyrimNetBridge) · [Papyrus API](docs/developer/MMEExtensions-Modding-API.md) · [Build instructions](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/docs/maintenance/build-notes.md)
 
 # 🙏 Credits
 

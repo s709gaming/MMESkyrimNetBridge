@@ -5,6 +5,8 @@
 /extern/CommonLibSSE-NG/
 /vcpkg_installed/
 /assets/debug/
+# Local promo art. The installer uses assets/animations and assets/sounds.
+/assets/thumbnails/
 
 /TASK.md
 /.vscode/

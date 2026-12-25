@@ -1,53 +1,21 @@
-# Tool Archive Notes
+# Development tools
 
-This folder contains build helpers and historical xEdit scripts used while creating or repairing `MMEAlert.esp`.
+**Building the mod?** Start with the [build notes](../docs/maintenance/build-notes.md) and run `build-package.bat` from the repository root. The checked-in plugins already contain the vendor dialogue and leveling records. A normal build needs no manual xEdit steps.
 
-## Pascal/xEdit Scripts
+| Task | Start here |
+| --- | --- |
+| Integrate another mod | [Papyrus example](examples/MMEStatusExample.psc) and [public API](../docs/developer/MMEExtensions-Modding-API.md) |
+| Check a build | [Regression guide](../docs/maintenance/regression-checks.md) and [suite runner](run_regression.py) |
+| Change patron dialogue | [Dialogue pools and tests](patron-encounter-builder/README.md) |
+| Check the optional author kit | [Developer file staging](stage_developer_files.py) |
+| Update a sound pool | [Generator](Generate-SoundPoolPas.ps1) and [contract checks](Test-ReactionSoundContracts.ps1) |
+| Inspect the local Milk Spray prototype | [Test notes](spray-test/Testing.md) |
 
-### Reverse Milk Maid Leveling (installed)
+## Which files belong in a build?
 
-`AddMMEExtensionsReverseLeveling.pas` extends the Mage choices under MME's
-**[MME] Hey there!** tree and creates the dedicated reverse-level quest, ability,
-and magic effect. Revision 3 was applied successfully on 2026-09-07; SSEEdit
-reported zero errors. The repository contains the saved ESP and regenerated SEQ.
-See [the installation and testing notes](REVERSE-LEVELING-HANDOFF.md).
+- The `*-sdk` folders supply compiler declarations. Install the actual dependencies in Skyrim. Never deploy the shims.
+- The `*-builder` projects edit specific plugin records. Back up the target plugin before using a builder or applying a `.pas` script in SSEEdit. The [reverse leveling audit](../docs/audits/reverse-leveling.md) records an earlier migration.
+- The regression runner discovers tests in this folder. Keep test fixtures and their expected paths together.
+- To update the JUGS overrides, preview `./tools/Sync-JugsCompatibilitySources.ps1 -JugsSource 'path/to/original/Scripts/Source' -WhatIf` from the repository root. Omitting `-WhatIf` writes patched sources into the JUGS installer choice. Review them before rebuilding.
 
-The `.pas` files are retained for archival and reproducibility purposes. Run them only from SSEEdit with the required plugins loaded, and make a backup of `MMEAlert.esp` first.
-
-### Deferred Blacksmith dialogue step (Vortex)
-
-`AddMMEExtensionsBlacksmithDialogue.pas` is prepared but has not been run. When manual intervention resumes:
-
-1. Deploy the current mod and its dependencies through Vortex.
-2. Start SSEEdit against the deployed game `Data` directory and load `Skyrim.esm`, `MilkModNEW.esp`, `MMEAlert.esp`, plus every plugin that touches MME's `[MME] Hey there!` DIAL `06544A` or INFO `06544B`.
-3. Confirm `MMEAlert.esp` is the winning override for both records. The installer aborts if another override wins or if the winner has already dropped a link/INFO supplied by an earlier override.
-4. Run `AddMMEExtensionsBlacksmithDialogue.pas`, review its log, run **Check for Errors** on `MMEAlert.esp`, and save.
-5. Copy the saved deployed `MMEAlert.esp` back to the repository root before building the release package.
-
-The installer adds one Global, two DIALs, two INFOs, and two links. It reuses MME's existing branch and quest; no new DLBR, QUST, or SEQ is needed. The new responses are unvoiced and use forced subtitles inherited from the proven source INFO.
-
-These scripts modify plugin records:
-
-- `AddMMEExtensionsBlacksmithDialogue.pas` (prepared but must be run manually in SSEEdit; load all MME Hey there dialogue conflicts and require `MMEAlert.esp` to win)
-- `AddMMEExtensionsAlchemistDialogue.pas` (run after the Blacksmith installer; extends its existing opening wrapper with the Alchemist Living Armor state and choices)
-- `AddMMEExtensionsMageDialogue.pas` (run after the Alchemist installer; adds the Mage Parasite Armor state and choices to the shared wrapper)
-- `AddMMEExtensionsMilkDialogue.pas`
-- `AddMMEExtensionsNewMilkMaidDialogue.pas`
-- `AttachMMESkyrimNetVoiceControls.pas`
-- `CreateMMEAlertMinimalSounds.pas`
-- `CreateMMEAlertSoundMarkers.pas`
-- `CreateMMEAlertSoundPools.pas`
-- `InstallMMEAlertPlayerAlias.pas`
-- `RepairMMEAlertPlayerMonitor.pas`
-
-These scripts inspect records without intentionally changing them:
-
-- `InspectMMEAlertSounds.pas`
-- `InspectMMEExtensionsNewMilkMaidSource.pas`
-- `InspectSkyrimNetPlayerAlias.pas`
-
-The PowerShell and batch files in this folder are developer maintenance helpers and are not included in the game package.
-
-## SDK Shims
-
-`mme-sdk` includes small declaration-only shims for external Papyrus APIs used by the action bridge. They keep release builds independent of unrelated optional source dependencies; Skyrim resolves the real MME and SexLab implementations at runtime.
+Use the [documentation index](../docs/index.md) for integrations, maintenance and historical investigations.
