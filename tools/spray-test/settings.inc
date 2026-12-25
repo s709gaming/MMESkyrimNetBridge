@@ -81,6 +81,7 @@ EndFunction
 
 Function Sync() Global
     StorageUtil.FormListClear(None,"MMESpray.PendingAid")
+    StorageUtil.IntListClear(None,"MME.Spray.VoiceClaim")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Active")
     Actor p = Game.GetPlayer()
@@ -89,6 +90,10 @@ Function Sync() Global
     StorageUtil.UnsetIntValue(p,"MME.Spray.Active")
     If training && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1)
         MMESprayRoster.Apply(p,Read(0) == 1)
+        MMESprayControl stream = MMESprayRoster.Control(p)
+        If stream
+            stream.Recover()
+        EndIf
         MMESprayRoster.Refresh(true)
     EndIf
     Reach(Read(1))

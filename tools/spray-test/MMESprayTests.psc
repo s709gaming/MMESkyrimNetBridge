@@ -130,6 +130,16 @@ String Function Regression() Global
     If MMESpraySettings.Initial(15) != 0 || MMESpraySettings.Initial(16) != 15 || MMESpraySettings.Low(16) != 5 || MMESpraySettings.High(16) != 60 || MMESpraySettings.StepSize(16) != 5
         Return "Narration defaults failed"
     EndIf
+    ; Exercise the same one-winner claim without changing a live cooldown.
+    String probe = "MMESpray.TestVoiceClaim"
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    StorageUtil.IntListClear(None,probe)
+    Int first = StorageUtil.IntListAdd(None,probe,session,false)
+    Int second = StorageUtil.IntListAdd(None,probe,session,false)
+    Int removed = StorageUtil.IntListRemove(None,probe,session,true)
+    If first != 0 || second >= 0 || removed != 1
+        Return "Narration reservation failed"
+    EndIf
     i = 0
     If MMESpraySettings.Initial(17) != 100 || MMESpraySettings.High(17) != 300 || MMESpraySettings.StepSize(17) != 25 || MMESpraySettings.Initial(18) != 0
         Return "Training defaults failed"

@@ -2655,8 +2655,7 @@ Function ScheduleNextUpdate()
         EndIf
     EndIf
     If delay > 0.0
-        ; The dialogue-menu armor reminder needs a short retry. All other work
-        ; is intentionally throttled to one second to avoid tight Papyrus loops.
+        ; Movement and dialogue reminders need shorter delays than maintenance.
         Float minimumDelay = 1.0
         If NextMovementSlapUpdate > 0.0
             minimumDelay = 0.5
@@ -2671,7 +2670,7 @@ Function ScheduleNextUpdate()
     EndIf
 EndFunction
 
-; Services independent local-capacity and SkyrimNet status schedules.
+; Share one timer across gameplay deadlines and nearby maintenance.
 Event OnUpdate()
     MMEAutoRelief.Tick()
     MMEExhaustion.Tick()
@@ -2680,17 +2679,12 @@ Event OnUpdate()
         RefreshFeedingAction(False)
     EndIf
     MMEActorPromptState.ExpireRecent()
-    MMEActorPromptState.DrainRefreshRetries()
+    MMEMilkingDiagnostics.CheckWatchdogs()
     If !IsExtensionsEnabled()
         MMEFullnessState.Reset()
         StopMovementSlap("Extensions disabled")
         MMEMovementSoundPlayback.Reset("Extensions disabled during update")
         NextMovementSlapUpdate = 0.0
-    EndIf
-    MMEMilkingDiagnostics.CheckWatchdogs()
-    ; Snapshot due flags before executing work so each deadline is serviced at
-    ; most once per callback. Capacity and Skyrim.Net share the same actor scan.
-    If !IsExtensionsEnabled()
         NextArousalEffectUpdate = 0.0
         NextBodyEffectsUpdate = 0.0
         MMEBodyEffects.ClearOwnedEffects(Game.GetPlayer(), "Extensions disabled")
@@ -2794,25 +2788,30 @@ Event OnUpdate()
         NextBreastBouncePresentation = 0.0
         MMEBreastBounceEffects.Present(bounceActor)
     EndIf
-    ; Handle time-sensitive requests before checking the room.
+    ; Don't make an overdue armor check wait for a room scan.
+    If NextArmorCheck > 0.0
+        CheckDuePlayerArmor()
+    EndIf
     If capacityDue || arousalEffectDue || tentacleDiscoveryDue || CapacityRequested
         RunNearbyScan()
     EndIf
-    ; Earlier scan/diagnostic work may be latent. Re-read real time so an
-    ; armor timer that became due during this update fires in this same pass.
-    now = Utility.GetCurrentRealTime()
-    Bool armorDue = NextArmorCheck > 0.0 && now >= NextArmorCheck
-    If armorDue
-        ; Clear the deadline before calling the armor script. That script may
-        ; trigger animation/equip activity, which must not re-enter this check.
-        NextArmorCheck = 0.0
-        MMEArmorScript.Report(MMEArmorScript.GetDiagnostic(), "timer fired")
-        MMEArmorScript.CheckPlayerArmorNow(Game.GetPlayer())
+    MMEActorPromptState.DrainRefreshRetries()
+    ; A new deadline may have elapsed during the scan.
+    If NextArmorCheck > 0.0
+        CheckDuePlayerArmor()
     EndIf
-    ; Recompute from all remaining deadlines. ScheduleNextUpdate handles work
-    ; that became overdue while a latent scan or diagnostic was running.
     ScheduleNextUpdate()
 EndEvent
+
+Function CheckDuePlayerArmor()
+    Float now = Utility.GetCurrentRealTime()
+    If NextArmorCheck > 0.0 && now >= NextArmorCheck
+        ; Clear first. Unequipping armor can schedule a new check.
+        NextArmorCheck = 0.0
+        MMELog.Diagnostic("[MMEAlert Armor Stripping] timer fired")
+        MMEArmorScript.CheckPlayerArmorNow(Game.GetPlayer())
+    EndIf
+EndFunction
 
 ; Public entry used by the stateless armor-removal facade. It only recomputes
 ; the existing shared timer and creates no additional polling registration.

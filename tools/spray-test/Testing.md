@@ -37,6 +37,8 @@ Use the player toggle to forget the spell. Do not save the QA session.
   NPC Healing Cooldown covers both healer and patient. Check the default of
   15 seconds, the 5 and 60 second limits and rejection of off-step values.
   Test a hostile crossing the stream and a second healer targeting the same ally.
+  During wind-up move the patient behind cover or beyond spell range. Confirm
+  no burst lands and the next healer can still claim the patient.
   Interrupt a cast and check that the original weapon, shield and outfit return.
 - Skill Experience is player-only. Compare 0% and 100% on injured, healthy
   and hostile targets. A miss earns nothing. Check Restoration and Destruction
@@ -130,9 +132,14 @@ that history.
 - With narrate off (default), expect a five-second fact. With narrate on, the
   first eligible hit requests a reply from the recipient. Repeat inside the
   shared narrationDelay window (15 seconds by default, 5–60 in steps of 5).
-  Check two targets and separate casts. A suppressed request can still leave
+  Check two targets, separate casts and simultaneous hits by two casters.
+  Only one forced reply should win. A suppressed request can still leave
   a fact. SkyrimNet independently controls ordinary witness and caster turns.
 - Check ordinary Healing and combat for unwanted Milk Spray text.
+- In the outcome trace, ready, contact and submit are seconds since the
+  controller started the cast. Bridge is time inside the SkyrimNet wrapper.
+  Compare the first hit and registration timestamps in SkyrimNet.log separately
+  from model and voice delivery.
 
 ## Armor and spills
 

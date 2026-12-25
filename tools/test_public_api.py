@@ -1,6 +1,7 @@
 """Exercise the shipped roster code and check the menu inventory before packaging."""
 from pathlib import Path
 from types import SimpleNamespace as NS
+import re
 import unittest
 from unittest.mock import Mock
 
@@ -125,39 +126,105 @@ class Followers(unittest.TestCase):
         api = (SCRIPTS / "MMEExtensionsAPI.psc").read_text()
         env.update(PapyrusUtil=NS(ActorArray=lambda n: [None] * n, ResizeActorArray=lambda a, n: a[:n]),
                    StorageUtil=NS(GetIntValue=lambda *args: 1),
+                   Controls=True, MMEState=NS(Milk=lambda: None),
+                   MMEActorAssignment=NS(ValidateRole=lambda who, milk: "" if who else "invalid_actor"),
+                   MMEExtensionsNative=NS(FollowerFacts=lambda who, joining: 1),
+                   MMEFollowerCompatibility=NS(Owner=lambda who, flags: {1: "mme", 5: "nff", 65: "sever"}[flags]),
                    Workers=[None] * 20, Owners=[""] * 20, Sandbox=[None] * 20, Gates=[NS(GetValueInt=lambda: 1)] * 20,
                    MovementGate=NS(GetValueInt=lambda: 1), DistanceMode=1, Expected=list(range(20)),
                    CanInvite=lambda who: "no_sight")
-        for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"), ("SlotOf", "who"),
+        for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"),
+                         ("FindSlot", "who,vacancy"), ("SlotOf", "who"),
                          ("FollowerSlot", "who"), ("FollowerCount", ""), ("Followers", ""),
                          ("Waiting", "i"), ("Working", "i"), ("Assignment", "i"), ("MovementMode", "i, allow"),
-                         ("MovementOwner", "who"), ("MovementActive", "who"), ("InviteBlock", "who")):
+                         ("OrderState", "who"), ("MovementOwner", "who"), ("MovementActive", "who"), ("InviteBlock", "who")):
             exec(translate(fn, args, manager), env)
         self.service = NS(**env)
         env["MMEActorManagerAPI"] = NS(Get=lambda: self.service)
         for fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider",
                    "IsMilkMaidFollower", "GetFollowerAssignment", "GetFollowerMovementOwner", "IsFollowerMovementActive",
-                   "GetFollowerBlockReason", "IsMilkLeaking"):
+                   "GetFollowerOrderState", "GetFollowerBlockReason", "IsMilkLeaking"):
             args = "" if fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider") else "target"
             exec(translate(fn, args, api.replace("MMEActorManager manager =", "manager =")), env)
         return NS(**env)
+
+    def test_order_slot_verifies_hints_and_finds_the_first_vacancy_in_one_pass(self):
+        api = self.public_api()
+        who = object()
+        self.roster[1].occupant = object()
+        self.roster[19].occupant = who
+        for slot in self.roster:
+            slot.GetActorRef = Mock(wraps=slot.GetActorRef)
+        api.StorageUtil.GetIntValue = lambda *_: 19
+        self.assertEqual(19, api.SlotOf(who))
+        self.assertEqual(1, sum(slot.GetActorRef.call_count for slot in self.roster))
+        for hint in (1, 0, -1, 20):
+            api.StorageUtil.GetIntValue = lambda *_: hint
+            self.assertEqual(19, api.FollowerSlot(who))
+        self.assertEqual(2, api.SlotOf(None))
+        for slot in self.roster:
+            slot.GetActorRef.reset_mock()
+        vacancy = [0]
+        self.assertEqual(0, api.FindSlot(object(), vacancy))
+        self.assertEqual([2], vacancy)
+        self.assertEqual([0] + [1] * 19, [slot.GetActorRef.call_count for slot in self.roster])
+
+    def test_invitations_still_reject_duplicates_full_rosters_and_external_owners(self):
+        self.public_api()
+        env = self.env
+        source = (SCRIPTS / "MMEActorManager.psc").read_text()
+        source = source.replace("Keyword npc =", "Actor npc =").replace(" as Keyword", "")
+        env.update(Controls=True, MMEAlertsController=NS(IsExtensionsEnabled=lambda: True),
+                   MMEState=NS(Milk=lambda: None), MMEActorAssignment=NS(ValidateRole=lambda *_: ""),
+                   Game=NS(GetFormFromFile=lambda *_: object()), OrderFacts=lambda *_: 1, DutyBlock=lambda *_: "",
+                   MMEFollowerCompatibility=NS(Owner=lambda *_: "mme", PauseReason=lambda *_: ""),
+                   MMEArmorScript=NS(HasDeviousHeavyBondage=lambda who: False))
+        exec(translate("CheckInvitation", "who,dialogue,member,vacancy", source), env)
+        exec(translate("CanInvite", "who,dialogue=False", source), env)
+        invite = env["CanInvite"]
+        who = NS(Is3DLoaded=lambda: True, HasKeyword=lambda _: True)
+        self.roster[19].occupant = who
+        self.assertEqual("already_following", invite(who))
+        for slot in self.roster[1:]:
+            slot.occupant = object()
+        self.assertEqual("full", invite(who))
+        self.roster[19].occupant = None
+        self.assertEqual("", invite(who))
+        env["MMEFollowerCompatibility"].Owner = lambda *_: "nff"
+        self.assertEqual("external", invite(who))
+
+    def test_stale_vacancy_never_displaces_another_maid(self):
+        api = self.public_api()
+        who, other = object(), object()
+        vacancy = [0]
+        self.assertEqual(0, api.FindSlot(who, vacancy))
+        self.roster[vacancy[0]].occupant = other
+        self.env.update(OrderFacts=lambda *_: 1, DutyBlock=lambda *_: "")
+        source = (SCRIPTS / "MMEActorManager.psc").read_text()
+        exec(translate("ClaimSlot", "who,rev,dialogue,i", source), self.env)
+        for slot in (vacancy[0], -1, len(self.roster)):
+            self.assertEqual("stale", self.env["ClaimSlot"](who, 1, False, slot))
+        self.assertIs(other, self.roster[vacancy[0]].occupant)
 
     def test_first_duty_claims_once_and_only_announces_success(self):
         source = (SCRIPTS / "MMEActorManager.psc").read_text()
         code = translate("AssignOrder", "who, stay, work, rev, clicked, rosterOrder", source)
         code = code.replace("rosterOrder):", "rosterOrder):\n    global Writing, DialogueActor")
+        self.roster[1].occupant = object()
         for outcome in ("working", "waiting", "stale", "unavailable"):
             for dialogue in (True, False):
                 with self.subTest(outcome=outcome, dialogue=dialogue):
                     who = Mock()
                     calls = Mock()
+                    calls.storage.GetIntValue.return_value = 0
                     env = dict(Ready=True, Writing=False, Revision=1, DialogueActor=None, Controls=True,
                                Utility=NS(GetCurrentRealTime=lambda: 1), ResetTiming=calls.reset,
-                               SlotOf=lambda actor: 0 if actor else 2, CanInvite=lambda actor: "",
+                               Slots=self.roster, CheckInvitation=Mock(return_value=""),
                                ClaimSlot=Mock(return_value=""), ApplyDuty=Mock(return_value=outcome),
                                StorageUtil=calls.storage, ReleaseSlot=calls.release, PublishOrder=calls.publish,
-                               Owners=["", "", "mme"], Assignment=lambda i: outcome, Wake=calls.wake,
+                               Owners=["", "", "mme"], Assignment=lambda i: outcome, QueueTick=calls.wake,
                                MMESkyrimNetVoiceControls=calls.poses, MMEOrderFeedback=calls.feedback)
+                    exec(translate("FindSlot", "who,vacancy", source), env)
                     exec(code, env)
                     work = outcome == "working"
                     clicked = 0 if dialogue else -1
@@ -166,6 +233,7 @@ class Followers(unittest.TestCase):
                     pending = dialogue and outcome in ("working", "waiting")
                     self.assertIs(env["DialogueActor"], who if pending else None)
                     self.assertFalse(env["Writing"])
+                    env["CheckInvitation"].assert_called_once_with(who, False, 0, 2)
                     env["ClaimSlot"].assert_called_once_with(who, 1, False, 2)
                     env["ApplyDuty"].assert_called_once_with(2, who, True, 1, dialogue, work, True)
                     if outcome in ("working", "waiting"):
@@ -204,6 +272,57 @@ class Followers(unittest.TestCase):
         self.assertEqual(api.GetFollowerAssignment(a), "wait")
         self.roster[2].occupant = None
         self.assertEqual(api.GetFollowerAssignment(a), "none")
+
+    def test_order_state_waits_for_both_sides_of_an_ownership_handoff(self):
+        api = self.public_api()
+        who = object()
+        self.roster[2].occupant = who
+        api.Owners[2] = "mme"
+        self.service.OrderState = Mock(wraps=self.service.OrderState)
+        self.assertEqual("follow", api.GetFollowerOrderState(who))
+        self.service.OrderState.assert_called_once_with(who)
+        api.Sandbox[2] = api.Expected[2]
+        self.assertEqual("wait", api.GetFollowerOrderState(who))
+        api.Workers[2] = who
+        self.assertEqual("work", api.GetFollowerOrderState(who))
+        for provider, flags in (("nff", 5), ("sever", 65)):
+            with self.subTest(provider=provider):
+                api.MMEExtensionsNative.FollowerFacts = lambda *_: flags
+                self.assertEqual("external", api.GetFollowerOrderState(who))
+                api.Owners[2] = provider
+                self.assertEqual("external", api.GetFollowerOrderState(who))
+                api.MMEExtensionsNative.FollowerFacts = lambda *_: 1
+                self.assertEqual("external", api.GetFollowerOrderState(who))
+                api.Owners[2] = "mme"
+                self.assertEqual("work", api.GetFollowerOrderState(who))
+
+    def test_order_state_hides_invalid_reads_and_checks_unassigned_actors(self):
+        api = self.public_api()
+        who = object()
+        self.assertEqual("none", api.GetFollowerOrderState(who))
+        api.MMEExtensionsNative.FollowerFacts = lambda *_: 5
+        self.assertEqual("external", api.GetFollowerOrderState(who))
+        self.assertEqual("", api.GetFollowerOrderState(None))
+        self.roster[1].occupant = who
+        api.Owners[1] = "mme"
+        self.env["Writing"] = True
+        self.assertEqual("", api.GetFollowerOrderState(who))
+        self.env["Writing"] = False
+        self.env["SlotOf"] = lambda actor: -1
+        self.assertEqual("", api.GetFollowerOrderState(who))
+        self.env["SlotOf"] = api.SlotOf
+
+        def changed(*_):
+            self.env["Revision"] += 1
+            return 1
+
+        api.MMEExtensionsNative.FollowerFacts = changed
+        self.assertEqual("", api.GetFollowerOrderState(who))
+        api.MMEExtensionsNative.FollowerFacts = lambda *_: 1
+        self.service.Controls = False
+        self.assertEqual("", api.GetFollowerOrderState(who))
+        self.service = None
+        self.assertEqual("", api.GetFollowerOrderState(who))
 
     def test_public_snapshot_and_movement(self):
         api = self.public_api()
@@ -276,7 +395,7 @@ class Followers(unittest.TestCase):
         npc.SendModEvent = receive
         env.update(MMESkyrimNetVoiceControls=Mock(), MMEOrderFeedback=NS(Report=lambda *args:None), MMEExtensionsNative=NS(ReleaseFollowerOutfit=lambda actor: None),
                    ShutdownPending=False, Controls=True, Utility=NS(GetCurrentRealTime=lambda: 1.0),
-                   ResetTiming=lambda: None, Wake=lambda: None, CanInvite=lambda *args: "",
+                   ResetTiming=lambda: None, QueueTick=lambda: None, CheckInvitation=lambda *args: "",
                    Bind=lambda *args: "stale", ReleaseSlot=lambda *args: "release_failed")
         source = (SCRIPTS / "MMEActorManager.psc").read_text()
         for fn, args in (("NotifyDismissed", "who,reason,slot"), ("RecordOwner", "i,who,owner,rev"),
@@ -352,6 +471,91 @@ class Followers(unittest.TestCase):
         self.assertTrue(show(42, 42))
         self.assertFalse(show(42, 17))
         self.assertFalse(show(42, 0))
+
+    def movement_tick(self):
+        env = self.env
+        actor = NS(Is3DLoaded=lambda: True, GetCurrentPackage=lambda: "follow",
+                   GetPositionX=lambda: 0, GetPositionY=lambda: 0, GetDistance=lambda _: 300)
+        self.roster[1].occupant = actor
+        env.update(ShutdownPending=False, DialogueActor=None, TimedActor=actor, TimedSlot=1,
+                   RosterPending=False, Refreshing=False, StartX=0, StartY=0, Expected=[None, "follow"],
+                   Workers=[None, None], Issued=100, IssuedActive=20, PackageAt=-1, FirstMotion=-1,
+                   MMEAlertsController=NS(IsExtensionsEnabled=lambda: True), MMEState=NS(Milk=lambda: None),
+                   MMEExtensionsNative=NS(GetMovementSlapSession=lambda: 1),
+                   MMELog=NS(ActiveTime=lambda: 20.25, Elapsed=lambda *_: 0.1),
+                   StorageUtil=NS(GetIntValue=lambda *_: 1), Game=NS(GetPlayer=lambda: None),
+                   Utility=NS(GetCurrentRealTime=lambda: 130), RegisterForSingleUpdate=Mock(),
+                   Reconcile=Mock(return_value=False))
+        source = (SCRIPTS / "MMEActorManager.psc").read_text()
+        source = re.sub(r"(?m)^( +)Trace\(.*\)$", r"\1pass", source)
+        source = source.replace("Event CombatChanged(", "Function CombatChanged(").replace("EndEvent", "EndFunction")
+        source = source.replace("Package observed", "Actor observed").replace("Session as String", "str(Session)")
+        for name, args in (("QueueTick", ""), ("CombatChanged", "eventName, detail, value, sender"),
+                           ("Wake", ""), ("ObservePackage", "who, observed"), ("Sample", ""), ("Tick", "")):
+            code = translate(name, args, source)
+            fields = "RosterPending, TimedActor, PackageAt, FirstMotion, DialogueActor, WorkScanning, RetryWork"
+            exec(code.replace("):\n", "):\n    global " + fields + "\n", 1), env)
+        return env
+
+    def test_pause_does_not_timeout_movement_or_force_a_sweep(self):
+        env = self.movement_tick()
+        env["Tick"]()
+        self.assertEqual(0.25, env["PackageAt"])
+        env["Reconcile"].assert_not_called()
+        env["RegisterForSingleUpdate"].assert_called_once_with(0.12)
+        env["TimedActor"].GetPositionX = lambda: 12
+        env["MMELog"].ActiveTime = lambda: 20.5
+        env["Tick"]()
+        self.assertEqual(0.5, env["FirstMotion"])
+        self.assertIsNone(env["TimedActor"])
+        env["RegisterForSingleUpdate"].assert_called_with(10.0)
+
+    def test_combat_interrupts_sampling_and_coalesces_repeated_events(self):
+        env = self.movement_tick()
+        for _ in range(3):
+            env["CombatChanged"]("", "", 0, None)
+        env["RegisterForSingleUpdate"].assert_called_once_with(0.12)
+        env["Tick"]()
+        env["Reconcile"].assert_called_once_with(1, env["TimedActor"], None)
+        self.assertFalse(env["RosterPending"])
+        env["Tick"]()
+        env["Reconcile"].assert_called_once()
+
+    def test_alias_wake_during_a_sweep_queues_one_more_check(self):
+        env = self.movement_tick()
+
+        def changed(*_):
+            env["Wake"]()
+            env["Reconcile"].side_effect = None
+            return False
+
+        env["Reconcile"].side_effect = changed
+        env["Wake"]()
+        env["Tick"]()
+        self.assertTrue(env["RosterPending"])
+        env["Tick"]()
+        self.assertFalse(env["RosterPending"])
+        env["Tick"]()
+        self.assertEqual(2, env["Reconcile"].call_count)
+
+    def test_three_active_seconds_still_end_sampling(self):
+        env = self.movement_tick()
+        env["MMELog"].ActiveTime = lambda: 23.0
+        env["Tick"]()
+        self.assertIsNone(env["TimedActor"])
+        self.assertEqual(-1, env["FirstMotion"])
+        env["RegisterForSingleUpdate"].assert_called_once_with(10.0)
+
+    def test_handoff_detected_during_sample_runs_the_roster_now(self):
+        env = self.movement_tick()
+        env["TimedActor"].GetCurrentPackage = lambda: "other"
+        env["MMEExtensionsNative"].FollowerFacts = lambda *_: 0
+        gate = Mock()
+        env.update(Owners=[None, "mme"], Gates=[None, gate],
+                   MMEFollowerCompatibility=NS(Owner=lambda *_: "external"))
+        env["Tick"]()
+        gate.SetValue.assert_called_once_with(0)
+        env["Reconcile"].assert_called_once_with(1, env["TimedActor"], None)
 
 
 class FieldOrders(unittest.TestCase):

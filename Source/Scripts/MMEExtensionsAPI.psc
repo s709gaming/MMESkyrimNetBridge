@@ -567,15 +567,7 @@ String Function GetFollowerOrderState(Actor target) Global
     If !manager || !manager.Controls || MMEActorAssignment.ValidateRole(target, MMEState.Milk()) != ""
         Return ""
     EndIf
-    Int index = manager.FollowerSlot(target)
-    If index < 0
-        Return ""
-    ElseIf MMEFollowerCompatibility.Owner(target, MMEExtensionsNative.FollowerFacts(target, False)) != "mme"
-        Return "external"
-    ElseIf index > 0
-        Return manager.Assignment(index)
-    EndIf
-    Return "none"
+    Return manager.OrderState(target)
 EndFunction
 
 ; Confirm one order with a fresh stamp. Use None for collect_all (gold) or collect_all_milk (carried bottles).

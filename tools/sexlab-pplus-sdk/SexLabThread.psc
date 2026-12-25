@@ -1,5 +1,8 @@
 Scriptname SexLabThread extends Quest
 
+Int Function GetStatus()
+EndFunction
+
 Int Function GetThreadID()
 EndFunction
 

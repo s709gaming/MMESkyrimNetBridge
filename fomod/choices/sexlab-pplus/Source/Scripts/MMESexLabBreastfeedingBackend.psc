@@ -94,7 +94,7 @@ Bool Function IsBreastfeedingThread(MilkQUEST milkController, sslThreadControlle
         Return False
     EndIf
     SexLabThread thread = milkController.SexLab.GetThread(threadID)
-    If thread == None
+    If !thread || thread.GetStatus() <= 1
         Return False
     EndIf
     String sceneID = thread.GetActiveScene()
@@ -106,7 +106,7 @@ Function EndOwnedScene(MilkQUEST milkController, Int threadID) Global
         Return
     EndIf
     SexLabThread thread = milkController.SexLab.GetThread(threadID)
-    If thread != None
+    If thread && thread.GetStatus() > 1
         thread.StopAnimation()
     EndIf
 EndFunction
@@ -147,7 +147,10 @@ Int Function StartPatron(MilkQUEST milk, Actor[] pair, String hookName) Global
     If !choices || choices.Length == 0
         Return -1
     EndIf
-    SexLabThread thread = milk.SexLab.StartSceneEx(pair, choices, None, "-Aggressive,-Forced", None, 1, hookName)
+    ; P+ searches this list for each actor. One blank slot matches neither
+    ; participant and avoids a search on an empty array.
+    Actor[] noVictims = new Actor[1]
+    SexLabThread thread = milk.SexLab.StartSceneExA(pair, choices, noVictims, "-Aggressive,-Forced", None, 1, hookName)
     If thread
         Return thread.GetThreadID()
     EndIf
@@ -159,7 +162,8 @@ Bool Function OwnsPatron(MilkQUEST milk, Int id, Actor first, Actor second) Glob
         Return False
     EndIf
     SexLabThread thread = milk.SexLab.GetThread(id)
-    If !thread
+    ; P+ keeps idle slots after their native scene has closed.
+    If !thread || thread.GetStatus() <= 1
         Return False
     EndIf
     Actor[] pair = thread.GetPositions()

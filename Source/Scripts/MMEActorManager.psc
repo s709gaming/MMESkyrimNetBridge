@@ -32,6 +32,7 @@ String[] Paused
 GlobalVariable DialogueGate
 GlobalVariable MovementGate
 Bool Updating
+Bool RosterPending
 Bool Writing
 Bool Refreshing
 Bool ShutdownPending
@@ -49,6 +50,7 @@ Float LastSweep
 Actor TimedActor
 Int TimedSlot
 Float Issued
+Float IssuedActive
 Float PackageAt
 Float FirstMotion
 Float StartX
@@ -91,6 +93,7 @@ Function Recover()
     EndIf
     Refreshing = True
     Updating = False
+    RosterPending = False
     WorkScanning = False
     RetryWork = 0.0
     Paying = False
@@ -278,7 +281,7 @@ Bool Function SetDistance(Int index)
     EndIf
     Writing = False
     Trace("distance=" + DistanceName())
-    Wake()
+    QueueTick()
     Return True
 EndFunction
 
@@ -296,7 +299,7 @@ Function SyncMaster()
         DismissAll(Revision)
     Else
         ShutdownPending = False
-        Wake()
+        QueueTick()
     EndIf
 EndFunction
 
@@ -404,10 +407,26 @@ Int Function Count()
 EndFunction
 
 Int Function SlotOf(Actor who)
+    ; Passing None here compiles to an invalid array cast.
+    Int[] vacancy = new Int[1]
+    Return FindSlot(who, vacancy)
+EndFunction
+
+; A stored slot is only a hint. Invitations also need the first vacancy.
+Int Function FindSlot(Actor who, Int[] vacancy)
+    If Ready && who
+        Int hint = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
+        If hint > 0 && hint < Slots.Length && Slots[hint].GetActorRef() == who
+            Return hint
+        EndIf
+    EndIf
     Int i = 1
     While Ready && i < Slots.Length
-        If Slots[i].GetActorRef() == who
+        Actor member = Slots[i].GetActorRef()
+        If member == who
             Return i
+        ElseIf !member && !vacancy[0]
+            vacancy[0] = i
         EndIf
         i += 1
     EndWhile
@@ -424,11 +443,7 @@ Int Function FollowerSlot(Actor who)
     If !who || !CanReadRoster(rev)
         Return -1
     EndIf
-    ; Dashboard rows can reuse a verified hint instead of scanning every alias.
-    Int slot = StorageUtil.GetIntValue(who, "MMEExt.FollowSlot", 0)
-    If slot < 1 || slot >= Slots.Length || Slots[slot].GetActorRef() != who
-        slot = SlotOf(who)
-    EndIf
+    Int slot = SlotOf(who)
     If !CanReadRoster(rev)
         Return -1
     EndIf
@@ -508,6 +523,12 @@ String Function InviteBlock(Actor who)
 EndFunction
 
 String Function CanInvite(Actor who, Bool dialogue = False)
+    Int[] vacancy = new Int[1]
+    Int member = FindSlot(who, vacancy)
+    Return CheckInvitation(who, dialogue, member, vacancy[0])
+EndFunction
+
+String Function CheckInvitation(Actor who, Bool dialogue, Int member, Int vacancy)
     If !Ready || !Controls || !MMEAlertsController.IsExtensionsEnabled()
         Return "disabled"
     EndIf
@@ -521,7 +542,7 @@ String Function CanInvite(Actor who, Bool dialogue = False)
         Return "invalid_actor"
     ElseIf !who.Is3DLoaded()
         Return "unloaded"
-    ElseIf SlotOf(who) > 0
+    ElseIf member > 0
         Return "already_following"
     EndIf
     Int facts = OrderFacts(who, !dialogue)
@@ -538,7 +559,7 @@ String Function CanInvite(Actor who, Bool dialogue = False)
     If reason != ""
         Trace("invite blocked actor=" + who + " reason=" + reason)
         Return "busy_actor"
-    ElseIf SlotOf(None) == 0
+    ElseIf vacancy == 0
         Return "full"
     EndIf
     Return ""
@@ -556,6 +577,26 @@ String Function Assignment(Int i)
         Return "wait"
     EndIf
     Return "follow"
+EndFunction
+
+String Function OrderState(Actor who)
+    Int rev = Revision
+    If !who || !CanReadRoster(rev)
+        Return ""
+    EndIf
+    Int i = SlotOf(who)
+    String provider = MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False))
+    String result = "none"
+    ; An outside framework can release the actor before our next package update.
+    If provider != "mme" || (i > 0 && Owners[i] != "mme")
+        result = "external"
+    ElseIf i > 0
+        result = Assignment(i)
+    EndIf
+    If i < 0 || !CanReadRoster(rev)
+        Return ""
+    EndIf
+    Return result
 EndFunction
 
 Int Function MovementMode(Int i, Bool allow)
@@ -603,7 +644,8 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     Writing = True
     Float started = Utility.GetCurrentRealTime()
     ResetTiming()
-    Int i = SlotOf(who)
+    Int[] vacancy = new Int[1]
+    Int i = FindSlot(who, vacancy)
     ; Work and Wait can be a Maid's first order. Resume never recruits her.
     Bool dialogue = clicked >= 0.0
     Bool joining = !i && stay && (rosterOrder || dialogue)
@@ -612,14 +654,13 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
     EndIf
     String result = ""
     If joining
-        result = CanInvite(who)
+        result = CheckInvitation(who, False, i, vacancy[0])
         If result == ""
-            i = SlotOf(None)
+            i = vacancy[0]
             result = ClaimSlot(who, rev, False, i)
         EndIf
         If result == ""
-            ; ClaimSlot just checked the Maid and movement owner. Keep Follow off.
-            ; Keep her at the conversation until she finishes her reply.
+            ; Skip Follow so she stays for her reply.
             result = ApplyDuty(i, who, True, rev, dialogue, work, True)
             If result == "waiting" || result == "working"
                 StorageUtil.SetIntValue(who, "MMEExt.FollowSlot", i)
@@ -651,7 +692,7 @@ String Function AssignOrder(Actor who, Bool stay, Bool work, Int rev, Float clic
         MMEOrderFeedback.Report(who, result)
     EndIf
     Trace("assignment actor=" + who + " slot=" + i + " result=" + result + " dialogue=" + dialogue + " joining=" + joining + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
-    Wake()
+    QueueTick()
     Return result
 EndFunction
 
@@ -880,10 +921,12 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool dialogue = False, F
         result = ReleaseSlot(slot, who, "order")
     Else
         MMESkyrimNetVoiceControls.YieldFullnessPose(who)
-        result = CanInvite(who, dialogue)
+        Int[] vacancy = new Int[1]
+        Int member = FindSlot(who, vacancy)
+        result = CheckInvitation(who, dialogue, member, vacancy[0])
         LastCheck = Utility.GetCurrentRealTime() - started
         If result == ""
-            slot = SlotOf(None)
+            slot = vacancy[0]
             result = Bind(who, rev, started, dialogue, slot)
             If result == "following"
                 owner = Owners[slot]
@@ -912,7 +955,7 @@ String Function Order(Actor who, Bool dismiss, Int rev, Bool dialogue = False, F
     MMEOrderFeedback.Report(who, result)
     Trace("order actor=" + who + " result=" + result + " elapsedSeconds=" + elapsed + " slow=" + MMEActorAssignment.Slow(elapsed, 0.5))
     If ShutdownPending || result == "following"
-        Wake()
+        QueueTick()
     EndIf
     Return result
 EndFunction
@@ -926,6 +969,10 @@ String Function ClaimSlot(Actor who, Int rev, Bool dialogue, Int i)
     String blocked = DutyBlock(who, facts, !dialogue)
     If blocked != ""
         Return blocked
+    EndIf
+    ; A vacancy can change while scene checks run. Never replace another Maid.
+    If !Ready || Revision != rev || i < 1 || i >= Slots.Length || Slots[i].GetActorRef()
+        Return "stale"
     EndIf
     ; Keep movement off until the assignment is safe.
     Gates[i].SetValue(0)
@@ -984,6 +1031,7 @@ Function StartMovement(Int i, Actor who)
     StartX = who.GetPositionX()
     StartY = who.GetPositionY()
     Issued = Utility.GetCurrentRealTime()
+    IssuedActive = MMELog.ActiveTime()
     TimedActor = who
     Paused[i] = ""
     Gates[i].SetValue(MovementMode(i, True))
@@ -992,7 +1040,7 @@ EndFunction
 
 Event OnMenuClose(String menuName)
     If menuName == "Dialogue Menu" && DialogueActor
-        Wake()
+        QueueTick()
     EndIf
 EndEvent
 
@@ -1019,7 +1067,7 @@ String Function ReleaseSlot(Int i, Actor who, String reason)
     If Slots[i].GetActorRef()
         Protect(i, Slots[i].GetActorRef())
         Alarm(who, "release failed slot " + i)
-        Wake()
+        QueueTick()
         Return "release_failed"
     EndIf
     Package releasedPackage = Expected[i]
@@ -1055,7 +1103,7 @@ EndFunction
 String Function DismissAll(Int rev)
     If !Ready || Writing || Revision != rev
         If ShutdownPending
-            Wake()
+            QueueTick()
         EndIf
         Return "stale"
     EndIf
@@ -1116,9 +1164,9 @@ Function ObservePackage(Actor who, Package observed)
     If !who || TimedActor != who || PackageAt >= 0.0 || observed != Expected[TimedSlot]
         Return
     EndIf
-    Float seen = Utility.GetCurrentRealTime()
-    If who.GetCurrentPackage() == observed && TimedActor == who && PackageAt < 0.0 && seen >= Issued
-        PackageAt = seen - Issued
+    Float seen = MMELog.ActiveTime()
+    If who.GetCurrentPackage() == observed && TimedActor == who && PackageAt < 0.0 && seen >= IssuedActive
+        PackageAt = seen - IssuedActive
         Trace("package actor=" + who + " elapsedSeconds=" + PackageAt + " slow=" + MMEActorAssignment.Slow(PackageAt, 0.75))
     EndIf
 EndFunction
@@ -1137,7 +1185,7 @@ Bool Function Sample()
     ObservePackage(who, observed)
     Float dx = who.GetPositionX() - StartX
     Float dy = who.GetPositionY() - StartY
-    Float elapsed = Utility.GetCurrentRealTime() - orderTime
+    Float elapsed = MMELog.ActiveTime() - IssuedActive
     If TimedActor != who || Issued != orderTime
         Return TimedActor != None
     EndIf
@@ -1176,12 +1224,18 @@ Function Activity(Actor who, Bool starting)
 EndFunction
 
 Event CombatChanged(String eventName, String detail, Float value, Form sender)
-    If Ready && !Updating && Count()
-        Wake()
-    EndIf
+    Wake()
 EndEvent
 
+; Alias, combat and ownership changes take priority over movement samples.
 Function Wake()
+    If Ready && !RosterPending
+        RosterPending = True
+        QueueTick()
+    EndIf
+EndFunction
+
+Function QueueTick()
     If Ready
         RegisterForSingleUpdate(0.12)
     EndIf
@@ -1192,7 +1246,7 @@ Event OnUpdate()
         Return
     EndIf
     If Updating
-        Wake()
+        QueueTick()
         Return
     EndIf
     Updating = True
@@ -1202,7 +1256,7 @@ EndEvent
 
 Function Tick()
     If Writing
-        Wake()
+        QueueTick()
         Return
     EndIf
     If ShutdownPending || !MMEAlertsController.IsExtensionsEnabled()
@@ -1224,22 +1278,23 @@ Function Tick()
             If slot && Paused[slot] == "dialogue"
                 ; Prioritize the speaker before checking the rest of the roster.
                 Reconcile(slot, speaker, MMEState.Milk())
-                If TimedActor
-                    Wake()
+                If TimedActor && !RosterPending
+                    QueueTick()
                     Return
                 EndIf
             EndIf
         EndIf
     EndIf
-    If TimedActor && Sample()
-        Wake()
+    If TimedActor && Sample() && !RosterPending
+        QueueTick()
         Return
     EndIf
+    RosterPending = False
     Int i = 1
     Float sweepStart = Utility.GetCurrentRealTime()
     Float sweepActive = MMELog.ActiveTime()
     Int sweepSession = MMEExtensionsNative.GetMovementSlapSession()
-    Bool active = False
+    Int active = 0
     Bool pausedActor = False
     CheckSoon = False
     Bool onDuty = False
@@ -1247,7 +1302,7 @@ Function Tick()
     While i < Slots.Length && Ready
         Actor who = Slots[i].GetActorRef()
         If who
-            active = True
+            active += 1
             If Reconcile(i, who, milk)
                 pausedActor = True
             ElseIf Workers[i] && Owners[i] == "mme"
@@ -1257,7 +1312,7 @@ Function Tick()
         i += 1
     EndWhile
     LastSweep = MMELog.Elapsed(sweepStart, sweepActive, sweepSession)
-    If active && LastSweep > 1.0 && LastSweep > Count() * 0.6
+    If active && LastSweep > 1.0 && LastSweep > active * 0.6
         Trace("slow roster check seconds=" + LastSweep)
     EndIf
     If onDuty && !WorkScanning && sweepStart >= RetryWork
@@ -1267,8 +1322,8 @@ Function Tick()
             SendModEvent("MMEExt_CheckWork", Session as String)
         EndIf
     EndIf
-    If TimedActor || DialogueActor || ShutdownPending
-        Wake()
+    If TimedActor || DialogueActor || ShutdownPending || RosterPending
+        QueueTick()
     ElseIf pausedActor || CheckSoon
         RegisterForSingleUpdate(1.0)
     ElseIf active
@@ -1384,7 +1439,8 @@ String Function Status(Actor who)
     Int rev = Revision
     String result = "stage=checked|stamp=" + Stamp() + "|controls=" + Controls + "|essentialFollowers=" + EssentialFollowers + "|followDistance=" + DistanceName() + "|capacity=" + Capacity() + "|count=" + Count()
     If who
-        Int i = SlotOf(who)
+        Int[] vacancy = new Int[1]
+        Int i = FindSlot(who, vacancy)
         result += "|id=" + who.GetFormID() + "|slot=" + i + "|loaded=" + who.Is3DLoaded() + "|teammate=" + who.IsPlayerTeammate()
         result += "|essential=" + who.IsEssential() + "|gold=" + who.GetItemCount(Game.GetForm(0xF)) + "|earnings=" + MMEFieldOrders.Earnings(who)
         If i > 0
@@ -1416,7 +1472,7 @@ String Function Status(Actor who)
                 EndIf
             EndIf
         Else
-            result += "|movementOwner=" + MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) + "|assignment=none|blocked=" + CanInvite(who)
+            result += "|movementOwner=" + MMEFollowerCompatibility.Owner(who, MMEExtensionsNative.FollowerFacts(who, False)) + "|assignment=none|blocked=" + CheckInvitation(who, False, i, vacancy[0])
         EndIf
     Else
         Int j = 1
@@ -1746,10 +1802,11 @@ EndFunction
 
 ; Only the dashboard magnet changes her orders. Check capacity before moving her.
 String Function TravelOrder(Actor who, Int rev, Bool follow)
-    Int slot = SlotOf(who)
+    Int[] vacancy = new Int[1]
+    Int slot = FindSlot(who, vacancy)
     Bool joining = follow && !slot
     If joining
-        slot = SlotOf(None)
+        slot = vacancy[0]
         If !slot
             Return "full"
         EndIf
@@ -1808,7 +1865,7 @@ String Function TravelOrder(Actor who, Int rev, Bool follow)
         PublishOrder(slot, who, "mme")
         who.SendModEvent("MMEExtensions_AssignmentChanged", "follow", slot)
     EndIf
-    Wake()
+    QueueTick()
     Trace("summoned actor=" + who + " slot=" + slot + " follow=" + follow + " result=" + result)
     If arrived
         MMEOrderFeedback.Report(who, "teleported")

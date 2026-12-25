@@ -47,7 +47,7 @@ player = replace(player,'    MMEAlertsSkyrimNet.SendMilkmaidCreated(candidate)',
 player = replace(player,'    Float afterArmor = 0.0','    MMESprayRoster.Observe(nearbyActors)\n    Float afterArmor = 0.0')
 (out/'MMEAlertsController.psc').write_text(player,encoding='utf-8')
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
-draw = ['Function DrawSpray()', '    MMESpraySettings.Reach(MMESpraySettings.Read(1))', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
+draw = ['Function DrawSpray()', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
 # Append stable keys, but place the controls beside their related options.
 for i in [0,18,19,1,2,3,4,5,6,7,17,8,20,21,9,10,11,12,13,14,15,16]:
     key,label,d,lo,hi,step,unit,helptext = rows[i]

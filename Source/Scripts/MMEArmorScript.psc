@@ -430,38 +430,12 @@ Float Function GetArmorThresholdForCategory(Int armorCategory) Global
     Return 12.0
 EndFunction
 
-; =============================================================================
-; MME armor registries (source of truth)
-; -----------------------------------------------------------------------------
-; MME stores three display-name registries directly on MilkQUEST:
-;   String[] MilkingEquipment
-;   String[] BasicLivingArmor
-;   String[] ParasiteLivingArmor
-; Each array is created with 10 entries; unused slots hold "Empty". MME matches
-; an equipped cuirass by Armor.GetName() against these arrays with .Find()
-; (see MME source: 00_Core/Scripts/Source/MilkQUEST.psc, MME_CheckForSpriggan.psc,
-; MilkAMPLAScr.psc, MilkAMPurgeScr.psc). MilkAMPLAScr.psc is the AM Parasite
-; Living Armor spell: it adds/removes the worn armor's name in
-; ParasiteLivingArmor directly.
-; Extensions reads MME's live arrays (never a mirror) so AM registrations work
-; automatically. Because cross-script access can surface None/garbage, every
-; lookup also verifies the returned index: index >= 0 AND entries[index] equals
-; the searched name. "Empty"/"empty"/blank/None always mean no match.
-; =============================================================================
-; Framework-neutral overflow gate: protects MME's milking/living/special armor.
+; Use MilkQUEST's live display names so new AM and player registrations count.
 Bool Function IsSpecialMMEArmor(MilkQUEST milkController, Armor slotArmor) Global
-    ; User-added MilkingEquipment entries are protected just like MME's native
-    ; armor.
     Return GetMMEArmorProtectionReason(milkController, slotArmor) != ""
 EndFunction
 
-; Returns a stable diagnostic reason for the first applicable MME protection.
-; MME's arrays intentionally use display-name identity. Empty names and MME's
-; "Empty" sentinel are never
-; armor identities and must not match malformed or unused array entries.
-; `source`/`wearer` are forensic labels only: they tag the Papyrus log with the
-; caller path (drink/poll/equip) and the actor being evaluated, without
-; changing the decision.
+; Verify the matched entry. Blank names and MME's "Empty" slots never protect armor.
 String Function GetMMEArmorProtectionReason(MilkQUEST milkController, Armor slotArmor, String source = "unknown", Actor wearer = None) Global
     Return ResolveArmorProtectionReason(milkController, slotArmor, source, wearer, True)
 EndFunction
@@ -536,10 +510,10 @@ Bool Function GetArmorLookupDiagnostic() Global
     Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
-; Save-compatibility shim for suspended stacks created by earlier builds. New
-; MME registry code never passes a MilkQUEST array through this parameter.
+; Older saves may still be running this lookup. Comparing an array to None
+; emits a cast that the Papyrus VM rejects.
 Int Function FindArmorNameSafe(String armorName, String[] entries) Global
-    If entries == None || armorName == "" || armorName == "Empty" || armorName == "empty"
+    If !entries || armorName == "" || armorName == "Empty" || armorName == "empty"
         Return -1
     EndIf
     Int index = entries.Find(armorName)

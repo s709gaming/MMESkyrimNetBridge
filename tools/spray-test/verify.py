@@ -161,6 +161,8 @@ settings = (gen/'MMESpraySettings.psc').read_text()
 assert 'Pages[5] = "Milk Spray"' in page
 assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption("Friendly Flinching"')==1
+assert 'MMESpraySettings.Reach(' not in page
+assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
 for i in range(22):
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
@@ -222,7 +224,21 @@ stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
 assert 'options.Length != 22' in control and 'now + options[16]' in control
-assert 'StartLoop()' in control and 'Sound.StopInstance(loopID)' in stop
+assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
+assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
+assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
+assert 'stream.Recover()' in settings and 'MMESprayRoster.Control(p)' in settings
+assist = control.split('Function Assist()')[1].split('EndFunction')[0]
+assert assist.index('pendingSession != MMEExtensionsNative.GetMovementSlapSession()') < assist.index('MMESprayAssist.Pick')
+assert 'UnregisterForUpdate()' in control.split('Function CancelSpray()')[1].split('EndFunction')[0]
+assert control.index('Utility.Wait(0.38)') < control.index('!ReadyToCast()') < control.index('PO3_SKSEFunctions.CastEx(')
+assert 'MMESprayAssist.Wounded(owner,patient,' in control
+claim = control.split('Function ClaimVoice(')[1].split('EndFunction')[0]
+assert claim.index('IntListAdd') < claim.index('GetFloatValue') < claim.index('SetFloatValue') < claim.index('IntListRemove')
+assert claim.index('SetFloatValue') < claim.index('narrateAt = untilTime')
+assert 'IntListClear(None,"MME.Spray.VoiceClaim")' in settings
+assert '&& ClaimVoice(now)' in control
+assert control.index('submitted = Utility.GetCurrentRealTime()') < control.index('MMEAlertsSkyrimNet.SprayOutcome(') < control.index('Float returned = Utility.GetCurrentRealTime()')
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
 assert 'options[15] && now >= narrateAt' in control and 'target.IsChild()' in control
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control

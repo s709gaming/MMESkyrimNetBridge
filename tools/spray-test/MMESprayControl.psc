@@ -25,6 +25,7 @@ Bool sounds
 Bool notify
 Int cooldown
 Int loopID = -1
+Int castSession = -1
 Bool loopAlarm
 Float narrateAt
 Float noticeAt
@@ -40,6 +41,7 @@ Int turn
 Int[] options
 Int revision
 Float castStart
+Float paidAt
 Float healed
 Float dealt
 Armor removedBody
@@ -56,6 +58,7 @@ Float patchLife
 Float patchAt
 Float lastContact
 Bool fxPatch
+Int fxSession = -1
 Bool samplePending
 
 Float healingTime
@@ -64,6 +67,7 @@ Float xpLeft
 Float lastCredit
 Bool assisting
 Bool pending
+Int pendingSession = -1
 Float nextAssist
 Float nextHeal
 Spell channel
@@ -98,19 +102,22 @@ Function Consider(Actor[] nearby)
         Return
     EndIf
     Float now = MMEExtensionsNative.MilkLeakTime()
-    If nextHeal > now && (nextAssist > now || !owner.IsInCombat())
+    Bool combat = owner.IsInCombat()
+    If nextHeal > now && (nextAssist > now || !combat)
         Return
     EndIf
-    If !owner.IsInCombat() && !owner.IsPlayerTeammate() && Game.GetPlayer().GetActorValuePercentage("Health") >= 0.7
+    If !combat && !owner.IsPlayerTeammate() && Game.GetPlayer().GetActorValuePercentage("Health") >= 0.7
         Return
     EndIf
+    pendingSession = MMEExtensionsNative.GetMovementSlapSession()
     pending = true
     room = nearby
     RegisterForSingleUpdate(Utility.RandomFloat(0.4,1.25))
 EndFunction
 
 Function Assist()
-    If !room
+    If !room || pendingSession != MMEExtensionsNative.GetMovementSlapSession()
+        room = new Actor[1]
         pending = false
         Return
     EndIf
@@ -252,6 +259,7 @@ EndFunction
 
 Function CancelSpray()
     If pending
+        UnregisterForUpdate()
         pending = false
         room = new Actor[1]
     EndIf
@@ -264,10 +272,24 @@ Function CancelSpray()
 EndFunction
 
 Function Recover()
+    If castSession != MMEExtensionsNative.GetMovementSlapSession()
+        loopID = -1
+    EndIf
     nextAssist = 0
     nextHeal = 0
-    If assisting || active || pending
+    narrateAt = 0
+    noticeAt = 0
+    patchAt = 0
+    checkedBody = None
+    blockedPress = false
+    If assisting || active || pending || changing
         CancelSpray()
+        Dress()
+        changing = false
+    EndIf
+    last = 0
+    If owner == Game.GetPlayer() && owner.HasSpell(spray)
+        SyncHand()
     EndIf
 EndFunction
 
@@ -283,6 +305,7 @@ Event OnEffectStart(Actor target, Actor caster)
     pose = Game.GetFormFromFile(0x806, "MMESprayTest.esp") as Faction
     targets = new Actor[8]
     times = new Float[8]
+    castSession = MMEExtensionsNative.GetMovementSlapSession()
     InitSlots()
     If !owner.HasSpell(spray)
         owner.AddSpell(spray,false)
@@ -369,14 +392,12 @@ Function InitSlots()
     retryAt = new Float[8]
     casts = new Int[8]
     reactAt = new Float[8]
+    staggerAt = new Float[8]
     person = Game.GetForm(0x13794) as Keyword
 EndFunction
 
 ; Refresh once on equip and only after a menu or tool change.
 Function ReadOptions()
-    If !staggerAt
-        staggerAt = new Float[8]
-    EndIf
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
     If !options || options.Length != 22 || version != revision
@@ -515,6 +536,7 @@ Function BeginFlow()
     EndIf
     changing = true
     If pending
+        UnregisterForUpdate()
         pending = false
         room = new Actor[1]
     EndIf
@@ -524,17 +546,15 @@ Function BeginFlow()
         changing = false
         Return
     EndIf
-    ; Older test saves already have the control effect.
-    If !casts || !retryAt
-        InitSlots()
-    EndIf
-    ; Real time starts over when the game restarts.
-    If castStart < last
+    ; A saved cast may predate these arrays or use an earlier session's clock.
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    If !casts || !retryAt || !staggerAt || castStart < last || castSession != session
         narrateAt = 0
         noticeAt = 0
         patchAt = 0
         InitSlots()
     EndIf
+    castSession = session
     ReadOptions()
     If owner != Game.GetPlayer() && (!MMESprayRoster.Wants(owner) || !MMEExtensionsAPI.IsMilkMaid(owner) || !moved || owner.GetEquippedSpell(1) != spray || owner.GetEquippedSpell(0) != spray)
         owner.InterruptCast()
@@ -573,7 +593,8 @@ Function BeginFlow()
         owner.AddToFaction(helperPose)
         Debug.SendAnimationEvent(owner,"IdleStaticPoseBStart")
         Utility.Wait(0.38)
-        If !aim || !assisting || !moved || !FreeToHelp() || aim.IsDead() || PO3_SKSEFunctions.GetActorState(owner) != 6
+        ; A patient can move behind cover or recover during the wind-up.
+        If !aim || !assisting || !moved || session != MMEExtensionsNative.GetMovementSlapSession() || !FreeToHelp() || PO3_SKSEFunctions.GetActorState(owner) != 6 || !ReadyToCast()
             Dress()
             changing = false
             Return
@@ -614,7 +635,11 @@ Function BeginFlow()
     patchLife = 0
     If JsonUtil.GetIntValue("/MMEAlerts/Settings", "milkPuddles", 1) == 1
         patchLife = JsonUtil.GetFloatValue("/MMEAlerts/Settings", "milkPuddleLifetime", 60.0)
-        fxPatch = MiscUtil.FileExists("Data/SKSE/Plugins/MMEExtensions/MilkFX.enabled") && SKSE.GetPluginVersion("MilkFX") >= 0 && MiscUtil.FileExists("Data/textures/MilkFX/puddle.dds")
+        ; Recheck installed assets on load. The MCM toggle still applies per cast.
+        If fxSession != session
+            fxPatch = MiscUtil.FileExists("Data/SKSE/Plugins/MMEExtensions/MilkFX.enabled") && SKSE.GetPluginVersion("MilkFX") >= 0 && MiscUtil.FileExists("Data/textures/MilkFX/puddle.dds")
+            fxSession = session
+        EndIf
     EndIf
     lastContact = -100
     samplePending = false
@@ -653,6 +678,14 @@ Function BeginFlow()
     EndIf
 EndFunction
 
+Bool Function ReadyToCast()
+    Float reach = options[1] * 7.68
+    If mending
+        Return MMESprayAssist.Wounded(owner,aim,reach)
+    EndIf
+    Return MMESprayAssist.Reachable(owner,aim,reach) && owner.IsHostileToActor(aim)
+EndFunction
+
 ; Use the WAV loop points. One playback handle owns the whole cast.
 Function StartLoop()
     Int volume = options[14]
@@ -664,7 +697,7 @@ Function StartLoop()
     If stream
         loopID = stream.Play(owner)
     EndIf
-    If loopID > 0
+    If loopID >= 0
         Sound.SetInstanceVolume(loopID, volume * 0.01)
         If logging
             Debug.Trace("[Milk Spray] loop start index=" + index + " id=" + loopID + " volume=" + volume)
@@ -718,6 +751,9 @@ Function Spend(Float seconds)
         owner.InterruptCast()
         StopFlow()
     ElseIf active
+        If logging && !paid
+            paidAt = Utility.GetCurrentRealTime()
+        EndIf
         paid = true
         RegisterForSingleUpdate(0.2)
     EndIf
@@ -730,7 +766,7 @@ Function SamplePose()
 EndFunction
 
 Function Burst(Actor patient, Int level)
-    If !patient || patient.IsDead() || patient.IsHostileToActor(owner) || owner.IsHostileToActor(patient) || !paid || !active || patient != aim
+    If !paid || !active || patient != aim || !MMESprayAssist.Wounded(owner,patient,options[1] * 7.68)
         Return
     EndIf
     Float amount = MMESprayAssist.BurstAmount(level)
@@ -764,6 +800,10 @@ Event OnUpdate()
         Return
     EndIf
     If !active
+        Return
+    EndIf
+    If castSession != MMEExtensionsNative.GetMovementSlapSession()
+        Recover()
         Return
     EndIf
     If channel && PO3_SKSEFunctions.IsCasting(owner, channel)
@@ -831,15 +871,22 @@ Function StopFlow()
     EndIf
     paid = false
     changing = true
-    AwardXP()
-    If loopID > 0
-        Sound.StopInstance(loopID)
+    ; A saved handle can belong to another sound after loading.
+    Int instance = loopID
+    loopID = -1
+    Bool current = castSession == MMEExtensionsNative.GetMovementSlapSession()
+    If current && instance >= 0
+        Sound.StopInstance(instance)
         If logging
-            Debug.Trace("[Milk Spray] loop stop id=" + loopID)
+            Debug.Trace("[Milk Spray] loop stop id=" + instance)
         EndIf
-        loopID = -1
     EndIf
-    Bool leak = flowed
+    If current
+        AwardXP()
+    Else
+        xpLeft = 0
+    EndIf
+    Bool leak = flowed && current
     flowed = false
     If logging
         Debug.Trace("[Milk Spray] stop milk progress=" + elapsed + " heal requested=" + healed + " damage requested=" + dealt)
@@ -899,7 +946,7 @@ Function Hit(Actor target)
         EndIf
     EndIf
     Int ticket = turn
-    Bool report = ticket && (initial || (options[15] && now >= narrateAt && now >= retryAt[slot]))
+    Bool report = ticket && (initial || (options[15] && now >= narrateAt && now >= retryAt[slot] && target != Game.GetPlayer()))
     If report && !initial
         narrateAt = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
         report = now >= narrateAt
@@ -939,26 +986,29 @@ Function Hit(Actor target)
     If logging
         healed += power * delta
     EndIf
-    ; Measure healing only when a combat reply is possible.
+    ; Measure actual healing only for combat replies, skill credit or a trace.
     Bool combat = report && (owner.IsInCombat() || target.IsInCombat())
+    Bool measure = combat || xpLeft > 0 || (logging && initial)
     Float before
     Float started
-    If combat || xpLeft > 0 || (logging && initial)
+    If measure
         started = Utility.GetCurrentRealTime()
         before = target.GetActorValue("Health")
     EndIf
     target.RestoreActorValue("Health", power * delta)
     Float change
     Float regen
-    If combat || xpLeft > 0 || (logging && initial)
-            change = target.GetActorValue("Health") - before
+    If measure
+        change = target.GetActorValue("Health") - before
+        If change > 0
             Float seconds = Utility.GetCurrentRealTime() - started
-            If change > 0 && seconds > 0
+            If seconds > 0
                 regen = target.GetActorValueMax("Health") * target.GetActorValue("HealRate") * target.GetActorValue("HealRateMult") * seconds / 10000.0
             EndIf
-            If logging && (initial || (combat && change > regen))
-                Debug.Trace("[Milk Spray] health change=" + change + " regen=" + regen)
-            EndIf
+        EndIf
+        If logging && (initial || (combat && change > regen))
+            Debug.Trace("[Milk Spray] health change=" + change + " regen=" + regen)
+        EndIf
         If change > regen && xpLeft > 0
             Credit(true,now,delta)
         EndIf
@@ -974,7 +1024,8 @@ Function Hit(Actor target)
     If assisting || owner != Game.GetPlayer() || now < retryAt[slot] || (now < reactAt[slot] && (!notify || now < noticeAt))
         Return
     EndIf
-    If owner.IsInCombat() || target.IsInCombat() || !target.HasKeyword(person)
+    ; Reportable hits have already checked combat and the target's keyword.
+    If combat || (!report && (owner.IsInCombat() || target.IsInCombat() || !target.HasKeyword(person)))
         retryAt[slot] = now + 0.5
         Return
     EndIf
@@ -1022,22 +1073,44 @@ String Function MessageFor(Int line)
     Return " happily soaks up the attention. And the milk!"
 EndFunction
 
+Bool Function ClaimVoice(Float now)
+    ; The claim covers only the cooldown update. Never hold it during narration.
+    Int session = castSession
+    If StorageUtil.IntListAdd(None,"MME.Spray.VoiceClaim",session,false) < 0
+        Return false
+    EndIf
+    Float untilTime = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
+    Bool claimed = now >= untilTime
+    If claimed
+        untilTime = now + options[16]
+        StorageUtil.SetFloatValue(None,"MME.Spray.NextVoice",untilTime)
+    EndIf
+    narrateAt = untilTime
+    StorageUtil.IntListRemove(None,"MME.Spray.VoiceClaim",session)
+    Return claimed
+EndFunction
+
 Function Publish(Actor target, Int ticket, Int resultCode, Float now)
     If !active || !ticket || ticket != turn || target.IsDead()
         Return
     EndIf
-    ; Reserve one window across everyone before calling the optional bridge.
-    Bool speak = target != Game.GetPlayer() && resultCode && options[15] && now >= narrateAt && now >= StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
-    If speak
-        narrateAt = now + options[16]
-        StorageUtil.SetFloatValue(None,"MME.Spray.NextVoice",narrateAt)
-    EndIf
+    Bool speak = resultCode && options[15] && now >= narrateAt && target != Game.GetPlayer() && ClaimVoice(now)
     StorageUtil.SetIntValue(target, "MME.Spray.Result", resultCode)
     StorageUtil.SetIntValue(target, "MME.Spray.Cast", ticket)
-    If logging
-        Debug.Trace("[Milk Spray] outcome=" + resultCode + " cast=" + ticket + " force=" + speak + " at=" + now + " delay=" + (now - castStart))
+    Bool trace = logging
+    Float submitted
+    Float started
+    Float ready
+    If trace
+        started = castStart
+        ready = paidAt
+        submitted = Utility.GetCurrentRealTime()
     EndIf
     MMEAlertsSkyrimNet.SprayOutcome(owner, target, resultCode, speak)
+    If trace
+        Float returned = Utility.GetCurrentRealTime()
+        Debug.Trace("[Milk Spray] outcome=" + resultCode + " cast=" + ticket + " force=" + speak + " at=" + now + " ready=" + (ready - started) + " contact=" + (now - started) + " submit=" + (submitted - started) + " bridge=" + (returned - submitted))
+    EndIf
 EndFunction
 
 ; Vanilla Healing Hands and Flames rates in skill usage per second.

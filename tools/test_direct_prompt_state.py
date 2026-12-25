@@ -89,7 +89,7 @@ class Publishing(unittest.TestCase):
    self.now=now
    self.hits.clear()
    self.ns['ObserveFrom'](ActorSnapshot(actors),'capacity')
-   self.assertEqual(self.hits,expected)
+   self.assertCountEqual(self.hits,expected)
    self.assertCountEqual(self.store.lists[None,'MME.Prompt.Observed'],actors if self.enabled else [])
   scan(100,[a,b],[a,b])
   scan(105,[a,b],[])
@@ -97,12 +97,35 @@ class Publishing(unittest.TestCase):
   self.assertEqual(self.store.GetIntValue(a,'MME.Prompt.Ready'),0)
   self.ns['Invalidate'](b)
   scan(115,[b,c],[b])
-  scan(130,[b,c],[b,c])
+  scan(130,[b,c],[])
+  scan(135,[b,c],[c])
+  scan(145,[b,c],[b])
   scan(1,[b,c],[b,c])
   self.enabled=0
   scan(2,[b,c],[])
   self.enabled=1
   scan(3,[b,c],[b,c])
+ def test_overdue_maintenance_spreads_across_scans_without_starving_any_actor(self):
+  for size in (1,2,3,4,5,8,13):
+   party=ActorSnapshot([object() for _ in range(size)])
+   def refresh(actor):
+    self.hits.append(actor)
+    self.store.SetIntValue(actor,'MME.Prompt.Ready',1)
+   self.ns['RefreshCurrent']=refresh
+   self.now=100
+   self.hits.clear()
+   self.ns['ObserveFrom'](party,'initialize')
+   self.assertCountEqual(self.hits,party)
+   self.now=180
+   self.hits.clear()
+   for _ in range(4):
+    before=len(self.hits)
+    self.ns['ObserveFrom'](party,'scheduled')
+    self.assertLessEqual(len(self.hits)-before,(size+3)//4)
+   self.assertCountEqual(self.hits,party)
+   self.hits.clear()
+   self.ns['ObserveFrom'](party,'direct')
+   self.assertCountEqual(self.hits,party)
  def test_crowded_room_staggers_routine_checks_but_reacts_immediately(self):
   party=ActorSnapshot([self.player,object(),object(),object()])
   def refresh(actor):

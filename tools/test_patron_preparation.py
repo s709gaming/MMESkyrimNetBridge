@@ -47,7 +47,14 @@ class PatronVisit(unittest.TestCase):
   feeds=['straight','lesbian','mfbshd01']
   self.assertEqual(ns['PatronScenes'](feeds),[])
   self.assertEqual(ns['PatronScenes'](feeds+['other','tagged']),['other'])
-  self.assertIn('StartSceneEx(pair, choices,',path.read_text())
+  start=path.read_text().split('Function StartPatron(',1)[1].split('EndFunction',1)[0]
+  self.assertIn('Actor[] noVictims = new Actor[1]',start)
+  self.assertNotIn('noVictims[',start)
+  self.assertIn('StartSceneExA(pair, choices, noVictims, "-Aggressive,-Forced", None, 1, hookName)',start)
+  for name,call in [('OwnsPatron','GetPositions'),('IsBreastfeedingThread','GetActiveScene'),('EndOwnedScene','StopAnimation')]:
+   body=path.read_text().split('Function '+name+'(',1)[1].split('EndFunction',1)[0]
+   guard='thread.GetStatus() > 1' if name=='EndOwnedScene' else 'thread.GetStatus() <= 1'
+   self.assertLess(body.index(guard),body.index('thread.'+call+'('))
 
  def test_classic_skips_registered_feeds(self):
   path=Path(__file__).resolve().parents[1]/'Source/Scripts/MMESexLabBreastfeedingBackend.psc'
@@ -177,7 +184,7 @@ class PatronPreparation(unittest.TestCase):
   source=SOURCE.replace('Trace("completion confirmed before cancellation")','RecordLateCancel()').replace('Scene sourceScene','Actor sourceScene').replace('Scene customerScene','Actor customerScene').replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
   exec(translate('Busy','',source),self.ns)
   exec(translate('ScheduleEncounterUpdate','',source),self.ns)
-  for name,fields in [('OnUpdate','UpdatingEncounter'),('AdvanceEncounter','Phase, Deadline, FeedRequest')]:
+  for name,fields in [('OnUpdate','UpdatingEncounter'),('AdvanceEncounter','Phase, Deadline, FeedRequest, WorkWave')]:
    code=translate(name,'',re.sub(r'(?m)^ +TraceHandoffWait\(.*\)\r?$','',source))
    exec(code.replace(f'def {name}():',f'def {name}():\n    global {fields}'),self.ns)
  def test_stalled_closing_does_not_hold_a_paid_pair(self):
@@ -185,6 +192,32 @@ class PatronPreparation(unittest.TestCase):
   self.now=9
   self.ns['AdvanceEncounter']()
   self.assertIn(('finish',True,'closing line skipped'),self.result)
+ def test_empty_search_skips_both_gender_pools_and_logs_once(self):
+  native=self.ns['MMEExtensionsNative']
+  native.GetPatronCandidates=lambda *_:[]
+  native.PatronPool=lambda *_:self.fail('Empty search should skip filtering')
+  self.ns.update(PreferredSex=1,StrictSex=False,MMEPatronService=NS(AllowMaidCustomers=lambda:False),
+                 SearchResult=lambda *args:self.result.append(args))
+  code=SOURCE.replace('Faction excludedMaids','Actor excludedMaids')
+  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles',code),self.ns)
+  self.assertIsNone(self.ns['SearchPatrons'](Actor(),None,None,[]))
+  self.assertEqual([(None,self.now,0,0)],self.result)
+ def test_closing_subtitle_and_voice_work_without_diagnostic_hud_reads(self):
+  # Keep the HUD read inside the trace argument, omitting Papyrus string conversions.
+  source=re.sub(r'(?m)^( +)Trace\(.*(UI\.GetString\(.*?\)).*$',r'\1\2',SOURCE)
+  source=re.sub(r'(?m)^( +)Trace\(.*$',r'\1pass',source)
+  code=translate('LineBegin','turn,speaker,spokenLine',source)
+  exec(code.replace('):\n','):\n    global ActiveTurn, ClosingSubtitle, Deadline\n',1),self.ns)
+  self.ns['Maid'].GetDisplayName=lambda:'Maid'
+  self.ns.update(Phase='clicked_closing',ExpectedTurn=2,PlayerSource=True,PoseHeld=False,
+                 MMELocalization=NS(Text=lambda text:text),PlayOfferPose=lambda turn:None,
+                 UI=NS(InvokeString=lambda *args:self.result.append(args[-1]),GetString=lambda *_:self.result.append('probe')),
+                 MMEAlertsSkyrimNet=NS(VoicePatronClosingLine=self.result.append))
+  for logging in (False,True):
+   self.result.clear()
+   self.ns.update(ActiveTurn=-1,MMELog=NS(IsDiagnosticEnabled=lambda:logging))
+   self.ns['LineBegin'](2,self.ns['Maid'],'line')
+   self.assertEqual(['Maid: line','line']+(['probe'] if logging else []),self.result)
  def test_search_reuses_roles_and_prefers_ready_pair(self):
   nearby=[Actor(),Actor(),Actor()]
   for a,d in zip(nearby,[60,125,70]):
@@ -468,6 +501,68 @@ class PatronPreparation(unittest.TestCase):
   self.assertEqual([('refresh',)],self.result)
  def test_both_ready_handoff(self):
   self.ready=[1,1];self.ns['OnUpdate']();self.assertEqual([('approach',),('tick',1.0)],self.result)
+ def test_dismissal_during_customer_selection_prevents_commit(self):
+  request=SOURCE.split('Int Function RequestInternal(',1)[1].split('EndFunction',1)[0]
+  selected=request.index('If mode == 3 && (!host || !host.OnDuty(source))')
+  self.assertLess(request.rindex('ClaimCustomer('),selected)
+  self.assertLess(request.index('!PlanVisit('),selected)
+  self.assertLess(selected,request.index('SlotIndex = SlotNumber()'))
+  guard=request[selected:].split('EndIf',1)[0]+'EndIf'
+  source='Function Guard()\n'+guard+'\nReturn 1\nEndFunction'
+  exec(translate('Guard','mode,host,source',source),self.ns)
+  maid=self.ns['Maid']
+  check=self.ns['Guard']
+  self.assertEqual(0,check(3,None,maid))
+  self.assertEqual(0,check(3,NS(OnDuty=lambda actor:False),maid))
+  self.assertEqual(1,check(3,NS(OnDuty=lambda actor:actor is maid),maid))
+  self.assertEqual(1,check(4,None,maid))
+ def test_dismissal_during_second_reservation_stops_preparation(self):
+  source=re.sub(r'(?m)^( +)Trace\(.*$',r'\1pass',SOURCE)
+  code=translate('PreparePair','chosen,clicked=False',source)
+  exec(code.replace('):\n','):\n    global Phase, Patron, Deadline\n',1),self.ns)
+  employer=NS(OnDuty=lambda actor:True)
+  def reserve(actor,*args):
+   if actor is self.ns['Patron']:employer.OnDuty=lambda actor:False
+   return 1
+  alias=NS(ForceRefTo=lambda actor:None)
+  self.ns.update(WorkVisit=True,Employer=employer,RegisterPairVoices=lambda *_:None,MaidAlias=alias,PatronAlias=alias,
+                 MMEFullnessState=NS(Block=lambda *_:None),MMELog=NS(IsDiagnosticEnabled=lambda:False))
+  self.ns['MMEActorPreparation'].BeginSocial=reserve
+  self.assertFalse(self.ns['PreparePair'](self.ns['Patron']))
+  self.assertEqual([('finish',False,'work order ended')],self.result)
+ def test_work_ending_before_service_cancels_without_an_approach_or_offer(self):
+  self.ready[:]=[1,1]
+  self.ns.update(WorkVisit=True,FeedingService=lambda:self.fail('backend read after dismissal'))
+  for phase in ('preparing','retrying','approaching','ready_offer','settling_offer','offering'):
+   for employer in (None,NS(OnDuty=lambda actor:False)):
+    with self.subTest(phase=phase,employer=employer):
+     self.result.clear()
+     self.ns.update(Phase=phase,Employer=employer)
+     self.ns['OnUpdate']()
+     self.assertEqual([('finish',False,'work order ended')],self.result)
+ def test_work_ending_during_release_blocks_backend_dispatch(self):
+  self.setup_closing()
+  employer=NS(OnDuty=lambda actor:True)
+  self.ns.update(Phase='offering',WorkVisit=True,Employer=employer,PlayerSource=False,DirectDialogue=False,
+                 ReleasePreparation=lambda:setattr(employer,'OnDuty',lambda actor:False))
+  self.ns['OnUpdate']()
+  self.assertEqual('cancelled',self.ns['Phase'])
+  self.assertFalse(any(entry[0]=='request' for entry in self.result))
+ def test_dismissal_leaves_started_service_and_goodbye_intact(self):
+  state=['started']
+  employer=NS(OnDuty=lambda actor:self.fail('duty check after dispatch'),ConfirmWork=lambda wave:self.result.append(('wave',wave)))
+  self.ns.update(Phase='starting',WorkVisit=True,Employer=employer,WorkWave=6,FeedRequest=301,
+   FeedingService=lambda:NS(GetBreastfeedingRequestState=lambda token:state[0]),
+   CompleteService=lambda:self.result.append(('complete',)),
+   AfterScene=NS(Start=lambda:self.result.append(('goodbye',)),IsPlaying=lambda:False))
+  self.ns['OnUpdate']()
+  self.assertEqual('feeding',self.ns['Phase'])
+  state[0]='completed'
+  self.ns['OnUpdate']()
+  self.assertEqual('aftermath',self.ns['Phase'])
+  self.ns['OnUpdate']()
+  self.assertEqual([('wave',6),('complete',),('goodbye',),('finish',True,'aftermath ended')],
+                   [entry for entry in self.result if entry[0]!='tick'])
  def test_failed_preparation_cleans_without_rescheduling(self):
   self.ready=[1,-2];self.ns['OnUpdate']();self.assertEqual([('finish',False,'preparation interrupted')],self.result)
  def test_new_foreign_scene_blocks(self):

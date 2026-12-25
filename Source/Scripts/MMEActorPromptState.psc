@@ -224,6 +224,7 @@ Function Initialize() Global
     StorageUtil.SetIntValue(None, "MME.Prompt.RoomSession", MMEExtensionsNative.GetMovementSlapSession())
     StorageUtil.FormListClear(None, "MME.Prompt.Retry")
     StorageUtil.UnsetFloatValue(None, "MME.Prompt.RetryDeadline")
+    StorageUtil.SetIntValue(None, "MME.Prompt.Cursor", 0)
     StorageUtil.AdjustIntValue(None, "MME.Prompt.Epoch", 1)
     StorageUtil.FormListClear(None, "MME.Prompt.Expiring")
     StorageUtil.SetFloatValue(None, "MME.Prompt.NextExpiry", 0.0)
@@ -278,44 +279,53 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
     If !enabled
         Return
     EndIf
-    ; Spread routine checks across existing scans in crowded rooms.
-    Bool spread = nearby.Length > 3
+    ; Limit routine work to a quarter of the room per scan. Arrivals and
+    ; invalidated snapshots never wait behind the rotation.
     Bool force = caller == "initialize" || caller == "direct"
-    Bool sweep = force || (!spread && SweepDue(started, StorageUtil.GetFloatValue(None, "MME.Prompt.LastSweep", -1.0)))
-    If sweep
-        StorageUtil.SetFloatValue(None, "MME.Prompt.LastSweep", started)
-    EndIf
+    Int cursor = StorageUtil.GetIntValue(None, "MME.Prompt.Cursor", 0)
+    Int routine = 0
     Int refreshed = 0
-    Int index = 0
-    While index < nearby.Length
+    Int visited = 0
+    While visited < nearby.Length
+        Int index = (cursor + visited) % nearby.Length
         Actor target = nearby[index]
         If target != None
             Bool arrived = !StorageUtil.FormListHas(None, "MME.Prompt.Observed", target)
             If arrived
                 StorageUtil.FormListAdd(None, "MME.Prompt.Observed", target, False)
             EndIf
-            Bool due = sweep || arrived || StorageUtil.GetIntValue(target, "MME.Prompt.Ready", 0) != 1
-            If spread && !due
-                due = SweepDue(started, StorageUtil.GetFloatValue(target, "MME.Prompt.LastSweep", -1.0))
+            Bool due = force || arrived || StorageUtil.GetIntValue(target, "MME.Prompt.Ready", 0) != 1
+            If !due
+                Float last = StorageUtil.GetFloatValue(target, "MME.Prompt.LastSweep", -1.0)
+                If started < last
+                    due = True
+                ElseIf routine * 4 < nearby.Length && SweepDue(started, last)
+                    due = True
+                    routine += 1
+                    StorageUtil.SetIntValue(None, "MME.Prompt.Cursor", index + 1)
+                EndIf
             EndIf
             If due
                 Float stamp = started
-                If spread && (arrived || force)
+                If nearby.Length > 1 && (arrived || force)
                     stamp -= (index % 4) * 5.0
+                    If stamp < 0.0
+                        stamp = 0.0
+                    EndIf
                 EndIf
                 StorageUtil.SetFloatValue(target, "MME.Prompt.LastSweep", stamp)
                 RefreshCurrent(target)
                 refreshed += 1
             EndIf
         EndIf
-        index += 1
+        visited += 1
     EndWhile
     If measure
         Float elapsed = MMELog.Elapsed(started, activeStart, scanSession)
         If elapsed < 0.0
             Return
         EndIf
-        MMELog.MasterDiagnostic("[MME Actor Prompt] nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed + " | caller=" + caller + " | start=" + started + " | refreshed=" + refreshed + " | sweep=" + sweep)
+        MMELog.MasterDiagnostic("[MME Actor Prompt] nearby refresh | actors=" + nearby.Length + " | elapsed seconds=" + elapsed + " | caller=" + caller + " | start=" + started + " | refreshed=" + refreshed + " | routine=" + routine)
     EndIf
 EndFunction
 
@@ -351,7 +361,12 @@ EndFunction
 
 Function QueueRefreshRetry(Actor target) Global
     StorageUtil.FormListAdd(None, "MME.Prompt.Retry", target, False)
-    StorageUtil.SetFloatValue(None, "MME.Prompt.RetryDeadline", Utility.GetCurrentRealTime() + 0.25)
+    Float deadline = NextRetry()
+    Float retryAt = Utility.GetCurrentRealTime() + 0.25
+    If deadline > 0.0 && deadline <= retryAt
+        Return
+    EndIf
+    StorageUtil.SetFloatValue(None, "MME.Prompt.RetryDeadline", retryAt)
     MMEAlertsController controller = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
     If controller != None
         controller.ScheduleNextUpdate()
@@ -363,15 +378,23 @@ Float Function NextRetry() Global
 EndFunction
 
 Function DrainRefreshRetries() Global
-    Int remaining = 4
-    While remaining > 0 && StorageUtil.FormListCount(None, "MME.Prompt.Retry") > 0
-        Actor target = StorageUtil.FormListGet(None, "MME.Prompt.Retry", 0) as Actor
-        StorageUtil.FormListRemoveAt(None, "MME.Prompt.Retry", 0)
+    Float deadline = NextRetry()
+    If deadline <= 0.0 || Utility.GetCurrentRealTime() < deadline
+        Return
+    EndIf
+    ; Count once so a deferred actor cannot consume the whole batch.
+    Int remaining = StorageUtil.FormListCount(None, "MME.Prompt.Retry")
+    StorageUtil.UnsetFloatValue(None, "MME.Prompt.RetryDeadline")
+    If remaining > 4
+        remaining = 4
+    EndIf
+    While remaining > 0
+        Actor target = StorageUtil.FormListShift(None, "MME.Prompt.Retry") as Actor
         remaining -= 1
         Refresh(target)
     EndWhile
-    If StorageUtil.FormListCount(None, "MME.Prompt.Retry") == 0
-        StorageUtil.UnsetFloatValue(None, "MME.Prompt.RetryDeadline")
+    If StorageUtil.FormListCount(None, "MME.Prompt.Retry") > 0 && NextRetry() <= 0.0
+        StorageUtil.SetFloatValue(None, "MME.Prompt.RetryDeadline", Utility.GetCurrentRealTime() + 0.25)
     EndIf
 EndFunction
 

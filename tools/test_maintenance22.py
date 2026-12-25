@@ -2,7 +2,7 @@
 from pathlib import Path
 from types import SimpleNamespace as NS
 import re,unittest
-from test_tentacle_tiers import translate
+from test_tentacle_tiers import translate, ActorSnapshot
 R=Path(__file__).resolve().parents[1]
 A=(R/'Source/Scripts/MMEActorPromptState.psc').read_text(encoding='utf-8')
 V=(R/'Source/MMECompatibilityOverrides/MilkLactacidScr.psc').read_text(encoding='utf-8')
@@ -11,6 +11,117 @@ def load(name,args,source,ns):
  source=re.sub(r'(?m)^\s*MMELog\.[^\n]+','',source)
  source=source.replace('sslBaseVoice voice =','Actor voice =').replace('Armor wornArmor =','Actor wornArmor =')
  exec(translate(name,args,source),ns)
+
+class ArmorChecks(unittest.TestCase):
+ def test_old_stacks_reject_empty_or_unknown_armor(self):
+  src=(R/'Source/Scripts/MMEArmorScript.psc').read_text()
+  ns={}
+  load('FindArmorNameSafe','armorName,entries',src,ns)
+  find=ns['FindArmorNameSafe']
+  self.assertEqual(-1,find('Suit',None))
+  entries=ActorSnapshot(['Empty','Suit',''])
+  for name in ('Empty','empty','','Unknown'):
+   self.assertEqual(-1,find(name,entries))
+  self.assertEqual(1,find('Suit',entries))
+ def test_due_check_clears_before_callback_and_honors_next_deadline(self):
+  src=(R/'Source/Scripts/MMEAlertsController.psc').read_text()
+  calls=[]
+  def check(actor):
+   self.assertEqual(ns['NextArmorCheck'],0)
+   calls.append(actor)
+   ns['NextArmorCheck']=self.now+3
+  ns=dict(Utility=NS(GetCurrentRealTime=lambda:self.now),Game=NS(GetPlayer=lambda:'player'),
+          MMEArmorScript=NS(CheckPlayerArmorNow=check),NextArmorCheck=10)
+  code=translate('CheckDuePlayerArmor','',src).replace('    now =','    global NextArmorCheck\n    now =')
+  ns['MMELog']=NS(Diagnostic=lambda _:None)
+  exec(code,ns)
+  for self.now,n in ((9,0),(10,1),(10.5,1),(13.5,2)):
+   ns['CheckDuePlayerArmor']()
+   self.assertEqual(calls,['player']*n)
+
+class PromptRetries(unittest.TestCase):
+ def setUp(self):
+  self.now=10.0
+  self.pending=[];self.attempts=[];self.done=[];self.busy=set();self.wakes=[]
+  deadlines={}
+  def add(owner,key,target,duplicates):
+   if duplicates or target not in self.pending:self.pending.append(target)
+  def begin(target):
+   self.attempts.append(target)
+   return -1 if target in self.busy else 1
+  storage=NS(FormListAdd=add,FormListCount=lambda *_:len(self.pending),
+   FormListShift=lambda *_:self.pending.pop(0) if self.pending else None,
+   SetFloatValue=lambda owner,key,value:deadlines.update({key:value}),
+   GetFloatValue=lambda owner,key,default:deadlines.get(key,default),
+   UnsetFloatValue=lambda owner,key:deadlines.pop(key,None))
+  controller=NS(ScheduleNextUpdate=lambda:self.wakes.append(self.now))
+  self.ns=dict(StorageUtil=storage,Utility=NS(GetCurrentRealTime=lambda:self.now),
+   Game=NS(GetFormFromFile=lambda *_:controller),RefreshConfig=lambda:None,RefreshOwned=self.done.append,
+   MMEExtensionsNative=NS(BeginActorPromptRefresh=begin,EndActorPromptRefresh=lambda *_:0))
+  source=A.replace('MMEAlertsController controller =','Actor controller =').replace(' as MMEAlertsController','')
+  for fn,args in [('QueueRefreshRetry','target'),('NextRetry',''),('DrainRefreshRetries',''),('Refresh','target'),('RefreshCurrent','target')]:
+   load(fn,args,source,self.ns)
+  self.queue=self.ns['QueueRefreshRetry'];self.drain=self.ns['DrainRefreshRetries'];self.due=self.ns['NextRetry']
+ def test_later_and_duplicate_requests_keep_first_deadline(self):
+  self.queue('a')
+  self.now=10.125
+  self.queue('b');self.queue('a')
+  self.assertEqual(10.25,self.due())
+  self.assertEqual([10.0],self.wakes)
+  self.now=10.25
+  self.drain();self.drain()
+  self.assertEqual(['a','b'],self.done)
+  self.assertEqual(0,self.due())
+ def test_early_updates_leave_the_queue_alone(self):
+  self.queue('a')
+  self.now=10.249
+  self.drain();self.drain()
+  self.assertEqual([],self.attempts)
+  self.assertEqual(['a'],self.pending)
+  self.assertEqual(10.25,self.due())
+ def test_busy_actor_can_retry_only_once_per_deadline(self):
+  self.busy.add('a');self.queue('a')
+  for count in (1,2):
+   self.now+=0.25
+   for _ in range(2):
+    self.drain()
+    self.assertEqual(['a']*count,self.attempts)
+   self.assertEqual(['a'],self.pending)
+   self.assertEqual(self.now+0.25,self.due())
+  self.busy.clear();self.now+=0.25
+  self.drain();self.drain()
+  self.assertEqual(['a'],self.done)
+  self.assertEqual([],self.pending)
+  self.assertEqual(0,self.due())
+ def test_batches_of_four_keep_a_deadline_without_requeues(self):
+  for target in 'abcdefghi':self.queue(target)
+  for count in (4,8,9):
+   self.now+=0.25
+   self.drain();self.drain()
+   self.assertEqual(list('abcdefghi'[:count]),self.done)
+   self.assertEqual(self.now+0.25 if count<9 else 0,self.due())
+ def test_busy_actor_goes_behind_waiting_actors(self):
+  self.busy.add('a')
+  for target in 'abcdef':self.queue(target)
+  self.now+=0.25;self.drain()
+  self.assertEqual(list('abcd'),self.attempts)
+  self.assertEqual(list('efa'),self.pending)
+  self.busy.clear();self.now+=0.25;self.drain()
+  self.assertEqual(list('bcdefa'),self.done)
+  self.assertEqual(0,self.due())
+ def test_new_work_during_refresh_waits_for_next_batch(self):
+  def refresh(target):
+   self.done.append(target)
+   if target=='a':self.queue('b')
+  self.ns['RefreshOwned']=refresh
+  self.queue('a');self.now+=0.25;self.drain();self.drain()
+  self.assertEqual(['a'],self.done)
+  self.assertEqual(['b'],self.pending)
+  self.assertEqual(10.5,self.due())
+  self.now=10.5;self.drain()
+  self.assertEqual(['a','b'],self.done)
+  self.assertEqual(0,self.due())
+
 class Tests(unittest.TestCase):
  def test_pending_updates_use_one_writer_and_one_immediate_replay(self):
   state={'token':0,'busy':False,'dirty':False};owned=[];retry=[]

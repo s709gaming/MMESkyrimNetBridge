@@ -530,7 +530,8 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Return Reject("dialogue pair no longer in range", MMELocalization.Text("This Milk Maid is unavailable right now."))
     EndIf
     String selectedService = "feed"
-    If !MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode) && !MMEPatronOptions.Ready(source, selectedService, False)
+    Bool chooseService = MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode)
+    If !chooseService && !MMEPatronOptions.Ready(source, selectedService, False)
         Return Reject("below minimum fullness", MMELocalization.Text("Not enough milk for a patron yet."))
     EndIf
     Int price = MMEPatronService.BasePay(playerOffer)
@@ -560,10 +561,16 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Alarm("required bindings missing")
         Return Reject("required bindings missing", MMELocalization.Text("Patron offers are unavailable. Check your MME Extensions installation."))
     EndIf
-    Float backendCheckAt = Utility.GetCurrentRealTime()
+    Bool diagnostics = MMELog.IsDiagnosticEnabled()
+    Float backendCheckAt
+    If diagnostics
+        backendCheckAt = Utility.GetCurrentRealTime()
+    EndIf
     String readyBackend = feed.AvailableBFBackend()
-    Trace("timing | backend=" + readyBackend + " | seconds=" + (Utility.GetCurrentRealTime() - backendCheckAt))
-    If MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode)
+    If diagnostics
+        Trace("timing | backend=" + readyBackend + " | seconds=" + (Utility.GetCurrentRealTime() - backendCheckAt))
+    EndIf
+    If chooseService
         selectedService = MMEPatronOptions.Choose(source, mode == 3, readyBackend)
         If selectedService == ""
             Return Reject("no eligible service", MMELocalization.Text("No patron service is available right now."))
@@ -575,9 +582,8 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Return Reject("SexLab breastfeeding unavailable and OStim not ready", MMELocalization.Text("Check SexLab setup and its breastfeeding animations. OStim is not ready."))
     EndIf
     If clickEpoch >= 0
-        ; The INFO owns the opening idle. Check prerequisites during its goodbye,
-        ; then let normal actor preparation take over only after dialogue releases.
-        If MMELog.IsDiagnosticEnabled()
+        ; Let the goodbye finish before moving either actor.
+        If diagnostics
             Trace("clicked offer checks ready | receiver=" + explicitPatron + " | distance=" + source.GetDistance(explicitPatron) + " | elapsed=" + (Utility.GetCurrentRealTime() - enteredAt))
         EndIf
         BeginReplyWait(explicitPatron, clickEpoch)
@@ -597,10 +603,15 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         EndWhile
         String releaseBlock = ClickReleaseBlock(source, explicitPatron, clickEpoch)
         If releaseBlock != ""
-            Trace("clicked offer cancelled | receiver=" + explicitPatron + " | reason=" + releaseBlock + " | elapsed=" + (Utility.GetCurrentRealTime() - enteredAt) + " | after close=" + (Utility.GetCurrentRealTime() - closedAt))
+            If diagnostics
+                Float cancelledAt = Utility.GetCurrentRealTime()
+                Trace("clicked offer cancelled | receiver=" + explicitPatron + " | reason=" + releaseBlock + " | elapsed=" + (cancelledAt - enteredAt) + " | after close=" + (cancelledAt - closedAt))
+            EndIf
             Return 0
         EndIf
-        Trace("clicked offer released | elapsed=" + (closedAt - enteredAt) + " | release wait=" + (Utility.GetCurrentRealTime() - closedAt))
+        If diagnostics
+            Trace("clicked offer released | elapsed=" + (closedAt - enteredAt) + " | release wait=" + (Utility.GetCurrentRealTime() - closedAt))
+        EndIf
     EndIf
     MilkQUEST milk = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String sourceBlock = MMEActorPreparation.SocialContextBlock(source)
@@ -645,7 +656,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         accepted = PatronAvailable(chosen, source, source.GetDistance(chosen), milk, GetElsiePatronExclusions(), invitedMaidAllowed)
     EndIf
     If !accepted
-        If explicitPatron && MMELog.IsDiagnosticEnabled()
+        If explicitPatron && diagnostics
             Trace("selected patron unavailable | actor=" + chosen + " | distance=" + source.GetDistance(chosen) + " | invited maid allowed=" + invitedMaidAllowed)
         EndIf
         Return Reject("No thirsty patrons nearby.", MMELocalization.Text("No thirsty patrons nearby."))
@@ -656,6 +667,11 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         If selectedService == ""
             Return Reject("no compatible patron scene", MMELocalization.Text("No patron service is available right now."))
         EndIf
+    EndIf
+    ; A Work Here order can end while the search is choosing a patron.
+    If mode == 3 && (!host || !host.OnDuty(source))
+        Trace("work order changed during selection")
+        Return 0
     EndIf
     ; Named customers were reserved with the Maid before any dialogue.
     If ticket != PairTicket || session != MMEExtensionsNative.GetMovementSlapSession()
@@ -747,22 +763,20 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     FeedRequest = 0
     ArrivalAt = 0.0
     HoldsConfirmedAt = 0.0
-    If MMELog.IsDiagnosticEnabled()
+    If diagnostics
         Trace("selection complete | chosen=" + chosen + " | slot=" + SlotIndex + " | ticket=" + ticket + " | seconds=" + (Utility.GetCurrentRealTime() - RequestedAt))
     EndIf
     If !PreparePair(chosen, clickEpoch >= 0)
         Return 0
     EndIf
-    If MMELog.IsDiagnosticEnabled()
+    If diagnostics
         Trace("poses | service=" + ServiceKind + " | opening=" + MMEPatronPoses.Clip(OpeningPose) + " | follow-up=" + MMEPatronPoses.Clip(SecondPose))
     EndIf
-    If PlayerSource && DirectDialogue
+    If diagnostics && PlayerSource && DirectDialogue
         Trace("clicked opening accepted | turn=0 | speaker=" + Maid)
-        ; The selected INFO owns the opening listener idle until the dialogue menu closes.
     EndIf
     If clickEpoch >= 0 && PlayerSource && DirectDialogue
-        ; Both reservations exist. Let the authored final line play while the patron stands.
-        ; The readiness and package checks below still gate the feeding handoff.
+        ; Play the final line while the patron stands. Feeding still waits for both actors.
         Scene closing = GetReplyScene()
         If closing == None || Maid.GetCurrentScene() != None || Patron.GetCurrentScene() != None
             Finish(False, "closing scene unavailable")
@@ -775,7 +789,9 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         Phase = "clicked_closing"
         Deadline = Utility.GetCurrentRealTime() + 65.0
         closing.Start()
-        Trace("clicked closing requested | prep dispatched | at=" + Utility.GetCurrentRealTime())
+        If diagnostics
+            Trace("clicked closing requested | prep dispatched | at=" + Utility.GetCurrentRealTime())
+        EndIf
     ElseIf MaidPreparation == 2147483647 && PatronPreparation == 2147483647
         Trace("both standing reservations ready")
         If DirectDialogue
@@ -809,8 +825,9 @@ Function ReleasePlayerMovement()
     If PlayerMovementHeld
         PlayerMovementHeld = False
         Game.EnablePlayerControls(True, False, False, False, False, False, False, False)
-        Trace("player movement released | enabled=" + Game.IsMovementControlsEnabled())
-        If !Game.IsMovementControlsEnabled()
+        Bool released = Game.IsMovementControlsEnabled()
+        Trace("player movement released | enabled=" + released)
+        If !released
             Alarm("player movement did not release")
         EndIf
     EndIf
@@ -834,6 +851,9 @@ Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[
         excludedMaids = milk.MilkMaidFaction
     EndIf
     Actor[] nearby = MMEExtensionsNative.GetPatronCandidates(source, excluded, excludedMaids)
+    If !nearby.Length
+        Return SearchResult(None, lookupAt, 0, 0)
+    EndIf
     If PreferredSex >= 0
         Actor[] pool = MMEExtensionsNative.PatronPool(nearby, PreferredSex)
         Actor pick = BestPatron(pool, source, excluded, milk, elsieRoles, allowMaids, lookupAt)
@@ -909,6 +929,10 @@ Bool Function PreparePair(Actor chosen, Bool clicked = False)
     EndIf
     If MaidPreparation <= 0 || PatronPreparation <= 0
         Finish(False, "ordinary activity preparation declined")
+        Return False
+    EndIf
+    If WorkVisit && (!Employer || !Employer.OnDuty(Maid))
+        Finish(False, "work order ended")
         Return False
     EndIf
     Deadline = Utility.GetCurrentRealTime() + 10.0
@@ -1253,7 +1277,10 @@ Function BeginOffer()
     Trace("pair ready | waiting for scene ownership release")
 EndFunction
 Function LineBegin(Int turn, Actor speaker, String spokenLine)
-    Trace("line begin callback | turn=" + turn + " | expected=" + ExpectedTurn + " | active=" + ActiveTurn + " | speaker=" + speaker)
+    Bool diagnostics = MMELog.IsDiagnosticEnabled()
+    If diagnostics
+        Trace("line begin callback | turn=" + turn + " | expected=" + ExpectedTurn + " | active=" + ActiveTurn + " | speaker=" + speaker)
+    EndIf
     If !Busy() || turn != ExpectedTurn || ActiveTurn != -1 || Epoch != MMEExtensionsNative.GetMovementSlapSession()
         Return
     EndIf
@@ -1270,11 +1297,14 @@ Function LineBegin(Int turn, Actor speaker, String spokenLine)
     If turn == 3
         Deadline = Utility.GetCurrentRealTime() + 40.0
     EndIf
-    Trace("line begin | turn=" + turn + " | speaker=" + speaker + " | text=" + spokenLine)
-    If Phase == "clicked_closing" && turn == 2
-        Trace("clicked closing line began | at=" + Utility.GetCurrentRealTime())
-    ElseIf turn == 0 || (PlayerSource && DirectDialogue && turn == 2)
-        Trace("first line | request to dialogue seconds=" + (Utility.GetCurrentRealTime() - RequestedAt) + " | arrival to line=" + (Utility.GetCurrentRealTime() - ArrivalAt) + " | confirmed holds to line=" + (Utility.GetCurrentRealTime() - HoldsConfirmedAt))
+    If diagnostics
+        Trace("line begin | turn=" + turn + " | speaker=" + speaker + " | text=" + spokenLine)
+        If Phase == "clicked_closing" && turn == 2
+            Trace("clicked closing line began | at=" + Utility.GetCurrentRealTime())
+        ElseIf turn == 0 || (PlayerSource && DirectDialogue && turn == 2)
+            Float lineAt = Utility.GetCurrentRealTime()
+            Trace("first line | request to dialogue seconds=" + (lineAt - RequestedAt) + " | arrival to line=" + (lineAt - ArrivalAt) + " | confirmed holds to line=" + (lineAt - HoldsConfirmedAt))
+        EndIf
     EndIf
     If (PlayerSource && turn == 4) || (PlayerReceives && turn == 3)
         ; Skyrim may skip the player's subtitle even when the scene advances.
@@ -1282,7 +1312,7 @@ Function LineBegin(Int turn, Actor speaker, String spokenLine)
         ClosingSubtitle = speaker.GetDisplayName() + ": " + closing
         UI.InvokeString("HUD Menu", "_root.HUDMovieBaseInstance.ShowSubtitle", ClosingSubtitle)
     EndIf
-    If turn == 1
+    If diagnostics && turn == 1
         Trace("reply cue | speaker idle=IdleLaugh")
     EndIf
     If PoseHeld || PlayerSource
@@ -1300,7 +1330,9 @@ Function LineBegin(Int turn, Actor speaker, String spokenLine)
                 ClosingSubtitle = speaker.GetDisplayName() + ": " + line
                 UI.InvokeString("HUD Menu", "_root.HUDMovieBaseInstance.ShowSubtitle", ClosingSubtitle)
                 MMEAlertsSkyrimNet.VoicePatronClosingLine(line)
-                Trace("player closing dialogue | HUD subtitle matches=" + (UI.GetString("HUD Menu", "_root.HUDMovieBaseInstance.SubtitleText.text") == ClosingSubtitle))
+                If diagnostics
+                    Trace("player closing dialogue | HUD subtitle matches=" + (UI.GetString("HUD Menu", "_root.HUDMovieBaseInstance.SubtitleText.text") == ClosingSubtitle))
+                EndIf
             EndIf
         EndIf
     EndIf
@@ -1692,6 +1724,11 @@ Function AdvanceEncounter()
         Finish(False, "save loaded")
         Return
     EndIf
+    ; End an offer when her shift ends. Let an accepted service finish.
+    If WorkVisit && Phase != "starting" && Phase != "feeding" && Phase != "aftermath" && (!Employer || !Employer.OnDuty(Maid))
+        Finish(False, "work order ended")
+        Return
+    EndIf
     MMEDebug feed = FeedingService()
     String feedState = ""
     ; A completed visit earns its fee even if the goodbye is interrupted.
@@ -2014,6 +2051,10 @@ Function AdvanceEncounter()
         ; Releasing the holds lets another conversation take control.
         If CancelRequested || Epoch != MMEExtensionsNative.GetMovementSlapSession() || Maid.IsInDialogueWithPlayer() || Patron.IsInDialogueWithPlayer()
             Finish(False, "feeding cancelled during release")
+            Return
+        EndIf
+        If WorkVisit && (!Employer || !Employer.OnDuty(Maid))
+            Finish(False, "work order ended")
             Return
         EndIf
         Phase = "starting"
