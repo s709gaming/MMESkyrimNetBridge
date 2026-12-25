@@ -2,6 +2,7 @@
 
 Start a fresh `coc QASmoke` session at the main menu. This is a separate MO2 mod, excluded from the release.
 Build the native plugin first, then run Build.ps1 with the local Martial Milk texture fix.
+Set MME_MO2_ROOT to the active MO2 base if the SDK lacks the movement assets.
 The QA build reads three movement sources from MO2. Standing uses Dynamic
 Feminine Female Modesty Animations OAR 4.30 (Gunslicer, edited by Kahvipannu84).
 Crouched steps use the forward-facing abc0 set from Devious Devices 5.2.
@@ -85,8 +86,19 @@ MMESprayTests.Regression after setting different costs for each column.
 - MME peaceful followers only heal with ✚ enabled. Check the regular healing
   delay and cast cap, then try Silly Mode with an empty reserve. A downed
   patient still has the five-minute safeguard.
-- 👕 removes ordinary body armor by default. Turn it off for one caster
-  and check Spray, Lance and Aid. A lock or possessive fitting still wins.
+- Set Body Armor in the MCM or use MMESpraySettings.Setting("armor", mode).
+  Cycle a caster in Magelight through 🛡️ keep (0), 👕 casting (1, default)
+  and 👙 equipped (2). Right-click to inherit the MCM setting again.
+- Switch from two-handed Spray to Lance, repeat casts, try a second
+  shirt and unequip the spell. In equipped mode the original copy should return
+  only when the last spell leaves. Keep fullness below the separate armor
+  stripping threshold. Repeat with Silly Mode and Milk Aid.
+  In QASmoke, call MMESprayLab.Wardrobe(slot, action). Use -1 for the player
+  or 0–2 for a Team slot. Actions -1–2 set the preference (-1 inherits),
+  3/4 equip Spray or Lance, 5/6 clear them, 7/8 equip ordinary
+  armor, 9 equips the MME cuirass, and 10 reads the settled state.
+  Check that a replacement milking cuirass stays on, locked or living armor
+  blocks casting, and save/load preserves the choice and original garment.
 - Check Papyrus for `[Milk Magic] combat cast` and `combat ended`. With master
   logging on, check MMEExtensions.log for `[Silly]` and `[Milk Lance] flight`.
   Aim down a long corridor. The paired visual travels at twice Firebolt speed
@@ -161,7 +173,7 @@ the idle recovery rate over the same interval. Never save changes to relationshi
 
 - Ready Milk Spray in third person. Both hands should move to the chest before
   firing. Start and stop spraying without dropping the pose. Sheathe to lower
-  the hands. Ordinary armor should stay on until the cast starts.
+  the hands. In the default mode ordinary armor stays on until casting.
 - Hold past a 6.5-second loop. Walk and run forward, backward, sideways and
   diagonally. Crouch, move, then stand during the cast. Check aim, footfalls
   and hand placement. Repeat with the optional fullness idles turned off.

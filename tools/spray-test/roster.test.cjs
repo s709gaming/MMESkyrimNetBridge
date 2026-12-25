@@ -3,8 +3,8 @@ const path = require('node:path');
 const fixture = require('node:fs').readFileSync(path.join(__dirname, '../test_maid_roster_page.cjs'), 'utf8');
 const test = `
 Object.defineProperty(Element.prototype, 'classList', {get(){return {add:name=>this.className+=' '+name}}});
-function magicButtons(player,spray,aid,language,silly,sillyDefault,strip) {
-  window.setRoster({session:'301',language,rows:[{player,spray,aid,silly,sillyDefault,strip,token:'77:0',available:0,nearby:0}]});
+function magicButtons(player,spray,aid,language,silly,sillyDefault,strip,stripDefault) {
+  window.setRoster({session:'301',language,rows:[{player,spray,aid,silly,sillyDefault,strip,stripDefault,token:'77:0',available:0,nearby:0}]});
   return elements.rows.children[0].children[2].firstChild.children.map(slot=>slot.firstChild);
 }
 for(const player of [0,1]) for(const spray of [-1,0,1]) for(const aid of [-1,0,1]) {
@@ -59,41 +59,43 @@ resetPreference(resetButton);
 assert.deepEqual(calls.pop(),['action','301|77:0|silly_default']);
 resetButton.listeners.click();
 assert(!calls.some(c=>c[0]==='action'));
-const shirt=b=>b.textContent==='👕';
+const armorIcons=['🛡️','👕','👙'];
+const shirt=b=>armorIcons.includes(b.textContent);
 for(const player of [0,1]){
-  for(const missing of [undefined,-1,'0',null])assert(!magicButtons(player,0,0,'en',0,1,missing).some(shirt));
-  for(const strip of [0,1]){
-    const buttons=magicButtons(player,0,0,'en',0,1,strip);
+  for(const missing of [undefined,-1,3,'0',null])assert(!magicButtons(player,0,0,'en',0,1,missing).some(shirt));
+  for(const strip of [0,1,2])for(const inherited of [0,1]){
+    const buttons=magicButtons(player,0,0,'en',0,1,strip,inherited);
     const button=buttons.find(shirt);
     assert(!button.disabled);
-    assert.equal(button['aria-pressed'],String(strip===1));
-    assert.equal(button['aria-label'],'Remove Body Armor: '+(strip?'On':'Off'));
+    assert.equal(button.textContent,armorIcons[strip]);
+    assert.equal(button['aria-label'],'Body Armor: '+['Keep On','Off While Casting','Off While Equipped'][strip]+' ('+(inherited?'MCM default':'Preference')+')');
     button.listeners.mouseenter();
     assert(elements.tooltip.textContent.includes('Locked gear still blocks casting.'));
-    assert.equal(elements.tooltip.textContent.includes('Right-click'),strip===0);
-    if(strip){
+    assert.equal(elements.tooltip.textContent.includes('Right-click'),!inherited);
+    assert.equal(elements.tooltip.textContent.includes('Compatible milking gear'),strip===2);
+    if(inherited){
       resetPreference(button);
       assert(!calls.some(c=>c[0]==='action'));
     }
     button.listeners.click();
-    assert.deepEqual(calls.pop(),['action','301|77:0|strip_'+(strip?'off':'on')]);
+    assert.deepEqual(calls.pop(),['action','301|77:0|strip_'+['on','equipped','off'][strip]]);
     resetPreference(button);
     for(const other of buttons)other.listeners.click();
     assert(!calls.some(c=>c[0]==='action'));
+    resetPreference(magicButtons(player,1,1,'en',1,0,strip,0).find(shirt));
+    assert.deepEqual(calls.pop(),['action','301|77:0|strip_default']);
   }
-  resetPreference(magicButtons(player,1,1,'en',1,0,0).find(shirt));
-  assert.deepEqual(calls.pop(),['action','301|77:0|strip_default']);
 }
 window.setRoster({session:'302',rows:[{player:1,strip:1,token:'78:0'},{player:0,strip:0,token:'78:1'}]});
 const shirts=elements.rows.children.map(row=>row.children[2].firstChild.children.map(slot=>slot.firstChild).find(shirt));
-assert.equal(shirts[0]['aria-pressed'],'true');
-assert.equal(shirts[1]['aria-pressed'],'false');
+assert.equal(shirts[0].textContent,'👕');
+assert.equal(shirts[1].textContent,'🛡️');
 shirts[1].listeners.click();
 assert.deepEqual(calls.pop(),['action','302|78:1|strip_on']);
-for (const language of ['ru','zh-CN','ko']){
-  const buttons=magicButtons(0,1,1,language,0,0,0);
+for (const language of ['ru','zh-CN','ko'])for(const strip of [0,1,2]){
+  const buttons=magicButtons(0,1,1,language,0,0,strip,0);
   const armorButton=buttons.find(shirt);
-  assert(!armorButton['aria-label'].includes('Remove Body Armor'));
+  assert(!armorButton['aria-label'].includes('Body Armor'));
   armorButton.listeners.mouseenter();
   assert(elements.tooltip.textContent && !elements.tooltip.textContent.includes('Locked gear'));
   const sillyButton=buttons.find(face);

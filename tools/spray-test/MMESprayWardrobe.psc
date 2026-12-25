@@ -1,6 +1,52 @@
 Scriptname MMESprayWardrobe Hidden
 {Only the garment covering the chest can stop Milk Spray.}
 
+Int Function Mode(Actor who) Global
+    Int choice = StorageUtil.GetIntValue(who,"MMESpray.Strip",-1)
+    If choice < 0 || choice > 2
+        Return MMESpraySettings.ArmorMode()
+    EndIf
+    Return choice
+EndFunction
+
+Function SetMode(Actor who, Int choice) Global
+    If !who || choice < -1 || choice > 2
+        Return
+    EndIf
+    If choice == -1
+        StorageUtil.UnsetIntValue(who,"MMESpray.Strip")
+    Else
+        StorageUtil.SetIntValue(who,"MMESpray.Strip",choice)
+    EndIf
+    UpdateCaster(who)
+EndFunction
+
+Function UpdateCaster(Actor who) Global
+    If who && who.Is3DLoaded() && !who.IsDead()
+        MMESprayControl stream = MMESprayRoster.Control(who)
+        If stream
+            stream.SyncWardrobe()
+        EndIf
+    EndIf
+EndFunction
+
+; Only a change to the shared default needs a roster pass.
+Function Refresh() Global
+    Actor playerRef = Game.GetPlayer()
+    UpdateCaster(playerRef)
+    Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
+    While i > 0
+        i -= 1
+        Actor who = StorageUtil.FormListGet(None,"MMESpray.Taught",i) as Actor
+        If who && who != playerRef
+            Int choice = StorageUtil.GetIntValue(who,"MMESpray.Strip",-1)
+            If choice < 0 || choice > 2
+                UpdateCaster(who)
+            EndIf
+        EndIf
+    EndWhile
+EndFunction
+
 Int Function Reason(Int kind, Int fitting, Bool locked, Bool protectedItem) Global
     If fitting == 3
         Return 5
@@ -14,13 +60,35 @@ Int Function Reason(Int kind, Int fitting, Bool locked, Bool protectedItem) Glob
         Return 7
     ElseIf protectedItem
         Return 6
+    ElseIf fitting == 2
+        Return 2
     ElseIf kind == 2 || kind == 3
         Return kind
     EndIf
     Return 0
 EndFunction
 
+; Negative means compatible gear, zero means ordinary, positive means blocked.
+Int Function Policy(Int kind, Int fitting, Bool locked, Bool protectedItem) Global
+    Int blockCode = Reason(kind,fitting,locked,protectedItem)
+    If blockCode
+        Return blockCode
+    EndIf
+    If kind == 1 || kind == 4 || fitting == 1 || fitting == 4
+        Return -1
+    EndIf
+    Return 0
+EndFunction
+
 Int Function Check(Actor who, Armor body) Global
+    Int result = Inspect(who,body)
+    If result < 0
+        Return 0
+    EndIf
+    Return result
+EndFunction
+
+Int Function Inspect(Actor who, Armor body) Global
     If !body
         Return 0
     EndIf
@@ -32,11 +100,11 @@ Int Function Check(Actor who, Armor body) Global
     Bool locked = MMETimedArmorLock.IsLocked(who) && MMETimedArmorLock.GetLockedArmor(who) == body
     MilkQUEST milk = MMEState.Milk()
     Int kind = MMEArmorScript.ClassifyOriginalArmorInternal(milk, body, "Milk Spray", who, true)
-    If !kind && !fitting
+    If !kind
         kind = MMECustomArmorRegistry.ClassifyCustomArmor(body)
     EndIf
-    Int reasonCode = Reason(kind, fitting, locked, false)
-    If reasonCode
+    Int reasonCode = Policy(kind, fitting, locked, false)
+    If reasonCode > 0
         Return reasonCode
     EndIf
     Keyword[] tags = body.GetKeywords()
@@ -47,15 +115,16 @@ Int Function Check(Actor who, Armor body) Global
             String label = tags[i].GetString()
             If StringUtil.Find(label, "zad_") == 0
                 Return 6
-            ElseIf label == "SexLabNoStrip" || label == "NoStrip" || label == "OStimNoStrip"
+            ElseIf !reasonCode && (label == "SexLabNoStrip" || label == "NoStrip" || label == "OStimNoStrip")
                 Return 7
             EndIf
         EndIf
     EndWhile
-    If !MMEArmorScript.IsStripSafeByFramework(milk, body)
+    ; A no-strip tag on a compatible cuirass is honored by leaving it on.
+    If !reasonCode && !MMEArmorScript.IsStripSafeByFramework(milk, body)
         Return 7
     EndIf
-    Return 0
+    Return reasonCode
 EndFunction
 
 String Function Notice(Int reasonCode) Global

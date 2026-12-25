@@ -216,7 +216,12 @@ assert b'FireMilkLance' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
 assert b'SprayHands' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
 for export in (b'AimMilkAttack',b'MilkAttackResult',b'ProbeMilkHit',b'MilkHitReady',b'TakeMilkHit'):
     assert export in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
-print('Verified seven paired range variants, 57 controls and page routing')
+assert 'sprayArmorMenu = AddMenuOption(' in page and page.count('option == sprayArmorMenu') == 4
+assert 'SetMenuDialogOptions(MilkArmorLabels())' in page and 'SetMenuDialogStartIndex(MMESpraySettings.ArmorMode())' in page
+assert 'MMESpraySettings.SetArmorMode(index)' in page and 'MMESpraySettings.SetArmorMode(1)' in page
+assert 'StorageUtil.SetIntValue(None,"MMESpray.Strip",mode)' in settings and 'MMESprayWardrobe.Refresh()' in settings
+assert 'If name == "armor"' in settings and 'Return keys + "armor"' in settings
+print('Verified seven paired range variants, 58 existing settings, Body Armor menu and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -323,15 +328,21 @@ assert hit.index('reportAt[slot] = now') < hit.index('PlacePatch(') < hit.index(
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
 assert control.index('PlacePatch(target') < control.index('If target.IsHostileToActor')
 wardrobe = control.split("Bool Function PrepareBody()")[1].split("Function Block(")[0]
-assert wardrobe.index("MMESprayWardrobe.Check") < wardrobe.index("If !reasonCode") < wardrobe.index('StorageUtil.GetIntValue(owner,"MMESpray.Strip",1)') < wardrobe.index("owner.UnequipItem")
+assert wardrobe.index("MMESprayWardrobe.Inspect") < wardrobe.index("If reasonCode <= 0") < wardrobe.index("MMESprayWardrobe.Mode(owner)") < wardrobe.index("owner.UnequipItem")
+assert "If reasonCode < 0 || MMESprayWardrobe.Mode(owner) == 0" in wardrobe
+assert "MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic()" in control
+assert "If !removedBody" in wardrobe and "EquipItemById(body, copyID" in control
+assert "MMESpray.Strip" not in control
+for event in ("OnObjectEquipped","OnObjectUnequipped","OnEffectStart","OnLoad"):
+    assert "SyncWardrobe()" in control.split("Event "+event+"(")[1].split("EndEvent")[0]
 print('Verified spray placement, wardrobe, reaction timing and leak handoff')
 
 assert 'MMESpraySpell33' in context and 'source_id, "MME.Spray.Active"' in context
 assert 'MMESprayRoster.Observe(nearbyActors)' in (gen/'MMEAlertsController.psc').read_text()
 view = next(root.rglob('index.html')).read_text()
 ui = (gen/'MMEMaidRosterUI.psc').read_text()
-assert all(k in ui and k in view for k in ('spray_on','spray_off','aid_on','aid_off','silly_on','silly_off','silly_default','strip_on','strip_off','strip_default'))
-assert 'StorageUtil.GetIntValue(candidate,"MMESpray.Strip",1)' in ui
+assert all(k in ui and k in view for k in ('spray_on','spray_off','aid_on','aid_off','silly_on','silly_off','silly_default','strip_on','strip_off','strip_equipped','strip_default'))
+assert 'MMESprayWardrobe.SetMode(student,armorChoice)' in ui and 'strip = MMESpraySettings.ArmorMode()' in ui
 assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
 assert 'StartAttackDelay(false)' in control

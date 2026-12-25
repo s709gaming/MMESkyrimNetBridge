@@ -56,6 +56,10 @@ Float paidAt
 Float healed
 Float dealt
 Armor removedBody
+Bool wardrobeBusy
+Bool wardrobeDirty
+Bool wardrobeQueued
+Bool ending
 Int removedID
 Bool changing
 Bool blockedPress
@@ -512,8 +516,8 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
         checkedAt = Utility.GetCurrentRealTime()
         checkedCopy = owner.GetWornItemId(4)
         checkedBody = body
-        checkedReason = MMESprayWardrobe.Check(owner,body)
-        If checkedReason
+        checkedReason = MMESprayWardrobe.Inspect(owner,body)
+        If checkedReason > 0
             MMELog.MasterDiagnostic("[Milk Spray] assist blocked actor=" + owner + " reason=" + checkedReason)
             checkedBody = None
             assisting = false
@@ -669,6 +673,7 @@ Function Recover()
         changing = false
     EndIf
     last = 0
+    SyncWardrobe()
     If owner == Game.GetPlayer() && owner.HasSpell(spray)
         SyncHand()
     ElseIf owner && owner.Is3DLoaded()
@@ -677,7 +682,9 @@ Function Recover()
 EndFunction
 
 Event OnDying(Actor killer)
+    ending = true
     ChangeMode(false)
+    Dress()
 EndEvent
 
 Event OnUnload()
@@ -709,6 +716,7 @@ Event OnEffectStart(Actor target, Actor caster)
         EndIf
     EndIf
     SyncHand()
+    SyncWardrobe()
 EndEvent
 
 Function SyncHand()
@@ -822,14 +830,101 @@ EndFunction
 Event OnObjectEquipped(Form item, ObjectReference ref)
     If item == spray || item == bolt
         SyncHand()
+        SyncWardrobe()
+    ElseIf item as Armor && owner && owner.GetWornForm(4) == item
+        checkedBody = None
+        SyncWardrobe()
     EndIf
 EndEvent
 
 Event OnObjectUnequipped(Form item, ObjectReference ref)
     If item == spray || item == bolt
         SyncHand()
+        SyncWardrobe()
     EndIf
 EndEvent
+
+Event OnLoad()
+    SyncWardrobe()
+EndEvent
+
+Bool Function HoldingMagic()
+    Spell right = owner.GetEquippedSpell(1)
+    If (spray && right == spray) || (bolt && right == bolt)
+        Return true
+    EndIf
+    Spell left = owner.GetEquippedSpell(0)
+    Return (spray && left == spray) || (bolt && left == bolt)
+EndFunction
+
+; An equip event can arrive while the previous garment is still being checked.
+Function SyncWardrobe()
+    If !owner || !spray || ending
+        Return
+    EndIf
+    ; Skyrim defers equipment changes while paused. Never hold up the MCM callback.
+    If Utility.IsInMenuMode()
+        If !wardrobeQueued
+            wardrobeQueued = true
+            RegisterForModEvent("MME_MagicWardrobe","AfterWardrobeMenu")
+            SendModEvent("MME_MagicWardrobe")
+        EndIf
+        Return
+    EndIf
+    If wardrobeBusy
+        wardrobeDirty = true
+        Return
+    EndIf
+    wardrobeBusy = true
+    wardrobeDirty = true
+    While wardrobeDirty && !ending
+        wardrobeDirty = false
+        ApplyWardrobe()
+    EndWhile
+    wardrobeBusy = false
+EndFunction
+
+Event AfterWardrobeMenu(String eventName, String arg, Float value, Form sender)
+    UnregisterForModEvent("MME_MagicWardrobe")
+    Utility.Wait(0.05)
+    If wardrobeQueued
+        wardrobeQueued = false
+        SyncWardrobe()
+    EndIf
+EndEvent
+
+Function ApplyWardrobe()
+    Int mode = MMESprayWardrobe.Mode(owner)
+    Bool held = mode == 2 && HoldingMagic()
+    If !active && !held
+        If !changing && !firing
+            Dress()
+        EndIf
+        Return
+    EndIf
+    Armor body = owner.GetWornForm(4) as Armor
+    If !body
+        If active && mode == 0
+            Dress()
+        EndIf
+        Return
+    EndIf
+    Int copyID = owner.GetWornItemId(4)
+    Int policy = MMESprayWardrobe.Inspect(owner,body)
+    If ending || wardrobeDirty || owner.GetWornForm(4) != body || owner.GetWornItemId(4) != copyID
+        Return
+    EndIf
+    If policy != 0
+        ; A deliberate replacement takes priority over the saved outfit.
+        removedBody = None
+        If policy > 0 && active
+            Block(body,policy)
+            StopFlow()
+        EndIf
+    ElseIf mode != 0 && (active || (held && HoldingMagic()))
+        TakeOff(body,copyID)
+    EndIf
+EndFunction
 
 Function InitSlots()
     retryAt = new Float[8]
@@ -852,6 +947,9 @@ EndFunction
 
 ; Keep the worn copy, including player enchantments. Never replace a new outfit.
 Function Dress()
+    If !removedBody || (!ending && MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic())
+        Return
+    EndIf
     Armor body = removedBody
     Int copyID = removedID
     removedBody = None
@@ -886,29 +984,43 @@ Bool Function PrepareBody()
     If checkedBody == body && checkedCopy == copyID && castStart >= checkedAt && castStart - checkedAt < 0.8
         reasonCode = checkedReason
     Else
-        reasonCode = MMESprayWardrobe.Check(owner, body)
+        reasonCode = MMESprayWardrobe.Inspect(owner, body)
     EndIf
     checkedBody = None
-    If !reasonCode && owner.GetWornForm(4) == body && owner.GetWornItemId(4) == copyID
-        ; Keeping ordinary armor on never bypasses a lock.
-        If !StorageUtil.GetIntValue(owner,"MMESpray.Strip",1)
-            If logging
-                Debug.Trace("[Milk Magic] kept armor actor=" + owner + " body=" + body)
-            EndIf
+    If reasonCode <= 0 && owner.GetWornForm(4) == body && owner.GetWornItemId(4) == copyID
+        If reasonCode < 0 || MMESprayWardrobe.Mode(owner) == 0
             Return true
         EndIf
-        removedID = copyID
-        removedBody = body
-        owner.UnequipItem(body, false, true)
-        If !owner.GetWornForm(4)
-            If logging
-                Debug.Trace("[Milk Spray] removed " + body + " copy=" + removedID)
-            EndIf
+        If TakeOff(body,copyID)
             Return true
         EndIf
-        removedBody = None
+    ElseIf !owner.GetWornForm(4)
+        ; The equip event already cleared the slot.
+        Return true
     EndIf
     Block(body, reasonCode)
+    Return false
+EndFunction
+
+Bool Function TakeOff(Armor body, Int copyID)
+    ; Trying another ordinary shirt must not replace the original saved copy.
+    If ending || (MMETimedArmorLock.IsLocked(owner) && MMETimedArmorLock.GetLockedArmor(owner) == body)
+        Return false
+    EndIf
+    If !removedBody
+        removedID = copyID
+        removedBody = body
+    EndIf
+    owner.UnequipItem(body, false, true)
+    If !owner.GetWornForm(4)
+        If logging
+            Debug.Trace("[Milk Spray] removed " + body + " copy=" + copyID)
+        EndIf
+        Return true
+    EndIf
+    If removedBody == body && removedID == copyID
+        removedBody = None
+    EndIf
     Return false
 EndFunction
 
@@ -958,7 +1070,7 @@ Event OnControlDown(String control)
     EndIf
     Float pressed = Utility.GetCurrentRealTime()
     Int copyID = owner.GetWornItemId(4)
-    Int reasonCode = MMESprayWardrobe.Check(owner, body)
+    Int reasonCode = MMESprayWardrobe.Inspect(owner, body)
     If changing || active || !moved || owner.GetWornForm(4) != body || owner.GetWornItemId(4) != copyID
         Return
     EndIf
@@ -966,7 +1078,7 @@ Event OnControlDown(String control)
     checkedCopy = copyID
     checkedReason = reasonCode
     checkedBody = body
-    If reasonCode
+    If reasonCode > 0
         Block(body, reasonCode)
     EndIf
 EndEvent
@@ -1543,8 +1655,10 @@ Event OnUpdate()
 EndEvent
 
 Event OnEffectFinish(Actor target, Actor caster)
+    ending = true
     ChangeMode(false)
     CancelSpray()
+    Dress()
     If spray && target && !target.HasSpell(Game.GetFormFromFile(0x805,"MMESprayTest.esp"))
         target.RemoveSpell(spray)
     EndIf
@@ -1958,7 +2072,7 @@ Bool Function FireLance(Actor enemy = None)
     EndIf
     ; Check cover before stripping for a directed burst. Check again at
     ; release since a target can move while the body slot is being freed.
-    If enemy && !active && owner.GetWornForm(4) && StorageUtil.GetIntValue(owner,"MMESpray.Strip",1)
+    If enemy && !active && owner.GetWornForm(4) && MMESprayWardrobe.Mode(owner) != 0
         If !MMESprayAssist.AimAttack(owner,enemy,false,logging)
             firing = false
             Return false

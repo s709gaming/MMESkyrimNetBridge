@@ -31,6 +31,49 @@ String Function PlayerKit(Int spellID = 0) Global
     Return "l=" + p.GetEquippedSpell(0) + " r=" + p.GetEquippedSpell(1) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
 EndFunction
 
+; Exercise the same preference and hand changes as Magelight in a disposable cell.
+String Function Wardrobe(Int slot, Int wardrobeAction) Global
+    Actor p = Game.GetPlayer()
+    If p.GetParentCell() != Game.GetForm(0x32ae7)
+        Return "Use QASmoke only"
+    EndIf
+    Actor who = p
+    If slot >= 0
+        who = StorageUtil.GetFormValue(p,"MMESprayLab.Team" + slot) as Actor
+    EndIf
+    If !who
+        Return "Missing fixture"
+    EndIf
+    Spell jet = MMESprayRoster.Jet(who)
+    Spell bolt = MMESprayRoster.Lance(who)
+    If wardrobeAction >= -1 && wardrobeAction <= 2
+        MMESprayWardrobe.SetMode(who,wardrobeAction)
+    ElseIf wardrobeAction == 3
+        who.EquipSpell(jet,1)
+    ElseIf wardrobeAction == 4
+        who.EquipSpell(bolt,0)
+    ElseIf wardrobeAction == 5
+        who.UnequipSpell(jet,1)
+    ElseIf wardrobeAction == 6
+        who.UnequipSpell(bolt,0)
+    ElseIf wardrobeAction >= 7 && wardrobeAction <= 9
+        Armor garment = Game.GetForm(0x12e49) as Armor
+        If wardrobeAction == 8
+            garment = Game.GetForm(0x13911) as Armor
+        ElseIf wardrobeAction == 9
+            garment = MMEState.Milk().MilkCuirass
+        EndIf
+        If garment && who.GetItemCount(garment) == 0
+            who.AddItem(garment,1,true)
+        EndIf
+        If garment
+            who.EquipItem(garment,false,true)
+        EndIf
+    EndIf
+    Armor body = who.GetWornForm(4) as Armor
+    Return "mode=" + MMESprayWardrobe.Mode(who) + " jet=" + (who.GetEquippedSpell(1) == jet) + " bolt=" + (who.GetEquippedSpell(0) == bolt) + " body=" + body + " copy=" + who.GetWornItemId(4) + " policy=" + MMESprayWardrobe.Inspect(who,body)
+EndFunction
+
 ; Disposable party in QASmoke. Start ordinary fights without forcing spell selection.
 String Function Team(Int mode, Int slot) Global
     Actor p = Game.GetPlayer()

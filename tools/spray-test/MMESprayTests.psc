@@ -92,7 +92,7 @@ EndFunction
 String Function Outfit() Global
     Actor p = Game.GetPlayer()
     Armor body = p.GetWornForm(4) as Armor
-    Return "body=" + body + " copy=" + p.GetWornItemId(4) + " block=" + MMESprayWardrobe.Check(p, body) + " leak=" + MMEMilkLeakAPI.IsLeaking(p)
+    Return "armorMode=" + MMESprayWardrobe.Mode(p) + " body=" + body + " copy=" + p.GetWornItemId(4) + " block=" + MMESprayWardrobe.Check(p, body) + " leak=" + MMEMilkLeakAPI.IsLeaking(p)
 EndFunction
 
 String Function Regression() Global
@@ -110,8 +110,18 @@ String Function Regression() Global
     If MMESprayWardrobe.Reason(0,0,false,true) != 6 || MMESprayWardrobe.Reason(0,0,true,false) != 7 || MMESprayWardrobe.Reason(0,0,false,false)
         Return "Body protection failed"
     EndIf
+    If MMESprayWardrobe.Policy(0,0,false,false) != 0 || MMESprayWardrobe.Policy(1,3,false,false) != 5 || MMESprayWardrobe.Policy(1,2,false,false) != 2
+        Return "Ordinary or restrictive armor failed"
+    EndIf
     Int kind = 1
     While kind <= 4
+        If kind == 1 || kind == 4
+            If MMESprayWardrobe.Policy(kind,0,false,false) != -1 || MMESprayWardrobe.Policy(0,kind,false,false) != -1 || MMESprayWardrobe.Policy(kind,0,false,true) != 6
+                Return "Compatible armor failed " + kind
+            EndIf
+        ElseIf MMESprayWardrobe.Policy(kind,1,false,false) != kind
+            Return "Restrictive gear allowed a fitting override " + kind
+        EndIf
         If MMESprayWardrobe.Reason(kind,0,true,false) != kind
             Return "Lock failed " + kind
         EndIf

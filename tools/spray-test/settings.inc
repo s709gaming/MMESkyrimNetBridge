@@ -1,5 +1,22 @@
 Scriptname MMESpraySettings Hidden
 
+; Keep the shared default separate from the player's Magelight preference.
+Int Function ArmorMode() Global
+    Int mode = StorageUtil.GetIntValue(None,"MMESpray.Strip",1)
+    If mode < 0 || mode > 2
+        Return 1
+    EndIf
+    Return mode
+EndFunction
+
+Function SetArmorMode(Int mode) Global
+    If mode >= 0 && mode <= 2 && mode != ArmorMode()
+        StorageUtil.SetIntValue(None,"MMESpray.Strip",mode)
+        MMESprayWardrobe.Refresh()
+        MMELog.MasterDiagnostic("[Milk Spray] armor=" + mode)
+    EndIf
+EndFunction
+
 Int Function Read(Int i) Global
     Return StorageUtil.GetIntValue(Game.GetPlayer(), "MMESpray." + Key(i), Initial(i))
 EndFunction
@@ -130,6 +147,13 @@ EndFunction
 
 ; Call from SkyLink or SkyrimNet. Omit the value to read. Empty name lists keys.
 String Function Setting(String name = "", Int amount = -1) Global
+    If name == "armor"
+        If amount < -1 || amount > 2
+            Return "Invalid value"
+        EndIf
+        SetArmorMode(amount)
+        Return "armor=" + ArmorMode() + " [Shared] 0 keep on, 1 remove while casting (default), 2 remove while equipped. Magelight preferences override this."
+    EndIf
     Int i = 0
     String keys = ""
     Int size = Count()
@@ -159,7 +183,7 @@ String Function Setting(String name = "", Int amount = -1) Global
     If name != ""
         Return "Unknown Milk Spray setting: " + name
     EndIf
-    Return keys
+    Return keys + "armor"
 EndFunction
 
 ; Copy custom costs and strength once. Later player edits stay independent.

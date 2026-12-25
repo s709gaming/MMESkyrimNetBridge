@@ -83,11 +83,15 @@ headers = {39:'Milk Lance',0:'Player',18:'NPC Milk Maids',1:'Shared Settings',8:
 buttons = ['Milk Magic','Milk Spray','Milk Aid','On','Off','Learn Milk Spray and Milk Lance.','Forget Milk Spray and Milk Lance.',
            'Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.',
            'Silly Mode','MCM default','Preference','Combat followers only.','Right-click to restore the MCM default.',
-           'Remove Body Armor','Milk spells briefly remove ordinary body armor. Locked gear still blocks casting.',
-           'Body armor stays on for milk spells. Locked gear still blocks casting. Right-click to restore the default.',
+           'Body Armor','Keep On','Off While Casting','Off While Equipped',
+           'Keep ordinary armor on when casting milk spells.',
+           'Remove ordinary armor only during a cast.',
+           'Keep ordinary armor off while a milk spell is equipped. Compatible milking gear can stay on.',
+           'Locked gear still blocks casting.','Click to cycle modes.',
            'Unleash the dairy!','Give the dairy a rest.',
            'Free, unlimited casts in battle. Combat followers attack and heal. Peaceful followers only heal with ✚ on.']
-labels = {*buttons,'Spray Damage per Second', *headers.values(), *(r[1] for r in rows), *(r[7] for r in rows)}
+armor_help = 'Keep body armor on, remove it during casts, or leave it off while a milk spell is equipped. Locked gear still blocks casting. Magelight choices override this default.'
+labels = {*buttons,armor_help,'Spray Damage per Second', *headers.values(), *(r[1] for r in rows), *(r[7] for r in rows)}
 assert translations.keys() == labels
 translations.update(json.loads(Path(__file__).with_name('notices.json').read_text(encoding='utf-8')))
 for col,(language,folder) in enumerate([('ru','russian'),('zh-CN','chinese'),('ko','korean')]):
@@ -108,7 +112,7 @@ m = replace(m,'Pages.Length != 12','Pages.Length != 13')
 for i in reversed(range(5,12)):
     m = m.replace(f'Pages[{i}]',f'Pages[{i+1}]')
 m = replace(m,'    Pages[6] =','    Pages[5] = MMELocalization.Text("Milk Spray")\n    Pages[6] =')
-m = replace(m,'Event OnPageReset(String page)','Int[] sprayIDs\nBool sprayPage\nEvent OnPageReset(String page)\n    sprayPage = false')
+m = replace(m,'Event OnPageReset(String page)','Int[] sprayIDs\nBool sprayPage\nInt sprayArmorMenu\nEvent OnPageReset(String page)\n    sprayPage = false')
 m = replace(m,'    ElseIf page == Pages[4]','    ElseIf page == Pages[5]\n        DrawSpray()\n    ElseIf page == Pages[4]')
 player = (source/'MMEAlertsController.psc').read_text(encoding='utf-8-sig')
 player = replace(player,'        MMEDwemerAttachment.ReportLegacy()', '        MMESpraySettings.Sync()\n        MMEDwemerAttachment.ReportLegacy()')
@@ -132,6 +136,9 @@ for i in order:
         draw.append('    SetCursorPosition(1)')
     if i in headers:
         draw.append(f'    AddHeaderOption(MMELocalization.Text("{headers[i]}"))')
+    if i == 1:
+        draw.append('    String[] armorLabels = MilkArmorLabels()')
+        draw.append('    sprayArmorMenu = AddMenuOption(MMELocalization.Text("Body Armor"), armorLabels[MMESpraySettings.ArmorMode()])')
     if i==38:
         draw.append('    AddSliderOption(MMELocalization.Text("Spray Damage per Second"), MMESpraySettings.Power(Game.GetPlayer()), "{2} /s", OPTION_FLAG_DISABLED)')
     get=f'MMESpraySettings.Read({i})'
@@ -143,6 +150,22 @@ for i in order:
         method=f'AddSliderOption({text} + MMESpraySettings.DelayRange({i}), {get}, "+/-{{0}} s", ((MMESpraySettings.High({i}) == 0) as Int) * OPTION_FLAG_DISABLED)'
     draw.append(f'    sprayIDs[{i}] = {method}')
 draw.append('EndFunction')
+draw.append("""
+String[] Function MilkArmorLabels()
+    String[] labels = new String[3]
+    labels[0] = MMELocalization.Text("Keep On")
+    labels[1] = MMELocalization.Text("Off While Casting")
+    labels[2] = MMELocalization.Text("Off While Equipped")
+    Return labels
+EndFunction""")
+for event,body in {
+    'MenuOpen':'SetMenuDialogOptions(MilkArmorLabels())\nSetMenuDialogStartIndex(MMESpraySettings.ArmorMode())\nSetMenuDialogDefaultIndex(1)',
+    'MenuAccept':'MMESpraySettings.SetArmorMode(index)\nForcePageReset()',
+    'Default':'MMESpraySettings.SetArmorMode(1)\nForcePageReset()',
+    'Highlight':f'SetInfoText(MMELocalization.Text("{armor_help}"))',
+}.items():
+    line = next(x for x in m.splitlines() if x.startswith('Event OnOption'+event+'('))
+    m = replace(m,line,line+'\n    If sprayPage && option >= 0 && option == sprayArmorMenu\n        '+body.replace('\n','\n        ')+'\n        Return\n    EndIf')
 for event,body in {
 'Highlight':'SetInfoText(MMELocalization.Text(MMESpraySettings.Help(si)))',
 'Select':'If MMESpraySettings.Maximum(si) == 1\n    MMESpraySettings.Write(si, 1 - MMESpraySettings.Read(si))\n    ForcePageReset()\nEndIf',
@@ -204,10 +227,16 @@ ui = (roster/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig
 ui = replace(ui,'                    Int milkingMode =', """                    Int learned = -1
                     Int aidKnown = -1
                     Int strip = -1
+                    Int stripDefault = 1
                     String sillyJson = ""
                     If MMESprayRoster.Eligible(candidate)
                         learned = MMESprayRoster.Trained(candidate) as Int
-                        strip = StorageUtil.GetIntValue(candidate,"MMESpray.Strip",1)
+                        strip = StorageUtil.GetIntValue(candidate,"MMESpray.Strip",-1)
+                        If strip < 0 || strip > 2
+                            strip = MMESpraySettings.ArmorMode()
+                        Else
+                            stripDefault = 0
+                        EndIf
                         If candidate != playerRef
                             aidKnown = MMESprayRoster.Trained(candidate,true) as Int
                             Bool followsDefault = StorageUtil.GetIntValue(candidate,"MMESpray.SillyOverride",-1) < 0
@@ -215,23 +244,24 @@ ui = replace(ui,'                    Int milkingMode =', """                    
                         EndIf
                     EndIf
                     Int milkingMode =""")
-ui = replace(ui,'+ ",\\"milkingMode\\":"', '+ ",\\"spray\\":" + learned + ",\\"aid\\":" + aidKnown + sillyJson + ",\\"strip\\":" + strip + ",\\"milkingMode\\":"')
+ui = replace(ui,'+ ",\\"milkingMode\\":"', '+ ",\\"spray\\":" + learned + ",\\"aid\\":" + aidKnown + sillyJson + ",\\"strip\\":" + strip + ",\\"stripDefault\\":" + stripDefault + ",\\"milkingMode\\":"')
 ui = replace(ui,'String payload = "{" + markets', 'String payload = "{\\"language\\":\\"" + Escape(MMEExtensionsNative.GetLocalizationLanguage()) + "\\"," + markets')
 ui = replace(ui,'    If !isOrder && parts[2] != "patron"', """    Bool sillyAction = parts[2] == "silly_on" || parts[2] == "silly_off" || parts[2] == "silly_default"
-    Bool armorAction = parts[2] == "strip_on" || parts[2] == "strip_off" || parts[2] == "strip_default"
+    Bool armorAction = parts[2] == "strip_on" || parts[2] == "strip_off" || parts[2] == "strip_equipped" || parts[2] == "strip_default"
     If parts[2] == "spray_on" || parts[2] == "spray_off" || parts[2] == "aid_on" || parts[2] == "aid_off" || sillyAction || armorAction
         ActionBusy = True
         Actor student = SnapshotActors[rowIndex] as Actor
         Bool changed = False
         If armorAction
-            ; The next cast reads this preference. Never change gear from the roster.
             If MMESprayRoster.Eligible(student) && MMEExtensionsAPI.IsMilkMaid(student)
+                Int armorChoice = (parts[2] == "strip_on") as Int
                 If parts[2] == "strip_default"
-                    StorageUtil.UnsetIntValue(student,"MMESpray.Strip")
-                Else
-                    StorageUtil.SetIntValue(student,"MMESpray.Strip",(parts[2] == "strip_on") as Int)
+                    armorChoice = -1
+                ElseIf parts[2] == "strip_equipped"
+                    armorChoice = 2
                 EndIf
-                changed = StorageUtil.GetIntValue(student,"MMESpray.Strip",1) == ((parts[2] != "strip_off") as Int)
+                MMESprayWardrobe.SetMode(student,armorChoice)
+                changed = StorageUtil.GetIntValue(student,"MMESpray.Strip",-1) == armorChoice
             EndIf
         ElseIf sillyAction
             Int choice = (parts[2] == "silly_on") as Int
@@ -255,7 +285,7 @@ view = Path('Magelight/mmeextensions/views/roster')
 html = (roster/view/'index.html').read_text(encoding='utf-8')
 html = replace(html, '</style>', '.icon-button.milk-aid{color:#99e690;font-family:"Segoe UI Symbol",Arial,sans-serif}.milk-aid.mode-auto{background:#233f27;border-color:#99e690;box-shadow:inset 0 0 0 1px #99e690}.actions.magic-row{gap:4px}.magic-row .icon-button{width:37px;padding:3px}</style>')
 words = json.dumps({k:translations[k] for k in buttons}, ensure_ascii=False)
-html = replace(html, 'const icons={follow:', "const magicWords="+words+";\nconst icons={spray_on:'💦',spray_off:'💦',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',strip_on:'👕',strip_off:'👕',follow:")
+html = replace(html, 'const icons={follow:', "const magicWords="+words+";\nconst icons={spray_on:'💦',spray_off:'💦',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',follow:")
 html = replace(html, "    button.addEventListener('click',function(){if(button.disabled)return;const sent=post('mmeRosterAction',session+'|'+maid.token+'|'+kind);if(sent){for(const line of actionCell.children)for(const child of line.children)child.firstChild.disabled=true;}});",
 """    function send(order){
      if(button.disabled)return;
@@ -268,7 +298,7 @@ html = replace(html, "    button.addEventListener('click',function(){if(button.d
      button.addEventListener('contextmenu',event=>{
       event.preventDefault();
       if(kind.startsWith('strip_')){
-       if(maid.strip===0)send('strip_default');
+       if(maid.stripDefault!==1)send('strip_default');
       }else if(maid.sillyDefault!==1)send('silly_default');
      });
     }""")
@@ -280,9 +310,7 @@ html = replace(html, "   if(!player)actionButton('Find a Patron'", """   functio
     if(state!==0&&state!==1)return;
     let title=say(label)+': '+say(state?'On':'Off');
     let hint=say(state?forget:learn);
-    if(kind==='strip'){
-     hint=title+'. '+hint;
-    }else if(!player){
+    if(!player){
      title+=' ('+say(kind==='silly'&&maid.sillyDefault===1?'MCM default':'Preference')+')';
      if(kind==='silly'){
       action.classList.add('magic-row');
@@ -299,7 +327,19 @@ html = replace(html, "   if(!player)actionButton('Find a Patron'", """   functio
    magicButton('spray',player?'Milk Magic':'Milk Spray','Learn Milk Spray and Milk Lance.','Forget Milk Spray and Milk Lance.');
    if(!player)magicButton('aid','Milk Aid','Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.');
    if(!player)magicButton('silly','Silly Mode','Unleash the dairy!','Give the dairy a rest.');
-   magicButton('strip','Remove Body Armor','Body armor stays on for milk spells. Locked gear still blocks casting. Right-click to restore the default.','Milk spells briefly remove ordinary body armor. Locked gear still blocks casting.');
+   if([0,1,2].includes(maid.strip)){
+    const [icon,label,description,next]=[
+     ['🛡️','Keep On','Keep ordinary armor on when casting milk spells.','strip_on'],
+     ['👕','Off While Casting','Remove ordinary armor only during a cast.','strip_equipped'],
+     ['👙','Off While Equipped','Keep ordinary armor off while a milk spell is equipped. Compatible milking gear can stay on.','strip_off']
+    ][maid.strip];
+    const inherited=maid.stripDefault===1;
+    const title=say('Body Armor')+': '+say(label)+' ('+say(inherited?'MCM default':'Preference')+')';
+    let hint=title+'. '+say(description)+' '+say('Locked gear still blocks casting.')+' '+say('Click to cycle modes.');
+    if(!inherited)hint+=' '+say('Right-click to restore the MCM default.');
+    const armor=actionButton(title,next,false,hint);
+    armor.textContent=icon;
+   }
    if(!player)actionButton('Find a Patron' """.rstrip())
 target = out.parent/'MME Milk Spray Test'/view
 target.mkdir(parents=True,exist_ok=True)
