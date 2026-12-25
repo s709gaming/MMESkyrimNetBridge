@@ -19,11 +19,11 @@ Give each row a **Base Cooldown** slider and a **Variation (±)** slider. Show t
 
 | NPC spell | Base | Variation | Possible delay |
 | --- | ---: | ---: | ---: |
-| Milk Lance (ranged) | 25 s | ±5 s | 20–30 s |
-| Milk Spray (close range) | 25 s | ±5 s | 20–30 s |
+| Milk Lance (ranged) | 24 s | ±6 s | 18–30 s |
+| Milk Spray (close range) | 24 s | ±6 s | 18–30 s |
 | Milk Aid | 30 s | ±5 s | 25–35 s |
 
-- The current offensive helper uses 18–30 seconds, equivalent to 24 ±6. Allow one-second adjustments to reproduce it. Set variation to zero for a fixed cooldown. Limit variation so even the shortest delay is at least five seconds.
+- Preserve the existing offensive timing by default. Allow one-second adjustments. Set variation to zero for a fixed cooldown. Limit variation so even the shortest delay is at least five seconds.
 - Roll once per Maid when the cooldown starts. Use an even chance across the range. The base is the average delay before another cast is allowed. Ordinary combat can make the actual wait longer.
 - Spray and Lance share one offensive timer per Maid. The spell just fired sets its duration. Changing spells, targets or giving a voice order cannot bypass it. Milk Aid has its own timer.
 - Reuse Milk Aid's existing Healing Cooldown slider for the base. Preserve saved settings and start existing custom healing delays with zero variation. Include the new controls in translations and MCP.
@@ -43,6 +43,12 @@ The installed SkyrimNet selector uses exact nearby actor names. MME already pass
 - “Lydia, heal me.” Use the speaker as healer and the player as patient. Keep Milk Aid's usual wound, range, role, stamina and cooldown checks. Test a named wounded ally separately.
 - “Lydia, use Milk Lance on that archer.” Allow one ranged opener against an identifiable hostile before melee. A distant enemy may be outside SkyrimNet's nearby list.
 - “Lydia, spray that bandit.” Use the short stream within reach. For “your enemy” use the Maid's current combat target. Ask for clarification if a named target is missing or ambiguous. Never redirect to another actor.
+
+Follow the “Use when…” pattern in SeverActions' `castspell.yaml`. Describe the speaker's intent to act now. Keep confirmed results in the later narration.
+
+- **Milk Aid** — “Use when the Milk Maid agrees to heal someone now with a burst of breast milk.”
+- **Milk Lance** — “Use when the Milk Maid agrees to fire one high-pressure burst of milk from her breasts at an enemy now.”
+- **Milk Spray** — “Use when the Milk Maid agrees to spray a nearby enemy with a steady stream of breast milk now.”
 
 Check the actual target, hostility, clear shot, spell and costs just before casting. A request may fail. Report only what happened. Test duplicate names, allies crossing the shot, interruptions and repeated orders while automatic casting is active.
 
