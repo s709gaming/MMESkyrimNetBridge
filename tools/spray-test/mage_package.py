@@ -47,14 +47,17 @@ def cast(name, spell, order, seconds):
     # HasLinkedRef runs on the caster. Package inputs resolve only after
     # selection, so the native guard chooses the order with the current range.
     body = start(name)
+    # UseMagic can idle after the last repetition while its conditions
+    # still match. Keep orders interruptible for sustained fights.
+    gap = (0.35, 0.65) if seconds else (2.1, 2.6)
     body += sub('CTDA', pack('<B3xf6I', 0, 1, 362, order, 0, 0, 0, 0xFFFFFFFF))
     return body + template(USE_MAGIC, 1, range(2, 13), (
         ('Location', (12, 0, 500)), ('TargetSelector', (1, spell, 0)),
         ('SingleRef', (3, TARGET, 0)), ('Bool', True),  # hold when obstructed
-        ('Float', seconds), ('Float', seconds), ('Float', 2.1), ('Float', 2.6),
+        ('Float', seconds), ('Float', seconds), ('Float', gap[0]), ('Float', gap[1]),
         # Keep the same spell ready between casts. A target or range change
         # can still end this sequence immediately.
-        ('Int', 8), ('Int', 8), ('Bool', False),
+        ('Int', 256), ('Int', 256), ('Bool', False),
     ))
 
 
@@ -64,10 +67,9 @@ def packages():
     move = start('Reposition') + template(TRAVEL, 3, (0, 2, 4), (
         ('Location', (6, TARGET, 100)), ('Bool', False), ('Bool', False),
     ))
-    # UseMagic includes wind-up and outfit changes. The active stream still
-    # stops at the controller's 3.1-second cap.
+    # Allow wind-up and outfit changes before the 7.5 s attack channel.
     return [
-        (0x01000830, cast('Spray', 0x01000821, 0x01000834, 4.8)),
+        (0x01000830, cast('Spray', 0x01000821, 0x01000834, 9.4)),
         (0x01000831, cast('Lance', 0x0100082A, 0x01000835, 0)),
         (0x01000832, move),
     ]

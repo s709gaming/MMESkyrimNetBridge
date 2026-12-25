@@ -8,6 +8,7 @@ namespace MME::Spray
     void Track(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*, bool);
     void BeginMage(RE::StaticFunctionTag*, RE::Actor*, RE::TESObjectARMO*, bool, float);
     bool IsMageShield(RE::Actor*, RE::TESObjectARMO*);
+    void RearmMage(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*);
     void WatchCombat(RE::StaticFunctionTag*, RE::Actor*, bool, bool);
     void Lance(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, bool);
     int Aim(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, bool, bool);

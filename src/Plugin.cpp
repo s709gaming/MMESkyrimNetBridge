@@ -1455,6 +1455,7 @@ namespace
         vm->RegisterFunction("WatchMilkImpacts", "MMEExtensionsNative", MME::MovementPlayback::WatchImpacts);
         vm->RegisterFunction("TrackSpray", "MMEExtensionsNative", MME::Spray::Track);
         vm->RegisterFunction("BeginMilkMage", "MMEExtensionsNative", MME::Spray::BeginMage);
+        vm->RegisterFunction("RearmMilkMage", "MMEExtensionsNative", MME::Spray::RearmMage);
         vm->RegisterFunction("WatchMilkCombat", "MMEExtensionsNative", MME::Spray::WatchCombat);
         vm->RegisterFunction("TakeSpraySeconds", "MMEExtensionsNative", MME::Spray::TakeSeconds);
         vm->RegisterFunction("FireMilkLance", "MMEExtensionsNative", MME::Spray::Lance);

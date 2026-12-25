@@ -445,6 +445,14 @@ namespace MME::Spray
             }
         }
 
+        // MagicCaster states are values. A bit test also matches a ready
+        // hand and can keep a stalled caster from getting a fresh order.
+        bool Casting(const RE::MagicCaster* hand)
+        {
+            using Cast = RE::MagicCaster::State;
+            return hand && hand->currentSpell && (hand->state == Cast::kCharging || hand->state == Cast::kCasting);
+        }
+
         bool GuardCombat(Guard& g, float now)
         {
             if (now < g.next) return true;
@@ -494,9 +502,6 @@ namespace MME::Spray
             const auto attack = state->GetAttackState();
             const bool draw = attack == Attack::kBowDraw || attack == Attack::kBowAttached || attack == Attack::kBowDrawn;
             const bool swing = attack == Attack::kDraw || attack == Attack::kSwing || attack == Attack::kBash;
-            auto active = [](RE::MagicCaster* hand) {
-                return hand && hand->currentSpell && hand->state.any(Cast::kCharging,Cast::kCasting);
-            };
             auto milk = [](RE::MagicItem* spell) {
                 return spell == npcLance || std::ranges::find(channels,spell) != channels.end();
             };
@@ -508,20 +513,20 @@ namespace MME::Spray
             // The combat package owns both hands. Only intervene when an
             // actual weapon attack slips through (for example an existing draw).
             const bool equip = (draw || swing) && now >= g.equipAt && a->GetEquippedObject(false) != channels[1];
-            if (!equip && !draw && !swing && !active(left) && !active(right)) return true;
+            if (!equip && !draw && !swing && !Casting(left) && !Casting(right)) return true;
             if (state->IsBleedingOut() || state->IsStaggered() || state->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal ||
                 state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal || a->IsInKillMove() ||
                 a->GetCurrentScene() || a->IsOnMount() || a->IsInRagdollState()) return true;
 
             // Leave both hands alone during a milk cast. Never interrupt voice or instant casts.
-            if ((active(left) && milk(left->currentSpell)) || (active(right) && milk(right->currentSpell))) return true;
+            if ((Casting(left) && milk(left->currentSpell)) || (Casting(right) && milk(right->currentSpell))) return true;
             if (draw || swing) {
                 if (a->NotifyAnimationGraph(draw ? "bowStop" : "attackStop")) ++g.accepted;
                 ++(draw ? g.bow : g.melee);
             }
             for (auto slot : { Slot::kLeftHand, Slot::kRightHand }) {
                 auto* hand = hands[slot];
-                if (!active(hand) || milk(hand->currentSpell)) continue;
+                if (!Casting(hand) || milk(hand->currentSpell)) continue;
                 const auto type = hand->currentSpell->GetSpellType();
                 using Type = RE::MagicSystem::SpellType;
                 if (type == Type::kSpell || type == Type::kStaffEnchantment || type == Type::kScroll) {
@@ -750,6 +755,31 @@ namespace MME::Spray
                 ReleaseGuard(id,it->second);
                 guards.erase(it);
             }
+        });
+    }
+
+    // Re-select a stalled UseMagic order without restraining the actor or
+    // resetting the follower AI. The next aim check restores a clear shot.
+    void RearmMage(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* enemy)
+    {
+        if (!caster || !enemy) return;
+        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),target=enemy->GetHandle(),generation=epoch.load()] {
+            if (generation != epoch) return;
+            auto a = actor.get();
+            if (!a || !a->IsInCombat() || !a->Is3DLoaded() || a->IsDead()) return;
+            const auto id = a->GetFormID();
+            auto it = guards.find(id);
+            if (it == guards.end() || streams.contains(id)) return;
+            auto& g = it->second;
+            if (!g.order || g.target != target || a->GetActorRuntimeData().currentCombatTarget != target) return;
+            using Slot = RE::Actor::SlotTypes;
+            auto& hands = a->GetActorRuntimeData().magicCasters;
+            if (Casting(hands[Slot::kLeftHand]) || Casting(hands[Slot::kRightHand])) return;
+            a->extraList.SetLinkedRef(nullptr,g.order);
+            g.order = nullptr;
+            g.nextAim = Now() + .45f;
+            a->EvaluatePackage(true,false);
+            if (g.trace && logging->load()) SKSE::log::info("[Silly] retry order actor={:08X}",id);
         });
     }
 

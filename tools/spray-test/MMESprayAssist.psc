@@ -76,6 +76,14 @@ Bool Function Wounded(Actor caster, Actor ally, Float reach) Global
     Return ally && ally != caster && ally.GetActorValuePercentage("Health") < 0.70 && Reachable(caster,ally,reach) && !caster.IsHostileToActor(ally) && !ally.IsHostileToActor(caster) && Friend(caster,ally)
 EndFunction
 
+; Silly Mode can keep a clear offensive shot. A heal is still one burst.
+Float Function HoldSeconds(Bool silly, Bool healing, Bool splash) Global
+    If silly && !healing && !splash
+        Return 7.5
+    EndIf
+    Return 3.1
+EndFunction
+
 Float Function BurstAmount(Int level, Int baseHeal = 40, Int bonus = 1) Global
     If level < 0
         level = 0

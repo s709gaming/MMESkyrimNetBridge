@@ -262,7 +262,14 @@ assert 'room = None' not in control
 assert control.index('If !PrepareBody()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'owner.SetRestrained(true)' in control and 'owner.SetRestrained(false)' in control
 assert control.index('If !PrepareBody()') < control.index('IdleStaticPoseBStart') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
-assert control.count('deadline = firstJet + 3.1') == 2
+assert 'MMESprayAssist.HoldSeconds(sillyFight,aidCast,playful)' in control
+assert 'deadline = firstJet + duration' in control
+stop = control.split('Function StopFlow(')[1].split('EndFunction')[0]
+pending_turn = control.split('Event OnUpdate()')[1].split('If !active\n        CheckFight()')[0]
+assert pending_turn.index('IsCasting(owner,spray)') < pending_turn.index('BeginFlow()') < pending_turn.index('Assist()')
+assert 'retriedEnemy = aim' in stop and stop.index('retriedEnemy = aim') < stop.index('ReturnHands()')
+assert 'If sustainedAttack && mageOrders' in stop and 'If allowAid && current && !switching' in stop
+assert stop.index('MMESprayAssist.Pick(') < stop.index('StartStream(patient,true,false)') < stop.index('NextTurn()')
 assert 'finished = tick >= deadline' in control and 'Min(tick,deadline) - firstJet - billedSeconds' in control
 assert 'Spend(delta,finished)' in control and 'elapsed -= periods * milkPeriod' in control
 assert 'owner.AddToFaction(helperPose)' in control and 'owner.RemoveFromFaction(helperPose)' in control
@@ -281,7 +288,6 @@ assert 'MMESpray.RescueUntil' in control and 'ConfirmRescue()' in control
 assert 'outcome == 4' in context and 'MMESpraySpell34' in context
 assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
-stop = control.split('Function StopFlow()')[1].split('EndFunction')[0]
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
 assert 'options.Length != 58' in control and 'now + options[16]' in control
@@ -305,6 +311,7 @@ assert 'options[15] && now >= narrateAt' in control and 'target.IsChild()' in co
 hit = control.split('Function Hit(Actor target, Float delta)',1)[1].split('EndFunction',1)[0]
 assert 'SprayHands(' not in control and 'delta *= 2' not in control
 spend = control.split('Function Spend(')[1].split('EndFunction')[0]
+assert 'If !struck && lostShot' in spend and 'lostShot = !struck' in spend
 assert spend.index('seconds = MMEExtensionsNative.TakeSpraySeconds()') < spend.index('Float charge = seconds') < spend.index('billedSeconds += seconds') < spend.index('Hit(struck,seconds)')
 assert 'Spend(0.0,true)' in control and '== previousHit' in spend
 assert 'Min(now - last, 0.5)' not in control
@@ -338,7 +345,7 @@ assert control.count('MMEExtensionsNative.SprayImpact(') == 4
 assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
 assert 'MMESpray.staggerDelay", 15)' in settings and 'MMESpray.stagger", 1)' in settings
-for binding in (b'WatchMilkCombat', b'BeginMilkMage'):
+for binding in (b'WatchMilkCombat', b'BeginMilkMage', b'RearmMilkMage'):
     assert binding in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
     assert binding in (root/'Scripts/MMEExtensionsNative.pex').read_bytes()
 assert control.count('WatchMage()') == 3 and 'BeginMilkMage(owner,ordinaryShield,logging,reach)' in control
@@ -350,6 +357,8 @@ assert assist.index('MMESprayAssist.Pick(') < assist.index('If mageOrders') < as
 assert control.index('MMEMageAliases.Stop(owner)') < control.index('MMESprayAssist.ReturnItem(owner,savedRight')
 assert 'inFight && duty == 2 && playerFighting' in control and 'If !helper && !fighting && !sharedFight' in control
 assert 'If resuming && sillyFight && !support' in control
+assert assist.index('owner.GetLinkedRef(orderKey) != enemy') < assist.index('RearmMilkMage(owner,enemy)') < assist.index('StartStream(enemy,false,false)')
+assert 'If retriedEnemy != enemy' in assist and 'rapid != sillyFight' in assist
 assert 'support || !owner.IsInCombat()' in assist and 'MMESprayRoster.Duty(owner) != 2' in lance
 assert 'holding && battleCast' in control and 'sillyFight && !battleCast' in control
 assert 'RegisterForModEvent("MMEExt_CombatChanged","PlayerCombat")' in control and 'If !Game.GetPlayer().IsInCombat() || active || pending' in control

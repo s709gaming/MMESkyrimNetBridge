@@ -221,6 +221,9 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x822,"MMESprayTest.esp") || MMESprayAssist.BurstAmount(0) != 40 || MMESprayAssist.BurstAmount(100) != 80
         Return "NPC burst failed"
     EndIf
+    If MMESprayAssist.HoldSeconds(true,false,false) != 7.5 || MMESprayAssist.HoldSeconds(false,false,false) != 3.1 || MMESprayAssist.HoldSeconds(true,true,false) != 3.1 || MMESprayAssist.HoldSeconds(true,false,true) != 3.1
+        Return "Sustained combat stream changed a normal cast, splash or heal"
+    EndIf
     If MMESpraySettings.Initial(20) != 1 || MMESpraySettings.Initial(21) != 15 || MMESpraySettings.Low(21) != 5 || MMESpraySettings.High(21) != 60 || MMESpraySettings.StepSize(21) != 5
         Return "Stagger interval failed"
     EndIf

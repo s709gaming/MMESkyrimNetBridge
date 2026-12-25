@@ -104,6 +104,9 @@ Bool inFight
 Bool sillyFight
 Bool mageOrders
 Float retryOrderAt
+Actor retriedEnemy
+Bool sustainedAttack
+Bool lostShot
 Bool switching
 Bool support
 Int used
@@ -178,6 +181,7 @@ Function ChangeMode(Bool enable)
         Return
     EndIf
     switching = true
+    retriedEnemy = None
     readyAt = 0
     logging = JsonUtil.GetIntValue("/MMEAlerts/Settings","enablePapyrusTrace",0) == 1
     If !enable && !support
@@ -215,7 +219,7 @@ Function ChangeMode(Bool enable)
         StorageUtil.SetIntValue(owner,"MMESpray.VoiceAid",1)
         WatchMage()
         mageOrders = MMEMageAliases.Start(owner)
-        retryOrderAt = MMEExtensionsNative.MilkLeakTime() + 7.5
+        retryOrderAt = MMEExtensionsNative.MilkLeakTime() + 3.5
     ElseIf !enable && !support
         ResetPose()
         Spell mainHand = owner.GetEquippedSpell(1)
@@ -261,7 +265,7 @@ EndFunction
 Function CountCast(String kind)
     If sillyFight
         readyAt = MMEExtensionsNative.MilkLeakTime() + 1.8
-        retryOrderAt = readyAt + 5.7
+        retryOrderAt = readyAt + 1.7
     ElseIf inFight
         used = StorageUtil.AdjustIntValue(owner,"MMESpray.FightCasts",1)
     Else
@@ -354,7 +358,7 @@ Function Assist()
     pending = false
     Bool rapid = sillyFight
     CheckFight()
-    If (rapid && !sillyFight) || !CanStart()
+    If rapid != sillyFight || !CanStart()
         Return
     EndIf
     ReadOptions()
@@ -377,23 +381,42 @@ Function Assist()
             Return
         EndIf
     EndIf
-    ; Give UseMagic the first turn. A stagger can leave the package idle
-    ; with its spell drawn. One directed recovery uses this same update.
-    If mageOrders && (now < retryOrderAt || !owner.GetLinkedRef(Game.GetFormFromFile(0x833,"MMESprayTest.esp") as Keyword))
+    ; A room check queued before combat can finish during package setup.
+    If switching || rapid != sillyFight || active || changing || assisting
+        Return
+    EndIf
+    If mageOrders && now < retryOrderAt
         Return
     EndIf
     If support || !owner.IsInCombat() || (!sillyFight && (now < nextAssist || !MMESprayRoster.CanAttack(owner))) || MMESprayRoster.Duty(owner) != 2
         Return
     EndIf
     Actor enemy = owner.GetCombatTarget()
-    If !enemy || enemy.IsBleedingOut() || !owner.IsHostileToActor(enemy) || !owner.HasLOS(enemy)
+    If !enemy || enemy.IsBleedingOut() || !owner.IsHostileToActor(enemy)
         Return
     EndIf
     If mageOrders
-        retryOrderAt = now + 7.5
+        ; Re-select a stalled order once before using the restrained helper.
+        ; Leave blocked shots to the movement package.
+        Keyword orderKey = Game.GetFormFromFile(0x834,"MMESprayTest.esp") as Keyword
+        If !options[55] || owner.GetDistance(enemy) > reach
+            orderKey = Game.GetFormFromFile(0x835,"MMESprayTest.esp") as Keyword
+        EndIf
+        If !orderKey || owner.GetLinkedRef(orderKey) != enemy || active || changing || switching
+            Return
+        EndIf
+        retryOrderAt = now + 3.5
+        If retriedEnemy != enemy
+            retriedEnemy = enemy
+            MMEExtensionsNative.RearmMilkMage(owner,enemy)
+            Return
+        EndIf
+        retriedEnemy = None
         If logging
             Debug.Trace("[Milk Magic] idle package recovery actor=" + owner + " target=" + enemy)
         EndIf
+    ElseIf !owner.HasLOS(enemy)
+        Return
     EndIf
     If !sillyFight
         Spell other = owner.GetEquippedSpell(1)
@@ -402,7 +425,7 @@ Function Assist()
             Return
         EndIf
     EndIf
-    If ordering
+    If ordering || switching || rapid != sillyFight
         Return
     ElseIf owner.GetDistance(enemy) > reach || (sillyFight && !options[55])
         FireLance(enemy)
@@ -446,7 +469,8 @@ Bool Function RequestCast(Actor target, Int kindCode)
 EndFunction
 
 Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = false)
-    If !target || active || changing || assisting || firing || (ordering && !asked)
+    Bool underOrders = mageOrders
+    If !target || switching || active || changing || assisting || firing || (ordering && !asked)
         Return false
     EndIf
     Float now = MMEExtensionsNative.MilkLeakTime()
@@ -477,6 +501,9 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
     EndIf
     Bool voiceAid = asked && heal
     If (!sillyFight && ((!voiceAid && options[2] && MME_Storage.getMilkCurrent(owner) <= 0) || (options[4] && owner.GetActorValue("Stamina") < options[4]))) || active || assisting || changing || firing
+        Return false
+    EndIf
+    If switching || underOrders != mageOrders
         Return false
     EndIf
     assisting = true
@@ -953,8 +980,11 @@ Event OnSpellCast(Form item)
     If switching || !owner
         Return
     EndIf
-    If mageOrders && logging && !assisting && (item == spray || item == bolt)
-        Debug.Trace("[Milk Magic] package cast actor=" + owner + " spell=" + item + " order=" + owner.GetCurrentPackage() + " target=" + owner.GetCombatTarget())
+    If mageOrders && !assisting && (item == spray || item == bolt)
+        retriedEnemy = None
+        If logging
+            Debug.Trace("[Milk Magic] package cast actor=" + owner + " spell=" + item + " order=" + owner.GetCurrentPackage() + " target=" + owner.GetCombatTarget())
+        EndIf
     EndIf
     If bolt && item == bolt
         If firing || (shotSession == MMEExtensionsNative.GetMovementSlapSession() && Utility.GetCurrentRealTime() - shotAt < 0.35)
@@ -981,14 +1011,18 @@ Function BeginFlow(Bool voiceAid = false)
         owner.InterruptCast()
         Return
     EndIf
+    ; Claim before querying the engine. OnSpellCast and a pending turn can overlap.
+    changing = true
     If !assisting && !PO3_SKSEFunctions.IsCasting(owner, spray)
+        changing = false
         Return
     EndIf
-    changing = true
     If pending
         UnregisterForUpdate()
         pending = false
-        room = new Actor[1]
+        If !mageOrders
+            room = new Actor[1]
+        EndIf
     EndIf
     castStart = Utility.GetCurrentRealTime()
     If owner.IsChild() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) != 1 || (owner == Game.GetPlayer() && !StorageUtil.HasFloatValue(owner, "MME.MilkMaid.Level") && !MMEExtensionsAPI.IsMilkMaid(owner))
@@ -1102,7 +1136,6 @@ Function BeginFlow(Bool voiceAid = false)
             PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)
         EndIf
         firstJet = MMEExtensionsNative.MilkLeakTime()
-        deadline = firstJet + 3.1
         sampling = logging && owner.GetParentCell() == Game.GetForm(0x32ae7)
     EndIf
     If !channel || !PO3_SKSEFunctions.IsCasting(owner, channel)
@@ -1125,7 +1158,13 @@ Function BeginFlow(Bool voiceAid = false)
         StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     ElseIf !assisting
         firstJet = MMEExtensionsNative.MilkLeakTime()
-        deadline = firstJet + 3.1
+    EndIf
+    lostShot = false
+    sustainedAttack = false
+    If npc
+        Float duration = MMESprayAssist.HoldSeconds(sillyFight,aidCast,playful)
+        deadline = firstJet + duration
+        sustainedAttack = duration > 3.1
     EndIf
     healingTime = 0
     damageTime = 0
@@ -1330,8 +1369,22 @@ Function Spend(Float seconds, Bool finished = false)
         ElseIf playerCast || intended
             struck = MMESprayAssist.Probe(owner,intended,options[1]*7.68,logging)
         EndIf
+        If !active || cycle != generation
+            Return
+        EndIf
+        ; Use the existing ray. Two misses release a blocked stream so the
+        ; mage can move, take a long shot, or turn to the next opponent.
+        If sustainedAttack
+            If !struck && lostShot
+                finished = true
+                If logging
+                    Debug.Trace("[Milk Magic] release blocked stream actor=" + owner + " target=" + intended)
+                EndIf
+            EndIf
+            lostShot = !struck
+        EndIf
         previousHit = struck
-        If struck && active && cycle == generation
+        If struck
             Hit(struck,seconds)
         EndIf
     EndIf
@@ -1342,7 +1395,7 @@ Function Spend(Float seconds, Bool finished = false)
         If empty || !playerCast
             owner.InterruptCast()
         EndIf
-        StopFlow()
+        StopFlow(finished)
     ElseIf active
         paid = true
         RegisterForSingleUpdate(0.2)
@@ -1418,7 +1471,17 @@ EndFunction
 
 Event OnUpdate()
     If pending && !active
-        Assist()
+        ; The package can start a new stream while the previous outfit or
+        ; aid check finishes. Adopt it on this turn without recasting.
+        If mageOrders && owner && !switching && !changing && !assisting && !firing && !ordering && pendingSession == MMEExtensionsNative.GetMovementSlapSession() && PO3_SKSEFunctions.IsCasting(owner,spray) && pending && !active && !assisting && !switching
+            BeginFlow()
+            If logging && active
+                Debug.Trace("[Milk Magic] resumed package stream actor=" + owner)
+            EndIf
+        EndIf
+        If pending && !active
+            Assist()
+        EndIf
         NextTurn()
         Return
     EndIf
@@ -1475,7 +1538,7 @@ Event OnUpdate()
     ElseIf owner == Game.GetPlayer()
         Spend(0.0,true)
     Else
-        StopFlow()
+        StopFlow(true)
     EndIf
 EndEvent
 
@@ -1500,7 +1563,7 @@ Function PlacePatch(Actor who, Float reach, Float now)
     MMEExtensionsNative.PlaceSprayPuddle(who, reach, patchLife, fxPatch, logging)
 EndFunction
 
-Function StopFlow()
+Function StopFlow(Bool allowAid = false)
     If !active
         Return
     EndIf
@@ -1532,7 +1595,7 @@ Function StopFlow()
     Bool leak = flowed && current
     flowed = false
     If logging
-        Debug.Trace("[Milk Spray] stop stream seconds=" + billedSeconds + " heal requested=" + healed + " damage requested=" + dealt)
+        Debug.Trace("[Milk Spray] stop stream seconds=" + billedSeconds + " heal requested=" + healed + " damage requested=" + dealt + " actor=" + owner + " sustained=" + sustainedAttack)
     EndIf
     UnregisterForUpdate()
     Float now = Utility.GetCurrentRealTime()
@@ -1545,8 +1608,30 @@ Function StopFlow()
     EndIf
     MMEExtensionsNative.TrackSpray(owner,None,logging)
     Dress()
+    ; A successful fallback already retried this enemy. Allow the package
+    ; to take over, but avoid repeating its full timeout on every stream.
+    If sustainedAttack && mageOrders && assisting && current && allowAid
+        retriedEnemy = aim
+    EndIf
     ReturnHands()
+    ; Give Skyrim one wind-up after release. Do not wait a full cast
+    ; duration again if UseMagic finished its sequence or got stuck.
+    Actor patient
+    If sustainedAttack && mageOrders
+        retryOrderAt = MMEExtensionsNative.MilkLeakTime()
+        If !retriedEnemy
+            retryOrderAt += 2.0
+        EndIf
+        ; The next spell can be charging before an idle update arrives.
+        ; Use this break for aid, never during cancellation or teardown.
+        If allowAid && current && !switching && owner.IsInCombat() && Allowed() && FreeToHelp()
+            patient = MMESprayAssist.Pick(owner,options[1]*7.68,room,true,false,true,false)
+        EndIf
+    EndIf
     changing = false
+    If patient && mageOrders && !switching && owner.IsInCombat()
+        StartStream(patient,true,false)
+    EndIf
     NextTurn()
     If leak
         Bool started = MMEMilkLeakAPI.RequestLeak(owner, "spray", 0, MMEMilkLeakAPI.Duration())
