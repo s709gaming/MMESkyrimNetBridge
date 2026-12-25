@@ -19,6 +19,15 @@ if ($source -notmatch '(?s)bool IsDeadOrDying.*?actor->IsDead\(\).*?kDying' -or
     $source -notmatch '(?s)kPreLoadGame.*?kNewGame.*?gArmorEvents.Reset\(\)') {
     throw 'Armor events must be filtered before dispatch and reset for a different save'
 }
+$registry = Get-Content -Raw -LiteralPath "$root/src/DwemerAttachmentRegistry.cpp"
+if ($source -notmatch '(?s)kDataLoaded.*?InitializeCreatureArmor\(\).*?LifecycleEventSink::GetSingleton\(\)->Register' -or
+    $source -notmatch 'keyword\(0x68F5, "CFArmorNormal"\)' -or
+    $source -notmatch 'keyword\(0x68F6, "CFArmorAroused"\)' -or
+    $dispatch -notmatch '(?s)if \(MME::IsCreatureSkin.*?gMasterTraceEnabled.load.*?return;.*?gArmorEvents.Allow' -or
+    $registry -notmatch '(?s)views.erase\(id\);\s*if\(!MME::IsCreatureSkin\(id,armor\)\) Refresh\(id\)' -or
+    $registry -notmatch '(?s)views.erase\(e->newContainer\);.*?IsCreatureSkin\(e->oldContainer,armor\).*?IsCreatureSkin\(e->newContainer,armor\).*?records.erase') {
+    throw 'Filter creature skins before dispatch and inspection, preserving attachment cleanup'
+}
 foreach ($folder in 'Source/Scripts', 'fomod/choices/ostim-only/Source/Scripts') {
     $controller = Get-Content -Raw -LiteralPath "$root/$folder/MMEAlertsController.psc"
     $equip = (($controller -split 'Event OnArmorEquipped\(')[1] -split 'EndEvent')[0]
@@ -34,4 +43,4 @@ $locks = Get-Content -Raw -LiteralPath "$root/Source/Scripts/MMETimedArmorLock.p
 if ($locks -notmatch '(?s)Bool Function HandleUnequip.*?If target.IsDead\(\)\s+ClearState\(target\)\s+RefreshScheduling\(\)\s+Return False.*?target.EquipItem') {
     throw 'A timed lock must not restore removed armor to a corpse'
 }
-Write-Host 'PASS: armor dispatch, concurrent swaps, resurrection, cleanup and save reset'
+Write-Host 'PASS: creature skin filtering, armor dispatch, concurrent swaps, resurrection, cleanup and save reset'

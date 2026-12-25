@@ -32,7 +32,7 @@ Assert-Contract ($registry -match 'MilkForSprigganPassive' -and $registry -match
 Assert-Contract ($registry -match 'Function HandleCustomArmorUnequipped' -and $registry -match 'RemoveSpell\(milkController\.MilkForSprigganPassive\)') "unequip cleanup removes the living passive"
 Assert-Contract ($registry -match 'Function UnregisterArmor\(' -and $registry -match 'Function UnregisterArmorName\(') "registry supports exact and name removal"
 Assert-Contract ($armor -match 'Function ClassifyOriginalArmor' -and $armor -match 'MMECustomArmorRegistry\.ClassifyCustomArmor') "custom classification layers after original MME classification"
-Assert-Contract ($native -match 'MMEExtensions_ArmorUnequipped' -and $native -match 'SendArmorEvent\(actor, item, event->equipped\)') "native bridge publishes equip and unequip"
+Assert-Contract ($native -match 'MMEExtensions_ArmorUnequipped' -and $native -match 'SendArmorEvent\(actor, item->As<RE::TESObjectARMO>\(\), event->equipped\)') "native bridge publishes equip and unequip"
 Assert-Contract ($controller -match 'RegisterForModEvent\("MMEExtensions_ArmorUnequipped", "OnArmorUnequipped"\)') "controller subscribes to native unequip"
 Assert-Contract ($controller -match 'MMECustomArmorRegistry\.HandleCustomArmorEquipped' -and $controller -match 'MMECustomArmorRegistry\.HandleCustomArmorUnequipped') "controller delegates both armor transitions"
 Assert-Contract ($api -match 'Return (1[5-9]|[2-9][0-9])' -and $api -match 'Function IsCustomDwemerArmor\(' -and $api -match 'Function RegisterCustomArmor\(' -and $api -match 'Function UnregisterCustomArmor\(') "public API version 15 or later retains generic Dwemer registry calls"

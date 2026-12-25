@@ -4,8 +4,28 @@
 #include <cstdint>
 #include <mutex>
 
+namespace RE { class TESObjectARMO; }
+
 namespace MME
 {
+    // Creature Framework swaps skins as armor. Keep player transformations on
+    // the normal path, and never exclude other gear just because of its wearer.
+    template <typename Keyword>
+    struct CreatureArmorKeywords
+    {
+        const Keyword* normal{};
+        const Keyword* aroused{};
+
+        template <typename Armor>
+        bool Matches(std::uint32_t actor, const Armor* armor) const
+        {
+            return actor != 0x14 && armor &&
+                   ((normal && armor->HasKeyword(normal)) || (aroused && armor->HasKeyword(aroused)));
+        }
+    };
+
+    bool IsCreatureSkin(std::uint32_t actor, const RE::TESObjectARMO* armor);
+
     // Some mods swap the same armor repeatedly after death. One removal per
     // piece lets MME clear its effects. Equips on a corpse never need a story.
     class ArmorEventGate

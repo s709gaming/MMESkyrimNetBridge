@@ -8,6 +8,7 @@
 #include <set>
 #include <mutex>
 #include <sstream>
+#include "../include/ArmorEventGate.h"
 #include "../include/DwemerAttachmentRegistry.h"
 #include "../include/DwemerAttachmentState.h"
 
@@ -410,8 +411,9 @@ class Events final:public RE::BSTEventSink<RE::TESFormDeleteEvent>,public RE::BS
     offer.changed=true;
     if (offer.answer==1) offer.answer=3;
    }
+   // Invalidate every changed outfit. A skin swap needs no inventory inspection.
    views.erase(id);
-   Refresh(id);
+   if(!MME::IsCreatureSkin(id,armor)) Refresh(id);
   }
   return RE::BSEventNotifyControl::kContinue;
  }
@@ -431,7 +433,8 @@ class Events final:public RE::BSTEventSink<RE::TESFormDeleteEvent>,public RE::BS
   auto* armor=e?RE::TESForm::LookupByID<RE::TESObjectARMO>(e->baseObj):nullptr;
   if(e && armor && armor->GetSlotMask().any(RE::BIPED_MODEL::BipedObjectSlot::kBody)) {
    std::scoped_lock lock(mutex);views.erase(e->oldContainer);views.erase(e->newContainer);
-   if(e->oldContainer) Refresh(e->oldContainer);if(e->newContainer) Refresh(e->newContainer);
+   if(e->oldContainer && !MME::IsCreatureSkin(e->oldContainer,armor)) Refresh(e->oldContainer);
+   if(e->newContainer && !MME::IsCreatureSkin(e->newContainer,armor)) Refresh(e->newContainer);
    // No destination and no dropped reference means the item was consumed/deleted.
    if(!e->newContainer && !e->reference && e->uniqueID) records.erase(Key{e->oldContainer,e->baseObj,e->uniqueID});
   }

@@ -56,6 +56,7 @@ namespace MME::Feeding
 #include <RE/T/TESFile.h>
 #include <RE/T/TESForm.h>
 #include <RE/T/TESDataHandler.h>
+#include <RE/T/TESObjectARMO.h>
 #include <RE/T/TESActorLocationChangeEvent.h>
 #include <RE/T/TESActivateEvent.h>
 #include <RE/T/TESActiveEffectApplyRemoveEvent.h>
@@ -261,6 +262,31 @@ namespace
 
     std::atomic_bool gMasterTraceEnabled{false};
     MME::ArmorEventGate gArmorEvents;
+    MME::CreatureArmorKeywords<RE::BGSKeyword> gCreatureArmor;
+    std::atomic_uint32_t gSkippedSkins{0};
+
+    void InitializeCreatureArmor()
+    {
+        auto* data = RE::TESDataHandler::GetSingleton();
+        constexpr auto file = "CreatureFramework.esm";
+        if (!data || !data->LookupModByName(file)) {
+            return;
+        }
+        // Validate the name too. An unknown framework version must not hide real equipment.
+        auto keyword = [data, file](RE::FormID id, std::string_view name) -> RE::BGSKeyword* {
+            auto* key = data->LookupForm<RE::BGSKeyword>(id, file);
+            if (key && key->GetFormEditorID() && name == key->GetFormEditorID()) {
+                return key;
+            }
+            SKSE::log::warn("Creature armor: {} not found at {}:{:06X}, leaving its events enabled", name, file, id);
+            return nullptr;
+        };
+        gCreatureArmor.normal = keyword(0x68F5, "CFArmorNormal");
+        gCreatureArmor.aroused = keyword(0x68F6, "CFArmorAroused");
+        if (gMasterTraceEnabled.load()) {
+            SKSE::log::info("Creature armor filter: normal={} aroused={}", gCreatureArmor.normal != nullptr, gCreatureArmor.aroused != nullptr);
+        }
+    }
     std::atomic_uint32_t gSkippedArmorEvents{0};
     std::atomic_int gLastArousalKind{-2};
 
@@ -1549,11 +1575,20 @@ namespace
         SKSE::log::info("potion equip sent: actor {:08X}, {}:{:06X}", actor->GetFormID(), sourceFile->GetFilename(), potion->GetLocalFormID());
     }
 
-    void SendArmorEvent(RE::Actor* actor, RE::TESForm* armor, bool equipped)
+    void SendArmorEvent(RE::Actor* actor, RE::TESObjectARMO* armor, bool equipped)
     {
         auto* source = SKSE::GetModCallbackEventSource();
         auto* sourceFile = armor ? armor->GetFile(0) : nullptr;
         if (!source || !actor || !armor || !sourceFile) {
+            return;
+        }
+        if (MME::IsCreatureSkin(actor->GetFormID(), armor)) {
+            if (gMasterTraceEnabled.load()) {
+                const auto count = ++gSkippedSkins;
+                if ((count & (count - 1)) == 0) {
+                    SKSE::log::info("creature skin events skipped: {} | {} actor {:08X}, {}:{:06X}", count, equipped ? "equip" : "unequip", actor->GetFormID(), sourceFile->GetFilename(), armor->GetLocalFormID());
+                }
+            }
             return;
         }
         // Stop the event here. Returning from Papyrus would still start a stack.
@@ -1775,7 +1810,7 @@ namespace
                 actor != RE::PlayerCharacter::GetSingleton()) {
                 SendPotionEvent(actor, item);
             } else if (actor && item && item->GetFormType() == RE::FormType::Armor) {
-                SendArmorEvent(actor, item, event->equipped);
+                SendArmorEvent(actor, item->As<RE::TESObjectARMO>(), event->equipped);
             }
             return RE::BSEventNotifyControl::kContinue;
         }
@@ -1881,6 +1916,7 @@ namespace
             message->type == SKSE::MessagingInterface::kNewGame) {
             gArmorEvents.Reset();
             gSkippedArmorEvents.store(0);
+            gSkippedSkins.store(0);
             MME::ActorPreparation::Reset();
             MME::Fullness::Reset();
             MME::Spray::Reset();
@@ -1905,6 +1941,7 @@ namespace
             InstallSprayGreetings();
             MME::Spray::Initialize(gMasterTraceEnabled);
             InitializeSocialVenueForms();
+            InitializeCreatureArmor();
             MME::MilkSurvival::Initialize(gMasterTraceEnabled.load());
             MME::MilkFXObserver::Initialize(gMasterTraceEnabled);
             MME::MovementPlayback::Initialize();
@@ -1914,6 +1951,11 @@ namespace
             MME::FollowerTrade::Install();
         }
     }
+}
+
+bool MME::IsCreatureSkin(std::uint32_t actor, const RE::TESObjectARMO* armor)
+{
+    return gCreatureArmor.Matches(actor, armor);
 }
 
 SKSEPluginLoad(const SKSE::LoadInterface* skse)
