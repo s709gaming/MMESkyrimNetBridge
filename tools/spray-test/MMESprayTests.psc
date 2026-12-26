@@ -219,7 +219,7 @@ String Function Regression() Global
             Return "Cooldown out of range"
         EndIf
         Int pool = 2
-        While pool <= 7
+        While pool <= 8
             If pool != 4
                 String line = MMESprayNotices.Line(pool,i,"Lydia","Erik")
                 If line == "" || StringUtil.GetLength(line) >= 89
@@ -249,7 +249,13 @@ String Function Regression() Global
     If MMESprayRoster.Silly(Game.GetPlayer()) || MMESprayRoster.Duty(Game.GetPlayer()) || MMESpraySettings.Low(57) != 0 || MMESpraySettings.High(57) != 1
         Return "NPC combat boundaries failed"
     EndIf
-    If MMESpraySettings.Count() != 58 || MMESpraySettings.Write(58,1) || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Key(58) != "reserve" || MMESpraySettings.Initial(58) != 1 || MMESpraySettings.Low(58) != 0 || MMESpraySettings.High(58) != 1 || MMESpraySettings.Write(58,2)
+        Return "Emergency Milk Reserves setting failed"
+    EndIf
+    If MMESprayRoster.Reserve(Game.GetPlayer()) || MMESprayRoster.Reserve(None) || MMESprayReserve.SelectBottle(None)
+        Return "Emergency Milk Reserves NPC boundaries failed"
+    EndIf
+    If MMESpraySettings.Count() != 59 || MMESpraySettings.Write(59,1) || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1

@@ -72,6 +72,30 @@ Bool Function ChooseSilly(Actor who, Int choice) Global
     Return choice < 0 || Silly(who) == (choice == 1)
 EndFunction
 
+; A reserve preference never teaches spells or changes a fight already paid for.
+Bool Function Reserve(Actor who) Global
+    If !who || who == Game.GetPlayer()
+        Return false
+    EndIf
+    Int pick = StorageUtil.GetIntValue(who,"MMESpray.ReserveOverride",-1)
+    If pick < 0
+        pick = StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.reserve",1)
+    EndIf
+    Return pick == 1
+EndFunction
+
+Bool Function ChooseReserve(Actor who, Int choice) Global
+    If !Eligible(who) || who == Game.GetPlayer() || choice < -1 || choice > 1 || !MMEExtensionsAPI.IsMilkMaid(who)
+        Return false
+    EndIf
+    If choice < 0
+        StorageUtil.UnsetIntValue(who,"MMESpray.ReserveOverride")
+    Else
+        StorageUtil.SetIntValue(who,"MMESpray.ReserveOverride",choice)
+    EndIf
+    Return StorageUtil.GetIntValue(who,"MMESpray.ReserveOverride",-1) == choice
+EndFunction
+
 Bool Function Wants(Actor who) Global
     Return Trained(who) || Trained(who,true) || Silly(who)
 EndFunction

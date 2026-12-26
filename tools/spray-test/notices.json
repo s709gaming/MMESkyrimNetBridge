@@ -178,5 +178,35 @@
     "{target} — недооценка дальности и чашки!",
     "{target}低估了射程。还有罩杯！",
     "{target}, 사거리도 컵 크기도 얕봤다!"
+  ],
+  "One bottle down. Both barrels reloaded!": [
+    "Бутылка пуста. Оба ствола заряжены!",
+    "一瓶下肚，双管装填完毕！",
+    "한 병 뚝딱. 두 포신 모두 장전 완료!"
+  ],
+  "{caster} downs a bottle. Both barrels are back in business!": [
+    "{caster} выпила. Оба ствола в деле!",
+    "{caster}一口气干了一瓶，双管又能齐发了！",
+    "{caster}, 한 병을 단숨에 꿀꺽. 두 포신 모두 다시 가동!"
+  ],
+  "{caster} drinks the cheap stuff. The next round's on her!": [
+    "{caster} пьёт дешёвку. Дальше угощает!",
+    "{caster}喝了瓶便宜奶。下一轮她请客！",
+    "{caster}, 싼 우유 꿀꺽. 다음 잔은 제가 쏩니다!"
+  ],
+  "{caster} empties a bottle. Her enemies are about to get the refill!": [
+    "{caster} выпила. Сейчас врагам добавит!",
+    "{caster}喝空了一瓶。这下该给敌人续杯了！",
+    "{caster}, 한 병 뚝딱. 이제 적들 잔을 채울 차례!"
+  ],
+  "{caster} takes a generous swig. The twins have found their second wind!": [
+    "{caster} отпила. Близняшки ожили!",
+    "{caster}灌了一大口，双胞胎又精神了！",
+    "{caster}, 한 모금 꿀꺽. 쌍둥이가 다시 팔팔해졌다!"
+  ],
+  "{caster} replenishes her reserves. Apparently, milk makes more milk!": [
+    "{caster} попила. Молоко даёт молоко!",
+    "{caster}补足了储备。原来喝奶真的能产奶！",
+    "{caster}, 충전 완료. 우유로 젖이 나온다더니!"
   ]
 }

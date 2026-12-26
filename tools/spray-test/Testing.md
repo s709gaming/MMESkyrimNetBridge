@@ -58,7 +58,7 @@ for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
 | xp | npcAttack, npcHeal, npcBurst, npcBurstBonus |
 | | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation |
 | | healDelay, healVariation |
-| | combatLimit, silly |
+| | combatLimit, silly, reserve |
 
 The sprayCost, lanceCost and npcLanceCost keys use tenths of a milk unit.
 Five means 0.5 in the MCM. The old milk key writes whole units for compatibility.
@@ -81,6 +81,16 @@ MMESprayTests.Regression after setting different costs for each column.
   targets, exhaust the limit, then end combat and check for a fresh count.
   Set NPC Lance damage to zero with its peak above zero. A rejected Lance
   should spend neither milk nor a combat turn. Restore the damage and repeat.
+- `reserve` defaults on. When completely dry, a Maid uses one Hearthfire jug,
+  Dilute or Weak milk (in that order) on her next paid combat cast. Right-click
+  the Magelight bottle to restore the MCM default. A consumed bottle replaces
+  only milk costs until the fight ends. It does not trigger ordinary food effects.
+- In QASmoke, call `MMESprayLab.Team(24, slot)` to check inventory, next bottle,
+  credit and cast count. Modes 25, 26 and 27 inherit, disable or enable reserves.
+  Use mode 8 to empty two trained Maids, give them different stacks and start a
+  fight. Check one decrease each across multiple casts, then end combat and
+  check for fresh credit next fight. Try only Regular and Strong milk, Silly Mode,
+  free spells and a disabled bottle. None should spend a bottle.
 - `silly` defaults off. In Magelight click 😂 for a personal choice or
   right-click to use the MCM setting. Fighting followers borrow both roles
   in battle, with free casts and a short recovery. Check both hands and

@@ -19,8 +19,8 @@ rows = [
 ('sound','Reaction Sounds',1,0,1,1,'','Play a fitting voice reaction. Respects the main sound switch.'),
 ('interval','Reaction Interval',2,1,15,1,' s','Seconds between sounds and arousal gains for each person.'),
 ('arousal','Arousal per Reaction',20,0,100,1,'','Arousal gained per reaction with a supported mod. Zero disables it.'),
-('notify','Milk Spell Notifications',1,0,1,1,'','Show playful messages for milk spell hits, healing and rescues.'),
-('cooldown','Notification Cooldown',15,5,300,5,' s','Seconds between messages across all milk spells and casters.'),
+('notify','Milk Spell Notifications',1,0,1,1,'','Show playful messages for milk spell hits, healing, rescues and reserve drinks.'),
+('cooldown','Notification Cooldown',15,5,300,5,' s','Seconds between messages across all milk spells and casters. Reserve drinks show immediately.'),
 ('volume','Spray Volume',100,0,100,5,'%','Volume of the stream from the next cast. Zero mutes it independently of voices.'),
 ('narrate','Request Milk Magic Reactions',0,0,1,1,'','Ask a target to respond through SkyrimNet. Uses AI requests.'),
 ('narrationDelay','Narration Cooldown',15,5,60,5,' s','Seconds between forced replies across all targets, including new casts.'),
@@ -74,6 +74,7 @@ rows.extend([
     ('npcSprayDamage','NPC Spray Damage',100,0,200,5,'%','Adjust NPC stream damage. Healing and player spells stay the same.'),
     ('combatLimit','Casts per Fight',2,1,10,1,'','Maximum milk spells each Maid can cast per fight, including Milk Aid.'),
     ('silly','Silly Mode',0,0,1,1,'','Free, unlimited milk spells in battle. Combat followers attack and heal. Peaceful followers only heal with Milk Aid enabled.'),
+    ('reserve','Emergency Milk Reserves',1,0,1,1,'','When dry, a Maid drinks one bottle to cover milk costs for the rest of the fight. She tries Hearthfire milk first, then Dilute, then Weak. Magelight choices override this default.'),
 ])
 # Keep the prototype translations with the prototype. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
@@ -83,6 +84,7 @@ headers = {39:'Milk Lance',0:'Player',18:'NPC Milk Maids',1:'Shared Settings',8:
 buttons = ['Milk Magic','Milk Spray','Milk Aid','On','Off','Learn Milk Spray and Milk Lance.','Forget Milk Spray and Milk Lance.',
            'Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.',
            'Silly Mode','MCM default','Preference','Combat followers only.','Right-click to restore the MCM default.',
+           'Emergency Milk Reserves','When dry, one bottle of ordinary milk fuels spells for the rest of the fight.',
            'Body Armor','Keep On','Off While Casting','Off While Equipped',
            'Keep ordinary armor on when casting milk spells.',
            'Remove ordinary armor only during a cast.',
@@ -144,7 +146,7 @@ m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.
 draw = ['Function DrawSpray()', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
 # Line up the common options, then keep shared effects together below them.
 order = [0,33,3,4,34,35,36,37,5,6,7,38,20,17,39,40,41,42,43,44,45,46,1,21,14,15,16,
-         18,29,30,56,57,26,27,28,22,23,24,25,55,50,51,47,48,49,52,53,31,32,19,54,2,8,9,10,11,12,13]
+         18,29,30,56,58,57,26,27,28,22,23,24,25,55,50,51,47,48,49,52,53,31,32,19,54,2,8,9,10,11,12,13]
 assert sorted(order) == list(range(len(rows)))
 for i in order:
     if i == 2:  # Legacy whole-unit MCP setting.
@@ -243,11 +245,13 @@ bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- Milk Maids can squeeze
 # Keep the optional Magelight roster independent of the release build.
 roster = source.parents[1]/'fomod/choices/maid-roster-ui'
 ui = (roster/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
+ui = replace(ui,'            Int startRevision = SnapshotRevision', '''            Int reserveDefault = MMESpraySettings.Read(58)
+            Int startRevision = SnapshotRevision''')
 ui = replace(ui,'                    Int milkingMode =', """                    Int learned = -1
                     Int aidKnown = -1
                     Int strip = -1
                     Int stripDefault = 1
-                    String sillyJson = ""
+                    String combatJson = ""
                     If MMESprayRoster.Eligible(candidate)
                         learned = MMESprayRoster.Trained(candidate) as Int
                         strip = StorageUtil.GetIntValue(candidate,"MMESpray.Strip",-1)
@@ -259,15 +263,22 @@ ui = replace(ui,'                    Int milkingMode =', """                    
                         If candidate != playerRef
                             aidKnown = MMESprayRoster.Trained(candidate,true) as Int
                             Bool followsDefault = StorageUtil.GetIntValue(candidate,"MMESpray.SillyOverride",-1) < 0
-                            sillyJson = ",\\"silly\\":" + (MMESprayRoster.Silly(candidate) as Int) + ",\\"sillyDefault\\":" + (followsDefault as Int)
+                            combatJson = ",\\"silly\\":" + (MMESprayRoster.Silly(candidate) as Int) + ",\\"sillyDefault\\":" + (followsDefault as Int)
+                            Int reservePick = StorageUtil.GetIntValue(candidate,"MMESpray.ReserveOverride",-1)
+                            Bool useDefault = reservePick < 0
+                            If useDefault
+                                reservePick = reserveDefault
+                            EndIf
+                            combatJson += ",\\"reserve\\":" + reservePick + ",\\"reserveDefault\\":" + (useDefault as Int)
                         EndIf
                     EndIf
                     Int milkingMode =""")
-ui = replace(ui,'+ ",\\"milkingMode\\":"', '+ ",\\"spray\\":" + learned + ",\\"aid\\":" + aidKnown + sillyJson + ",\\"strip\\":" + strip + ",\\"stripDefault\\":" + stripDefault + ",\\"milkingMode\\":"')
+ui = replace(ui,'+ ",\\"milkingMode\\":"', '+ ",\\"spray\\":" + learned + ",\\"aid\\":" + aidKnown + combatJson + ",\\"strip\\":" + strip + ",\\"stripDefault\\":" + stripDefault + ",\\"milkingMode\\":"')
 ui = replace(ui,'String payload = "{" + markets', 'String payload = "{\\"language\\":\\"" + Escape(MMEExtensionsNative.GetLocalizationLanguage()) + "\\"," + markets')
 ui = replace(ui,'    If !isOrder && parts[2] != "patron"', """    Bool sillyAction = parts[2] == "silly_on" || parts[2] == "silly_off" || parts[2] == "silly_default"
     Bool armorAction = parts[2] == "strip_on" || parts[2] == "strip_off" || parts[2] == "strip_equipped" || parts[2] == "strip_default"
-    If parts[2] == "spray_on" || parts[2] == "spray_off" || parts[2] == "aid_on" || parts[2] == "aid_off" || sillyAction || armorAction
+    Bool reserveAction = parts[2] == "reserve_on" || parts[2] == "reserve_off" || parts[2] == "reserve_default"
+    If parts[2] == "spray_on" || parts[2] == "spray_off" || parts[2] == "aid_on" || parts[2] == "aid_off" || sillyAction || armorAction || reserveAction
         ActionBusy = True
         Actor student = SnapshotActors[rowIndex] as Actor
         Bool changed = False
@@ -282,6 +293,12 @@ ui = replace(ui,'    If !isOrder && parts[2] != "patron"', """    Bool sillyActi
                 MMESprayWardrobe.SetMode(student,armorChoice)
                 changed = StorageUtil.GetIntValue(student,"MMESpray.Strip",-1) == armorChoice
             EndIf
+        ElseIf reserveAction
+            Int reserveChoice = (parts[2] == "reserve_on") as Int
+            If parts[2] == "reserve_default"
+                reserveChoice = -1
+            EndIf
+            changed = MMESprayRoster.ChooseReserve(student,reserveChoice)
         ElseIf sillyAction
             Int choice = (parts[2] == "silly_on") as Int
             If parts[2] == "silly_default"
@@ -313,10 +330,11 @@ html = replace(html, '<th>Action</th>', '<th>Action<button id="combat-toggle" ty
 words = {k:translations[k] for k in buttons}
 words['Show Combat'] = ['Показать боевые навыки','显示战斗选项','전투 표시']
 words['Hide Combat'] = ['Скрыть боевые навыки','隐藏战斗选项','전투 숨기기']
-html = replace(html, 'const icons={follow:', "const magicWords="+json.dumps(words,ensure_ascii=False)+";\nconst icons={spray_on:'💦',spray_off:'💦',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',follow:")
+html = replace(html, 'const icons={follow:', "const magicWords="+json.dumps(words,ensure_ascii=False)+";\nconst icons={spray_on:'💦',spray_off:'💦',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',reserve_on:'🍼',reserve_off:'🍼',follow:")
 html = replace(html, "let collectionToken='';", '''let collectionToken='';
 const combatToggle=document.getElementById('combat-toggle');
 const combatKey='mme-roster-combat';
+const combatDefaults={silly:'silly_default',strip:'strip_default',reserve:'reserve_default'};
 let showCombat=false,combatLabel=key=>key;
 try{showCombat=window.localStorage.getItem(combatKey)==='1';}catch(error){}
 function displayCombat(){
@@ -337,12 +355,11 @@ html = replace(html, "    button.addEventListener('click',function(){if(button.d
      }
     }
     button.addEventListener('click',()=>send(kind));
-    if(kind.startsWith('silly_')||kind.startsWith('strip_')){
+    const pref=kind.split('_')[0];
+    if(combatDefaults[pref]){
      button.addEventListener('contextmenu',event=>{
       event.preventDefault();
-      if(kind.startsWith('strip_')){
-       if(maid.stripDefault!==1)send('strip_default');
-      }else if(maid.sillyDefault!==1)send('silly_default');
+      if(maid[pref+'Default']!==1)send(combatDefaults[pref]);
      });
     }""")
 html = replace(html, '  const sortedRows=', """  const language=['ru','zh-CN','ko'].indexOf(data.language);
@@ -357,13 +374,13 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
     const state=maid[kind];
     if(state!==0&&state!==1)return;
     let title=say(label)+': '+say(state?'On':'Off');
-    let hint=say(state?forget:learn);
+    let hint=say(state&&forget?forget:learn);
     if(!player){
-     title+=' ('+say(kind==='silly'&&maid.sillyDefault===1?'MCM default':'Preference')+')';
+     title+=' ('+say(maid[kind+'Default']===1?'MCM default':'Preference')+')';
      if(kind==='silly'){
       hint+=' '+say('Free, unlimited casts in battle. Combat followers attack and heal. Peaceful followers only heal with ✚ on.');
-      if(maid.sillyDefault!==1)hint+=' '+say('Right-click to restore the MCM default.');
      }
+     if((kind==='silly'||kind==='reserve')&&maid[kind+'Default']!==1)hint+=' '+say('Right-click to restore the MCM default.');
      hint=title+'. '+(kind==='spray'?say('Combat followers only.')+' ':'')+hint;
     }
     const button=actionButton(title,kind+(state?'_off':'_on'),false,hint);
@@ -373,6 +390,7 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
    }
    magicButton('spray',player?'Milk Magic':'Milk Spray','Learn Milk Spray and Milk Lance.','Forget Milk Spray and Milk Lance.');
    if(!player)magicButton('aid','Milk Aid','Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.');
+   if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, one bottle of ordinary milk fuels spells for the rest of the fight.');
    if(!player)magicButton('silly','Silly Mode','Unleash the dairy!','Give the dairy a rest.');
    if([0,1,2].includes(maid.strip)){
     const [icon,label,description,next]=[

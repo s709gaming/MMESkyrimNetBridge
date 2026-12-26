@@ -81,7 +81,7 @@ assert burst.count(pack('<ff',1100,140)) == burst.count(pack('<ff',.11,.015)) ==
 assert burst.count(pack('<ff',1.28,180)) == 2 and burst.count(pack('<ff',0,180)) == 2
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices','MMESprayReserve'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
@@ -203,7 +203,7 @@ assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Stagger")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(58):
+for i in range(59):
     if i==2: continue
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
@@ -221,7 +221,7 @@ assert 'SetMenuDialogOptions(MilkArmorLabels())' in page and 'SetMenuDialogStart
 assert 'MMESpraySettings.SetArmorMode(index)' in page and 'MMESpraySettings.SetArmorMode(1)' in page
 assert 'StorageUtil.SetIntValue(None,"MMESpray.Strip",mode)' in settings and 'MMESprayWardrobe.Refresh()' in settings
 assert 'If name == "armor"' in settings and 'Return keys + "armor"' in settings
-print('Verified seven paired range variants, 58 existing settings, Body Armor menu and page routing')
+print('Verified seven paired range variants, 59 settings, Body Armor menu and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -299,7 +299,7 @@ assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 58' in control and 'now + options[16]' in control
+assert 'options.Length != 59' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
@@ -356,7 +356,7 @@ assert 'MMESpraySpell33' in context and 'source_id, "MME.Spray.Active"' in conte
 assert 'MMESprayRoster.Observe(nearbyActors)' in (gen/'MMEAlertsController.psc').read_text()
 view = next(root.rglob('index.html')).read_text()
 ui = (gen/'MMEMaidRosterUI.psc').read_text()
-assert all(k in ui and k in view for k in ('spray_on','spray_off','aid_on','aid_off','silly_on','silly_off','silly_default','strip_on','strip_off','strip_equipped','strip_default'))
+assert all(k in ui and k in view for k in ('spray_on','spray_off','aid_on','aid_off','silly_on','silly_off','silly_default','reserve_on','reserve_off','reserve_default','strip_on','strip_off','strip_equipped','strip_default'))
 assert 'MMESprayWardrobe.SetMode(student,armorChoice)' in ui and 'strip = MMESpraySettings.ArmorMode()' in ui
 assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
@@ -394,18 +394,38 @@ assert 'holding && battleCast' in control and 'sillyFight && !battleCast' in con
 assert 'RegisterForModEvent("MMEExt_CombatChanged","PlayerCombat")' in control and 'If !Game.GetPlayer().IsInCombat() || active || pending' in control
 assert 'MMESprayRoster.Duty(caster) == 1' in aiming and 'support && !MMESprayRoster.CanHeal(owner)' in control
 assert 'If !sillyFight && ((empty' in control and 'staminaCost = 0' in control
-assert 'If sillyFight\n            cost = 0' in lance
+assert 'If sillyFight || fueled\n            cost = 0' in lance
 assert 'StorageUtil.SetFloatValue(patient,"MMESpray.AidUntil",nextHeal)' in control
 assert 'If !rapid && StorageUtil.GetIntValue(patient,"MMESpray.AidSession"' in aiming
 assert 'RescueUntil' in aiming and 'GetNoBleedoutRecovery' in aiming
 print('Verified NPC controller, spell teaching, per-caster prompts and XP settings')
 
+# Reserve spending belongs after the final shot or channel check, never in the tick loop.
+reserve = Path(__file__).with_name('MMESprayReserve.psc').read_text()
+select = reserve.split('Function SelectBottle(')[1].split('EndFunction')[0]
+assert select.index('0x003534') < select.index('0x016364') < select.index('0x016368')
+assert '0x016369' not in reserve and '0x0168CE' not in reserve
+assert reserve.count('RemoveItem(bottle,1,true)') == 1 and 'after != before - 1' in reserve
+assert 'AddItem(' not in reserve and 'EquipItem(' not in reserve
+flow = control.split('Function BeginFlow(')[1].split('EndFunction')[0]
+assert flow.index('!PO3_SKSEFunctions.IsCasting(owner, channel)') < flow.index('Recharge(bottle)') < flow.index('CountCast("Aid")')
+assert 'If waiveMilk || sillyFight || fueled' in flow and 'If sillyFight\n        staminaCost = 0' in flow
+assert lance.index('available <= 0') < lance.index('AimAttack(owner,enemy,true') < lance.index('Recharge(bottle)') < lance.index('CountCast("Lance")')
+assert 'Reserve' not in control.split('Function Spend(')[1].split('EndFunction')[0]
+purchase = control.split('Function Recharge(')[1].split('EndFunction')[0]
+assert purchase.index('reserveBlocked = true') < purchase.index('MMESprayReserve.Consume(') < purchase.index('fueled = true') < purchase.index('MMESprayNotices.Reserve(')
+assert control.count('StorageUtil.UnsetIntValue(owner,"MMESpray.Fueled")') == 2
+assert 'fightAlly = target' in retry and 'fightEnemy = shotTarget' in lance
+assert 'If inFight && used && !support && !fighting && !playerFighting && PartyStillFighting()' in control
+assert 'MMESprayRoster.ChooseReserve(student,reserveChoice)' in ui
+print('Verified reserve bottle priority, launch guards, shared fight credit and NPC preferences')
+
 # Check all three consumers against the same indices and legacy saves.
 import json
 import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
-assert len(set(keys)) == len(keys) == 58
-assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly'.split()
+assert len(set(keys)) == len(keys) == 59
+assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly reserve'.split()
 assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
 assert keys[22:33] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
 assert 'If amount != -1 && !Write(i, amount)' in settings

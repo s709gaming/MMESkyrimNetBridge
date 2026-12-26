@@ -172,6 +172,11 @@ String Function Team(Int mode, Int slot) Global
         a.SetAngle(0,0,180)
         b.SetRestrained(true)
         a.StartCombat(b)
+    ElseIf mode == 24
+        Return ReserveReport(a)
+    ElseIf mode >= 25 && mode <= 27
+        MMESprayRoster.ChooseReserve(a,mode - 26)
+        Return ReserveReport(a)
     ElseIf mode == 99
         If b
             b.Disable()
@@ -425,4 +430,15 @@ String Function Run(Int mode) Global
         result += " B=" + b + " hp=" + b.GetActorValue("Health") + " enemy=" + b.IsHostileToActor(p) + " range=" + p.GetDistance(b)
     EndIf
     Return result
+EndFunction
+
+; Inspect inventory independently of the spell controller for the two-bandit test.
+String Function ReserveReport(Actor a) Global
+    If !a || a.GetParentCell() != Game.GetForm(0x32ae7)
+        Return "Use QASmoke only"
+    EndIf
+    String status = a.GetDisplayName() + " reserve=" + MMESprayRoster.Reserve(a) + " credit=" + StorageUtil.GetIntValue(a,"MMESpray.Fueled") + " casts=" + StorageUtil.GetIntValue(a,"MMESpray.FightCasts")
+    status += " milk=" + MME_Storage.getMilkCurrent(a) + " jug=" + a.GetItemCount(Game.GetFormFromFile(0x3534,"HearthFires.esm"))
+    status += " dilute=" + a.GetItemCount(Game.GetFormFromFile(0x16364,"MilkModNEW.esp")) + " weak=" + a.GetItemCount(Game.GetFormFromFile(0x16368,"MilkModNEW.esp"))
+    Return status + " regular=" + a.GetItemCount(Game.GetFormFromFile(0x16369,"MilkModNEW.esp")) + " strong=" + a.GetItemCount(Game.GetFormFromFile(0x168CE,"MilkModNEW.esp")) + " next=" + MMESprayReserve.SelectBottle(a)
 EndFunction

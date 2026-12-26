@@ -1,5 +1,16 @@
 Scriptname MMESprayNotices Hidden
-{One HUD cooldown for every Milk Maid, spell and target.}
+{Spell hits share one HUD cooldown. Each spent reserve bottle gets its own message.}
+
+; Called once after a successful withdrawal. Group 8 never competes with a hit.
+Function Reserve(Actor who) Global
+    If !who || who == Game.GetPlayer() || !MMESpraySettings.Read(12)
+        Return
+    EndIf
+    ; Step to a different line in one operation, even when several maids drink together.
+    Int pick = StorageUtil.AdjustIntValue(None,"MME.Spray.ReserveNotice",Utility.RandomInt(1,4)) % 5
+    Debug.Notification(Line(8,pick,who.GetDisplayName(),""))
+    MMELog.MasterDiagnostic("[Milk Magic] reserve HUD line=" + pick + " actor=" + who)
+EndFunction
 
 ; Keep these result codes in step with SprayOutcome. Only the HUD splits out Lance.
 Int Function Pool(Int resultCode, Bool lance) Global
@@ -61,14 +72,16 @@ String Function Line(Int group, Int variant, String actorName, String otherName,
     If playerRecipient
         otherName = MMELocalization.Text("you")
     EndIf
-    If actorName != "" && otherName != "" && pattern != ""
+    If actorName != "" && (group == 8 || otherName != "") && pattern != ""
         String notice = MMENarrationText.Render(pattern,"caster",actorName,"target",otherName)
         If notice != "" && StringUtil.GetLength(notice) < 89
             Return notice
         EndIf
     EndIf
     ; A long custom name should never cut off the result.
-    If group == 5
+    If group == 8
+        Return MMELocalization.Text("One bottle down. Both barrels reloaded!")
+    ElseIf group == 5
         Return MMELocalization.Text("Milk Aid saved a life! What a pair of heroes!")
     ElseIf group == 2 || group == 6
         Return MMELocalization.Text("Wounds healed. Excellent nursing!")
@@ -145,6 +158,17 @@ String Function Template(Int group, Int variant) Global
             Return MMELocalization.Text("{caster} scored a direct hit! The Greybeards would be speechless.")
         EndIf
         Return MMELocalization.Text("{target} underestimated the range. And the cup size!")
+    ElseIf group == 8
+        If variant == 0
+            Return MMELocalization.Text("{caster} downs a bottle. Both barrels are back in business!")
+        ElseIf variant == 1
+            Return MMELocalization.Text("{caster} drinks the cheap stuff. The next round's on her!")
+        ElseIf variant == 2
+            Return MMELocalization.Text("{caster} empties a bottle. Her enemies are about to get the refill!")
+        ElseIf variant == 3
+            Return MMELocalization.Text("{caster} takes a generous swig. The twins have found their second wind!")
+        EndIf
+        Return MMELocalization.Text("{caster} replenishes her reserves. Apparently, milk makes more milk!")
     EndIf
     Return ""
 EndFunction
