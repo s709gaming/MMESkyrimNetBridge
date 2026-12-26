@@ -127,8 +127,8 @@ String Function Regression() Global
         EndIf
         kind += 1
     EndWhile
-    If MMESpraySettings.Strength(60,50,100,50,1) != 45.0 || MMESpraySettings.Strength(120,100,100,50,1) != 100.0 || MMESpraySettings.Strength(1,0,100,50,1) != 8.0
-        Return "Scaling failed"
+    If MMESpraySettings.Scale(1,0,16,70,50) != 16.0 || MMESpraySettings.Scale(100,20,50,0,0) != 50.0
+        Return "Base strength failed"
     EndIf
     If MMESpraySettings.Outcome(0,0) != 0 || MMESpraySettings.Outcome(0.2,0.3) != 0 || MMESpraySettings.Outcome(1,0,false) != 1 || MMESpraySettings.Outcome(0.8,0.1) != 2
         Return "Outcome failed"
@@ -161,11 +161,26 @@ String Function Regression() Global
     If MMESpraySettings.Initial(47) != 25 || MMESpraySettings.Initial(48) != 60 || MMESpraySettings.Initial(55) != 100
         Return "NPC damage defaults changed"
     EndIf
-    If MMESpraySettings.Scale(100,10,100,1,50,0,60) != 0 || MMESpraySettings.Scale(100,0,100,1,50,25,0) != 25
-        Return "NPC Blast base damage rules changed"
+    If MMESpraySettings.Scale(100,10,0,25,50) != 0 || MMESpraySettings.Scale(1,-1,25,25,50) != 25
+        Return "Zero or unknown mastery scaling failed"
     EndIf
-    If MMESpraySettings.Scale(60,10,60,5,50,16,80) != 120 || MMESpraySettings.Scale(100,11,60,5,50,50,120) != 180 || MMESpraySettings.Scale(10,0,1,5,50,50,120) != 50
-        Return "Milk magic scaling failed"
+    If Math.Abs(MMESpraySettings.Scale(60,10,16,70,50) - 123.12) > 0.01 || Math.Abs(MMESpraySettings.Scale(60,10,50,25,50) - 185.625) > 0.01
+        Return "Expert level scaling failed"
+    EndIf
+    If Math.Abs(MMESpraySettings.Scale(100,20,16,70,50) - 253.76) > 0.01 || Math.Abs(MMESpraySettings.Scale(100,20,25,25,50) - 173.75) > 0.01
+        Return "Uncapped scaling failed"
+    EndIf
+    If MMESpraySettings.Rate(16,80,60) != 70 || MMESpraySettings.Rate(50,120,60) != 25 || MMESpraySettings.Rate(16,80,1) != 0
+        Return "Legacy scaling conversion failed"
+    EndIf
+    If MMESpraySettings.Initial(69) != 30 || MMESpraySettings.Initial(70) != 15 || MMESpraySettings.Initial(71) != 300 || MMESpraySettings.Initial(83) != 1
+        Return "Magic timing defaults failed"
+    EndIf
+    If !Game.GetFormFromFile(0x84D,"MMESprayTest.esp") || !Game.GetFormFromFile(0x84E,"MMESprayTest.esp")
+        Return "Reserve effect missing"
+    EndIf
+    If MMESpraySettings.Write(69,6) || MMESpraySettings.Write(70,0) || MMESpraySettings.Write(74,4) || MMESpraySettings.Write(82,101)
+        Return "Magic limits failed"
     EndIf
     Int i = 0
     MagicEffect effect = Game.GetFormFromFile(0x801, "MMESprayTest.esp") as MagicEffect
@@ -179,7 +194,7 @@ String Function Regression() Global
         EndIf
         i += 1
     EndWhile
-    If MMESpraySettings.Initial(15) != 0 || MMESpraySettings.Initial(16) != 15 || MMESpraySettings.Low(16) != 5 || MMESpraySettings.High(16) != 60 || MMESpraySettings.StepSize(16) != 5
+    If MMESpraySettings.Initial(15) != 0 || MMESpraySettings.Initial(16) != 60 || MMESpraySettings.Low(16) != 5 || MMESpraySettings.High(16) != 300 || MMESpraySettings.StepSize(16) != 5
         Return "Narration defaults failed"
     EndIf
     ; Exercise the same one-winner claim without changing a live cooldown.
@@ -258,7 +273,7 @@ String Function Regression() Global
     If MMESprayRoster.Reserve(Game.GetPlayer()) || MMESprayRoster.Reserve(None) || MMESprayReserve.SelectBottle(None)
         Return "Emergency Milk Reserves NPC boundaries failed"
     EndIf
-    If MMESpraySettings.Count() != 69 || MMESpraySettings.Write(69,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Count() != 84 || MMESpraySettings.Write(84,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESpraySettings.Key(14) != "volume" || MMESpraySettings.Initial(14) != 100 || MMESpraySettings.Low(14) != 0 || MMESpraySettings.High(14) != 100 || MMESpraySettings.StepSize(14) != 5
@@ -317,7 +332,7 @@ String Function Regression() Global
     EndIf
     While i < MMESpraySettings.Count()
         Int v = MMESpraySettings.Read(i)
-        If i >= 2 && i <= 7
+        If i == 3 || i == 4
             If mine[i] != v || theirs[i] != MMESpraySettings.Read(i + 20)
                 Return "Wrong caster for " + MMESpraySettings.Key(i)
             EndIf

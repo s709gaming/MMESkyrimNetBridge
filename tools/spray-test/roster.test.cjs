@@ -9,7 +9,7 @@ function magicButtons(player,spray,aid,language,silly,sillyDefault,strip,stripDe
   return lines.flatMap(line=>line.children.map(slot=>slot.firstChild));
 }
 for(const player of [0,1]) for(const spray of [-1,0,1]) for(const aid of [-1,0,1]) {
-  for(const [kind,label,state] of [['spray',player?'Milk Magic':'Milk Spray',spray],['aid','Milk Aid',player?-1:aid]]) {
+  for(const [kind,label,state] of [['spray',player?'Milk Magic':'Offensive Milk Magic',spray],['aid','Milk Aid',player?-1:aid]]) {
     const buttons=magicButtons(player,spray,aid);
     const button=buttons.find(b=>b['aria-label'].startsWith(label));
     if(state===-1){assert(!button);continue}
@@ -100,7 +100,8 @@ for(const reserve of [0,1])for(const inherited of [0,1]){
   assert.equal(button['aria-pressed'],String(reserve===1));
   assert.equal(button['aria-label'],'Emergency Milk Reserves: '+(reserve?'On':'Off')+' ('+(inherited?'MCM default':'Preference')+')');
   button.listeners.mouseenter();
-  assert(elements.tooltip.textContent.includes('one bottle of ordinary milk'));
+  assert(elements.tooltip.textContent.includes('one bottle of ordinary milk per fight'));
+  assert(elements.tooltip.textContent.includes('temporarily'));
   assert.equal(elements.tooltip.textContent.includes('Right-click'),!inherited);
   if(inherited){
     resetPreference(button);

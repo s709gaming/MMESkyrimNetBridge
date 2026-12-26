@@ -1,5 +1,31 @@
 Scriptname MMESprayReserve Hidden
-{Supply one ordinary drink from the caster's own inventory. The controller owns the fight limit.}
+{One NPC bottle per fight. The spell itself owns the timer for both players and NPCs.}
+
+Bool Function Supported(Form drink) Global
+    Int kind = MMEDrinkTracker.GetSupportedDrinkKind(drink)
+    Return kind == 1 || kind == 3 ; MME milk or a jug, never Lactacid
+EndFunction
+
+Bool Function Activate(Actor who, Spell buff, Int seconds) Global
+    If !who || !buff || seconds < 5 || seconds > 300
+        MMELog.Alarm("[Milk Magic] reserve failed actor=" + who + " spell=" + buff + " duration=" + seconds)
+        Return false
+    EndIf
+    ; Duration is global in the MCM. Each active effect keeps the value at cast.
+    If buff.GetNthEffectDuration(0) != seconds
+        buff.SetNthEffectDuration(0,seconds)
+    EndIf
+    If who == Game.GetPlayer()
+        String title = MMELocalization.Text("Emergency Milk Reserves")
+        If buff.GetName() != title
+            buff.SetName(title)
+            buff.GetNthEffectMagicEffect(0).SetName(title)
+        EndIf
+    EndIf
+    buff.Cast(who,who)
+    MMELog.MasterDiagnostic("[Milk Magic] reserve activated actor=" + who + " duration=" + seconds)
+    Return true
+EndFunction
 
 ; A second battle signal within five unpaused seconds continues the same budget.
 Float Function GraceLeft(Float untilTime, Float now, Int savedSession, Int session) Global

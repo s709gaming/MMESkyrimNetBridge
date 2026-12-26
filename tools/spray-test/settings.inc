@@ -56,39 +56,133 @@ String Function DelayRange(Int i) Global
     Return " (" + (base - spread) + "-" + (base + spread) + " s)"
 EndFunction
 
-Float Function Strength(Int level, Int maid, Int cap, Int multiplier, Int bonus) Global
-    If level > cap
-        level = cap
+; Percentages use tenths so the menu can offer half-percent steps.
+Float Function Scale(Int level, Int maid, Float baseValue, Int perLevel, Int perMaid) Global
+    If level < 1
+        level = 1
     EndIf
     If maid < 0
         maid = 0
     EndIf
-    Float amount = level * 0.01 * multiplier
-    If amount < 8.0
-        amount = 8.0
-    EndIf
-    Return amount * (1.0 + 0.01 * bonus * maid)
-EndFunction
-
-Float Function Scale(Int level, Int maid, Int cap, Int bonus, Int limit, Float start, Float peak, Int growth = 100) Global
-    Float strength = start
-    If cap > 1 && level > 1 && peak > start && start > 0
-        If level > cap
-            level = cap
-        EndIf
-        strength += (peak - start) * (level - 1) / (cap - 1) * growth * 0.01
-    EndIf
-    Int extra = maid * bonus
-    If extra > limit
-        extra = limit
-    ElseIf extra < 0
-        extra = 0
-    EndIf
-    Return strength * (1.0 + extra * 0.01)
+    Return baseValue * (1.0 + (level - 1) * 0.001 * perLevel) * (1.0 + maid * 0.001 * perMaid)
 EndFunction
 
 Float Function Power(Actor p) Global
-    Return Scale(p.GetLevel(), MMEExtensionsAPI.GetMilkMaidLevel(p), Read(7), Read(6), Read(38), Read(34), Read(36), Read(5))
+    Return Scale(p.GetLevel(),MMEExtensionsAPI.GetMilkMaidLevel(p),Read(34),Read(74),Read(75))
+EndFunction
+
+Float[] Function Preview(Actor p) Global
+    Float[] values = new Float[4]
+    Int level = p.GetLevel()
+    Int maid = MMEExtensionsAPI.GetMilkMaidLevel(p)
+    Float spray = Scale(level,maid,1,Read(74),Read(75))
+    Float blast = Scale(level,maid,1,Read(76),Read(77))
+    values[0] = Read(34) * spray
+    values[1] = Read(35) * spray
+    values[2] = Read(40) * blast
+    values[3] = Read(41) * blast
+    Return values
+EndFunction
+
+; Fit a customized former endpoint to the nearest half percent. Do not
+; silently reapply deprecated caps after a user edits the new sliders.
+Int Function Rate(Int start, Int peak, Int cap, Int growth = 100) Global
+    If cap <= 1 || start <= 0 || peak <= start
+        Return 0
+    EndIf
+    Int steps = Math.Floor(2.0 * growth * (peak - start) / (start * (cap - 1)) + 0.5)
+    If steps > 40
+        Return 200
+    EndIf
+    Return steps * 5
+EndFunction
+
+Function StoreConverted(Actor p, Int i, Int value) Global
+    StorageUtil.SetIntValue(p,"MMESpray." + Key(i),value)
+EndFunction
+
+Function ConvertOld(Actor p, Int i) Global
+    If i == 22
+        StoreConverted(p,82,Read(22)*10)
+        StoreConverted(p,73,Read(22)*10)
+    ElseIf i == 55
+        Int percent = Read(55)
+        Int baseDamage = Math.Floor(8.0 * percent * 0.01 + 0.5)
+        If percent > 0 && baseDamage == 0
+            baseDamage = 1
+        EndIf
+        StoreConverted(p,72,baseDamage)
+    ElseIf i == 6 || i == 45 || i == 26
+        If i == 6
+            StoreConverted(p,75,Read(6)*10)
+        ElseIf i == 45
+            StoreConverted(p,77,Read(45)*10)
+        Else
+            StoreConverted(p,79,Read(26)*10)
+            StoreConverted(p,81,Read(26)*10)
+        EndIf
+    ElseIf i == 5 || i == 7 || i == 36
+        StoreConverted(p,74,Rate(Read(34),Read(36),Read(7),Read(5)))
+    ElseIf i == 37
+        StoreConverted(p,74,Rate(Read(35),Read(37),Read(7),Read(5)))
+    ElseIf i == 42 || i == 44
+        StoreConverted(p,76,Rate(Read(40),Read(42),Read(44)))
+    ElseIf i == 43
+        StoreConverted(p,76,Rate(Read(41),Read(43),Read(44)))
+    ElseIf i == 25 || i == 27
+        StoreConverted(p,78,Rate(8,Read(27)*Read(25)/100,Read(27)))
+        If i == 27
+            StoreConverted(p,80,Rate(Read(47),Read(48),Read(27)))
+        EndIf
+    ElseIf i == 48
+        StoreConverted(p,80,Rate(Read(47),Read(48),Read(27)))
+    EndIf
+EndFunction
+
+Function UpgradeScaling(Actor p) Global
+    If StorageUtil.GetIntValue(p,"MMESpray.PercentScaling")
+        Return
+    EndIf
+    ; New saves use the table defaults. A customized cost/bonus is never
+    ; inherited from the other caster after this one-time conversion.
+    If StorageUtil.HasIntValue(p,"MMESpray.npcMilk")
+        ConvertOld(p,22)
+    EndIf
+    If Read(55) != 100
+        ConvertOld(p,55)
+    EndIf
+    If StorageUtil.HasIntValue(p,"MMESpray.npcBonus")
+        ConvertOld(p,26)
+    EndIf
+    If Read(6) != 5
+        ConvertOld(p,6)
+    EndIf
+    If Read(45) != 5
+        ConvertOld(p,45)
+    EndIf
+    If Read(36) != 80 || Read(7) != 60 || Read(5) != 100
+        ConvertOld(p,36)
+    ElseIf Read(37) != 40
+        ConvertOld(p,37)
+    EndIf
+    If Read(42) != 120 || Read(44) != 60
+        ConvertOld(p,42)
+    ElseIf Read(43) != 60
+        ConvertOld(p,43)
+    EndIf
+    If Read(27) != 100
+        ConvertOld(p,27)
+    Else
+        If Read(25) != 50
+            ConvertOld(p,25)
+        EndIf
+        If Read(48) != 60
+            ConvertOld(p,48)
+        EndIf
+    EndIf
+    StorageUtil.SetIntValue(p,"MMESpray.PercentScaling",1)
+    StorageUtil.AdjustIntValue(p,"MMESpray.Revision",1)
+    MMELog.MasterDiagnostic("[Milk Magic] migrated percentage bonuses and fractional NPC milk costs")
 EndFunction
 
 Function Reach(Int percent) Global
@@ -125,7 +219,11 @@ Bool Function Write(Int i, Int amount) Global
     Actor p = Game.GetPlayer()
     SplitDefaults(p)
     UpgradePlayer(p)
+    UpgradeScaling(p)
     StorageUtil.SetIntValue(p, "MMESpray." + Key(i), amount)
+    If i == 5 || i == 6 || i == 7 || i == 22 || i == 25 || i == 26 || i == 27 || i == 36 || i == 37 || (i >= 42 && i <= 45) || i == 48 || i == 55
+        ConvertOld(p,i)
+    EndIf
     If i == 19 || i == 50 || i == 52
         Int spread = i + 1
         If i == 19
@@ -164,16 +262,22 @@ String Function Setting(String name = "", Int amount = -1) Global
     Int size = Count()
     While i < size
         If name == Key(i)
+            If i == 38 || i == 46
+                Return name + " retired. Milk Maid bonuses now scale without a limit."
+            EndIf
             If amount != -1 && !Write(i, amount)
                 Return "Invalid value"
             EndIf
             String scope = "Shared"
-            If i == 0 || (i >= 2 && i <= 7) || i == 17 || i == 20 || (i >= 33 && i <= 46)
+            If i == 0 || (i >= 2 && i <= 7) || i == 17 || i == 20 || (i >= 33 && i <= 46) || (i >= 74 && i <= 77) || i == 83
                 scope = "Player"
-            ElseIf i == 18 || i == 19 || (i >= 22 && i <= 58)
+            ElseIf i == 18 || i == 19 || (i >= 22 && i <= 58) || (i >= 71 && i <= 73) || (i >= 78 && i <= 82)
                 scope = "NPC"
             EndIf
-            If i == 33 || i == 39 || i == 49
+            If i >= 74 && i <= 81
+                Return name + "=" + Read(i) + " [" + scope + "] Tenths of a percent (5 = 0.5%). Default " + Initial(i) + ". " + Help(i) + " Range 0-200, step 5"
+            EndIf
+            If i == 33 || i == 39 || i == 49 || i == 73 || i == 82
                 Return name + "=" + Read(i) + " [" + scope + "] Tenths of milk (10 = 1). Default " + Initial(i) + ". " + Help(i) + " Range 0-100, step 1"
             EndIf
             String timing = ""
@@ -186,7 +290,7 @@ String Function Setting(String name = "", Int amount = -1) Global
         i += 1
     EndWhile
     If name != ""
-        Return "Unknown Milk Spray setting: " + name
+        Return "Unknown Milk Magic setting: " + name
     EndIf
     Return keys + "armor"
 EndFunction
@@ -238,6 +342,7 @@ Function Sync() Global
     Actor p = Game.GetPlayer()
     SplitDefaults(p)
     UpgradePlayer(p)
+    UpgradeScaling(p)
     ; SkyrimNet reads these directly, including on new saves.
     If !StorageUtil.HasIntValue(p,"MMESpray.npcAttack")
         StorageUtil.SetIntValue(p,"MMESpray.npcAttack",1)
@@ -260,6 +365,7 @@ Function Sync() Global
         StorageUtil.AdjustIntValue(p, "MMESpray.Revision", 1)
     EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
+    StorageUtil.UnsetFloatValue(None,"MME.Spray.PendingReply")
     StorageUtil.UnsetFloatValue(None,"MME.Spray.NextVoice")
     StorageUtil.UnsetFloatValue(None,"MME.Spray.LastFearVoice")
     StorageUtil.UnsetIntValue(p,"MME.Spray.Active")

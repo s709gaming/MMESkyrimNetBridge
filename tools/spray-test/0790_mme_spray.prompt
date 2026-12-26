@@ -146,6 +146,9 @@ You’re watching the Milk Show {{ recipient }} requested from {{ caster }}. Jok
 {% else %}
 React with amusement to the spectacle unfolding before you.
 {% endif %}
+{% if directed and (outcome == 2 or outcome == 3 or outcome == 5) %}
+Give one self-contained battle quip, then return to the fight.
+{% endif %}
 Stay in character. Keep it brief and playful. Find a fresh way to make someone chuckle, with innocent words and delightfully naughty implications.
 {% endif %}
 {% endif %}

@@ -91,7 +91,7 @@ from mage_package import packages
 from mage_alias import aliases
 orders = packages()
 mage_quest, mage_list = aliases([key for key, _ in orders])
-header = sub('HEDR',pack('<fII',1.7,69+len(orders),0x84d))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,71+len(orders),0x84f))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -119,6 +119,19 @@ effects += rec('MGEF',66,sub('EDID','MMESprayFear')+sub('FULL','Milk Panic')+
 impact += rec('SPEL',67,sub('EDID','MMESprayPanic')+sub('OBND',bytes(12))+
               sub('SPIT',pack('<9I',0,1,0,0,1,3,0,0,0))+
               sub('EFID',base+66)+sub('EFIT',pack('<fII',100,0,5)))
+# Visible, timed, self-only marker. No cast art, hit event or actor-value changes.
+# Skyrim owns the countdown, including pauses, dispels and saved active effects.
+reserve = bytearray(152)
+pack_into('<IfIII',reserve,0,0x0C12,0,0,0xffffffff,0xffffffff)
+pack_into('<f',reserve,28,1)
+pack_into('<f',reserve,60,1)
+pack_into('<7I',reserve,64,1,0xffffffff,0,0,1,0,0xffffffff)
+title = 'Emergency Milk Reserves'
+effects += rec('MGEF',77,sub('EDID','MMESprayReserveEffect')+sub('FULL',title)+
+               sub('DATA',reserve)+sub('DNAM','Milk spells consume no milk for <dur> seconds. Both tanks are back in business!'))
+impact += rec('SPEL',78,sub('EDID','MMESprayReserveSpell')+sub('OBND',bytes(12))+sub('FULL',title)+
+              sub('SPIT',pack('<9I',0,1,0,0,1,0,0,0,0))+
+              sub('EFID',base+77)+sub('EFIT',pack('<fII',0,0,15)))
 model = Path('MaMi/MaMi_MilkStreamProjectile_01.nif')
 from dual import twin_stream
 (out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)

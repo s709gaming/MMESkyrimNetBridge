@@ -65,6 +65,23 @@ namespace MME::Spray
         };
         std::unordered_map<unsigned,KnockRoll> knockRolls;
         float lastSlipAt{-1.f};
+        // Guarded by gate. Keep confirmation times so a slider change applies
+        // to the next shot, regardless of which caster made the last one.
+        constexpr int maxBlastCooldown = 300;
+        std::unordered_map<unsigned,float> lastBlastAt;
+        float nextBlastPrune{};
+
+        float KnockWait(int kind, unsigned victim, float now, int cooldown)
+        {
+            if (!cooldown) return 0.f;
+            float last = lastSlipAt;
+            if (kind == 9) {
+                const auto it = lastBlastAt.find(victim);
+                if (it == lastBlastAt.end()) return 0.f;
+                last = it->second;
+            }
+            return last < 0.f ? 0.f : cooldown - (now - last);
+        }
         std::mutex aimGate;
         std::unordered_map<int,int> shots;
         int nextShot{};
@@ -697,6 +714,8 @@ namespace MME::Spray
         lastFearAt = -1.f;
         knockRolls.clear();
         lastSlipAt = -1.f;
+        lastBlastAt.clear();
+        nextBlastPrune = 0.f;
         shots.clear();
         shotAlarm = false;
         probes.clear();
@@ -1219,7 +1238,8 @@ namespace MME::Spray
         const bool slip = kind == 8;
         if (!caster || !target || caster == target || serial <= 0 || !bosses || bosses->forms.empty() ||
             (slip ? (chance < 0 || chance > 100 || cooldown < 0 || cooldown > 600 || cooldown%10) :
-                    (kind != 9 || strength < 25 || strength > 300))) return 0;
+                    (kind != 9 || strength < 25 || strength > 300 ||
+                     cooldown < 0 || cooldown > maxBlastCooldown || cooldown%5))) return 0;
         const auto generation = epoch.load();
         const auto source = caster->GetHandle(), victim = target->GetHandle();
         if (!source || !victim) return 0;
@@ -1254,18 +1274,26 @@ namespace MME::Spray
                     state != KnockState::kExplode && state != KnockState::kExplodeLeadIn &&
                     state != KnockState::kDown && !target->IsInRagdollState()) return -1;
                 roll.stage = KnockStage::Done;
-                if (slip) lastSlipAt = now;
+                if (slip) {
+                    lastSlipAt = now;
+                } else {
+                    if (now >= nextBlastPrune) {
+                        std::erase_if(lastBlastAt,[now](const auto& item) { return now - item.second >= maxBlastCooldown; });
+                        nextBlastPrune = now + maxBlastCooldown;
+                    }
+                    lastBlastAt[victim.native_handle()] = now;
+                }
                 if (trace) SKSE::log::info("[Spray] knock confirmed kind={} target={:08X} cast={} state={}",
                     kind,target->GetFormID(),serial,static_cast<int>(state));
                 return 1;
             }
             roll = {serial,kind,victim,KnockStage::Done,now + .8f};
+            if (const float wait = KnockWait(kind,victim.native_handle(),now,cooldown); wait > 0.f) {
+                if (trace) SKSE::log::info("[Spray] knock cooling kind={} caster={:08X} target={:08X} remaining={:.2f}s",
+                    kind,caster->GetFormID(),target->GetFormID(),wait);
+                return 0;
+            }
             if (slip) {
-                if (cooldown && lastSlipAt >= 0.f && now - lastSlipAt < cooldown) {
-                    if (trace) SKSE::log::info("[Spray] slip cooling caster={:08X} remaining={:.2f}s",
-                        caster->GetFormID(),cooldown - (now - lastSlipAt));
-                    return 0;
-                }
                 static std::mt19937 rng(std::random_device{}());
                 if (!chance || (chance < 100 && std::uniform_int_distribution<int>(1,100)(rng) > chance)) return 0;
             }
@@ -1282,14 +1310,15 @@ namespace MME::Spray
             if (generation != epoch || it == knockRolls.end() || it->second.serial != serial ||
                 it->second.stage != KnockStage::Checking) return;
             const auto now = Now();
-            const bool timed = kind == 8 && cooldown > 0;
+            const bool timedSlip = kind == 8 && cooldown > 0;
+            // Another caster may have confirmed a push since this task queued.
             bool allow = eligible && now < it->second.expires &&
-                !(timed && lastSlipAt >= 0.f && now - lastSlipAt < cooldown);
+                KnockWait(kind,victim.native_handle(),now,cooldown) <= 0.f;
             if (allow) {
                 // Hold the victim until the first push is visible, including across casters.
                 for (const auto& [id, pending] : knockRolls) {
                     if ((pending.stage == KnockStage::Ready || pending.stage == KnockStage::Pushed) &&
-                        pending.expires > now && (pending.victim == victim || (timed && pending.kind == 8))) {
+                        pending.expires > now && (pending.victim == victim || (timedSlip && pending.kind == 8))) {
                         allow = false;
                         break;
                     }

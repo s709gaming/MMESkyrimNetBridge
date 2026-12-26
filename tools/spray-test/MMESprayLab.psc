@@ -442,7 +442,11 @@ String Function ReserveReport(Actor a) Global
     If controller
         extra = controller.ReserveStatus()
     EndIf
-    String status = a.GetDisplayName() + extra + " reserve=" + MMESprayRoster.Reserve(a) + " credit=" + StorageUtil.GetIntValue(a,"MMESpray.Fueled") + " casts=" + StorageUtil.GetIntValue(a,"MMESpray.FightCasts")
+    Bool enabled = MMESprayRoster.Reserve(a)
+    If a == Game.GetPlayer()
+        enabled = MMESpraySettings.Read(83) == 1
+    EndIf
+    String status = a.GetDisplayName() + extra + " reserve=" + enabled + " credit=" + StorageUtil.GetIntValue(a,"MMESpray.Fueled") + " casts=" + StorageUtil.GetIntValue(a,"MMESpray.FightCasts")
     status += " milk=" + MME_Storage.getMilkCurrent(a) + " jug=" + a.GetItemCount(Game.GetFormFromFile(0x3534,"HearthFires.esm"))
     status += " dilute=" + a.GetItemCount(Game.GetFormFromFile(0x16364,"MilkModNEW.esp")) + " weak=" + a.GetItemCount(Game.GetFormFromFile(0x16368,"MilkModNEW.esp"))
     Return status + " regular=" + a.GetItemCount(Game.GetFormFromFile(0x16369,"MilkModNEW.esp")) + " strong=" + a.GetItemCount(Game.GetFormFromFile(0x168CE,"MilkModNEW.esp")) + " next=" + MMESprayReserve.SelectBottle(a)

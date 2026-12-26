@@ -52,12 +52,40 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     If resultCode <= 7 && reaction != ""
         fact += " " + reaction
     EndIf
-    Int result
-    ; SkyrimNet remembers narration as fact. Keep acting directions in the prompt.
     If speak && resultCode >= 1 && resultCode <= 7 && recipient != Game.GetPlayer()
+        If resultCode == 2 || resultCode == 3 || resultCode == 5
+            Float ticket = StorageUtil.GetFloatValue(None,"MME.Spray.PendingReply",-1.0)
+            If ticket >= 0.0
+                Int handle = ModEvent.Create("MMEExtensions_MilkReply")
+                If handle
+                    ModEvent.PushForm(handle,caster)
+                    ModEvent.PushForm(handle,recipient)
+                    ModEvent.PushInt(handle,MMEExtensionsNative.GetMovementSlapSession())
+                    ModEvent.PushFloat(handle,ticket)
+                    ModEvent.PushString(handle,fact)
+                    If ModEvent.Send(handle)
+                        MMELog.MasterDiagnostic("[Milk Spray] queued target=" + recipient + " outcome=" + resultCode)
+                        Return
+                    EndIf
+                EndIf
+                MMELog.Alarm("[Milk Spray] failed to queue combat reply for " + recipient)
+            EndIf
+            ; Superseded by a fear or failed to queue. Retain the fact once.
+            speak = false
+        EndIf
+    Else
+        speak = false
+    EndIf
+    DeliverMilkReply(caster,recipient,fact,lifetime,speak)
+EndFunction
+
+; SkyrimNet remembers narration as fact. Keep acting directions in the prompt.
+Function DeliverMilkReply(Actor caster, Actor recipient, String fact, Int lifetime, Bool speak) Global
+    Int result
+    If speak
         result = SkyrimNetApi.DirectNarration(fact, recipient, caster)
     Else
         result = SkyrimNetApi.RegisterShortLivedEvent("mme_spray_" + recipient.GetFormID(), "mme_spray", fact, fact, lifetime, caster, recipient)
     EndIf
-    MMELog.MasterDiagnostic("[Milk Spray] context actor=" + recipient + " kind=" + kind + " outcome=" + resultCode + " force=" + speak + " matched=" + (reaction != "") + " result=" + result)
+    MMELog.MasterDiagnostic("[Milk Spray] context actor=" + recipient + " force=" + speak + " result=" + result)
 EndFunction

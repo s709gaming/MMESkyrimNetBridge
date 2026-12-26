@@ -32,7 +32,6 @@ Actor shotTarget
 Bool firing
 Int milkCost
 Int milkPeriod
-Float elapsed
 Float billedSeconds
 Actor previousHit
 Int staminaCost
@@ -115,6 +114,7 @@ Bool rescuePending
 Bool ordering
 Bool inFight
 Bool fueled
+MagicEffect reserveEffect
 Bool reserveBlocked
 Float graceUntil
 Int graceSession
@@ -185,7 +185,29 @@ EndFunction
 
 String Function ReserveStatus()
     Float remaining = RemainingGrace()
-    Return " fighting=" + inFight + " exempt=" + (inFight && (fueled || sillyFight)) + " grace=" + remaining
+    Return " fighting=" + inFight + " exempt=" + (sillyFight || HasReserve()) + " grace=" + remaining
+EndFunction
+
+; The old fight credit tracks bottle use only. Skyrim keeps the actual time
+; remaining across saves, training changes, pauses and combat transitions.
+Function RestoreReserve()
+    reserveEffect = Game.GetFormFromFile(0x84D,"MMESprayTest.esp") as MagicEffect
+    fueled = owner && reserveEffect && owner.HasMagicEffect(reserveEffect)
+    If inFight && StorageUtil.GetIntValue(owner,"MMESpray.Fueled")
+        reserveBlocked = true
+    EndIf
+EndFunction
+
+Bool Function HasReserve()
+    If !fueled
+        Return false
+    EndIf
+    If reserveEffect && owner.HasMagicEffect(reserveEffect)
+        Return true
+    EndIf
+    fueled = false
+    MMELog.MasterDiagnostic("[Milk Magic] reserve expired actor=" + owner)
+    Return false
 EndFunction
 
 ; A peaceful Maid shares her player's encounter without entering combat herself.
@@ -216,9 +238,8 @@ Function CheckFight()
     If !helper && !fighting && !sharedFight
         If inFight
             inFight = false
-            Bool hadCredit = fueled
-            fueled = false
-            If used || hadCredit || reserveBlocked
+            Bool hadCredit = HasReserve()
+            If used || reserveBlocked
                 graceSession = MMEExtensionsNative.GetMovementSlapSession()
                 graceUntil = MMEExtensionsNative.MilkLeakTime() + 5.0
                 StorageUtil.SetIntValue(owner,"MMESpray.GraceSession",graceSession)
@@ -236,8 +257,7 @@ Function CheckFight()
         inFight = true
         used = StorageUtil.GetIntValue(owner,"MMESpray.FightCasts",0)
         Int credit = StorageUtil.GetIntValue(owner,"MMESpray.Fueled")
-        fueled = credit == 1
-        reserveBlocked = credit < 0
+        reserveBlocked = credit != 0
         If graceUntil > 0
             ClearGrace()
             MMELog.MasterDiagnostic("[Milk Magic] grace resumed actor=" + owner + " used=" + used + " reserve=" + fueled)
@@ -261,7 +281,7 @@ EndFunction
 
 Function ApplyOrders()
     Float reach = 0
-    If options[55]
+    If options[72]
         reach = options[1] * 7.68
     EndIf
     MMEExtensionsNative.BeginMilkMageOrders(owner,ordinaryShield,logging,reach,options[47] > 0)
@@ -350,19 +370,19 @@ EndFunction
 ; Preliminary checks never scan inventory. At the limit, only a dry Maid
 ; can try to buy a paid cast. The launch checks require a real bottle.
 Bool Function CanTryReserve()
-    Return inFight && !sillyFight && !fueled && !reserveBlocked && MMESprayRoster.Reserve(owner) && MME_Storage.getMilkCurrent(owner) <= 0
+    Return inFight && !sillyFight && !reserveBlocked && !HasReserve() && MMESprayRoster.Reserve(owner) && MME_Storage.getMilkCurrent(owner) <= 0
 EndFunction
 
 Bool Function Allowed(Bool buying = false, Bool hostile = false)
     ; A directed attack can still target an enemy while Skyrim drops combat.
-    ; Enforce the suspended count without granting its free milk outside combat.
+    ; Only an active timed effect may bypass the suspended count.
     If hostile && !inFight && graceUntil > 0
-        Return StorageUtil.GetIntValue(owner,"MMESpray.FightCasts",0) < options[56]
+        Return StorageUtil.GetIntValue(owner,"MMESpray.FightCasts",0) < options[56] || HasReserve()
     EndIf
     If sillyFight
         Return MMEExtensionsNative.MilkLeakTime() >= readyAt
     EndIf
-    Return !inFight || fueled || used < options[56] || buying
+    Return !inFight || used < options[56] || buying || HasReserve()
 EndFunction
 
 ; Only launched spells count. A held stream takes one turn.
@@ -436,7 +456,7 @@ Function Consider(Actor[] nearby, Bool healthyRoom = false)
         Return
     EndIf
     CheckFight()
-    If inFight && !sillyFight && !fueled && used >= StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.combatLimit",3) && !CanTryReserve()
+    If inFight && !sillyFight && used >= StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.combatLimit",3) && !HasReserve() && !CanTryReserve()
         Return
     EndIf
     Float now = MMEExtensionsNative.MilkLeakTime()
@@ -509,7 +529,7 @@ Function Assist()
         ; Re-select a stalled order once before using the restrained helper.
         ; Leave blocked shots to the movement package.
         Keyword orderKey = Game.GetFormFromFile(0x834,"MMESprayTest.esp") as Keyword
-        If !options[55] || owner.GetDistance(enemy) > reach
+        If !options[72] || owner.GetDistance(enemy) > reach
             If options[47] <= 0
                 Return
             EndIf
@@ -540,8 +560,10 @@ Function Assist()
     EndIf
     If ordering || switching || rapid != sillyFight
         Return
-    ElseIf owner.GetDistance(enemy) > reach || (sillyFight && !options[55])
-        FireLance(enemy)
+    ElseIf !options[72] || owner.GetDistance(enemy) > reach
+        If options[47] > 0
+            FireLance(enemy)
+        EndIf
     ElseIf sillyFight || Utility.RandomInt(1,100) <= 45
         StartStream(enemy,false,false)
     EndIf
@@ -643,7 +665,7 @@ EndFunction
 ; Only look in the caster's inventory for a dry, paid combat cast.
 ; Carry the choice through the wind-up. No bottle is spent on a blocked shot.
 Form Function ReserveBottle()
-    If inFight && !sillyFight && !fueled && !reserveBlocked && MMESprayRoster.Reserve(owner)
+    If inFight && !sillyFight && !reserveBlocked && !HasReserve() && MMESprayRoster.Reserve(owner)
         Return MMESprayReserve.SelectBottle(owner)
     EndIf
     Return None
@@ -655,21 +677,26 @@ Bool Function Recharge(Form bottle)
     If !inFight || ending || !bottle
         Return false
     EndIf
-    If fueled || sillyFight
+    If sillyFight || HasReserve()
         Return true
     EndIf
     If !MMESprayRoster.Reserve(owner) || reserveBlocked || !inFight || ending
         Return false
     EndIf
+    Spell buff = Game.GetFormFromFile(0x84E,"MMESprayTest.esp") as Spell
+    If !buff || !reserveEffect
+        reserveBlocked = true
+        MMELog.Alarm("[Milk Magic] missing reserve spell or effect, bottle kept actor=" + owner)
+        Return false
+    EndIf
     ; Fail closed if another mod edits the stack during removal. Never bill twice.
     reserveBlocked = true
     StorageUtil.SetIntValue(owner,"MMESpray.Fueled",-1)
-    If !MMESprayReserve.Consume(owner,bottle,logging) || !inFight
+    If !MMESprayReserve.Consume(owner,bottle,logging) || !MMESprayReserve.Activate(owner,buff,options[70])
         Return false
     EndIf
     fueled = true
     StorageUtil.SetIntValue(owner,"MMESpray.Fueled",1)
-    elapsed = 0
     MMESprayNotices.Reserve(owner)
     Return true
 EndFunction
@@ -708,7 +735,7 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
         If !asked || !MMESprayAssist.Playmate(owner,target,reach)
             Return false
         EndIf
-    ElseIf !options[55] || !MMESprayAssist.Enemy(owner,target,reach)
+    ElseIf !options[72] || !MMESprayAssist.Enemy(owner,target,reach)
         Return false
     EndIf
     ; Reject obstructed combat streams before taking over the hands or outfit.
@@ -728,7 +755,7 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
         If options[4] && owner.GetActorValue("Stamina") < options[4]
             Return false
         EndIf
-        If !voiceAid && !fueled && options[2] && MME_Storage.getMilkCurrent(owner) <= 0
+        If !voiceAid && StreamCost(heal) && !HasReserve() && MME_Storage.getMilkCurrent(owner) <= 0
             bottle = ReserveBottle()
             If !bottle
                 Return false
@@ -905,6 +932,7 @@ Function CancelSpray()
 EndFunction
 
 Function Recover()
+    RestoreReserve()
     checkCover = false
     regroupUntil = 0
     ChangeMode(false)
@@ -958,6 +986,7 @@ EndEvent
 
 Event OnEffectStart(Actor target, Actor caster)
     owner = target
+    RestoreReserve()
     spray = MMESprayRoster.Jet(owner)
     bolt = MMESprayRoster.Lance(owner)
     pose = Game.GetFormFromFile(0x806, "MMESprayTest.esp") as Faction
@@ -1099,6 +1128,15 @@ Event OnObjectEquipped(Form item, ObjectReference ref)
     If item == spray || item == bolt
         SyncHand()
         SyncWardrobe()
+    ElseIf item as Potion && owner && owner == Game.GetPlayer() && owner.IsInCombat()
+        ; The item has already been consumed. Never remove a second bottle.
+        If MMESpraySettings.Read(83) && MMESprayReserve.Supported(item) && MMEAlertsController.IsExtensionsEnabled() && MMEExtensionsAPI.IsMilkMaid(owner)
+            Spell buff = Game.GetFormFromFile(0x84E,"MMESprayTest.esp") as Spell
+            If buff && HasReserve()
+                owner.DispelSpell(buff)
+            EndIf
+            fueled = MMESprayReserve.Activate(owner,buff,MMESpraySettings.Read(70))
+        EndIf
     ElseIf item as Armor && owner && owner.GetWornForm(4) == item
         checkedBody = None
         SyncWardrobe()
@@ -1214,7 +1252,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 69 || version != revision
+    If !options || options.Length != 84 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -1330,7 +1368,7 @@ Event OnControlDown(String control)
     blockedPress = false
     If bolt && ((control == "Left Attack/Block" && owner.GetEquippedSpell(0) == bolt) || (control == "Right Attack/Block" && owner.GetEquippedSpell(1) == bolt))
         ReadOptions()
-        If options[39] && MME_Storage.getMilkCurrent(owner) < options[39] * 0.1
+        If options[39] && !HasReserve() && MME_Storage.getMilkCurrent(owner) < options[39] * 0.1
             blockedPress = true
             StorageUtil.SetIntValue(None,"MME.Spray.Blocked",2)
             owner.InterruptCast()
@@ -1398,6 +1436,14 @@ Event OnSpellCast(Form item)
     EndIf
 EndEvent
 
+; NPC Spray and Aid have separate costs in tenths of a milk unit.
+Int Function StreamCost(Bool aid)
+    If aid
+        Return options[73]
+    EndIf
+    Return options[82]
+EndFunction
+
 Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     If active || changing || !owner || firing
         Return
@@ -1452,7 +1498,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         If aidCast
             permitted = (sillyFight && !support) || ((sillyFight || now >= nextHeal) && MMESprayRoster.CanHeal(owner))
         Else
-            permitted = !support && (playful || (options[55] && MMESprayRoster.Duty(owner) == 2)) && (sillyFight || (now >= nextAssist && MMESprayRoster.CanAttack(owner)))
+            permitted = !support && (playful || (options[72] && MMESprayRoster.Duty(owner) == 2)) && (sillyFight || (now >= nextAssist && MMESprayRoster.CanAttack(owner)))
             ; A regular AI hand cast must also have an enemy in sight.
             If permitted && !assisting
                 permitted = MMESprayAssist.Enemy(owner,owner.GetCombatTarget(),options[1] * 7.68)
@@ -1467,11 +1513,11 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
             Return
         EndIf
     EndIf
-    Int requiredMilk = options[2]
+    Int requiredMilk = StreamCost(aidCast)
     If !npc
         requiredMilk = options[33]
     EndIf
-    Bool empty = requiredMilk && !sillyFight && !fueled && MME_Storage.getMilkCurrent(owner) <= 0
+    Bool empty = requiredMilk && !sillyFight && !HasReserve() && MME_Storage.getMilkCurrent(owner) <= 0
     Bool waiveMilk = empty && npc && aidCast && voiceAid
     If empty && npc && !waiveMilk && !bottle
         bottle = ReserveBottle()
@@ -1580,24 +1626,20 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     lastContact = -100
     samplePending = false
     Int maid = StorageUtil.GetFloatValue(owner, "MME.MilkMaid.Level", 0.0) as Int
-    power = MMESpraySettings.Strength(owner.GetLevel(), maid, options[7], options[5], options[6])
-    healPower = power
+    Int level = owner.GetLevel()
     If npc
-        power *= options[55] * 0.01
+        power = MMESpraySettings.Scale(level,maid,options[72],options[78],options[79])
+        healPower = 0 ; NPC healing uses the separate Aid burst.
     Else
-        power = MMESpraySettings.Scale(owner.GetLevel(),maid,options[7],options[6],options[38],options[34],options[36],options[5])
-        healPower = MMESpraySettings.Scale(owner.GetLevel(),maid,options[7],options[6],options[38],options[35],options[37],options[5])
+        Float rate = MMESpraySettings.Scale(level,maid,1,options[74],options[75])
+        power = options[34] * rate
+        healPower = options[35] * rate
     EndIf
     milkCost = requiredMilk
-    Int period = options[3]
-    If owner == Game.GetPlayer() || period != milkPeriod || !milkCost
-        elapsed = 0
-    EndIf
-    ; This one empty requested burst is free. Preserve time already owed on paid casts.
-    If waiveMilk || sillyFight || fueled
+    milkPeriod = options[3]
+    If waiveMilk || sillyFight
         milkCost = 0
     EndIf
-    milkPeriod = period
     staminaCost = options[4]
     If sillyFight
         staminaCost = 0
@@ -1624,7 +1666,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         EndIf
     EndIf
     If logging
-        Debug.Trace("[Milk Spray] start actor=" + owner + " healing=" + aidCast + " power=" + power + " milk=" + milkCost + "/" + period + " stamina=" + staminaCost + " waived=" + waiveMilk)
+        Debug.Trace("[Milk Spray] start actor=" + owner + " healing=" + aidCast + " power=" + power + " milk=" + milkCost + "/" + milkPeriod + " stamina=" + staminaCost + " waived=" + waiveMilk)
     EndIf
 EndFunction
 
@@ -1887,40 +1929,22 @@ Function Spend(Float seconds, Bool finished = false)
         seconds = Min(seconds, stamina / staminaCost)
     EndIf
     Bool empty = false
-    If playerCast
-        If milkCost > 0 && milkPeriod > 0 && seconds > 0
-            Float available = MME_Storage.getMilkCurrent(owner)
-            Float charge = seconds * milkCost * 0.1 / milkPeriod
-            If charge >= available
-                empty = true
-                seconds = seconds * available / charge
-                charge = available
-            EndIf
-            If charge > 0
-                MME_Storage.changeMilkCurrent(owner,-charge,false)
-                If empty
-                    CheckEmpty()
-                EndIf
-            EndIf
-        EndIf
-    ElseIf milkCost > 0
-        Float milk = MME_Storage.getMilkCurrent(owner)
-        If milk <= 0
-            elapsed = 0
+    If milkCost > 0 && milkPeriod > 0 && seconds > 0 && (!fueled || !HasReserve())
+        Float available = MME_Storage.getMilkCurrent(owner)
+        If available <= 0
             owner.InterruptCast()
             StopFlow()
             Return
         EndIf
-        elapsed += seconds
-        If milkPeriod > 0 && elapsed >= milkPeriod
-            Int periods = (elapsed / milkPeriod) as Int
-            elapsed -= periods * milkPeriod
-            Float due = Min(milk, periods * milkCost)
-            MME_Storage.changeMilkCurrent(owner, -due, false)
-            empty = milk <= due
-            If empty
-                elapsed = 0
-            EndIf
+        Float charge = seconds * milkCost * 0.1 / milkPeriod
+        If charge >= available
+            empty = true
+            seconds = seconds * available / charge
+            charge = available
+        EndIf
+        MME_Storage.changeMilkCurrent(owner,-charge,false)
+        If empty
+            CheckEmpty()
         EndIf
     EndIf
     billedSeconds += seconds
@@ -2043,9 +2067,9 @@ Function ConfirmRescue()
     EndIf
     rescuePending = false
     StorageUtil.SetIntValue(patient,"MMESpray.RescueSession",castSession)
-    StorageUtil.SetFloatValue(patient,"MMESpray.RescueUntil",MMEExtensionsNative.MilkLeakTime() + 300.0)
+    StorageUtil.SetFloatValue(patient,"MMESpray.RescueUntil",MMEExtensionsNative.MilkLeakTime() + options[71])
     If logging
-        Debug.Trace("[Milk Aid] rescued actor=" + owner + " patient=" + patient + " cooldown=300")
+        Debug.Trace("[Milk Aid] rescued actor=" + owner + " patient=" + patient + " cooldown=" + options[71])
     EndIf
     Float now = Utility.GetCurrentRealTime()
     Notice(patient,5,false,now)
@@ -2290,6 +2314,7 @@ Bool Function TryKnock(Actor target, Int kind)
         delay = options[68]
     Else
         strength = options[66]
+        delay = options[69]
     EndIf
     Int serial = StorageUtil.AdjustIntValue(owner,"MME.Spray.KnockSerial",1)
     Int session = castSession
@@ -2305,8 +2330,8 @@ Bool Function TryKnock(Actor target, Int kind)
             If kind == 8
                 owner.PushActorAway(target,0.001)
             Else
-                ; Force 6 moves a standing bandit about 280 units on flat ground.
-                owner.PushActorAway(target,6.0 * strength / 100.0)
+                ; At 100% match vanilla VoiceUnrelentingForceEffect03.
+                owner.PushActorAway(target,15.0 * strength / 100.0)
             EndIf
         EndIf
         Utility.Wait(0.05)
@@ -2521,7 +2546,7 @@ String Function Notice(Actor target, Int resultCode, Bool lance, Float now)
     Return ""
 EndFunction
 
-Bool Function ClaimVoice(Float now)
+Bool Function ClaimVoice(Float now, Bool deferCombat = false)
     ; The claim covers only the cooldown update. Never hold it during narration.
     Int session = castSession
     If StorageUtil.IntListAdd(None,"MME.Spray.VoiceClaim",session,false) < 0
@@ -2530,7 +2555,14 @@ Bool Function ClaimVoice(Float now)
     Float untilTime = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
     Bool claimed = now >= untilTime
     If claimed
-        untilTime = now + options[16]
+        ; The contact timestamp can predate a physics check. Start the
+        ; interval at dispatch, allowing for the detached combat reply.
+        Float sentAt = Utility.GetCurrentRealTime()
+        untilTime = sentAt + options[16]
+        If deferCombat
+            StorageUtil.SetFloatValue(None,"MME.Spray.PendingReply",sentAt)
+            untilTime += 0.4
+        EndIf
         StorageUtil.SetFloatValue(None,"MME.Spray.NextVoice",untilTime)
     EndIf
     narrateAt = untilTime
@@ -2538,29 +2570,40 @@ Bool Function ClaimVoice(Float now)
     Return claimed
 EndFunction
 
-; Only a confirmed fear can spend this shared timer. Ordinary banter cannot
-; block it. Losing a simultaneous claim still publishes one passive event.
+; Fear has its own minimum interval and takes priority over a pending combat
+; reaction. Once a line goes out, the same silence applies to every caster.
 Bool Function ClaimReply(Int resultCode, Float now)
     If resultCode == 8 || resultCode == 9
         Return false
     EndIf
     If resultCode != 7
-        Return now >= narrateAt && ClaimVoice(now)
+        Return now >= narrateAt && ClaimVoice(now,resultCode == 2 || resultCode == 3 || resultCode == 5)
     EndIf
     If !options[62]
         Return false
     EndIf
     Int session = castSession
-    If StorageUtil.IntListAdd(None,"MME.Spray.FearVoiceClaim",session,false) < 0
+    If StorageUtil.IntListAdd(None,"MME.Spray.VoiceClaim",session,false) < 0
         Return false
     EndIf
     Float lastVoice = StorageUtil.GetFloatValue(None,"MME.Spray.LastFearVoice",-1.0)
     Float confirmed = MMEExtensionsNative.MilkLeakTime()
     Bool claimed = lastVoice < 0.0 || confirmed - lastVoice >= options[63]
     If claimed
+        Float sentAt = Utility.GetCurrentRealTime()
+        Float pendingAt = StorageUtil.GetFloatValue(None,"MME.Spray.PendingReply",-1.0)
+        narrateAt = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
+        claimed = sentAt >= narrateAt || (pendingAt >= 0.0 && sentAt >= pendingAt && sentAt - pendingAt < 0.35)
+        If claimed
+            StorageUtil.UnsetFloatValue(None,"MME.Spray.PendingReply")
+            narrateAt = sentAt + options[16]
+            StorageUtil.SetFloatValue(None,"MME.Spray.NextVoice",narrateAt)
+        EndIf
+    EndIf
+    If claimed
         StorageUtil.SetFloatValue(None,"MME.Spray.LastFearVoice",confirmed)
     EndIf
-    StorageUtil.IntListRemove(None,"MME.Spray.FearVoiceClaim",session)
+    StorageUtil.IntListRemove(None,"MME.Spray.VoiceClaim",session)
     If logging
         Debug.Trace("[Milk Magic] fear voice actor=" + owner + " claimed=" + claimed + " delay=" + options[63])
     EndIf
@@ -2660,13 +2703,17 @@ Bool Function FireLance(Actor enemy = None)
     shotTarget = None
     ReadOptions()
     Float cost = options[39] * 0.1
-    If !playerCast
-        ; A higher peak cannot raise zero base damage. NPC Blast has no healing role.
+    If playerCast
+        If HasReserve()
+            cost = 0
+        EndIf
+    Else
+        ; NPC Blast has no healing role.
         If options[47] <= 0
             firing = false
             Return false
         EndIf
-        If sillyFight || fueled
+        If sillyFight || HasReserve()
             cost = 0
         Else
             cost = options[49] * 0.1
@@ -2813,9 +2860,9 @@ Function LanceHit(Actor target, Float available = -1.0)
     If foe
         Float damage
         If playerCast
-            damage = MMESpraySettings.Scale(level,maid,options[44],options[45],options[46],options[40],options[42])
+            damage = MMESpraySettings.Scale(level,maid,options[40],options[76],options[77])
         Else
-            damage = MMESpraySettings.Scale(level,maid,options[7],options[6],50,options[47],options[48])
+            damage = MMESpraySettings.Scale(level,maid,options[47],options[80],options[81])
         EndIf
         If damage <= 0
             Return
@@ -2832,7 +2879,7 @@ Function LanceHit(Actor target, Float available = -1.0)
             EndIf
         EndIf
     ElseIf playerCast
-        Float amount = MMESpraySettings.Scale(level,maid,options[44],options[45],options[46],options[41],options[43])
+        Float amount = MMESpraySettings.Scale(level,maid,options[41],options[76],options[77])
         target.RestoreActorValue("Health",amount)
         Bool battle = owner.IsInCombat() || target.IsInCombat()
         If target.GetActorValue("Health") > before && amount > 0

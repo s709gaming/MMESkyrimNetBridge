@@ -43,10 +43,12 @@ Use Learn Milk Magic to forget both spells. Do not save the QA session.
 
 ## Player and NPC settings
 
-Milk Spray has two columns. Player settings are on the left and NPC Milk Maids
-on the right. Shared settings below them apply to everyone. Existing saves copy
-custom costs, stream scaling and stagger choices to NPCs once. Old player defaults
-upgrade once. A deliberately chosen value equal to an old default also upgrades.
+Use the single Milk Magic page. Compare the player and NPC columns within
+each spell. Check Spray effects beside Emergency Milk Reserves, then Blast
+pressure beside Stagger. Check both columns through the final SkyrimNet rows.
+An older save converts customized costs and scaling once. Where both damage
+and healing had independent endpoints, damage takes priority for the shared rate.
+Try a new save and a customized save and check both again after reloading.
 
 In Magelight, 💦 teaches an NPC Milk Spray and Milk Blast. The green ✚ teaches
 Milk Aid. Try all four combinations. Turning one off must leave the other
@@ -66,19 +68,25 @@ for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
 | Player | NPC Milk Maids |
 | --- | --- |
 | enabled | teach |
-| sprayCost, period, stamina | npcMilk, npcPeriod, npcStamina |
-| sprayDamage, sprayHeal, sprayMax, sprayMaxHeal, masteryCap | npcSprayDamage (%) |
-| lanceCost, lanceDamage, lanceMax | npcLanceCost, npcLance, npcLancePeak |
-| lanceHeal, lanceMaxHeal, lanceCap, lanceBonus, lanceLimit | |
-| level, bonus, cap | npcLevel, npcBonus, npcCap |
+| sprayCost, period, stamina | npcSprayCost, npcPeriod, npcStamina |
+| sprayDamage, sprayHeal | npcSprayBase |
+| sprayCharacterBonus, sprayMaidBonus | npcSprayCharacterBonus, npcSprayMaidBonus |
+| lanceCost, lanceDamage, lanceHeal | npcLanceCost, npcLance |
+| blastCharacterBonus, blastMaidBonus | npcBlastCharacterBonus, npcBlastMaidBonus |
+| playerReserve | reserve, npcAidCost, rescueCooldown |
 | stagger | npcStagger |
 | xp | npcAttack, npcHeal, npcBurst, npcBurstBonus |
 | | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation |
 | | healDelay, healVariation |
-| | combatLimit, silly, reserve |
+| | combatLimit, silly |
 
-The sprayCost, lanceCost and npcLanceCost keys use tenths of a milk unit.
-Five means 0.5 in the MCM. The old milk key writes whole units for compatibility.
+All five milk costs use tenths of a unit. Spell growth keys use tenths of a
+percent. Five means 0.5% in the menu. At character level 1 and Maid level 0,
+check Spray at 16 damage and 8 healing per second and Blast at 50 and 25 per shot.
+NPC base damage starts at 8 and 25. Each additional character level adds 7% of
+base Spray or 2.5% of base Blast. Each Maid level adds 5% of that subtotal.
+Compare all four previews with the same calculation at level 60 and above.
+Set each bonus to zero independently. Verify no old peak or limit cuts off growth.
 
 Both attacks default to 24 ±6 seconds. Aid defaults to 30 ±5 seconds.
 Old custom healing delays stay fixed. Check the range beside Variation.
@@ -118,15 +126,19 @@ payment. Check that Aid works again after the encounter releases the pair.
 
 ## Slip and High Pressure
 
-- Load a pre-upgrade QA save. Confirm the existing 64 settings are unchanged.
-  Check the shared Milk Spray controls through MCM and MMESpraySettings.Setting.
+- Check the Spray Slip controls in Milk Spray - Effects and the four pressure
+  controls in Milk Blast - High Pressure. Read them back through the bridge.
 - Use a standing hostile bandit on clear, level ground, with room behind them.
   Compare a Milk Blast at 99% and 100% before cost. Only the full shot should
   launch at the default threshold. Confirm ordinary damage and cost once in
   both cases. Repeat with an NPC. A free cast with an empty tank cannot launch
   at the default threshold. Disable highPressure and repeat at full.
 - Check pressureStrength at 25, 100 and 300 on a clear lane. The default
-  uses force 6. Obstacles, actor movement and terrain affect travel.
+  uses force 15. Obstacles, actor movement and terrain affect travel.
+  Repeat on the same recovered enemy from a different caster within 30 seconds.
+  Damage should still apply but that victim should stay grounded. Try a second
+  enemy and repeat on the first after the timer. Test knockCooldown at 0 and
+  300. Confirm slipping on milk has its own timer.
 - With fearChance at 0, compare slipChance 0 and 100. Hold Spray for multiple
   ticks. Only the first damaging hostile contact gets a roll. Confirm the
   victim falls in place. Another caster must respect the same slipCooldown
@@ -144,25 +156,29 @@ payment. Check that Aid works again after the encounter releases the pair.
 - `combatLimit` defaults to three spells per NPC per fight (1–10). Mix Spray,
   Blast and Aid. A stream counts once. Failed wind-ups cost no turn. Change
   targets, exhaust the limit, then leave combat for five seconds and check for a fresh count.
-  Set NPC Blast damage to zero with its peak above zero. A rejected Blast
+  Set NPC Blast base damage to zero. A rejected Blast
   should spend neither milk nor a combat turn. Restore the damage and repeat.
 - `reserve` defaults on. When completely dry, a Maid uses one Hearthfire jug,
   Dilute or Weak milk (in that order) on her next paid combat cast. Right-click
   the Magelight bottle to restore the MCM default. A consumed bottle removes
-  the milk cost and cast limit for that fight, including a dry cast at the cap.
+  the milk cost and cast limit for reserveDuration (15 seconds by default).
+  Try a dry cast at the cap and a second cast after expiry in the same fight.
+  The normal limit applies again and the second bottle must stay put.
   Keep stamina, normal spell cooldowns, target protections and role checks.
   A free spell cannot open a bottle or independently bypass the cap.
 - In QASmoke, call `MMESprayLab.Team(24, slot)` to check inventory, next bottle,
-  credit, exemption, grace remaining and cast count. End combat and verify
-  the exemption stops immediately. Resume after 2 or 4 unpaused seconds with
-  the same credit and count. At 5 seconds or later, both reset. Repeat with
-  an unfueled Maid at the cap. Repeated combat-end events cannot extend grace.
-  Reload during active combat and verify the same bottle still covers the fight.
+  credit, exemption, grace remaining and cast count. The buff uses the engine
+  timer. Combat ending does not shorten or extend it. The separate five-second
+  grace period keeps the bottle credit and count through a short combat break.
+  Reload during a timed buff. Confirm remaining time survives without a refill.
   Modes 25, 26 and 27 inherit, disable or enable reserves.
   Use mode 8 to empty two trained Maids, give them different stacks and start a
   fight. Check one decrease each across multiple casts, then end combat and
   check for fresh credit next fight. Try only Regular and Strong milk, Silly Mode,
   free spells and a disabled bottle. None should spend a bottle.
+- For the player, drink milk in combat and inspect Emergency Milk Reserves in
+  Magic > Active Effects. Check 5, 15 and 300 seconds, zero milk, normal stamina,
+  a disabled player switch, an out-of-combat drink and expiry during a stream.
 - `silly` defaults off. In Magelight click 😂 for a personal choice or
   right-click to use the MCM setting. Fighting followers borrow both roles
   in battle, with free casts and a short recovery. Check both hands and
@@ -206,7 +222,7 @@ payment. Check that Aid works again after the encounter releases the pair.
   attack fires once. Both attacks share the delay rolled for the spell used.
   Aid heals once for 40 HP plus 1% per Maid level. Its stream has no hit script.
   Healing Cooldown covers both healer and patient. A confirmed rescue starts
-  a separate five-minute wait for that patient across all NPC healers.
+  a separate wait for that patient across all NPC healers (default five minutes).
   For a quick check, set Aid to a fixed five seconds. Try both healers again
   after ten seconds, try a second patient, then retry the first after five minutes.
   Test a hostile crossing the stream and a second healer targeting the same ally.
@@ -337,7 +353,7 @@ that history.
   “blast” in the fact. Only the speaker prompt should mention a chuckle.
 - With narrate off (default), expect a five-second fact. With narrate on, the
   first eligible hit requests a reply from the recipient. Repeat inside the
-  shared narrationDelay window (15 seconds by default, 5–60 in steps of 5).
+  shared narrationDelay window (60 seconds by default, 5 to 300 in steps of 5).
   Check two targets, separate casts and simultaneous hits by two casters.
   Only one forced reply should win. A suppressed request can still leave
   a fact. SkyrimNet independently controls ordinary witness and caster turns.

@@ -8,93 +8,129 @@ source = Path(__file__).resolve().parents[2]/'Source/Scripts'
 # key, label, default, minimum, maximum, step, display suffix, help
 rows = [
 ('enabled','Learn Milk Magic',1,0,1,1,'','Learn or forget Milk Spray and Milk Blast. Each spell uses both hands.'),
-('range','Spray Range',100,50,200,25,'%','Adjust the reach of Milk Spray on your next cast.'),
+('range','Stream Range',100,50,200,25,'%','Set the reach of Milk Spray, Milk Aid and Milk Shows.'),
 ('milk','Milk Cost',1,0,10,1,'','Milk spent per interval. Zero makes milk optional.'),
-('period','Milk Cost Interval',5,1,30,1,' s','Seconds of spraying per payment. Short bursts count too.'),
+('period','Milk Cost Interval',5,1,30,1,' seconds','Milk drains gradually over this interval. Short casts count too.'),
 ('stamina','Stamina per Second',10,0,50,1,'','Stamina spent each second. Zero disables the cost.'),
 ('level','Level Multiplier',100,0,200,5,'%','Scale the damage and healing gained from levels. Zero keeps base strength.'),
 ('bonus','Maid Level Bonus',5,0,10,1,'%','Extra stream strength per Milk Maid level.'),
 ('cap','Level Cap',60,1,200,1,'','Caster levels above this limit give no extra strength.'),
 ('flinch','Friendly Stagger',1,0,1,1,'','Stagger friendly targets outside combat. Both spells share the cooldown.'),
 ('sound','Reaction Sounds',1,0,1,1,'','Play a fitting voice reaction. Respects the main sound switch.'),
-('interval','Reaction Interval',2,1,15,1,' s','Seconds between sounds and arousal gains for each person.'),
+('interval','Reaction Interval',2,1,15,1,' seconds','Seconds between sounds and arousal gains for each person.'),
 ('arousal','Arousal per Reaction',20,0,100,1,'','Arousal gained per reaction with a supported mod. Zero disables it.'),
 ('notify','Milk Spell Notifications',1,0,1,1,'','Show playful messages for milk spell hits, healing, rescues and reserve drinks.'),
-('cooldown','Notification Cooldown',10,5,300,5,' s','Seconds between messages across all milk spells and casters. Reserve drinks show immediately.'),
+('cooldown','Notification Cooldown',10,5,300,5,' seconds','Shared by all casters. Fear, slips, knockbacks and reserve drinks can appear sooner.'),
 ('volume','Milk Spell Volume',100,0,100,5,'%','Set the sound of Milk Spray, Milk Blast and Milk Aid for all casters. Zero mutes spell sounds. Voices stay the same.'),
 ('narrate','Request Milk Magic Reactions',0,0,1,1,'','Ask targets to speak through SkyrimNet. Uses AI requests. Turning this off also stops fear narration.'),
-('narrationDelay','Narration Cooldown',15,5,60,5,' s','Seconds between ordinary replies across all targets. Fear narration has its own cooldown.'),
+('narrationDelay','Narration Cooldown',60,5,300,5,' seconds','Minimum time between requests across all casters. Fear takes priority.'),
 ('xp','Skill Experience',100,0,300,25,'%','Earn Restoration for healing and Destruction for damage. Player only. Zero disables XP.'),
-('teach','Teach Milk Maids',0,0,1,1,'','Teach eligible NPC Milk Maids. Magelight choices override this default.'),
-('healDelay','Healing Cooldown',30,5,60,1,' s','Average wait before this healer or patient can receive another turn.'),
-('stagger','Stagger Enemies',1,0,1,1,'','Damaging hits can stagger enemies.'),
-('staggerDelay','Stagger Cooldown',15,5,60,5,' s','Seconds before the same enemy can stagger again, even if another Maid hits them.'),
+('teach','NPCs Learn Milk Magic',0,0,1,1,'','Teach eligible NPC Milk Maids. Magelight choices override this default.'),
+('healDelay','Base Cooldown',30,5,60,1,' seconds','Average wait before this healer or patient can receive another turn.'),
+('stagger','Player Staggers Enemies',1,0,1,1,'','Damaging hits can stagger enemies.'),
+('staggerDelay','Stagger Cooldown',15,5,60,5,' seconds','Seconds before the same enemy can stagger again, even if another Maid hits them.'),
 ]
 # Keep the original MCP keys for the player. NPC controls share their ranges.
 split = {2:22, 3:23, 4:24, 5:25, 6:26, 7:27, 20:28}
 for original, index in split.items():
     key, *fields = rows[original]
     assert len(rows) == index
-    if original in (4,5,6,7): fields[1] = {4:5,5:50,6:1,7:100}[original]
+    if original in (4,5,6,7): fields[1] = {4:5,5:50,6:1,7:60}[original]
+    if original==20: fields[0] = 'NPCs Stagger Enemies'
     if original==5:
         fields[-1] = 'Caster level sets stream strength. Minimum 8 per second.'
     rows.append(('npc' + key[0].upper() + key[1:], *fields))
 rows.extend([
 ('npcAttack','Attack Enemies',1,0,1,1,'','Let trained combat followers attack with Milk Spray and Milk Blast.'),
 ('npcHeal','Heal Allies',1,0,1,1,'','Let Milk Maids heal wounded allies. Even noncombat followers can help.'),
-('npcBurst','Healing per Burst',40,1,200,1,'','Health restored once per aid cast, before the Maid level bonus.'),
-('npcBurstBonus','Burst Level Bonus',1,0,10,1,'%','Extra burst healing per Milk Maid level.'),
+('npcBurst','Base Healing',40,1,200,1,'','Health restored once per aid cast, before the Maid level bonus.'),
+('npcBurstBonus','Milk Maid Level Bonus',1,0,10,1,'%','Extra burst healing per Milk Maid level.'),
 ])
 rows.extend([
-    ('sprayCost', 'Spray Milk Cost', 10, 0, 100, 1, '', 'Milk spent each interval while spraying. Zero is free.'),
-    ('sprayDamage', 'Spray Damage', 16, 0, 200, 1, '', 'Starting damage per second of Milk Spray.'),
-    ('sprayHeal', 'Spray Healing', 8, 0, 200, 1, '', 'Starting healing per second of Milk Spray.'),
+    ('sprayCost', 'Milk Cost', 10, 0, 100, 1, '', 'Milk spent each interval while spraying. Zero is free.'),
+    ('sprayDamage', 'Base Damage', 16, 0, 200, 1, '', 'Starting damage per second of Milk Spray.'),
+    ('sprayHeal', 'Base Healing', 8, 0, 200, 1, '', 'Starting healing per second of Milk Spray.'),
     ('sprayMax', 'Spray Peak Damage', 80, 0, 300, 1, '', 'Damage at the level cap before mastery.'),
     ('sprayMaxHeal', 'Spray Peak Healing', 40, 0, 300, 1, '', 'Healing at the level cap before mastery.'),
     ('masteryCap', 'Mastery Limit', 50, 0, 200, 5, '%', 'Maximum extra strength from Milk Maid levels.'),
-    ('lanceCost', 'Blast Milk Cost', 10, 0, 100, 1, '', 'Milk spent per shot, even on a miss.'),
-    ('lanceDamage', 'Blast Damage', 50, 0, 200, 1, '', 'Starting damage per shot.'),
-    ('lanceHeal', 'Blast Healing', 25, 0, 200, 1, '', 'Starting healing per shot.'),
+    ('lanceCost', 'Milk Cost', 10, 0, 100, 1, '', 'Milk spent per shot, even on a miss.'),
+    ('lanceDamage', 'Base Damage', 50, 0, 200, 1, '', 'Starting damage per shot.'),
+    ('lanceHeal', 'Base Healing', 25, 0, 200, 1, '', 'Starting healing per shot.'),
     ('lanceMax', 'Blast Peak Damage', 120, 0, 300, 1, '', 'Damage at the level cap before mastery.'),
     ('lanceMaxHeal', 'Blast Peak Healing', 60, 0, 300, 1, '', 'Healing at the level cap before mastery.'),
     ('lanceCap', 'Blast Level Cap', 60, 1, 200, 1, '', 'Set to one to disable level scaling.'),
     ('lanceBonus', 'Blast Maid Bonus', 5, 0, 20, 1, '%', 'Extra Blast strength per Milk Maid level.'),
     ('lanceLimit', 'Blast Mastery Limit', 50, 0, 200, 5, '%', 'Maximum extra Blast strength from mastery.'),
-    ('npcLance', 'NPC Blast Damage', 25, 0, 200, 1, '', 'Starting damage per NPC shot.'),
+    ('npcLance', 'Base Damage', 25, 0, 200, 1, '', 'Starting damage per NPC shot.'),
     ('npcLancePeak', 'NPC Blast Peak', 60, 0, 300, 1, '', 'Damage at the NPC level cap before mastery.'),
-    ('npcLanceCost', 'NPC Blast Milk Cost', 5, 0, 100, 1, '', 'Milk spent per NPC shot. Zero is free.'),
+    ('npcLanceCost', 'Milk Cost', 5, 0, 100, 1, '', 'Milk spent per NPC shot. Zero is free.'),
 ])
 variation = 'Seconds added or subtracted at random. Zero keeps the wait fixed.'
 rows.extend([
-    ('npcSprayDelay','Spray Cooldown',24,5,60,1,' s','Average wait after Milk Spray before this Maid can use either attack.'),
-    ('npcSprayVariation','Variation',6,0,55,1,' s',variation),
-    ('npcLanceDelay','Blast Cooldown',24,5,60,1,' s','Average wait after Milk Blast before this Maid can use either attack.'),
-    ('npcLanceVariation','Variation',6,0,55,1,' s',variation),
-    ('healVariation','Variation',5,0,55,1,' s',variation),
+    ('npcSprayDelay','Base Cooldown',24,5,60,1,' seconds','Average wait after Milk Spray before this Maid can use either attack.'),
+    ('npcSprayVariation','Cooldown Variation',6,0,55,1,' seconds',variation),
+    ('npcLanceDelay','Base Cooldown',24,5,60,1,' seconds','Average wait after Milk Blast before this Maid can use either attack.'),
+    ('npcLanceVariation','Cooldown Variation',6,0,55,1,' seconds',variation),
+    ('healVariation','Cooldown Variation',5,0,55,1,' seconds',variation),
     ('npcSprayDamage','NPC Spray Damage',100,0,200,5,'%','Adjust NPC stream damage. Healing and player spells stay the same.'),
-    ('combatLimit','Casts per Fight',3,1,10,1,'','Milk spells per Maid per fight, including Milk Aid. Emergency Milk Reserves and Silly Mode lift this limit.'),
-    ('silly','Silly Mode',0,0,1,1,'','Free, unlimited milk spells in battle. Combat followers attack and heal. Peaceful followers only heal with Milk Aid enabled.'),
-    ('reserve','Emergency Milk Reserves',1,0,1,1,'','When dry, a Maid drinks one bottle to remove milk costs and the cast limit for this fight. Combat can pause for up to 5 seconds. Hearthfire first, then Dilute, then Weak. Magelight overrides this default.'),
+    ('combatLimit','Combat Cast Limit',3,1,10,1,'','Milk spells per Maid per fight, including Milk Aid. Emergency Milk Reserves and Silly Mode lift this limit.'),
+    ('silly','Silly Mode',0,0,1,1,'','Skip milk, stamina, cast limits and ordinary spell cooldowns in combat. Peaceful followers only heal with Milk Aid enabled.'),
+    ('reserve','NPC Reserves',1,0,1,1,'','When dry, a Maid can drink one bottle per fight to temporarily skip milk costs and the cast limit. Magelight overrides this default.'),
     ('fearChance','Fear Chance',1,0,100,1,'%','Chance to scare an enemy for 5 seconds on the first damaging hit per cast. Bosses and large creatures are immune.'),
     ('reactionMatch','SkyrimNet Reaction Match',25,0,100,5,'%','Chance to share the displayed splash, show or fear reaction with SkyrimNet. Characters choose their own words.'),
-    ('fearCooldown','Fear Cooldown',300,0,600,10,' s','Seconds all casters must wait after an enemy flees before another cast can cause fear. Zero removes the wait.'),
+    ('fearCooldown','Fear Cooldown',300,0,600,10,' seconds','Seconds all casters must wait after an enemy flees before another cast can cause fear. Zero removes the wait.'),
     ('fearNarration','Fear Narration',1,0,1,1,'','Ask the fleeing enemy to shout through SkyrimNet. Requires Request Milk Magic Reactions. Turning this off still lets enemies flee.'),
-    ('fearNarrationDelay','Fear Narration Cooldown',60,10,300,10,' s','Seconds between shouts from fleeing enemies across all casters. Ordinary replies do not use this cooldown.'),
+    ('fearNarrationDelay','Fear Narration Cooldown',60,10,300,10,' seconds','Time between fear reactions across all casters.'),
     ('highPressure','High Pressure',1,0,1,1,'','Milk Blast knocks enemies back when the caster has enough milk. Free casts still check fullness.'),
     ('pressureFullness','Required Fullness',100,0,100,5,'%','Minimum fullness for High Pressure before Milk Blast spends milk. At 100%, the caster must be completely full.'),
-    ('pressureStrength','Knockback Strength',100,25,300,25,'%','Adjust how far Milk Blast sends enemies flying. Terrain and obstacles can shorten the trip.'),
+    ('pressureStrength','Knockback Strength',100,25,300,25,'%','At 100%, even the Greybeards would be impressed! Terrain and obstacles can shorten the flight.'),
     ('slipChance','Spray Slip Chance',1,0,100,1,'%','Chance for an enemy to slip on milk and fall. Checked once per Milk Spray cast on the first damaging hit.'),
-    ('slipCooldown','Slip Cooldown',300,0,600,10,' s','Seconds all casters must wait after an enemy slips before another slip can happen. Zero removes the wait.'),
+    ('slipCooldown','Slip Cooldown',300,0,600,10,' seconds','Seconds all casters must wait after an enemy slips before another slip can happen. Zero removes the wait.'),
 ])
+# New controls are appended so earlier saves, Magelight and MCP retain their keys.
+rows.extend([
+    ('knockCooldown','Knockback Cooldown',30,0,300,5,' seconds','Time before any caster can launch the same target again. Zero removes the wait.'),
+    ('reserveDuration','Reserve Duration',15,5,300,5,' seconds','How long Emergency Milk Reserves last for players and NPCs. Stamina costs still apply.'),
+    ('rescueCooldown','Rescue Cooldown',300,0,600,5,' seconds','Time before any healer can rescue the same downed ally again. Zero removes the wait.'),
+    ('npcSprayBase','Base Damage',8,0,200,1,'','Starting damage per second of Milk Spray.'),
+    ('npcAidCost','Milk Cost',10,0,100,1,'','Milk used by Milk Aid. It shares the NPC stream interval and stamina cost.'),
+])
+for spell,rate in [('spray',70),('blast',25),('npcSpray',70),('npcBlast',25)]:
+    rows.extend([
+        (spell+'CharacterBonus','Character Level Bonus',rate,0,200,5,'%','Extra strength per character level after level one. Zero disables this bonus.'),
+        (spell+'MaidBonus','Milk Maid Level Bonus',50,0,200,5,'%','Extra strength per Milk Maid level, applied after the character level bonus.'),
+    ])
+rows.extend([
+    ('npcSprayCost','Milk Cost',10,0,100,1,'','Milk spent each interval while spraying. Zero is free.'),
+    ('playerReserve','Player Reserves',1,0,1,1,'','Drink milk in combat to cast without spending milk for a short time.'),
+])
+# Left and right entries share a row. The menu always fits in SkyUI's 128 slots.
+sections = [
+    ('General','NPC Combat',[
+        (0,18), ('armor',29), (17,30), (14,56), (12,57), (13,None)]),
+    ('Milk Spray - Player','Milk Spray - NPCs',[
+        (34,72), (74,78), (75,79), (33,82), (3,23), (4,24),
+        (35,50), ('sprayPower',51), ('sprayHeal',None)]),
+    ('Milk Spray - Effects','Emergency Milk Reserves',[(1,83),(67,58),(68,70)]),
+    ('Milk Blast - Player','Milk Blast - NPCs',[
+        (40,47), (76,80), (77,81), (39,49), (41,52),
+        ('blastPower',53), ('blastHeal',None)]),
+    ('Milk Blast - High Pressure','Stagger',[(64,20), (65,28), (66,21), (69,8)]),
+    ('Milk Aid','Aid Cooldowns',[(31,19), (32,54), (73,71)]),
+    ('Fear','Friendly Reactions',[(59,9), (61,10), (None,11)]),
+    ('SkyrimNet','Fear Narration',[(15,62), (16,63), (60,None)]),
+]
+previews = {'sprayPower':'Damage per Second','sprayHeal':'Healing per Second',
+            'blastPower':'Damage per Shot','blastHeal':'Healing per Shot'}
+legacy = {2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55}
+assert len(rows)==84 and len({row[0] for row in rows})==len(rows)
 # Keep the prototype translations with the prototype. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
 translations = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
-headers = {39:'Milk Blast',0:'Player',18:'NPC Milk Maids',1:'Shared Settings',8:'Shared Reactions',15:'SkyrimNet',
-           22:'Milk Spray',47:'Milk Blast',31:'Milk Aid',64:'Shared Knockback'}
-buttons = ['Milk Magic','Milk Spray','Milk Aid','On','Off','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.',
+buttons = ['Milk Magic','Offensive Milk Magic','Milk Aid','On','Off','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.',
            'Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.',
            'Silly Mode','MCM default','Preference','Combat followers only.','Right-click to restore the MCM default.',
-           'Emergency Milk Reserves','When dry, one bottle of ordinary milk removes milk costs and the cast limit for this fight.',
+           'Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily skip milk costs and the cast limit.',
            'Body Armor','Keep On','Off While Casting','Off While Equipped',
            'Keep ordinary armor on when casting milk spells.',
            'Remove ordinary armor only during a cast.',
@@ -103,7 +139,11 @@ buttons = ['Milk Magic','Milk Spray','Milk Aid','On','Off','Learn Milk Spray and
            'Unleash the dairy!','Give the dairy a rest.',
            'Free, unlimited casts in battle. Combat followers attack and heal. Peaceful followers only heal with ✚ on.']
 armor_help = 'Keep body armor on, remove it during casts, or leave it off while a milk spell is equipped. Locked gear still blocks casting. Magelight choices override this default.'
-labels = {*buttons,armor_help,'Spray Damage per Second', *headers.values(), *(r[1] for r in rows), *(r[7] for r in rows)}
+time_format = '{0} seconds'
+variation_format = '+/- {0} seconds'
+labels = {*buttons,armor_help,time_format,variation_format, *previews.values(),
+          *(heading for left,right,_ in sections for heading in (left,right)),
+          *(r[1] for r in rows), *(r[7] for r in rows)}
 assert translations.keys() == labels
 translations.update(json.loads(Path(__file__).with_name('notices.json').read_text(encoding='utf-8')))
 for col,(language,folder) in enumerate([('ru','russian'),('zh-CN','chinese'),('ko','korean')]):
@@ -123,7 +163,7 @@ m = replace(m,'Pages = new String[12]','Pages = new String[13]')
 m = replace(m,'Pages.Length != 12','Pages.Length != 13')
 for i in reversed(range(5,12)):
     m = m.replace(f'Pages[{i}]',f'Pages[{i+1}]')
-m = replace(m,'    Pages[6] =','    Pages[5] = MMELocalization.Text("Milk Spray")\n    Pages[6] =')
+m = replace(m,'    Pages[6] =','    Pages[5] = MMELocalization.Text("Milk Magic")\n    Pages[6] =')
 m = replace(m,'Event OnPageReset(String page)','Int[] sprayIDs\nBool sprayPage\nInt sprayArmorMenu\nEvent OnPageReset(String page)\n    sprayPage = false')
 m = replace(m,'    ElseIf page == Pages[4]','    ElseIf page == Pages[5]\n        DrawSpray()\n    ElseIf page == Pages[4]')
 player = (source/'MMEAlertsController.psc').read_text(encoding='utf-8-sig')
@@ -150,40 +190,75 @@ player = replace(player,'    ; Prompt maintenance can take several seconds in a 
         MMELog.MasterDiagnostic("[Milk Magic] room seconds=" + (Utility.GetCurrentRealTime() - magicStart) + " | refresh=" + checkRoster)
     EndIf
     ; Prompt maintenance can take several seconds in a crowd.''')
+smart_registration = 'RegisterForModEvent("MMEExtensions_SmartNarration", "OnSmartNarration")'
+assert player.count(smart_registration) == 2
+player = player.replace(smart_registration, smart_registration + '\n    RegisterForModEvent("MMEExtensions_MilkReply", "OnMilkReply")')
+player += '\n' + Path(__file__).with_name('milk_reply.inc').read_text(encoding='utf-8')
 player += '\n' + Path(__file__).with_name('voice.inc').read_text(encoding='utf-8')
 (out/'MMEAlertsController.psc').write_text(player,encoding='utf-8')
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
-draw = ['Function DrawSpray()', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
-# Line up the common options, then keep shared effects together below them.
-order = [0,33,3,4,34,35,36,37,5,6,7,38,20,17,39,40,41,42,43,44,45,46,1,21,59,61,67,68,14,15,16,62,63,60,
-         18,29,30,56,58,57,26,27,28,22,23,24,25,55,50,51,47,48,49,52,53,31,32,19,54,2,64,65,66,8,9,10,11,12,13]
-assert sorted(order) == list(range(len(rows)))
-for i in order:
-    if i == 2:  # Legacy whole-unit MCP setting.
-        draw.append("    sprayIDs[2] = -1")
-        continue
-    key,label,d,lo,hi,step,unit,helptext = rows[i]
-    if i==18:
-        draw.append('    SetCursorPosition(1)')
-    if i in headers:
-        draw.append(f'    AddHeaderOption(MMELocalization.Text("{headers[i]}"))')
-    if i == 1:
-        draw.append('    String[] armorLabels = MilkArmorLabels()')
-        draw.append('    sprayArmorMenu = AddMenuOption(MMELocalization.Text("Body Armor"), armorLabels[MMESpraySettings.ArmorMode()])')
-    if i==38:
-        draw.append('    AddSliderOption(MMELocalization.Text("Spray Damage per Second"), MMESpraySettings.Power(Game.GetPlayer()), "{2} /s", OPTION_FLAG_DISABLED)')
-    get=f'MMESpraySettings.Read({i})'
+# UI display units are separate from the integer MCP/save units.
+milk_costs = (33,39,49,73,82)
+bonuses = range(74,82)
+draw = [
+    'Function DrawSpray()', '    sprayPage = true',
+    f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]',
+    *(f'        sprayIDs[{i}] = -1' for i in sorted(legacy)),
+    '    EndIf', '    SetCursorFillMode(LEFT_TO_RIGHT)', '    SetCursorPosition(0)',
+    '    Float[] preview = MMESpraySettings.Preview(Game.GetPlayer())',
+    '    String[] armorLabels = MilkArmorLabels()',
+    f'    String secondsFormat = MMELocalization.Text("{time_format}")',
+    f'    String variationFormat = MMELocalization.Text("{variation_format}")',
+    '    Bool netMissing = !MMEAlertsSkyrimNet.IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) != 1',
+]
+# Cache the values that also switch other controls on and off.
+parents = {12,15,19,20,28,33,50,52,59,62,64,67,73,82}
+for i in sorted(parents):
+    draw.append(f'    Int choice{i} = MMESpraySettings.Read({i})')
+disabled = {
+    3:'!choice33', 23:'!choice82 && !choice73', 13:'!choice12',
+    21:'!choice20 && !choice28', 51:'choice50 <= 5', 53:'choice52 <= 5', 54:'choice19 <= 5',
+    15:'netMissing',16:'netMissing || !choice15',60:'netMissing || !choice12',
+    61:'!choice59',62:'netMissing || !choice15 || !choice59',
+    63:'netMissing || !choice15 || !choice59 || !choice62',
+    65:'!choice64',66:'!choice64',69:'!choice64',68:'!choice67',
+}
+def draw_cell(i):
+    if i is None:
+        return 'AddEmptyOption()'
+    if i=='armor':
+        return 'sprayArmorMenu = AddMenuOption(MMELocalization.Text("Body Armor"), armorLabels[MMESpraySettings.ArmorMode()])'
+    if i in previews:
+        return f'AddSliderOption(MMELocalization.Text("{previews[i]}"), preview[{list(previews).index(i)}], "{{1}}", OPTION_FLAG_DISABLED)'
+    _,label,_,_,hi,_,unit,_ = rows[i]
+    get=f'choice{i}' if i in parents else f'MMESpraySettings.Read({i})'
     text=f'MMELocalization.Text("{label}")'
-    method=f'AddToggleOption({text}, {get} == 1)' if hi==1 else f'AddSliderOption({text}, {get}, "{{0}}{unit}")'
-    if i in (33,39,49):
-        method=f'AddSliderOption({text}, {get} * 0.1, "{{1}}")'
-    if i==15:
-        draw.append('    Int sprayNetFlags = ((!MMEAlertsSkyrimNet.IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) != 1) as Int) * OPTION_FLAG_DISABLED')
-    if i in (60,62,63):
-        method=method[:-1]+', sprayNetFlags)'
-    if i in (51,53,54):
-        method=f'AddSliderOption({text} + MMESpraySettings.DelayRange({i}), {get}, "+/-{{0}} s", ((MMESpraySettings.High({i}) == 0) as Int) * OPTION_FLAG_DISABLED)'
-    draw.append(f'    sprayIDs[{i}] = {method}')
+    flags=f', (({disabled[i]}) as Int) * OPTION_FLAG_DISABLED' if i in disabled else ''
+    if hi == 1:
+        method=f'AddToggleOption({text}, {get} == 1{flags})'
+    else:
+        if i in milk_costs or i in bonuses:
+            get += ' * 0.1'
+            fmt=f'"{{1}}{unit}"'
+        elif i == 32:  # Aid keeps its original whole-percent MCP values.
+            fmt='"{1}%"'
+        elif i in (51,53,54):
+            fmt='variationFormat'
+        elif unit==' seconds':
+            fmt='secondsFormat'
+        else:
+            fmt=f'"{{0}}{unit}"'
+        method=f'AddSliderOption({text}, {get}, {fmt}{flags})'
+    return f'sprayIDs[{i}] = {method}'
+cells = [cell for _,_,pairs in sections for pair in pairs for cell in pair]
+assert sorted(i for i in cells if isinstance(i,int)) == sorted(set(range(len(rows)))-legacy)
+assert sorted(i for i in cells if isinstance(i,str)) == sorted([*previews,'armor'])
+assert len(cells) + 2*len(sections) <= 128
+for left,right,pairs in sections:
+    for heading in (left,right):
+        draw.append(f'    AddHeaderOption(MMELocalization.Text("{heading}"))')
+    for pair in pairs:
+        draw.extend('    '+draw_cell(i) for i in pair)
 draw.append('EndFunction')
 draw.append("""
 String[] Function MilkArmorLabels()
@@ -201,6 +276,7 @@ for event,body in {
 }.items():
     line = next(x for x in m.splitlines() if x.startswith('Event OnOption'+event+'('))
     m = replace(m,line,line+'\n    If sprayPage && option >= 0 && option == sprayArmorMenu\n        '+body.replace('\n','\n        ')+'\n        Return\n    EndIf')
+scaled = ' || '.join(f'si == {i}' for i in milk_costs) + ' || (si >= 74 && si <= 81)'
 for event,body in {
 'Highlight':'SetInfoText(MMELocalization.Text(MMESpraySettings.Help(si)))',
 'Select':'If MMESpraySettings.Maximum(si) == 1\n    MMESpraySettings.Write(si, 1 - MMESpraySettings.Read(si))\n    ForcePageReset()\nEndIf',
@@ -208,9 +284,9 @@ for event,body in {
 'SliderOpen':'SetSliderDialogStartValue(MMESpraySettings.Read(si))\nSetSliderDialogDefaultValue(MMESpraySettings.ResetValue(si))\nSetSliderDialogRange(MMESpraySettings.Low(si), MMESpraySettings.High(si))\nSetSliderDialogInterval(MMESpraySettings.StepSize(si))',
 'SliderAccept':'MMESpraySettings.Write(si, Math.Floor(value + 0.5))\nForcePageReset()'}.items():
     if event == 'SliderOpen':
-        body = 'If si == 33 || si == 39 || si == 49\nSetSliderDialogStartValue(MMESpraySettings.Read(si) * 0.1)\nSetSliderDialogDefaultValue(MMESpraySettings.Initial(si) * 0.1)\nSetSliderDialogRange(0,10)\nSetSliderDialogInterval(0.1)\nElse\n'+body+'\nEndIf'
+        body = f'If {scaled}\nSetSliderDialogStartValue(MMESpraySettings.Read(si) * 0.1)\nSetSliderDialogDefaultValue(MMESpraySettings.Initial(si) * 0.1)\nIf si >= 74 && si <= 81\nSetSliderDialogRange(0,20)\nSetSliderDialogInterval(0.5)\nElse\nSetSliderDialogRange(0,10)\nSetSliderDialogInterval(0.1)\nEndIf\nElse\n'+body+'\nEndIf'
     if event == 'SliderAccept':
-        body = 'If si == 33 || si == 39 || si == 49\nvalue *= 10.0\nEndIf\n'+body
+        body = f'If {scaled}\nvalue *= 10.0\nEndIf\n'+body
     line=next(x for x in m.splitlines() if x.startswith('Event OnOption'+event+'('))
     m=replace(m,line,line+'\n    Int si = -1\n    If sprayPage && option >= 0\n        si = sprayIDs.Find(option)\n    EndIf\n    If si >= 0\n        '+body.replace('\n','\n        ')+'\n        Return\n    EndIf')
 (out/'MMEAlertsMCM.psc').write_text(m+'\n'+'\n'.join(draw)+'\n',encoding='utf-8')
@@ -233,6 +309,9 @@ settings += '    StorageUtil.SetIntValue(p,"MMESpray.Split",1)\n    MMELog.Maste
 # Resolve the caster once. Do not read both sets of costs on every cast.
 settings += f'\nInt[] Function Snapshot(Actor p, Bool npc = false) Global\n    Int[] values = new Int[{len(rows)}]\n'
 def load(slot,index,pad='    '):
+    # Old slots stay available to migration and MCP, never to live spell math.
+    if index in legacy:
+        return ''
     key,_,default,*_ = rows[index]
     return f'{pad}values[{slot}] = StorageUtil.GetIntValue(p, "MMESpray.{key}", {default})\n'
 for i in [*range(22),*range(59,len(rows))]:
@@ -414,9 +493,9 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
     if(kind==='aid')button.classList.add('milk-aid');
     button.setAttribute('aria-pressed',String(state===1));
    }
-   magicButton('spray',player?'Milk Magic':'Milk Spray','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.');
+   magicButton('spray',player?'Milk Magic':'Offensive Milk Magic','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.');
    if(!player)magicButton('aid','Milk Aid','Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.');
-   if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, one bottle of ordinary milk removes milk costs and the cast limit for this fight.');
+   if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily skip milk costs and the cast limit.');
    if(!player)magicButton('silly','Silly Mode','Unleash the dairy!','Give the dairy a rest.');
    if([0,1,2].includes(maid.strip)){
     const [icon,label,description,next]=[
