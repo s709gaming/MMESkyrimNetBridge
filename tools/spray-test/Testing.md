@@ -8,6 +8,10 @@ folder. The default is `build/milk-magic/release`. The builder also accepts
 `-GameRoot`, `-MO2Root`, `-Python`, `-Jobs`, and `-Assets` for the extracted
 Martial Milk texture fix. Set `MME_MAGIC_ASSETS` to override the default asset path.
 
+The builder reads Skyrim - Animations.bsa from the local SE install for
+one-handed movement, casting, jumps and landings. It preserves the free arm,
+feet and spell cues.
+
 The installer layer keeps `MMESprayTest.esp` and its existing record IDs for
 save compatibility. It includes 18 matched source and compiled scripts. The
 native DLL comes from the core. If the roster is disabled, omit the Magelight
@@ -57,7 +61,14 @@ OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender 6.0 or newer and OAR.
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Magic
 after Movement. Training defaults on. Toggle it off and on if needed. Start with a shield equipped.
-Each player spell should occupy both hands. Check one cost and one result per burst or stream tick.
+Try each player spell on the left, right and both. Equip a shield, weapon or
+unrelated spell opposite it. Check the free hand while casting and after a
+block or empty tank. Try Spray and Blast together. Check one cost per Blast
+release, including misses. Spray bills only time actually cast on each side.
+With both hands spraying, stop one and turn. The stopped side must never hit
+a new target. Check two rays split by cover and one shared target at full cost.
+Run a paid Milk Show with one hand already holding Spray. Both streams should
+play and both original slots should return, even after an interruption.
 Settings are stored per save. This local build
 overrides MMEAlertsMCM, MMEAlertsController and MMEAlertsSkyrimNet. Rebuild after changes to any of these scripts.
 Use Learn Milk Magic to forget both spells. Do not save the QA session.
@@ -252,7 +263,7 @@ payment. Check that Aid works again after the encounter releases the pair.
 - Set Body Armor in the MCM or use MMESpraySettings.Setting("armor", mode).
   Cycle a caster in Magelight through 🛡️ keep (0), 👕 casting (1, default)
   and 👙 equipped (2). Right-click to inherit the MCM setting again.
-- Switch from two-handed Spray to Blast, repeat casts, try a second
+- Switch from dual Spray to Blast, repeat casts, try a second
   shirt and unequip the spell. In equipped mode the original copy should return
   only when the last spell leaves. Keep fullness below the separate armor
   stripping threshold. Repeat with Silly Mode and Milk Aid.
@@ -339,8 +350,8 @@ the idle recovery rate over the same interval. Never save changes to relationshi
 
 ## Squeeze while drawn
 
-- Ready Milk Spray in third person. Both hands should move to the chest before
-  firing. Start and stop spraying without dropping the pose. Sheathe to lower
+- Ready Milk Spray in third person. Only equipped hands rise to the chest.
+  Check takeoff, midair, landing and a weapon swing in the free hand. Start and stop spraying without dropping the pose. Sheathe to lower
   the hands. In the default mode ordinary armor stays on until casting.
 - Hold past a 6.5-second loop. Walk and run forward, backward, sideways and
   diagonally. Crouch, move, then stand during the cast. Check aim, footfalls

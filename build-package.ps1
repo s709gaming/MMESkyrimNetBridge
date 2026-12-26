@@ -83,6 +83,8 @@ if ($LASTEXITCODE) { throw 'Armor familiarity regressions failed' }
 if ($LASTEXITCODE) { throw 'Player breastfeeding confirmation regressions failed' }
 & python -B (Join-Path $PSScriptRoot "tools/test_direct_prompt_state.py")
 if ($LASTEXITCODE) { throw "Direct prompt state contracts failed" }
+& python -B (Join-Path $PSScriptRoot "tools/test_milk_magic.py")
+if ($LASTEXITCODE) { throw "Milk Magic casting and prompt contracts failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_prompt_callback_diagnostics.py")
 if ($LASTEXITCODE) { throw "Prompt callback diagnostics contracts failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_milking_source.py")

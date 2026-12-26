@@ -72,7 +72,7 @@ def verify(archive):
     for path in install.index:
         require(PurePosixPath(path).stem not in {"mmespraylab", "mmespraytests", "mmebottlelab"}, path)
     spell_files = [n for n in install.index if n.startswith(MAGIC + "core/")]
-    for suffix, expected in {".esp": 1, ".wav": 8, ".hkx": 199, ".dds": 1, ".nif": 9, ".yaml": 4}.items():
+    for suffix, expected in {".esp": 1, ".wav": 8, ".hkx": 537, ".dds": 1, ".nif": 9, ".yaml": 4}.items():
         require(sum(n.endswith(suffix) for n in spell_files) == expected, f"spell assets {suffix}")
     require(not any(n.endswith((".dll", ".pdb", ".log", ".pas", ".tmp")) for n in spell_files),
             "unexpected build or diagnostic file")

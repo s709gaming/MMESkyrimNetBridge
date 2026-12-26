@@ -359,8 +359,11 @@ Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
     Actor playerRef = Game.GetPlayer()
     ; The player can gain or lose Maid status while still holding the spell.
     If !afterLoad && MMESprayWardrobe.Mode(playerRef) == 2
-        Spell equipped = playerRef.GetEquippedSpell(1)
-        If equipped && (equipped == Jet(playerRef) || equipped == Lance(playerRef))
+        Spell right = playerRef.GetEquippedSpell(1)
+        Spell left = playerRef.GetEquippedSpell(0)
+        Spell spray = Jet(playerRef)
+        Spell blast = Lance(playerRef)
+        If (right && (right == spray || right == blast)) || (left && (left == spray || left == blast))
             MMESprayWardrobe.UpdateCaster(playerRef)
         EndIf
     EndIf

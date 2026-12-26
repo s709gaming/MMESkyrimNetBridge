@@ -1,13 +1,20 @@
-"""Local build only. Adjust Milk Spray poses on single-block SE clips."""
-from math import radians, sin, sqrt
+"""Local build only. Replace selected arm tracks in SE spline animations."""
+from math import atan2, pi, radians, sin, sqrt
 from struct import pack_into, unpack_from
 
 # Clavicles through forearms, hands, twist bones and fingers. Leave the spine,
 # feet, magic nodes and camera in the original movement animation.
-ARMS = (*range(27, 33), 38, 39, *range(52, 60), *range(67, 97))
+LEFT = (*range(27, 30), 38, *range(52, 56), *range(67, 82))
+RIGHT = (*range(30, 33), 39, *range(56, 60), *range(82, 97))
+ARMS = LEFT + RIGHT
 
 
 def tracks(clip, rotations=None):
+    (parts, boundary, anim, _), = track_blocks(clip, rotations)
+    return parts, boundary, anim
+
+
+def track_blocks(clip, rotations=None):
     # The local fixups link the spline header to masks and packed transform data.
     start, local, glob = unpack_from('<III', clip, clip.index(b'__data__') + 20)
     pointers = dict(unpack_from('<II', clip, start+i) for i in range(local, glob-7, 8))
@@ -17,12 +24,25 @@ def tracks(clip, rotations=None):
                 and unpack_from('<I', clip, start+a+24)[0] in (99, 156, 242))
     count, floats = unpack_from('<II', clip, start+anim+24)
     blocks, _, mask_size = unpack_from('<III', clip, start+anim+60)
-    if clip[16] != 8 or blocks != 1 or count not in (99, 156, 242) or floats not in (0, 4):
-        raise ValueError("Expected a single-block SE animation")
-    masks = start + pointers[anim+152]
+    if clip[16] != 8 or blocks not in (1, 2) or floats not in (0, 4) or mask_size != 4*count + floats:
+        raise ValueError("Expected a supported SE spline animation")
+    data = start + pointers[anim+152]
     boundary = start + pointers[anim+104]
+    offsets = unpack_from(f'<{blocks}I', clip, start + pointers[anim+88])
+    size = unpack_from('<I', clip, start+anim+160)[0]
+    if offsets[0] or boundary != data-16 or data+size > start+local:
+        raise ValueError("Unexpected spline offsets")
+    for i, (offset, limit) in enumerate(zip(offsets, (*offsets[1:], size))):
+        masks = data + offset
+        field = boundary + 4*i
+        end = masks + unpack_from('<I', clip, field)[0]
+        if not masks + mask_size <= end <= data + limit:
+            raise ValueError("Invalid transform block")
+        yield _parts(clip, count, masks, mask_size, end, rotations), field, start + anim, data + limit
+
+
+def _parts(clip, count, masks, mask_size, end, rotations):
     at = masks + mask_size
-    end = masks + unpack_from('<I', clip, boundary)[0]
 
     def spline():
         nonlocal at
@@ -55,7 +75,7 @@ def tracks(clip, rotations=None):
         chunks.append((mask, before, at, first))
     if at != end:
         raise ValueError("Unexpected transform block size")
-    return chunks, boundary, start + anim
+    return chunks
 
 
 def face_forward(standing):
@@ -76,6 +96,42 @@ def face_forward(standing):
     return clip
 
 
+def rotation(clip, at):
+    # Havok stores three 12-bit values and the index/sign of the omitted one.
+    raw = int.from_bytes(clip[at:at+5], 'little')
+    values = [(((raw >> s) & 0xfff) - 2047) / (2047 * sqrt(2)) for s in (0, 12, 24)]
+    missing = sqrt(1 - sum(v*v for v in values))
+    values.insert((raw >> 36) & 3, -missing if raw & (1 << 38) else missing)
+    return values
+
+
+def heading(x, y, z, w):
+    return atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z))
+
+
+def aim_forward(clip):
+    # Vanilla aims a hand past a turned shoulder. Counterturn the spine for
+    # chest aiming without changing the center of mass, legs or free arm.
+    keys = {}
+    for _ in track_blocks(clip, keys):
+        turns = [heading(*rotation(clip, at)) for at in keys[4]]
+        for joint in (24, 25, 26, 35, 36):
+            points = keys[joint]
+            for k, at in enumerate(points):
+                if clip[at+4] >> 4 != 3:
+                    raise ValueError('Expected positive W on the player torso')
+                # Spread the counterturn across three joints. Remove the
+                # neck and head's original correction for the turned shoulder.
+                z = 2047
+                if joint <= 26:
+                    t = (k / (len(points)-1) if len(points) > 1 else 0.5) * (len(turns)-1)
+                    i = int(t)
+                    turn = turns[i] + (turns[min(i+1, len(turns)-1)] - turns[i]) * (t-i)
+                    turn = max(-pi/2, min(pi/2, turn))
+                    z -= round(2047 * sqrt(2) * sin(turn/6))
+                pack_into('<H', clip, at+3, 0x3000 | z)
+
+
 def arm_pose(standing):
     pose = {}
     for i, (mask, begin, _, first) in enumerate(tracks(standing)[0]):
@@ -91,24 +147,19 @@ def arm_pose(standing):
 
 def apply_pose(source, pose):
     clip = bytearray(source)
-    parts, boundary, anim = tracks(clip)
-    begin, end = parts[0][1], parts[-1][2]
-    body = bytearray()
-    for i, (mask, lo, hi, _) in enumerate(parts):
-        if i in pose:
-            clip[mask:mask+4], transform = pose[i]
-            body.extend(transform)
-        else:
-            body.extend(source[lo:hi])
-    # Keep any float tracks directly after the transforms. Pad inside the
-    # existing allocation so no Havok file pointers need to move.
-    if len(body) > end - begin:
-        raise ValueError("Pose does not fit this animation")
-    offset = parts[0][0]
-    size = unpack_from('<I', clip, offset-16)[0]
-    if boundary != offset-16 or offset+size != end:
-        raise ValueError("Unexpected float track offset")
-    limit = offset + unpack_from('<I', clip, anim+160)[0]
-    pack_into('<I', clip, boundary, begin + len(body) - offset)
-    clip[begin:limit] = (body + source[end:limit]).ljust(limit-begin, b'\0')
+    for parts, boundary, _, limit in track_blocks(source):
+        begin, end = parts[0][1], parts[-1][2]
+        body = bytearray()
+        for i, (mask, lo, hi, _) in enumerate(parts):
+            if i in pose:
+                clip[mask:mask+4], transform = pose[i]
+                body.extend(transform)
+            else:
+                body.extend(source[lo:hi])
+        # The two-block idles have a relative float offset per block. Pad
+        # within each allocation so later blocks and annotations stay put.
+        if len(body) > end - begin:
+            raise ValueError("Pose does not fit this animation")
+        pack_into('<I', clip, boundary, begin + len(body) - parts[0][0])
+        clip[begin:limit] = (body + source[end:limit]).ljust(limit-begin, b'\0')
     return clip

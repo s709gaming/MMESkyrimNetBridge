@@ -15,7 +15,7 @@ String Function Check(Int mode = 0) global
     ElseIf mode == 4
         p.RemoveSpell(learn)
     EndIf
-    Return "pose=" + p.IsInFaction(Game.GetFormFromFile(0x806,"MMESprayTest.esp") as Faction) + " learn=" + p.HasSpell(learn) + " shot=" + p.HasSpell(shot) + " equipped=" + (p.GetEquippedSpell(1)==shot) + " cast=" + PO3_SKSEFunctions.IsCasting(p,shot) + " sex=" + p.GetActorBase().GetSex() + " node=" + NiOverride.GetNodeDestination(p,false,true,"NPC L MagicNode [LMag]") + " maid=" + MMEExtensionsAPI.IsMilkMaid(p) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
+    Return "pose=" + p.IsInFaction(Game.GetFormFromFile(0x806,"MMESprayTest.esp") as Faction) + " learn=" + p.HasSpell(learn) + " shot=" + p.HasSpell(shot) + " L=" + p.GetEquippedSpell(0) + " R=" + p.GetEquippedSpell(1) + " castingHands=" + MMEExtensionsNative.SprayHands(p,shot) + " cast=" + PO3_SKSEFunctions.IsCasting(p,shot) + " sex=" + p.GetActorBase().GetSex() + " node=" + NiOverride.GetNodeDestination(p,false,true,"NPC L MagicNode [LMag]") + " maid=" + MMEExtensionsAPI.IsMilkMaid(p) + " milk=" + MME_Storage.getMilkCurrent(p) + " stamina=" + p.GetActorValue("Stamina")
 EndFunction
 
 String Function Position(Actor p, String node) global
@@ -149,9 +149,9 @@ String Function Regression() Global
         Return "NPC Blast school failed"
     EndIf
     Spell spray = MMESprayRoster.Jet(Game.GetPlayer())
-    EquipSlot both = Game.GetForm(0x13F45) as EquipSlot
-    If !both || !spray || spray.GetEquipType() != both || lance.GetEquipType() != both
-        Return "Player spells must use both hands"
+    EquipSlot either = Game.GetForm(0x13F44) as EquipSlot
+    If !either || !spray || spray.GetEquipType() != either || !lance || lance.GetEquipType() != either
+        Return "Player spells must allow either hand"
     EndIf
     If MMESpraySettings.Initial(33) != 10 || MMESpraySettings.Initial(39) != 10 || MMESpraySettings.Initial(3) != 5 || MMESpraySettings.Initial(4) != 10
         Return "Player milk or stamina costs failed"

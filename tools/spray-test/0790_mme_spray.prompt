@@ -2,12 +2,14 @@
 {% if (render_mode == "full" or render_mode == "transform") and exists("triggeringEvent") and exists("npc") and exists("player") %}
 {% if triggeringEvent and (triggeringEvent.type == "hit" or triggeringEvent.type == "spell_cast" or triggeringEvent.type == "direct_narration") %}
 {% set lance = false %}
+{% set twin_blast = false %}
 {% set aid = false %}
 {% set is_cast = false %}
 {% set is_hit = false %}
 {% set show = false %}
 {% set fear = false %}
 {% set directed = false %}
+{% set confirmed = false %}
 {% set outcome = 0 %}
 {% if triggeringEvent.type == "spell_cast" and existsIn(triggeringEvent, "data") %}
 {% if existsIn(triggeringEvent.data, "spell_editor_id") %}
@@ -24,10 +26,12 @@
 {% else if triggeringEvent.type == "direct_narration" and existsIn(triggeringEvent, "targetActor") and isValidActor(triggeringEvent.targetActor) %}
 {% set fact = format_event(triggeringEvent, "verbose") %}
 {# Queued replies can still use the previous version's sentences. #}
-{% set lance = contains(fact, " squeezes her breasts. A high-pressure burst of milk ") or (contains(fact, "A high-pressure burst of milk from ") and contains(fact, "'s breasts ")) %}
+{% set single = contains(fact, " squeezes her left breast. ") or contains(fact, " squeezes her right breast. ") or contains(fact, " squeezes. ") %}
+{% set twin_blast = contains(fact, " squeezes her breasts. Twin high-pressure bursts of milk ") %}
+{% set lance = twin_blast or (single and contains(fact, ". A high-pressure burst of milk ")) or contains(fact, " squeezes her breasts. A high-pressure burst of milk ") or (contains(fact, "A high-pressure burst of milk from ") and contains(fact, "'s breasts ")) %}
 {% set aid = (contains(fact, " squeezes her breasts. A burst of breast milk ") or contains(fact, "A burst of breast milk from ")) and (contains(fact, " heals ") or contains(fact, " brings ")) %}
 {% set fear = contains(fact, "Terrified by the breast milk, ") and contains(fact, " turned and fled.") %}
-{% set directed = lance or aid or contains(fact, " squeezes her breasts. Twin jets of milk ") or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts ")) %}
+{% set directed = lance or aid or (single and contains(fact, ". A jet of milk ")) or contains(fact, " squeezes her breasts. Twin jets of milk ") or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts ")) %}
 {% endif %}
 {% if fear and existsIn(triggeringEvent, "originatingActor") and npc.UUID == triggeringEvent.originatingActor %}
 You’re running for your life from a squirt of breast milk. Shout one short, panicked line as you flee. Find a fresh way to express your terror each time. Make it funny, stay in character, and mention the milk.
@@ -60,6 +64,7 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 {% else if not lance %}
 {% set spray = papyrus_util("GetIntValue", source_id, "MME.Spray.Active", 0) %}
 {% if spray > 0 and papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0) == spray %}
+{% set confirmed = true %}
 {% set outcome = papyrus_util("GetIntValue", subject, "MME.Spray.Result", 0) %}
 {% endif %}
 {% endif %}
@@ -68,11 +73,20 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 {% if outcome != 8 %}
 {% set caster = get_name(source_id) %}
 {% set casting = npc.UUID == source_id %}
-{% set blocked = not directed and not show and source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) > 0 %}
+{% set blocked = false %}
+{% if not directed and not confirmed and not show and source_id == player.UUID %}
+{% set lockout = papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) %}
+{% set blocked = lockout == 1 or (lance and lockout == 2) %}
+{% endif %}
 {% if blocked %}
 {{ caster }} tried to squeeze out some milk. Nobody was hit.
 {% else if is_cast %}
-{% if lance %}
+{# A raw cast has no hand. Only a confirmed outcome names the side. #}
+{% if source_id == player.UUID and lance %}
+{{ caster }} squeezes out a high-pressure burst of breast milk.
+{% else if source_id == player.UUID and not aid %}
+{{ caster }} squeezes out a steady stream of breast milk.
+{% else if lance %}
 {{ caster }} squeezes both breasts to fire a high-pressure burst of milk.
 {% else if aid %}
 {{ caster }} squeezes both breasts for a quick burst of milk meant to heal.
@@ -89,6 +103,8 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 A stray splash from {{ caster }}'s Milk Show reached {{ recipient }}.
 {% else if show %}
 {{ recipient }} caught a splash of breast milk during {{ caster }}'s playful Milk Show.
+{% else if source_id == player.UUID and lance %}
+{{ caster }} hits {{ recipient }} with a high-pressure burst of breast milk.
 {% else if lance %}
 {{ caster }} squeezes both breasts, hitting {{ recipient }} with a high-pressure burst of milk.
 {% else if aid %}
@@ -100,6 +116,18 @@ A burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds mid-batt
 A burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds.
 {% else %}
 {{ caster }} hits {{ recipient }} with a burst of breast milk meant to heal.
+{% endif %}
+{% else if source_id == player.UUID %}
+{% if outcome == 3 %}
+{{ caster }} blasts {{ recipient }} with breast milk.
+{% else if outcome == 2 %}
+{{ caster }}'s breast milk heals {{ recipient }}'s wounds mid-battle.
+{% else if outcome == 4 %}
+{{ caster }}'s breast milk heals {{ recipient }}'s wounds.
+{% else if outcome == 1 %}
+{{ caster }} hits {{ recipient }} with a playful splash of breast milk.
+{% else %}
+{{ caster }} sprays {{ recipient }} with breast milk.
 {% endif %}
 {% else if outcome == 3 %}
 Twin jets of milk from {{ caster }}'s breasts blast {{ recipient }}.
@@ -129,6 +157,8 @@ React with amusement to the spectacle unfolding before you.
 You asked for this splash and were ready for it. Thank {{ caster }} with one delighted, cheeky compliment about the show.
 {% else if outcome == 5 %}
 React to the delicious irony of what just saved your life.
+{% else if outcome == 3 and twin_blast %}
+React to the absurd power of twin bursts of milk.
 {% else if outcome == 3 and lance %}
 React to the absurd power of a single burst of milk.
 {% else if outcome == 3 %}

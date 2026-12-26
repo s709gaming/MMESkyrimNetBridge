@@ -71,7 +71,9 @@ for caster, patient, witness in [(player, first, second), (first, second, player
             assert who in text and whom not in text, text
             assert ('meant to heal' in text) == (number == 34), text
             assert ('high-pressure' in text) == (number in (40, 42)), text
-            assert 'squeezes both breasts' in text, text
+            manual = caster['isPlayer'] and number != 34
+            assert ('squeezes both breasts' in text) != manual, text
+            assert ('squeezes out' in text) == manual, text
             assert ('steady stream' in text) == (number in (4, 33)), text
 
     spray = f"Twin jets of milk from {who}'s breasts"
@@ -106,7 +108,11 @@ for caster, patient, witness in [(player, first, second), (first, second, player
                     assert message not in text and (direction in text) == (actor == patient), text
             if stem != lance:
                 text = render(patient, 'hit', caster, patient, raw, template=hit_state(code))
-                assert fact in text and direction in text, text
+                if caster['isPlayer'] and stem == spray:
+                    assert all(s in text for s in (who, whom, 'breast milk', direction)), text
+                    assert 'Twin jets' not in text, text
+                else:
+                    assert fact in text and direction in text, text
 
     for offset in (0, 30, 36, 38):
         raw = dict(hit, weapon_id=weapon + offset)
@@ -114,10 +120,13 @@ for caster, patient, witness in [(player, first, second), (first, second, player
         assert who in text and whom in text and 'surprise' in text, text
         assert not any(x in text for x in ('blast', 'wounds', 'playful splash', 'brink of death')), text
         assert ('high-pressure' in text) == (offset in (36, 38)), text
+        if caster['isPlayer']:
+            assert 'both breasts' not in text and 'Twin jets' not in text, text
     for actor, role in [(caster, cast_line), (witness, watch_line)]:
         text = render(actor, 'hit', caster, patient, hit, template=hit_state(3))
         check_role(text, role)
-        assert f"{spray} blast {whom}." in text and directions[3] not in text, text
+        expected = f"{who} blasts {whom} with breast milk." if caster['isPlayer'] else f"{spray} blast {whom}."
+        assert expected in text and directions[3] not in text, text
     # A Blast hit must not borrow an unrelated Spray result on the same actor.
     raw = dict(hit, weapon_id=weapon + 36)
     text = render(patient, 'hit', caster, patient, raw, template=hit_state(2))
@@ -132,10 +141,17 @@ for caster, patient, witness in [(player, first, second), (first, second, player
             assert not render(actor, 'mme_spray', caster, patient, dict(description=fact))
     assert 'surprise' in render(patient, 'hit', caster, patient, hit, template=hit_state(8, ticket=11))
 
-blocked = cue.replace('papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0)', '1')
+lockout = 'papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0)'
+blocked = cue.replace(lockout, '1')
 for actor, expected in [(player, 'failed squeeze'), (second, watch_line)]:
     text = render(actor, 'spell_cast', player, second, dict(spell_editor_id='MMESpraySpell4'), template=blocked)
     assert expected in text and 'Nobody was hit.' in text and second['name'] not in text, text
+for number in (4, 40):
+    text = render(second, 'spell_cast', player, second, dict(spell_editor_id=f'MMESpraySpell{number}'), template=cue.replace(lockout, '2'))
+    assert ('Nobody was hit.' in text) == (number == 40), text
+confirmed = hit_state(3).replace(lockout, '1')
+impact = dict(hit, aggressor=player['name'], target=first['name'])
+assert 'pain and indignity' in render(first, 'hit', player, first, impact, template=confirmed)
 # A paid show uses a harmless channel. Only its confirmed splash gets a reply.
 paid = dict(narration=f"Twin jets of milk from {first['name']}'s breasts playfully splash {second['name']} during the requested Milk Show.")
 for actor, role in [(first,'Tease your freshly splashed customer'),
@@ -168,6 +184,23 @@ for actor in (first, second, player):
 queued = dict(narration=f"Twin jets of milk from {player['name']}'s breasts blast {first['name']}.")
 text = render(first, 'direct_narration', first, player, queued, template=blocked)
 assert 'pain and indignity' in text and 'Nobody was hit.' not in text, text
+for grip in (' her left breast', ' her right breast', '', ' her breasts'):
+    paired = grip == ' her breasts'
+    for blast in (False, True):
+        if blast:
+            jet = 'Twin high-pressure bursts of milk' if paired else 'A high-pressure burst of milk'
+            reaction = 'power of twin bursts' if paired else 'power of a single burst'
+        else:
+            jet = 'Twin jets of milk' if paired else 'A jet of milk'
+            reaction = 'pain and indignity'
+        for verb, target, expected in [('blast', first['name'], reaction),
+                                       ('heal', first['name'] + "'s wounds", 'Respond warmly')]:
+            action = verb if paired else verb + 's'
+            fact = f"{player['name']} squeezes{grip}. {jet} {action} {target}."
+            for actor, role in [(player, cast_line), (first, expected), (second, watch_line)]:
+                text = render(actor, 'direct_narration', first, player, dict(narration=fact), template=blocked)
+                check_role(text, role)
+                assert 'Nobody was hit' not in text, text
 assert not render(patient, 'hit', caster, patient, hit, 'thoughts')
 assert not render(patient, 'hit', caster, patient, dict(hit, weapon_id=0))
 assert not render(patient, 'spell_cast', caster, patient, dict(spell_editor_id='Healing'))

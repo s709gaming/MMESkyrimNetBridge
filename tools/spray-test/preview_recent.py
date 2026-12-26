@@ -36,6 +36,16 @@ def compare_events(observer, events):
     return before, installed
 
 
+def check_motion(event, actual):
+    data = event['data']
+    assert data['actor'] in actual, actual
+    if data['spell_editor_id'] in ('MMESpraySpell4', 'MMESpraySpell40'):
+        assert 'squeezed out' in actual and 'breast milk' in actual, actual
+        assert not any(side in actual for side in ('both breasts', 'left breast', 'right breast')), actual
+    else:
+        assert 'squeezed both breasts' in actual, actual
+
+
 def check_recent(player, maid, weapon):
     cases = (
         (4, 'Milk Spray', 'steady stream'),
@@ -58,11 +68,11 @@ def check_recent(player, maid, weapon):
             events.append(dict(source_uuid=uid, type='spell_cast', data=data,
                                timestamp=int(time.time() * 1000), originatingActor=uid))
         before, after = compare_events(maid, events)
-        for original, actual, (_, name, phrase) in zip(before, after, cases):
+        for event, original, actual, (_, name, phrase) in zip(events, before, after, cases):
             if not phrase:
                 assert actual == original, (original, actual)
                 continue
-            assert source['name'] in actual and 'squeezed both breasts' in actual, actual
+            check_motion(event, actual)
             assert phrase in actual and 'spell' not in actual and ' cast ' not in actual, actual
             assert not any(w in actual for w in (' killed ', ' heals ', ' hit ')), actual
             assert original.rsplit(' (', 1)[-1] == actual.rsplit(' (', 1)[-1], (original, actual)
@@ -86,7 +96,7 @@ def check_live():
     for e, original, actual in zip(events, before, after):
         print('SkyrimNet', original)
         print('Installed', actual)
-        assert e['data']['actor'] in actual and 'squeezed both breasts' in actual, actual
+        check_motion(e, actual)
         assert phrases[e['data']['spell_editor_id']] in actual and ' cast ' not in actual, actual
 
 

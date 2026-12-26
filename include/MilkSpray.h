@@ -18,6 +18,13 @@ namespace MME::Spray
     bool HitReady(RE::StaticFunctionTag*, int);
     RE::Actor* TakeHit(RE::StaticFunctionTag*, int);
     float TakeSeconds(RE::StaticFunctionTag*);
+    std::vector<float> TakeHands(RE::StaticFunctionTag*);
+    int ProbeHand(RE::StaticFunctionTag*, int, float, bool);
+    void StopHand(RE::StaticFunctionTag*, RE::SpellItem*, int);
+    int NextBlast(RE::StaticFunctionTag*);
+    int BlastHand(RE::StaticFunctionTag*, int);
+    int BlastPartner(RE::StaticFunctionTag*, int);
+    std::uint32_t PlayerMilkHands(RE::Actor*);
     int Hands(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*);
     float Impact(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, bool);
     int Fear(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool);

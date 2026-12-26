@@ -77,11 +77,11 @@ def spell(idx, name, effects):
     ability = idx == 5
     body = sub('EDID','MMESpraySpell'+str(idx))+sub('OBND',bytes(12))+sub('FULL',name)
     if not ability and idx not in (34,54):
-        body += sub('ETYP',0x13f45 if idx in (4,33,40) else 0x13f44)
+        body += sub('ETYP',0x13f45 if idx == 33 else 0x13f44)
     lance = idx in (40,42)
-    desc = {4:'Use both hands to spray milk and heal friends or hurt enemies.',
+    desc = {4:'Use either hand to spray milk and heal friends or hurt enemies.',
             33:'Spray milk at an enemy.',34:'Heal a wounded ally.',
-            40:'Use both hands to fire a high-pressure burst of milk. Heal a friend or harm an enemy at long range.',
+            40:'Use either hand to fire a high-pressure burst of milk. Heal a friend or harm an enemy at long range.',
             42:'Fire a high-pressure burst of milk at a distant enemy.'}.get(idx,'')
     body += sub('DESC','' if ability else desc)
     body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else (1 if lance else 2),0 if ability else 2,0,0,6400 if lance else 0))
@@ -230,7 +230,7 @@ floor = out/'Meshes/MMEExtensions'
 floor.mkdir(parents=True,exist_ok=True)
 (floor/'SprayFX.nif').write_bytes(patch)
 from squeeze import build_poses
-build_poses(out, motion)
+build_poses(out, motion, master.parent.parent)
 if not release:
     from elsie_poses import import_poses
     import_poses(master.parent, out)

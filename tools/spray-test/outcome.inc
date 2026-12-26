@@ -1,31 +1,53 @@
 ; Dispatch one targeted request or a short-lived scene fact, never both.
-Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak, Int kind = 0, String reaction = "") Global
+Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak, Int kind = 0, String reaction = "", Int hands = 0) Global
     If !caster || !recipient || recipient.IsChild() || (resultCode != 10 && recipient.IsDead()) || !IsAvailable() || !IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         Return
     EndIf
     String who = caster.GetDisplayName()
     String whom = recipient.GetDisplayName()
+    ; Use the hands that landed this hit. The caster may have switched spells already.
+    Bool manual = (kind == 0 || kind == 1) && caster == Game.GetPlayer()
+    String grip = " her breasts"
+    If manual && hands != 3
+        If hands == 1
+            grip = " her left breast"
+        ElseIf hands == 2
+            grip = " her right breast"
+        Else
+            grip = ""
+        EndIf
+    EndIf
     ; Only FinishHit sends 10, after checking Skyrim's killer on the dead target.
     If resultCode == 10
         String cause = "jets of breast milk"
-        If kind == 1
+        If kind == 1 && manual && hands == 3
+            cause = "twin blasts of breast milk"
+        ElseIf kind == 1
             cause = "a high-pressure blast of breast milk"
+        ElseIf manual && hands != 3
+            cause = "a jet of breast milk"
         EndIf
-        MilkFact(caster,recipient,who + " squeezed her breasts and dealt the killing blow to " + whom + " with " + cause + ".",60000)
+        MilkFact(caster,recipient,who + " squeezed" + grip + " and dealt the killing blow to " + whom + " with " + cause + ".",60000)
         Return
     EndIf
     ; Keep the event factual. Queued replies use these same phrases to
     ; identify the outcome after the active cast has ended.
-    String fact
+    String fact = who + " squeezes" + grip + ". "
     String hit = " hits "
     String blast = " blasts "
     String heal = " heals "
-    If kind == 1
-        fact = who + " squeezes her breasts. A high-pressure burst of milk"
+    If kind == 1 && (!manual || hands != 3)
+        fact += "A high-pressure burst of milk"
     ElseIf kind == 3
-        fact = who + " squeezes her breasts. A burst of breast milk"
+        fact += "A burst of breast milk"
+    ElseIf manual && hands != 3
+        fact += "A jet of milk"
     Else
-        fact = who + " squeezes her breasts. Twin jets of milk"
+        If kind == 1
+            fact += "Twin high-pressure bursts of milk"
+        Else
+            fact += "Twin jets of milk"
+        EndIf
         hit = " hit "
         blast = " blast "
         heal = " heal "
@@ -35,7 +57,11 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     If resultCode == 8
         fact = whom + " slipped on breast milk sprayed by " + who + " and fell to the ground."
     ElseIf resultCode == 9
-        fact = "A high-pressure jet of breast milk from " + who + " knocked " + whom + " backward."
+        If manual
+            fact += " knocked " + whom + " backward."
+        Else
+            fact = "A high-pressure jet of breast milk from " + who + " knocked " + whom + " backward."
+        EndIf
     ElseIf resultCode == 7
         fact += hit + whom + ". Terrified by the breast milk, " + whom + " turned and fled."
     ElseIf kind == 4

@@ -24,6 +24,14 @@ EndFunction
 ; One game-thread ray per paid sample. A late answer expires with its ticket.
 Actor Function Probe(Actor caster, Actor intended, Float reach, Bool logging) Global
     Int ticket = MMEExtensionsNative.ProbeMilkHit(caster,intended,reach,logging)
+    Actor struck = Resolve(ticket)
+    If intended && struck != intended
+        Return None
+    EndIf
+    Return struck
+EndFunction
+
+Actor Function Resolve(Int ticket) Global
     If ticket <= 0
         Return None
     EndIf
@@ -32,11 +40,7 @@ Actor Function Probe(Actor caster, Actor intended, Float reach, Bool logging) Gl
         Utility.Wait(0.015)
         tries += 1
     EndWhile
-    Actor struck = MMEExtensionsNative.TakeMilkHit(ticket)
-    If intended && struck != intended
-        Return None
-    EndIf
-    Return struck
+    Return MMEExtensionsNative.TakeMilkHit(ticket)
 EndFunction
 
 ; One roll per cast. Changing targets never rerolls the timer.

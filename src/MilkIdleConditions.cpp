@@ -1,6 +1,7 @@
 #include <RE/Skyrim.h>
 #include <SKSE/SKSE.h>
 #include "../include/MilkFullnessNative.h"
+#include "../include/MilkSpray.h"
 #include "../extern/oar-api/OpenAnimationReplacerAPI-Conditions.h"
 
 namespace MME::Fullness
@@ -48,6 +49,26 @@ namespace MME::Fullness
             return IdleEligible(actor, Full);
         }
     };
+    template<std::uint32_t Hands> class PlayerMilkCondition final : public Conditions::CustomCondition
+    {
+    public:
+        static constexpr std::string_view CONDITION_NAME = Hands == 1 ? "MMEPlayerMilkLeft" :
+            Hands == 2 ? "MMEPlayerMilkRight" : "MMEPlayerMilkBoth";
+        RE::BSString GetName() const override { return CONDITION_NAME.data(); }
+        RE::BSString GetDescription() const override
+        {
+            return Hands == 1 ? "The player has Milk Magic equipped only on the left." :
+                   Hands == 2 ? "The player has Milk Magic equipped only on the right." :
+                                "The player has Milk Magic equipped in both hands.";
+        }
+        REL::Version GetRequiredVersion() const override { return {0,5,0,0}; }
+    protected:
+        bool EvaluateImpl(RE::TESObjectREFR* actor, RE::hkbClipGenerator*, void*) const override
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            return player && actor == player && MME::Spray::PlayerMilkHands(player) == Hands;
+        }
+    };
     void RegisterOAR()
     {
         // Optional DLL discovery only. Never statically link or require OAR for status API users.
@@ -55,6 +76,13 @@ namespace MME::Fullness
         registered = OAR_API::Conditions::AddCustomCondition<CoverCondition>() == OAR_API::Conditions::APIResult::OK;
         const auto full = OAR_API::Conditions::AddCustomCondition<MilkIdleCondition<true>>();
         const auto half = OAR_API::Conditions::AddCustomCondition<MilkIdleCondition<false>>();
+        const auto left = OAR_API::Conditions::AddCustomCondition<PlayerMilkCondition<1>>();
+        const auto right = OAR_API::Conditions::AddCustomCondition<PlayerMilkCondition<2>>();
+        const auto both = OAR_API::Conditions::AddCustomCondition<PlayerMilkCondition<3>>();
+        if (left != OAR_API::Conditions::APIResult::OK || right != OAR_API::Conditions::APIResult::OK ||
+            both != OAR_API::Conditions::APIResult::OK)
+            SKSE::log::error("[Spray] OAR condition registration failed | left={} right={} both={}",
+                static_cast<int>(left), static_cast<int>(right), static_cast<int>(both));
         if (full != OAR_API::Conditions::APIResult::OK || half != OAR_API::Conditions::APIResult::OK)
             SKSE::log::error("[MME Fullness] optional OAR condition registration failed | full={} half={}", static_cast<int>(full), static_cast<int>(half));
         else SKSE::log::info("[MME Fullness] OAR fullness idle conditions registered");

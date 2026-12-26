@@ -230,6 +230,16 @@ Function BeginMilkMage(Actor caster, Armor ordinaryShield, Bool trace, Float rea
 Function RearmMilkMage(Actor caster, Actor enemy) Global Native
 Function WatchMilkCombat(Actor caster, Bool enabled, Bool trace) Global Native
 Float Function TakeSpraySeconds() Global Native
+; Player only. Read and clear left and right Spray time, including the last partial tick.
+Float[] Function TakeSprayHands() Global Native
+; Left = 1, right = 2. Use MilkHitReady and TakeMilkHit for the result.
+Int Function ProbeSprayHand(Int hand, Float reach, Bool trace) Global Native
+Function StopMilkHand(Spell item, Int mask = 3) Global Native
+; MMESpray_PlayerBurst signals a ready shot. Check its hand before TakeMilkHit.
+Int Function NextMilkBlast() Global Native
+Int Function MilkBlastHand(Int ticket) Global Native
+; Claim a simultaneous shot from the opposite hand before consuming either hit.
+Int Function MilkBlastPartner(Int ticket) Global Native
 Function FireMilkLance(Actor caster, Actor target, Bool trace) Global Native
 ; Check the path on the game thread. Lance also launches a single shot.
 Int Function AimMilkAttack(Actor caster, Actor target, Bool lance, Bool trace) Global Native

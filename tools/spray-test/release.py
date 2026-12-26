@@ -107,7 +107,7 @@ def build(options):
             (stage/base).mkdir(parents=True, exist_ok=True)
             for name in names:
                 shutil.copyfile(ROOT/base/(name+'.json'), stage/base/(name+'.json'))
-        run('verify.py', stage, motion, '--native', native)
+        run('verify.py', stage, motion, '--native', native, '--game', game)
         publish(stage, output, work/'previous')
     print('Verified Milk Magic layer:', output)
 

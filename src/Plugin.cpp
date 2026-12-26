@@ -1693,6 +1693,12 @@ namespace
         vm->RegisterFunction("RearmMilkMage", "MMEExtensionsNative", MME::Spray::RearmMage);
         vm->RegisterFunction("WatchMilkCombat", "MMEExtensionsNative", MME::Spray::WatchCombat);
         vm->RegisterFunction("TakeSpraySeconds", "MMEExtensionsNative", MME::Spray::TakeSeconds);
+        vm->RegisterFunction("TakeSprayHands", "MMEExtensionsNative", MME::Spray::TakeHands);
+        vm->RegisterFunction("ProbeSprayHand", "MMEExtensionsNative", MME::Spray::ProbeHand);
+        vm->RegisterFunction("StopMilkHand", "MMEExtensionsNative", MME::Spray::StopHand);
+        vm->RegisterFunction("NextMilkBlast", "MMEExtensionsNative", MME::Spray::NextBlast);
+        vm->RegisterFunction("MilkBlastHand", "MMEExtensionsNative", MME::Spray::BlastHand);
+        vm->RegisterFunction("MilkBlastPartner", "MMEExtensionsNative", MME::Spray::BlastPartner);
         vm->RegisterFunction("FireMilkLance", "MMEExtensionsNative", MME::Spray::Lance);
         vm->RegisterFunction("AimMilkAttack", "MMEExtensionsNative", MME::Spray::Aim);
         vm->RegisterFunction("MilkAttackResult", "MMEExtensionsNative", MME::Spray::Result);

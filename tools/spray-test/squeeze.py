@@ -3,7 +3,8 @@ import json
 from hashlib import sha256
 from pathlib import Path
 from struct import pack_into, unpack_from
-from arm_tracks import apply_pose, arm_pose, face_forward
+from arm_tracks import ARMS, LEFT, RIGHT, aim_forward, apply_pose, arm_pose, face_forward
+from vanilla_clips import vanilla_clips
 
 ROOT = Path(__file__).resolve().parents[2]
 OAR = Path('Meshes/actors/character/animations/OpenAnimationReplacer/MME_MilkSpray')
@@ -104,7 +105,76 @@ def movement_files(mods, stance):
     return files
 
 
-def build_poses(out, motion):
+PLAYER_ARMS = {'Left': LEFT, 'Right': RIGHT, 'Both': ARMS}
+JUMPS = ('mt_jump.hkx', *(f'mt_jump{phase}{side}.hkx'
+                          for phase in ('fast', 'fall', 'land') for side in ('', 'left', 'right')))
+
+
+def player_clips(hand):
+    # The existing paired poses already handle everything except jumps.
+    yield from JUMPS
+    if hand == 'Both':
+        return
+    casting = 'mlh_' if hand == 'Left' else 'mrh_'
+    yield 'mlhmrh_aimedconcentrationloop.hkx'
+    for name in (*LOOPS, *TRANSITIONS):
+        if name.startswith(casting):
+            yield name + '.hkx'
+    for stance in HASHES:
+        for name, _ in steps(stance):
+            if name.startswith(('mag', 'sneak')) or (stance == 'Standing' and name.startswith(casting)):
+                yield name
+            if name.startswith('mag_'):
+                yield '1hm_' + name[4:]
+    yield from ('1hm_idle.hkx', 'sneak1hm_idle.hkx', 'sneakmtidle.hkx')
+    if hand == 'Left':
+        yield from ('mlh_1hm_attackforward.hkx', 'mlh_1hm_attackforwardintro.hkx')
+
+
+def hand_condition(hand):
+    return condition('MMEPlayerMilk' + hand, requiredPlugin='MMEExtensions', requiredVersion='0.5.0.0')
+
+
+def aimed(name):
+    return not name.startswith(('mt_jump', 'mlh_1hm_attack', 'magic_sprint'))
+
+
+def drawn_pose(name, priority, *conditions):
+    return {
+        'name': 'Milk Spray ' + name,
+        'priority': priority,
+        'requiredBehaviorProjectName': 'DefaultFemale',
+        'interruptible': True, 'replaceOnLoop': True,
+        'hasCustomBlendTimeOnInterrupt': True, 'blendTimeOnInterrupt': 0.16,
+        'conditions': [
+            condition('IsWeaponDrawn'),
+            condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '806'}),
+            *conditions,
+        ]
+    }
+
+
+def build_player_poses(folder, arms, game):
+    clips = vanilla_clips(game, {name for hand in PLAYER_ARMS for name in player_clips(hand)})
+    for index, (hand, joints) in enumerate(PLAYER_ARMS.items()):
+        sub = folder/('Player' + hand)
+        sub.mkdir(exist_ok=True)
+        if hand != 'Both':
+            (sub/'XPMSE').mkdir(exist_ok=True)
+        config = drawn_pose('Player ' + hand, 10000013 + index, hand_condition(hand))
+        (sub/'config.json').write_text(json.dumps(config, indent=2))
+        pose = {joint: arms[joint] for joint in joints}
+        for name in player_clips(hand):
+            # Start with vanilla so the free arm keeps its original weapon or spell motion.
+            clip = apply_pose(clips[name], pose)
+            if aimed(name):
+                aim_forward(clip)
+            (sub/name).write_bytes(clip)
+            if name.startswith(('mag', 'mlh', 'mrh')):
+                (sub/'XPMSE'/('xpe0_' + name)).write_bytes(clip)
+
+
+def build_poses(out, motion, game):
     folder = out/OAR
     folder.mkdir(parents=True, exist_ok=True)
     (folder/'config.json').write_text(json.dumps({
@@ -112,6 +182,7 @@ def build_poses(out, motion):
         'description': 'Hold the squeeze while Milk Spray or Milk Blast is drawn. Lower hands by sheathing.'
     }, indent=2))
     arms = arm_pose(pose_data('Standing')[0])
+    build_player_poses(folder, arms, game)
     # Scripted casts don't enter Skyrim's player casting graph. Give the
     # helper a stationary clip, scoped to the equipped spray marker.
     helper = folder/'Helper'
@@ -130,20 +201,13 @@ def build_poses(out, motion):
     for index, stance in enumerate(HASHES):
         sub = folder/stance
         (sub/'XPMSE').mkdir(parents=True, exist_ok=True)
-        # The existing equipment hook marks only casters with a working chest anchor.
-        config = {
-            'name': 'Milk Spray ' + stance,
-            'priority': 10000010 + index,
-            'requiredBehaviorProjectName': 'DefaultFemale',
-            'interruptible': True, 'replaceOnLoop': True,
-            'hasCustomBlendTimeOnInterrupt': True, 'blendTimeOnInterrupt': 0.16,
-            'conditions': [
-                condition('IsWeaponDrawn'),
-                # Only the controller grants this marker, after both hands match.
-                condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '806'}),
-                condition('IsSneaking', negated=stance == 'Standing'),
-            ]
-        }
+        # Leave NPC eligibility unchanged. A one-handed player must never fall
+        # back to a paired cast when the other hand starts its own animation.
+        paired = condition('OR', Conditions=[
+            condition('IsActorBase', negated=True, **{'Actor base': {'pluginName': 'Skyrim.esm', 'formID': '7'}}),
+            hand_condition('Both'),
+        ])
+        config = drawn_pose(stance, 10000010 + index, condition('IsSneaking', negated=stance == 'Standing'), paired)
         (sub/'config.json').write_text(json.dumps(config, indent=2))
         data, anim = pose_data(stance)
         if stance == 'Sneaking':

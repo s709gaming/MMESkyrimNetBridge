@@ -9,9 +9,14 @@
             {% if isObject(event.data) and existsIn(event.data, "spell_editor_id") and existsIn(event.data, "spell") %}
                 {% set ability = event.data.spell_editor_id %}
                 {% set motion = "" %}
-                {% if ability == "MMESpraySpell40" or ability == "MMESpraySpell42" %}
+                {# A recent cast has no hand. Never borrow the player's current equipment. #}
+                {% if ability == "MMESpraySpell40" %}
+                    {% set motion = "squeezed out a high-pressure burst of breast milk" %}
+                {% else if ability == "MMESpraySpell4" %}
+                    {% set motion = "squeezed out a steady stream of breast milk" %}
+                {% else if ability == "MMESpraySpell42" %}
                     {% set motion = "squeezed both breasts to fire a high-pressure burst of milk" %}
-                {% else if ability == "MMESpraySpell4" or ability == "MMESpraySpell33" %}
+                {% else if ability == "MMESpraySpell33" %}
                     {% set motion = "squeezed both breasts to spray a steady stream of milk" %}
                 {% else if ability == "MMESpraySpell34" %}
                     {% set motion = "squeezed both breasts for a quick burst of milk meant to heal" %}

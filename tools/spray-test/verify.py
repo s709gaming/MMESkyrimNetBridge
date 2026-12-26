@@ -145,8 +145,8 @@ assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
 print(f'{record_count} new records, no overrides, {len(clips)} 64-bit clips')
-# Player spells and the NPC channel take both hands. NPC burst keeps its AI slot.
-for idx, equip, magnitude in [(4,0x13f45,8),(33,0x13f45,4),(40,0x13f45,25),(42,0x13f44,13)]:
+# Only the player changes equip slots. Keep both NPC spell records intact.
+for idx, equip, magnitude in [(4,0x13f44,8),(33,0x13f45,4),(40,0x13f44,25),(42,0x13f44,13)]:
     start = data.index(f'MMESpraySpell{idx}\0'.encode())
     record = data[start:data.index(b'EFIT',start)+10]
     assert b'ETYP\x04\x00'+pack('<I',equip) in record
@@ -157,6 +157,7 @@ assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
 import json
 from squeeze import LOOPS, TRANSITIONS, OAR, pose_data, steps, movement_files
 from arm_tracks import apply_pose, arm_pose, tracks
+from verify_player_poses import verify_player_poses
 
 arms = arm_pose(pose_data('Standing')[0])
 
@@ -168,6 +169,8 @@ helper = root/OAR/'Helper'
 assert json.loads((helper/'config.json').read_text())['conditions'][0]['Faction']['formID'] == '824'
 expected = {helper/name for name in ('staticposeb.hkx','female/mt_idle.hkx','male/mt_idle.hkx')}
 assert all(file.read_bytes() == pose_data('Standing')[0] for file in expected)
+game = Path(sys.argv[sys.argv.index('--game')+1]) if '--game' in sys.argv else None
+expected.update(verify_player_poses(root/OAR, arms, native_bytes, game))
 for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
     sub = root/OAR/stance
     config = json.loads((sub/'config.json').read_text())
@@ -176,6 +179,10 @@ for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
     assert 'IsActorBase' not in rules and 'IsWeaponDrawn' in rules
     assert rules['IsInFaction']['Faction'] == {'pluginName': 'MMESprayTest.esp', 'formID': '806'}
     assert rules['IsSneaking']['negated'] == (stance == 'Standing')
+    npc, paired = rules['OR']['Conditions']
+    assert npc['condition'] == 'IsActorBase' and npc['negated']
+    assert npc['Actor base'] == {'pluginName': 'Skyrim.esm', 'formID': '7'}
+    assert paired['condition'] == 'MMEPlayerMilkBoth' and paired['requiredPlugin'] == 'MMEExtensions'
     source, anim = pose_data(stance)
     if stance == 'Sneaking':
         source = apply_pose(source, arms)
@@ -273,7 +280,9 @@ assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
 for i in (33,39,49,73,82):
     assert f'MMESpraySettings.Read({i}) * 0.1' in page or (f'choice{i} = MMESpraySettings.Read({i})' in page and f'choice{i} * 0.1' in page)
 assert 'value *= 10.0' in page and 'SetSliderDialogInterval(0.1)' in page
-assert b'TakeSpraySeconds' in native_bytes
+for binding in (b'TakeSpraySeconds', b'TakeSprayHands', b'ProbeSprayHand', b'StopMilkHand',
+                b'NextMilkBlast', b'MilkBlastHand', b'MilkBlastPartner', b'MMESpray_PlayerBurst'):
+    assert binding in native_bytes, binding
 assert b'FireMilkLance' in native_bytes
 assert b'SprayHands' in native_bytes
 for export in (b'AimMilkAttack',b'MilkAttackResult',b'ProbeMilkHit',b'MilkHitReady',b'TakeMilkHit'):
@@ -308,6 +317,13 @@ assert 'get_scene_context' not in context
 assert 'source_id = triggeringEvent.originatingActor' in context and ' with Milk Spray (' in context
 assert ' with Milk Blast (' in context and 'Milk Lance' not in context
 bridge=Path(__file__).with_name('outcome.inc').read_text()
+assert 'Int hands = 0' in bridge and '(kind == 0 || kind == 1) && caster == Game.GetPlayer()' in bridge
+for part in ('her left breast', 'her right breast', 'A jet of milk', 'Twin high-pressure bursts of milk'):
+    assert part in bridge and part in context
+assert 'squeezes out a steady stream of breast milk' in hit and 'squeezes out a high-pressure burst of breast milk' in hit
+for spell in ('4', '40'):
+    motion = recent.read_text().split(f'ability == "MMESpraySpell{spell}"')[1].split('{% else')[0]
+    assert 'squeezed out' in motion and 'both breasts' not in motion
 for code, detail in [(1,'playful splash'), (2,'wounds mid-battle.'), (3,' blast '), (4,"'s wounds."), (5,'back from the brink of death.')]:
     assert f'outcome == {code}' in hit and f'resultCode == {code}' in bridge
     assert detail in hit and detail in bridge
@@ -323,7 +339,8 @@ assert 'Twin jets of milk' in bridge and 'Twin jets of milk' in context
 assert ' blasts ' in hit and ' blasts ' in bridge
 assert 'and lance' in hit and 'absurd power of a single burst of milk' in hit and 'pain and indignity' in hit
 assert 'chuckle' not in bridge and 'Respond to' not in bridge and 'React to' not in bridge
-assert (root/'Scripts/MMEAlertsSkyrimNet.pex').read_bytes().find(b'back from the brink of death.') >= 0
+compiled_bridge = (root/'Scripts/MMEAlertsSkyrimNet.pex').read_bytes()
+assert all(cue in compiled_bridge for cue in (b'back from the brink of death.', b'her left breast', b'her right breast'))
 print('Verified optional cast, outcome and witness prompt guards')
 
 # Guard the local overlay against an old DLL, a hard Milk FX dependency or extra timers.
@@ -461,7 +478,7 @@ publish = control.split('Function Publish(')[1].split('EndFunction')[0]
 assert publish.index('submitted = Utility.GetCurrentRealTime()') < publish.index('MMEAlertsSkyrimNet.SprayOutcome(') < publish.index('Float returned = Utility.GetCurrentRealTime()')
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
 assert 'options[15] && options[85] && now >= narrateAt' in control and 'target.IsChild()' in control
-hit = control.split('Function Hit(Actor target, Float delta)',1)[1].split('EndFunction',1)[0]
+hit = control.split('Function Hit(Actor target, Float delta, Int hands = 0)',1)[1].split('EndFunction',1)[0]
 bolt_hit = control.split('Function LanceHit(',1)[1].split('EndFunction',1)[0]
 death = control.split('Function FinishHit(',1)[1].split('EndFunction',1)[0]
 for block, amount in ((hit, "power * delta"), (bolt_hit, "damage")):
@@ -476,19 +493,30 @@ for block, health in ((hit, 'prior'), (bolt_hit, 'before')):
     assert 'Return' in block[guard:apply]
 assert death.index('!target.IsDead()') < death.index('target.GetKiller()') < death.index('If killer != owner && !teamKill') < death.index('SprayOutcome(owner,target,10,false')
 assert 'killer == Game.GetPlayer() && owner.IsPlayerTeammate() && requested >= prior' in death
-assert 'FinishHit(target,false,prior,power * delta)' in hit and 'FinishHit(target,true,before,damage)' in bolt_hit
+assert 'FinishHit(target,false,prior,power * delta,hands)' in hit and 'FinishHit(target,true,before,damage,hands)' in bolt_hit
 fatal = bridge.split("If resultCode == 10",1)[1].split("; Keep the event",1)[0]
 assert 'MilkFact(' in fatal and 'TryMilkReply(' not in fatal and 'Return' in fatal
 
-assert 'SprayHands(' not in control and 'delta *= 2' not in control
+assert 'TakeSpraySeconds(' not in control and 'delta *= 2' not in control
 spend = control.split('Function Spend(')[1].split('EndFunction')[0]
 assert 'If !struck && lostShot' in spend and 'lostShot = !struck' in spend
-assert spend.index('seconds = MMEExtensionsNative.TakeSpraySeconds()') < spend.index('Float charge = seconds') < spend.index('billedSeconds += seconds') < spend.index('Hit(struck,seconds)')
-assert 'Spend(0.0,true)' in control and '== previousHit' in spend
+assert spend.index('handSeconds = MMEExtensionsNative.TakeSprayHands()') < spend.index('Float charge = seconds') < spend.index('billedSeconds += seconds') < spend.index('Hit(struck,seconds)')
+assert 'Spend(0.0,true)' in control and 'handSeconds[0] + handSeconds[1]' in spend
+resolve = control.split('Function ResolveHands(')[1].split('EndFunction')[0]
+assert resolve.index('ProbeSprayHand(1,') < resolve.index('ProbeSprayHand(2,') < resolve.index('MMESprayAssist.Resolve(')
+assert 'left != previousHit' in resolve and 'right != previousRightHit' in resolve
+assert resolve.index('left == right') < resolve.index('Hit(left,seconds,3)') < resolve.index('Hit(left,leftTime,1)') < resolve.index('Hit(right,seconds - leftTime,2)')
+assert 'MMEExtensionsNative.StopMilkHand(bolt,hand)' in control
+assert 'equipLeft = performance && owner == Game.GetPlayer()' in control
+assert 'playerShow && leftGear != spray' in control and 'owner.UnequipSpell(spray,0)' in control
+assert 'MMEExtensionsNative.SprayHands(owner,item)' in control
+assert control.count('RegisterForModEvent("MMESpray_PlayerBurst","PlayerBurst")') == 2
+player = control.split('Function RunPlayer(')[1].split('EndFunction')[0]
+assert player.index('NextMilkBlast()') < player.index('MilkBlastPartner(ticket)') < player.index('TakeMilkHit(ticket)') < player.index('FireLance(None,hand,first,partner > 0,second,releaseSession)') < player.index('processingPlayer = false') < player.index('FinishBlast(')
 assert 'Min(now - last, 0.5)' not in control
 assert control.count('Hit(struck,seconds)') == 1 and 'MMESprayAssist.Probe(owner,intended' in control
 assert 'If playful && (owner.IsInCombat()' in hit and 'MMESprayAssist.Playmate(owner,target' in control
-assert hit.index('Publish(target,ticket,1,now,splashLine)') < hit.index('React(target,slot,now)\n        Return') < hit.index('PO3_SKSEFunctions.DamageActorHealth')
+assert hit.index('Publish(target,ticket,1,now,splashLine,hands)') < hit.index('React(target,slot,now)\n        Return') < hit.index('PO3_SKSEFunctions.DamageActorHealth')
 assert 'now >= reportAt[slot]' in hit and '!reportAt ||' in control
 assert hit.index('reportAt[slot] = now') < hit.index('PlacePatch(') < hit.index('Publish(')
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
@@ -528,8 +556,12 @@ assert lance.index('If playerCast') < lance.index('If HasReserve()') < lance.ind
 assert assist.index('If options[47] <= 0') < assist.index('RearmMilkMage(owner,enemy)')
 assert lance.index('AimAttack(owner,enemy,false') < lance.index('!PrepareBody()') < lance.index('AimAttack(owner,enemy,true')
 assert lance.index('AimAttack(owner,enemy,true') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
-assert lance.index('available = MME_Storage.getMilkCurrent(owner)') < lance.index('MMESprayAssist.Probe(') < lance.index('changeMilkCurrent(') < lance.index('LanceHit(struck,available)')
-assert lance.index('PlayStream(true)') < lance.index('LanceHit(struck,available)') < lance.index('Utility.Wait(remaining)') < lance.index('Sound.StopInstance(instance)')
+assert lance.index('available = MME_Storage.getMilkCurrent(owner)') < lance.index('MMESprayAssist.Probe(') < lance.index('changeMilkCurrent(') < lance.index('LanceHit(struck,available,hand)')
+assert lance.index('PlayStream(true)') < lance.index('LanceHit(struck,available,hand)') < lance.index('FinishBlast(')
+assert 'If available >= cost * 2' in lance and 'LanceHit(struck,available,3)' in lance
+assert 'LanceHit(second,available,3 - hand)' in lance and 'struck = first' in lance
+tail = control.split('Function FinishBlast(')[1].split('EndFunction')[0]
+assert tail.index('Utility.Wait(remaining)') < tail.index('Sound.StopInstance(instance)')
 burst = control.split('Function LanceHit(',1)[1].split('EndFunction',1)[0]
 assert burst.index('PressureReady(') < burst.index('TryKnock(target,9)') < burst.index('TryFear(') < burst.index('SprayImpact(')
 jet_hit = control.split('Function Hit(',1)[1].split('EndFunction',1)[0]
@@ -577,7 +609,7 @@ assert '0x016369' not in reserve and '0x0168CE' not in reserve
 assert reserve.count('RemoveItem(bottle,1,true)') == 1 and 'after != before - 1' in reserve
 assert 'AddItem(' not in reserve and 'EquipItem(' not in reserve
 flow = control.split('Function BeginFlow(')[1].split('EndFunction')[0]
-assert flow.index('!PO3_SKSEFunctions.IsCasting(owner, channel)') < flow.index('Recharge(bottle)') < flow.index('Burst(aim,maid)')
+assert flow.index('!StreamCasting(channel)') < flow.index('Recharge(bottle)') < flow.index('Burst(aim,maid)')
 aid_body = control.split('Function Burst(')[1].split('EndFunction')[0]
 assert aid_body.index('If restored <= 0') < aid_body.index('CountCast("Aid")') < aid_body.index('Glow(patient)')
 assert 'Glow(target,true)' in control and 'EndHealingFX(current)' in control

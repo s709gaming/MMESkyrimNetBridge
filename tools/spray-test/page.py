@@ -8,11 +8,11 @@ layer = Path(sys.argv[2]) if len(sys.argv) > 2 else out.parent/'MME Milk Spray T
 source = Path(__file__).resolve().parents[2]/'Source/Scripts'
 # key, label, default, minimum, maximum, step, display suffix, help
 rows = [
-('enabled','Learn Milk Magic',1,0,1,1,'','Learn or forget Milk Spray and Milk Blast. Each spell uses both hands.'),
+('enabled','Learn Milk Magic',1,0,1,1,'','Learn or forget Milk Spray and Milk Blast. Cast with either hand or both.'),
 ('range','Stream Range',100,50,200,25,'%','Set the reach of Milk Spray, Milk Aid and Milk Shows.'),
 ('milk','Milk Cost',1,0,10,1,'','Milk spent per interval. Zero makes milk optional.'),
 ('period','Milk Cost Interval',5,1,30,1,' seconds','Milk drains gradually over this interval. Short casts count too.'),
-('stamina','Stamina per Second',10,0,50,1,'','Stamina spent each second. Zero disables the cost.'),
+('stamina','Stamina per Second',10,0,50,1,'','Stamina used per hand each second. Zero disables the cost.'),
 ('level','Level Multiplier',100,0,200,5,'%','Scale the damage and healing gained from levels. Zero keeps base strength.'),
 ('bonus','Maid Level Bonus',5,0,10,1,'%','Extra stream strength per Milk Maid level.'),
 ('cap','Level Cap',60,1,200,1,'','Caster levels above this limit give no extra strength.'),
@@ -38,6 +38,7 @@ for original, index in split.items():
     assert len(rows) == index
     if original in (4,5,6,7): fields[1] = {4:5,5:50,6:1,7:60}[original]
     if original==20: fields[0] = 'NPCs Stagger Enemies'
+    if original==4: fields[-1] = 'Stamina spent each second. Zero disables the cost.'
     if original==5:
         fields[-1] = 'Caster level sets stream strength. Minimum 8 per second.'
     rows.append(('npc' + key[0].upper() + key[1:], *fields))
@@ -48,15 +49,15 @@ rows.extend([
 ('npcBurstBonus','Milk Maid Level Bonus',1,0,10,1,'%','Extra burst healing per Milk Maid level.'),
 ])
 rows.extend([
-    ('sprayCost', 'Milk Cost', 10, 0, 100, 1, '', 'Milk spent each interval while spraying. Zero is free.'),
-    ('sprayDamage', 'Base Damage', 8, 0, 200, 1, '', 'Starting damage per second of Milk Spray.'),
-    ('sprayHeal', 'Base Healing', 8, 0, 200, 1, '', 'Starting healing per second of Milk Spray.'),
+    ('sprayCost', 'Milk Cost', 10, 0, 100, 1, '', 'Milk used per hand each interval. Zero is free.'),
+    ('sprayDamage', 'Base Damage', 8, 0, 200, 1, '', 'Damage per hand before level bonuses. Defaults to 8 per second.'),
+    ('sprayHeal', 'Base Healing', 8, 0, 200, 1, '', 'Healing per hand before level bonuses. Defaults to 8 per second.'),
     ('sprayMax', 'Spray Peak Damage', 80, 0, 300, 1, '', 'Damage at the level cap before mastery.'),
     ('sprayMaxHeal', 'Spray Peak Healing', 40, 0, 300, 1, '', 'Healing at the level cap before mastery.'),
     ('masteryCap', 'Mastery Limit', 50, 0, 200, 5, '%', 'Maximum extra strength from Milk Maid levels.'),
-    ('lanceCost', 'Milk Cost', 10, 0, 100, 1, '', 'Milk spent per shot, even on a miss.'),
-    ('lanceDamage', 'Base Damage', 25, 0, 200, 1, '', 'Starting damage per shot.'),
-    ('lanceHeal', 'Base Healing', 25, 0, 200, 1, '', 'Starting healing per shot.'),
+    ('lanceCost', 'Milk Cost', 10, 0, 100, 1, '', 'Each hand spends milk per shot, even on a miss.'),
+    ('lanceDamage', 'Base Damage', 25, 0, 200, 1, '', 'Damage per hand before level bonuses. Defaults to 25 per shot.'),
+    ('lanceHeal', 'Base Healing', 25, 0, 200, 1, '', 'Healing per hand before level bonuses. Defaults to 25 per shot.'),
     ('lanceMax', 'Blast Peak Damage', 120, 0, 300, 1, '', 'Damage at the level cap before mastery.'),
     ('lanceMaxHeal', 'Blast Peak Healing', 60, 0, 300, 1, '', 'Healing at the level cap before mastery.'),
     ('lanceCap', 'Blast Level Cap', 60, 1, 200, 1, '', 'Set to one to disable level scaling.'),
@@ -126,7 +127,7 @@ sections = [
 ]
 previews = {'sprayPower':'Estimated Damage per Second','sprayHeal':'Estimated Healing per Second',
             'blastPower':'Estimated Damage per Shot','blastHeal':'Estimated Healing per Shot'}
-preview_help = 'Estimated output based on your current levels and settings. Actual results may vary.'
+preview_help = 'Estimated output based on your current levels and settings. Shown for one hand.'
 legacy = {2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55}
 assert len(rows)==88 and len({row[0] for row in rows})==len(rows)
 # Keep spell translations with Milk Magic. Preserve the active language.
