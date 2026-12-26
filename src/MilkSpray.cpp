@@ -54,6 +54,17 @@ namespace MME::Spray
         };
         std::unordered_map<unsigned,FearRoll> fearRolls;
         float lastFearAt{-1.f};
+        enum class KnockStage { Done, Checking, Ready, Pushed };
+        struct KnockRoll
+        {
+            int serial{};
+            int kind{};
+            RE::ActorHandle victim{};
+            KnockStage stage{};
+            float expires{};
+        };
+        std::unordered_map<unsigned,KnockRoll> knockRolls;
+        float lastSlipAt{-1.f};
         std::mutex aimGate;
         std::unordered_map<int,int> shots;
         int nextShot{};
@@ -684,6 +695,8 @@ namespace MME::Spray
         ready.clear();
         fearRolls.clear();
         lastFearAt = -1.f;
+        knockRolls.clear();
+        lastSlipAt = -1.f;
         shots.clear();
         shotAlarm = false;
         probes.clear();
@@ -1193,6 +1206,98 @@ namespace MME::Spray
             }
             if (trace) SKSE::log::info("[Spray] fear caster={:08X} target={:08X} cast={} eligible={} applied={} cooldown={}s",
                 a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,applied,cooldown);
+        });
+        return -1;
+    }
+
+    // A single cast can ask once, push once and consume its confirmation once.
+    // The game's PushActorAway runs in Papyrus. Only the winning roll needs a
+    // main-thread eligibility check, and only an observed fall spends the timer.
+    int Knock(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, int serial,
+              int kind, int chance, int cooldown, int strength, bool trace)
+    {
+        const bool slip = kind == 8;
+        if (!caster || !target || caster == target || serial <= 0 || !bosses || bosses->forms.empty() ||
+            (slip ? (chance < 0 || chance > 100 || cooldown < 0 || cooldown > 600 || cooldown%10) :
+                    (kind != 9 || strength < 25 || strength > 300))) return 0;
+        const auto generation = epoch.load();
+        const auto source = caster->GetHandle(), victim = target->GetHandle();
+        if (!source || !victim) return 0;
+        const auto key = source.native_handle();
+        trace = trace && logging && logging->load();
+        {
+            std::scoped_lock lock(gate);
+            if (generation != epoch) return 0;
+            auto& roll = knockRolls[key];
+            if (serial < roll.serial) return 0;
+            const float now = Now();
+            if (serial == roll.serial) {
+                if (roll.victim != victim || roll.kind != kind || roll.stage == KnockStage::Done) return 0;
+                if (now >= roll.expires || !target->Is3DLoaded() || target->IsDead()) {
+                    roll.stage = KnockStage::Done;
+                    if (trace) SKSE::log::info("[Spray] knock unconfirmed target={:08X} cast={}",target->GetFormID(),serial);
+                    return 0;
+                }
+                if (roll.stage == KnockStage::Checking) return -1;
+                const auto state = target->AsActorState()->GetKnockState();
+                if (roll.stage == KnockStage::Ready) {
+                    if (state != RE::KNOCK_STATE_ENUM::kNormal || caster->IsDead()) {
+                        roll.stage = KnockStage::Done;
+                        return 0;
+                    }
+                    roll.stage = KnockStage::Pushed;
+                    roll.expires = now + .8f;
+                    return 2;
+                }
+                using KnockState = RE::KNOCK_STATE_ENUM;
+                if (state != KnockState::kOut && state != KnockState::kOutLeadIn &&
+                    state != KnockState::kExplode && state != KnockState::kExplodeLeadIn &&
+                    state != KnockState::kDown && !target->IsInRagdollState()) return -1;
+                roll.stage = KnockStage::Done;
+                if (slip) lastSlipAt = now;
+                if (trace) SKSE::log::info("[Spray] knock confirmed kind={} target={:08X} cast={} state={}",
+                    kind,target->GetFormID(),serial,static_cast<int>(state));
+                return 1;
+            }
+            roll = {serial,kind,victim,KnockStage::Done,now + .8f};
+            if (slip) {
+                if (cooldown && lastSlipAt >= 0.f && now - lastSlipAt < cooldown) {
+                    if (trace) SKSE::log::info("[Spray] slip cooling caster={:08X} remaining={:.2f}s",
+                        caster->GetFormID(),cooldown - (now - lastSlipAt));
+                    return 0;
+                }
+                static std::mt19937 rng(std::random_device{}());
+                if (!chance || (chance < 100 && std::uniform_int_distribution<int>(1,100)(rng) > chance)) return 0;
+            }
+            roll.stage = KnockStage::Checking;
+        }
+        SKSE::GetTaskInterface()->AddTask([generation,source,victim,key,serial,kind,cooldown,strength,trace] {
+            if (generation != epoch) return;
+            const auto a = source.get(), b = victim.get();
+            const bool eligible = CanFear(a.get(),b.get()) && !b->IsOnMount() && !b->IsInRagdollState() &&
+                b->AsActorState()->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal &&
+                b->AsActorState()->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal;
+            std::scoped_lock lock(gate);
+            const auto it = knockRolls.find(key);
+            if (generation != epoch || it == knockRolls.end() || it->second.serial != serial ||
+                it->second.stage != KnockStage::Checking) return;
+            const auto now = Now();
+            const bool timed = kind == 8 && cooldown > 0;
+            bool allow = eligible && now < it->second.expires &&
+                !(timed && lastSlipAt >= 0.f && now - lastSlipAt < cooldown);
+            if (allow) {
+                // Hold the victim until the first push is visible, including across casters.
+                for (const auto& [id, pending] : knockRolls) {
+                    if ((pending.stage == KnockStage::Ready || pending.stage == KnockStage::Pushed) &&
+                        pending.expires > now && (pending.victim == victim || (timed && pending.kind == 8))) {
+                        allow = false;
+                        break;
+                    }
+                }
+            }
+            it->second.stage = allow ? KnockStage::Ready : KnockStage::Done;
+            if (trace) SKSE::log::info("[Spray] knock kind={} caster={:08X} target={:08X} cast={} eligible={} allow={} strength={}",
+                kind,a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,allow,strength);
         });
         return -1;
     }

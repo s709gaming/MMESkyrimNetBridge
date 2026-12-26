@@ -1534,6 +1534,7 @@ namespace
         vm->RegisterFunction("SprayImpact", "MMEExtensionsNative", MME::Spray::Impact);
         vm->RegisterFunction("SprayFear", "MMEExtensionsNative", MME::Spray::Fear);
         vm->RegisterFunction("SprayFearTimed", "MMEExtensionsNative", MME::Spray::FearTimed);
+        vm->RegisterFunction("SprayKnock", "MMEExtensionsNative", MME::Spray::Knock);
         vm->RegisterFunction("PlaceSprayPuddle", "MMEExtensionsNative", MME::MovementPlayback::SprayPuddle);
         vm->RegisterFunction("PlaceMilkPuddle", "MMEExtensionsNative", MME::MovementPlayback::Puddle);
         vm->RegisterFunction("ConfigureMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Configure);

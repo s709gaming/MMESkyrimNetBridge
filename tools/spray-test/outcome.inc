@@ -22,7 +22,12 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
         heal = " heal "
     EndIf
     Int lifetime = 5000
-    If resultCode == 7
+    ; Both falls are passive facts. Their HUD jokes stay out of character memory.
+    If resultCode == 8
+        fact = whom + " slipped on breast milk sprayed by " + who + " and fell to the ground."
+    ElseIf resultCode == 9
+        fact = "A high-pressure jet of breast milk from " + who + " knocked " + whom + " backward."
+    ElseIf resultCode == 7
         String spellName = "Milk Spray"
         If kind == 1
             spellName = "Milk Blast"
@@ -44,7 +49,7 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     Else
         fact += hit + whom + "."
     EndIf
-    If reaction != ""
+    If resultCode <= 7 && reaction != ""
         fact += " " + reaction
     EndIf
     Int result

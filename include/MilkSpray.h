@@ -22,5 +22,6 @@ namespace MME::Spray
     float Impact(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, bool);
     int Fear(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool);
     int FearTimed(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool, int);
+    int Knock(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, int, int, int, bool);
     bool Origin(RE::Actor*, RE::NiPoint3&);
 }

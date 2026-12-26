@@ -80,12 +80,17 @@ rows.extend([
     ('fearCooldown','Fear Cooldown',300,0,600,10,' s','Seconds all casters must wait after an enemy flees before another cast can cause fear. Zero removes the wait.'),
     ('fearNarration','Fear Narration',1,0,1,1,'','Ask the fleeing enemy to shout through SkyrimNet. Requires Request Milk Magic Reactions. Turning this off still lets enemies flee.'),
     ('fearNarrationDelay','Fear Narration Cooldown',60,10,300,10,' s','Seconds between shouts from fleeing enemies across all casters. Ordinary replies do not use this cooldown.'),
+    ('highPressure','High Pressure',1,0,1,1,'','Milk Blast knocks enemies back when the caster has enough milk. Free casts still check fullness.'),
+    ('pressureFullness','Required Fullness',100,0,100,5,'%','Minimum fullness for High Pressure before Milk Blast spends milk. At 100%, the caster must be completely full.'),
+    ('pressureStrength','Knockback Strength',100,25,300,25,'%','Adjust how far Milk Blast sends enemies flying. Terrain and obstacles can shorten the trip.'),
+    ('slipChance','Spray Slip Chance',1,0,100,1,'%','Chance for an enemy to slip on milk and fall. Checked once per Milk Spray cast on the first damaging hit.'),
+    ('slipCooldown','Slip Cooldown',300,0,600,10,' s','Seconds all casters must wait after an enemy slips before another slip can happen. Zero removes the wait.'),
 ])
 # Keep the prototype translations with the prototype. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
 translations = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
 headers = {39:'Milk Blast',0:'Player',18:'NPC Milk Maids',1:'Shared Settings',8:'Shared Reactions',15:'SkyrimNet',
-           22:'Milk Spray',47:'Milk Blast',31:'Milk Aid'}
+           22:'Milk Spray',47:'Milk Blast',31:'Milk Aid',64:'Shared Knockback'}
 buttons = ['Milk Magic','Milk Spray','Milk Aid','On','Off','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.',
            'Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.',
            'Silly Mode','MCM default','Preference','Combat followers only.','Right-click to restore the MCM default.',
@@ -150,8 +155,8 @@ player += '\n' + Path(__file__).with_name('voice.inc').read_text(encoding='utf-8
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
 draw = ['Function DrawSpray()', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
 # Line up the common options, then keep shared effects together below them.
-order = [0,33,3,4,34,35,36,37,5,6,7,38,20,17,39,40,41,42,43,44,45,46,1,21,59,61,14,15,16,62,63,60,
-         18,29,30,56,58,57,26,27,28,22,23,24,25,55,50,51,47,48,49,52,53,31,32,19,54,2,8,9,10,11,12,13]
+order = [0,33,3,4,34,35,36,37,5,6,7,38,20,17,39,40,41,42,43,44,45,46,1,21,59,61,67,68,14,15,16,62,63,60,
+         18,29,30,56,58,57,26,27,28,22,23,24,25,55,50,51,47,48,49,52,53,31,32,19,54,2,64,65,66,8,9,10,11,12,13]
 assert sorted(order) == list(range(len(rows)))
 for i in order:
     if i == 2:  # Legacy whole-unit MCP setting.
@@ -230,7 +235,7 @@ settings += f'\nInt[] Function Snapshot(Actor p, Bool npc = false) Global\n    I
 def load(slot,index,pad='    '):
     key,_,default,*_ = rows[index]
     return f'{pad}values[{slot}] = StorageUtil.GetIntValue(p, "MMESpray.{key}", {default})\n'
-for i in [*range(22),*range(59,64)]:
+for i in [*range(22),*range(59,len(rows))]:
     if i not in split:
         settings += load(i,i)
 settings += '    If npc\n'

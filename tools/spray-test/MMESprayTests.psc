@@ -219,7 +219,7 @@ String Function Regression() Global
             Return "Cooldown out of range"
         EndIf
         Int pool = 1
-        While pool <= 11
+        While pool <= 13
             If pool != 4
                 String line = MMESprayNotices.Line(pool,i,"Lydia","Erik")
                 If line == "" || StringUtil.GetLength(line) >= 89
@@ -258,7 +258,7 @@ String Function Regression() Global
     If MMESprayRoster.Reserve(Game.GetPlayer()) || MMESprayRoster.Reserve(None) || MMESprayReserve.SelectBottle(None)
         Return "Emergency Milk Reserves NPC boundaries failed"
     EndIf
-    If MMESpraySettings.Count() != 64 || MMESpraySettings.Write(64,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Count() != 69 || MMESpraySettings.Write(69,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESpraySettings.Key(14) != "volume" || MMESpraySettings.Initial(14) != 100 || MMESpraySettings.Low(14) != 0 || MMESpraySettings.High(14) != 100 || MMESpraySettings.StepSize(14) != 5
@@ -273,6 +273,24 @@ String Function Regression() Global
     If MMESpraySettings.Key(63) != "fearNarrationDelay" || MMESpraySettings.Initial(63) != 60 || MMESpraySettings.Low(63) != 10 || MMESpraySettings.High(63) != 300 || MMESpraySettings.StepSize(63) != 10 || MMESpraySettings.Write(63,0) || MMESpraySettings.Write(63,15)
         Return "Fear narration cooldown setting failed"
     EndIf
+    If MMESpraySettings.Key(64) != "highPressure" || MMESpraySettings.Initial(64) != 1 || MMESpraySettings.Low(64) != 0 || MMESpraySettings.High(64) != 1 || MMESpraySettings.Write(64,2)
+        Return "High Pressure setting failed"
+    EndIf
+    If MMESpraySettings.Key(65) != "pressureFullness" || MMESpraySettings.Initial(65) != 100 || MMESpraySettings.Low(65) != 0 || MMESpraySettings.High(65) != 100 || MMESpraySettings.StepSize(65) != 5 || MMESpraySettings.Write(65,99)
+        Return "Required Fullness setting failed"
+    EndIf
+    If MMESpraySettings.Key(66) != "pressureStrength" || MMESpraySettings.Initial(66) != 100 || MMESpraySettings.Low(66) != 25 || MMESpraySettings.High(66) != 300 || MMESpraySettings.StepSize(66) != 25 || MMESpraySettings.Write(66,26)
+        Return "Knockback Strength setting failed"
+    EndIf
+    If MMESpraySettings.Key(67) != "slipChance" || MMESpraySettings.Initial(67) != 1 || MMESpraySettings.Low(67) != 0 || MMESpraySettings.High(67) != 100 || MMESpraySettings.StepSize(67) != 1 || MMESpraySettings.Write(67,101)
+        Return "Slip Chance setting failed"
+    EndIf
+    If MMESpraySettings.Key(68) != "slipCooldown" || MMESpraySettings.Initial(68) != 300 || MMESpraySettings.Low(68) != 0 || MMESpraySettings.High(68) != 600 || MMESpraySettings.StepSize(68) != 10 || MMESpraySettings.Write(68,5)
+        Return "Slip Cooldown setting failed"
+    EndIf
+    If MMESprayControl.PressureReady(3.999,4.0,100) || !MMESprayControl.PressureReady(4.0,4.0,100) || MMESprayControl.PressureReady(4.0,0.0,100) || !MMESprayControl.PressureReady(2.0,4.0,50)
+        Return "High Pressure threshold failed"
+    EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1
         Return "Burst tuning failed"
     EndIf
@@ -284,6 +302,9 @@ String Function Regression() Global
     EndIf
     If MMESprayNotices.Pool(6,false) != 9 || MMESprayNotices.Pool(7,true) != 10 || MMESprayNotices.Pool(7,false) != 10
         Return "Show or fear notice routing failed"
+    EndIf
+    If MMESprayNotices.Pool(8,false) != 12 || MMESprayNotices.Pool(9,true) != 13
+        Return "Slip or High Pressure notice routing failed"
     EndIf
     If mine[33] != MMESpraySettings.Read(33) || mine[39] != MMESpraySettings.Read(39) || theirs[49] != MMESpraySettings.Read(49)
         Return "Milk cost routing failed"
@@ -300,7 +321,7 @@ String Function Regression() Global
             If mine[i] != v || theirs[i] != MMESpraySettings.Read(i + 20)
                 Return "Wrong caster for " + MMESpraySettings.Key(i)
             EndIf
-        ElseIf (i >= 14 && i <= 16) || (i >= 59 && i <= 63)
+        ElseIf (i >= 14 && i <= 16) || i >= 59
             If mine[i] != v || theirs[i] != v
                 Return "Shared setting differs for " + MMESpraySettings.Key(i)
             EndIf

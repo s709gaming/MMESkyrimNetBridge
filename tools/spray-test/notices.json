@@ -293,5 +293,65 @@
     "В панике от молока!",
     "被牛奶吓跑了！",
     "우유가 무서워 도망쳤다!"
+  ],
+  "{target} slipped on spilled milk! Somewhere, a Khajiit weeps.": [
+    "{target} поскользнулся на молоке! Где-то плачет каджит.",
+    "{target} 踩到洒出的奶滑倒了！某处有只虎人在哭。",
+    "{target}, 쏟은 우유에 미끌! 어딘가에서 카짓이 웁니다."
+  ],
+  "{target} slipped on the milk and fell head over heels for those curves!": [
+    "{target} поскользнулся на молоке! От таких форм и кувырком можно!",
+    "{target} 脚下一滑，拜倒在这迷人的曲线下！都怪那摊奶！",
+    "{target}, 우유에 미끄러져 그 몸매에 홀라당 넘어갔습니다!"
+  ],
+  "{target} slipped on the milk! Who forgot the wet floor sign?": [
+    "{target} поскользнулся на молоке! Где табличка «Мокрый пол»?",
+    "{target} 踩到奶滑倒了！谁忘了放“小心地滑”的牌子？",
+    "{target}, 우유에 미끌! 미끄럼 주의 표지판은 누가 빼먹었죠?"
+  ],
+  "{target} slipped on fresh milk! Today's special is a bruised bottom.": [
+    "{target} поскользнулся на парном молоке! Блюдо дня — отбитый зад.",
+    "{target} 踩着鲜奶滑倒了！今日特供：青一块紫一块的屁股。",
+    "{target}, 신선한 우유에 미끌! 오늘의 특선은 멍든 엉덩이."
+  ],
+  "{target} slipped on the milk! Those jugs are a workplace hazard!": [
+    "{target} поскользнулся на молоке! С такими бидонами опасно работать!",
+    "{target} 踩到奶滑倒了！这对奶罐可是工伤隐患！",
+    "{target}, 우유에 미끌! 저 우유통 한 쌍은 산업 재해감이네요!"
+  ],
+  "{target} just received a complimentary flight from Whiterun Dairy Airlines!": [
+    "{target} летит бесплатно! Вас приветствует «Вайтранское авиамолоко»!",
+    "{target} 喜提白漫城乳业航空免费机票一张！",
+    "{target}, 화이트런 우유 항공 무료 탑승을 축하합니다!"
+  ],
+  "{target} underestimated just how much pressure those puppies were under!": [
+    "{target} явно недооценил давление в этой парочке!",
+    "{target} 可低估了这对宝贝的压力！",
+    "{target}, 저 두 녀석의 압력을 얕봤군요!"
+  ],
+  "{target} has been forcibly introduced to the concept of airborne dairy!": [
+    "{target} на себе испытал, что такое воздушная доставка молока!",
+    "{target} 被迫体验了一把什么叫乳品空运！",
+    "{target}, 우유 항공 배송을 온몸으로 배웠습니다!"
+  ],
+  "{target} always dreamed of being swept off their feet. Close enough!": [
+    "{target} мечтал, чтобы от любви ноги подкосились. Почти сбылось!",
+    "{target} 一直梦想被迷得神魂颠倒。差不多就这意思吧！",
+    "{target}, 사랑에 붕 뜨는 게 꿈이었죠. 얼추 맞네요!"
+  ],
+  "{target} just discovered the Fourth Word of Unrelenting Force. MILK!": [
+    "{target} открыл четвертое слово Безжалостной силы. МОЛОКО!",
+    "{target} 发现了不卸之力的第四个龙语词。奶！",
+    "{target}, 거침없는 힘의 네 번째 단어를 발견했습니다. 우유!"
+  ],
+  "Slipped on the milk! Who forgot the wet floor sign?": [
+    "На молоке скользко! Где табличка «Мокрый пол»?",
+    "踩到奶滑倒了！谁忘了放“小心地滑”的牌子？",
+    "우유에 미끌! 미끄럼 주의 표지판은 누가 빼먹었죠?"
+  ],
+  "Milk Blast sent an enemy flying!": [
+    "Молочная струя отправила врага в полёт!",
+    "高压奶流把敌人轰飞了！",
+    "모유 폭발에 적이 날아갔습니다!"
   ]
 }

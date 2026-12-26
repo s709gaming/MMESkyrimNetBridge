@@ -1214,7 +1214,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 64 || version != revision
+    If !options || options.Length != 69 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -2275,6 +2275,50 @@ Bool Function TryFear(Actor target)
     Return result == 1
 EndFunction
 
+Bool Function PressureReady(Float milk, Float capacity, Int threshold) Global
+    Return capacity > 0.0 && milk >= 0.0 && milk * 100.0 >= capacity * threshold
+EndFunction
+
+; Native reserves the target and verifies the fall. Only the engine push needs
+; Papyrus. Chance misses and active cooldowns return without a timed wait.
+Bool Function TryKnock(Actor target, Int kind)
+    Int chance = 100
+    Int delay = 0
+    Int strength = 0
+    If kind == 8
+        chance = options[67]
+        delay = options[68]
+    Else
+        strength = options[66]
+    EndIf
+    Int serial = StorageUtil.AdjustIntValue(owner,"MME.Spray.KnockSerial",1)
+    Int session = castSession
+    Int result = MMEExtensionsNative.SprayKnock(owner,target,serial,kind,chance,delay,strength,logging)
+    Int attempts = 0
+    Bool pushed = false
+    While (result == -1 || result == 2) && attempts < 16
+        If session != MMEExtensionsNative.GetMovementSlapSession()
+            Return false
+        EndIf
+        If result == 2 && !pushed
+            pushed = true
+            If kind == 8
+                owner.PushActorAway(target,0.001)
+            Else
+                ; Force 6 moves a standing bandit about 280 units on flat ground.
+                owner.PushActorAway(target,6.0 * strength / 100.0)
+            EndIf
+        EndIf
+        Utility.Wait(0.05)
+        result = MMEExtensionsNative.SprayKnock(owner,target,serial,kind,chance,delay,strength,logging)
+        attempts += 1
+    EndWhile
+    If logging
+        Debug.Trace("[Milk Magic] knock actor=" + owner + " target=" + target + " kind=" + kind + " serial=" + serial + " strength=" + strength + " result=" + result + " waits=" + attempts)
+    EndIf
+    Return result == 1
+EndFunction
+
 Function Hit(Actor target, Float delta)
     If mending || !active || !target || (aim && aim != target) || target.IsDead() || target.IsChild()
         Return
@@ -2335,7 +2379,8 @@ Function Hit(Actor target, Float delta)
         Bool impact = options[20] && (initial || now >= staggerAt[slot])
         Bool showDamage = notify && now >= noticeAt
         Float prior
-        If (!fearChecked && options[59]) || impact || xpLeft > 0 || report || showDamage || (logging && initial)
+        Bool firstRoll = !fearChecked && (options[59] || options[67])
+        If firstRoll || impact || xpLeft > 0 || report || showDamage || (logging && initial)
             prior = target.GetActorValue("Health")
         EndIf
         target.DamageActorValue("Health", power * delta)
@@ -2344,13 +2389,23 @@ Function Hit(Actor target, Float delta)
             If logging && initial
                 Debug.Trace("[Milk Spray] damage target=" + target + " health lost=" + lost)
             EndIf
-            If lost > 0 && !fearChecked && options[59]
+            If lost > 0 && firstRoll && !fearChecked
                 fearChecked = true
-                If TryFear(target)
+                Int special = 0
+                Int cycle = generation
+                If options[59] && TryFear(target)
+                    special = 7
+                ElseIf options[67] && cycle == generation && TryKnock(target,8)
+                    special = 8
+                EndIf
+                If cycle != generation
+                    Return
+                EndIf
+                If special
                     fleeing = target
-                    String panic = Notice(target,7,false,now)
+                    String panic = Notice(target,special,false,now)
                     If ticket
-                        Publish(target,ticket,7,now,panic)
+                        Publish(target,ticket,special,now,panic)
                     EndIf
                 EndIf
             EndIf
@@ -2458,7 +2513,7 @@ Function React(Actor target, Int slot, Float now)
 EndFunction
 
 String Function Notice(Actor target, Int resultCode, Bool lance, Float now)
-    If resultCode && options[12] && (now >= noticeAt || resultCode == 7)
+    If resultCode && options[12] && (now >= noticeAt || resultCode >= 7)
         String reaction = MMESprayNotices.Show(owner,target,resultCode,lance,options[13],logging,options[60])
         noticeAt = StorageUtil.GetFloatValue(None,"MME.Spray.NextNotice")
         Return reaction
@@ -2486,6 +2541,9 @@ EndFunction
 ; Only a confirmed fear can spend this shared timer. Ordinary banter cannot
 ; block it. Losing a simultaneous claim still publishes one passive event.
 Bool Function ClaimReply(Int resultCode, Float now)
+    If resultCode == 8 || resultCode == 9
+        Return false
+    EndIf
     If resultCode != 7
         Return now >= narrateAt && ClaimVoice(now)
     EndIf
@@ -2628,8 +2686,12 @@ Bool Function FireLance(Actor enemy = None)
         Return false
     EndIf
     Form bottle
+    ; Snapshot the real supply, including free casts. A reserve bottle only waives cost.
+    Float available = -1.0
+    If cost > 0 || options[64]
+        available = MME_Storage.getMilkCurrent(owner)
+    EndIf
     If cost > 0
-        Float available = MME_Storage.getMilkCurrent(owner)
         If available < cost
             ; Partial milk is still milk. A shortfall alone never opens a bottle.
             If !playerCast && available <= 0
@@ -2713,7 +2775,7 @@ Bool Function FireLance(Actor enemy = None)
         Debug.Trace("[Milk Lance] fired caster=" + owner + " aim=" + shotTarget + " hit=" + struck + " cost=" + cost)
     EndIf
     If struck
-        LanceHit(struck)
+        LanceHit(struck,available)
     EndIf
     firing = false
     Float remaining = endSound - MMEExtensionsNative.MilkLeakTime()
@@ -2734,7 +2796,7 @@ Bool Function FireLance(Actor enemy = None)
     Return true
 EndFunction
 
-Function LanceHit(Actor target)
+Function LanceHit(Actor target, Float available = -1.0)
     Float now = Utility.GetCurrentRealTime()
     If !firing || shotSession != MMEExtensionsNative.GetMovementSlapSession()
         Return
@@ -2761,7 +2823,9 @@ Function LanceHit(Actor target)
         target.DamageActorValue("Health",damage)
         If target.GetActorValue("Health") < before
             resultCode = 3
-            If options[59] && TryFear(target)
+            If options[64] && PressureReady(available,MMEState.Capacity(owner),options[65]) && TryKnock(target,9)
+                resultCode = 9
+            ElseIf options[59] && TryFear(target)
                 resultCode = 7
             ElseIf options[20]
                 MMEExtensionsNative.SprayImpact(owner,target,options[21],logging)

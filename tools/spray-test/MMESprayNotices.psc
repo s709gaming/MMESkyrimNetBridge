@@ -26,6 +26,8 @@ Int Function Pool(Int resultCode, Bool lance) Global
     EndIf
     If resultCode == 6 || resultCode == 7
         Return resultCode + 3
+    ElseIf resultCode == 8 || resultCode == 9
+        Return resultCode + 4
     EndIf
     Return 0
 EndFunction
@@ -40,7 +42,8 @@ EndFunction
 String Function Show(Actor caster, Actor recipient, Int resultCode, Bool lance, Int cooldown, Bool logging, Int matchChance) Global
     Float now = Utility.GetCurrentRealTime()
     Float ready = StorageUtil.GetFloatValue(None,"MME.Spray.NextNotice")
-    If (now < ready && resultCode != 7) || !caster || !recipient
+    ; Fear, Slip and High Pressure can each replace a normal hit notice.
+    If (now < ready && resultCode < 7) || !caster || !recipient
         Return ""
     EndIf
     Int group = Pool(resultCode,lance)
@@ -54,7 +57,7 @@ String Function Show(Actor caster, Actor recipient, Int resultCode, Bool lance, 
     EndIf
     ready = StorageUtil.GetFloatValue(None,"MME.Spray.NextNotice")
     String reaction
-    If now >= ready || resultCode == 7
+    If now >= ready || resultCode >= 7
         Int pick = Utility.RandomInt(0,4)
         If StorageUtil.GetIntValue(None,"MME.Spray.LastNotice",-1) == group * 5 + pick
             pick = (pick + Utility.RandomInt(1,4)) % 5
@@ -99,6 +102,10 @@ String Function Line(Int group, Int variant, String actorName, String otherName,
         Return MMELocalization.Text("Milk Show in the splash zone!")
     ElseIf group == 10
         Return MMELocalization.Text("Fleeing in fear of milk!")
+    ElseIf group == 12
+        Return MMELocalization.Text("Slipped on the milk! Who forgot the wet floor sign?")
+    ElseIf group == 13
+        Return MMELocalization.Text("Milk Blast sent an enemy flying!")
     ElseIf group == 5
         Return MMELocalization.Text("Milk Aid saved a life! What a pair of heroes!")
     ElseIf group == 2 || group == 6
@@ -209,6 +216,28 @@ String Function Template(Int group, Int variant) Global
             Return MMELocalization.Text("The twins have fired their last drop of milk!")
         EndIf
         Return MMELocalization.Text("Out of milk! Please reload both jugs.")
+    ElseIf group == 12
+        If variant == 0
+            Return MMELocalization.Text("{target} slipped on spilled milk! Somewhere, a Khajiit weeps.")
+        ElseIf variant == 1
+            Return MMELocalization.Text("{target} slipped on the milk and fell head over heels for those curves!")
+        ElseIf variant == 2
+            Return MMELocalization.Text("{target} slipped on the milk! Who forgot the wet floor sign?")
+        ElseIf variant == 3
+            Return MMELocalization.Text("{target} slipped on fresh milk! Today's special is a bruised bottom.")
+        EndIf
+        Return MMELocalization.Text("{target} slipped on the milk! Those jugs are a workplace hazard!")
+    ElseIf group == 13
+        If variant == 0
+            Return MMELocalization.Text("{target} just received a complimentary flight from Whiterun Dairy Airlines!")
+        ElseIf variant == 1
+            Return MMELocalization.Text("{target} underestimated just how much pressure those puppies were under!")
+        ElseIf variant == 2
+            Return MMELocalization.Text("{target} has been forcibly introduced to the concept of airborne dairy!")
+        ElseIf variant == 3
+            Return MMELocalization.Text("{target} always dreamed of being swept off their feet. Close enough!")
+        EndIf
+        Return MMELocalization.Text("{target} just discovered the Fourth Word of Unrelenting Force. MILK!")
     ElseIf group == 8
         If variant == 0
             Return MMELocalization.Text("{caster} downs a bottle. Both barrels are back in business!")

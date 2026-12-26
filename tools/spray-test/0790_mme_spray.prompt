@@ -63,6 +63,8 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 {% endif %}
 {% endif %}
 {% endif %}
+{# A confirmed slip already has its own passive fact. Omit the normal hit cue. #}
+{% if outcome != 8 %}
 {% set caster = get_name(source_id) %}
 {% set casting = npc.UUID == source_id %}
 {% set blocked = not directed and not show and source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) > 0 %}
@@ -145,6 +147,7 @@ You’re watching the Milk Show {{ recipient }} requested from {{ caster }}. Jok
 React with amusement to the spectacle unfolding before you.
 {% endif %}
 Stay in character. Keep it brief and playful. Find a fresh way to make someone chuckle, with innocent words and delightfully naughty implications.
+{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}

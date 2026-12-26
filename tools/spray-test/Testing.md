@@ -116,6 +116,29 @@ payment. Check that Aid works again after the encounter releases the pair.
   short interruption, sustained Spray, Blast, Aid and a requested Milk Show.
   Expect one random clip per cast and a matching stop for each playback ID.
 
+## Slip and High Pressure
+
+- Load a pre-upgrade QA save. Confirm the existing 64 settings are unchanged.
+  Check the shared Milk Spray controls through MCM and MMESpraySettings.Setting.
+- Use a standing hostile bandit on clear, level ground, with room behind them.
+  Compare a Milk Blast at 99% and 100% before cost. Only the full shot should
+  launch at the default threshold. Confirm ordinary damage and cost once in
+  both cases. Repeat with an NPC. A free cast with an empty tank cannot launch
+  at the default threshold. Disable highPressure and repeat at full.
+- Check pressureStrength at 25, 100 and 300 on a clear lane. The default
+  uses force 6. Obstacles, actor movement and terrain affect travel.
+- With fearChance at 0, compare slipChance 0 and 100. Hold Spray for multiple
+  ticks. Only the first damaging hostile contact gets a roll. Confirm the
+  victim falls in place. Another caster must respect the same slipCooldown
+  (default 300 seconds). Repeat at 10 and 0. Immune or recovering targets
+  must not spend the cooldown. Restore the default 1% chance after testing.
+- At 100% fear, a successful High Pressure takes precedence on Blast. A
+  successful fear takes precedence on Spray. Check that no ordinary stagger
+  also hits that victim on the same cast. Try a friendly heal and a Milk Show.
+- With diagnostics on, compare native knock confirmations, HUD pools 12/13
+  and passive SkyrimNet outcomes 8/9. Check the five-second event names both
+  actors, never forces a reply and never repeats the HUD joke as a fact.
+
 ## Group combat
 
 - `combatLimit` defaults to three spells per NPC per fight (1–10). Mix Spray,

@@ -241,6 +241,9 @@ Float Function SprayImpact(Actor caster, Actor target, Int cooldown, Bool trace)
 Int Function SprayFear(Actor caster, Actor target, Int serial, Int chance, Bool trace) Global Native
 ; Cooldown in seconds for all casters, 0 to 600 in steps of 10. Zero removes the wait.
 Int Function SprayFearTimed(Actor caster, Actor target, Int serial, Int chance, Bool trace, Int cooldown) Global Native
+; Kind 8 slips, 9 launches. Use one increasing serial per caster across both spells.
+; 2 requests one PushActorAway. Recheck -1, report 1 once, and stop on 0.
+Int Function SprayKnock(Actor caster, Actor target, Int serial, Int kind, Int chance, Int cooldown, Int strength, Bool trace) Global Native
 Function WatchMilkImpacts(Actor[] maids) Global Native
 ; Zero range places a spray hit at the target. Positive range follows the caster's aim.
 Function PlaceSprayPuddle(Actor target, Float reach, Float lifetime, Bool fx, Bool trace) Global Native

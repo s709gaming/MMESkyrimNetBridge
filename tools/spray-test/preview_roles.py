@@ -124,6 +124,13 @@ for caster, patient, witness in [(player, first, second), (first, second, player
     assert 'surprise' in text and 'wounds' not in text, text
     stale = render(patient, 'hit', caster, patient, hit, template=hit_state(3, ticket=11))
     assert 'surprise' in stale and 'blast' not in stale, stale
+    # The bridge sends only a passive fact. A stale slip cannot mute a later cast.
+    for actor in (caster, patient, witness):
+        assert not render(actor, 'hit', caster, patient, hit, template=hit_state(8))
+        for fact in (f"{whom} slipped on breast milk sprayed by {who} and fell to the ground.",
+                     f"A high-pressure jet of breast milk from {who} knocked {whom} backward."):
+            assert not render(actor, 'mme_spray', caster, patient, dict(description=fact))
+    assert 'surprise' in render(patient, 'hit', caster, patient, hit, template=hit_state(8, ticket=11))
 
 blocked = cue.replace('papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0)', '1')
 for actor, expected in [(player, 'failed cast'), (second, watch_line)]:
@@ -160,4 +167,4 @@ assert not render(patient, 'hit', caster, patient, dict(hit, weapon_id=0))
 assert not render(patient, 'spell_cast', caster, patient, dict(spell_editor_id='Healing'))
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='An ordinary greeting.'))
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='A burst of breast milk from a bottle spills.'))
-print(f'{rendered} SkyrimNet previews passed for three speakers, six outcomes and unrelated events.')
+print(f'{rendered} SkyrimNet previews passed for three speakers, nine outcomes and unrelated events.')
