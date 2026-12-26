@@ -129,6 +129,14 @@ blocked = cue.replace('papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 
 for actor, expected in [(player, 'failed cast'), (second, watch_line)]:
     text = render(actor, 'spell_cast', player, second, dict(spell_editor_id='MMESpraySpell4'), template=blocked)
     assert expected in text and 'Nobody was hit.' in text and second['name'] not in text, text
+# A paid show uses a harmless channel. Only its confirmed splash gets a reply.
+paid = dict(narration=f"Twin jets of milk from {first['name']}'s breasts playfully splash {second['name']} during the paid Milk Show.")
+for actor, role in [(first,'Tease your freshly splashed customer'),
+                    (second,f"Give {first['name']} a cheeky review"), (player,watch_line)]:
+    text = render(actor, 'direct_narration', second, first, paid)
+    check_role(text,role)
+    assert 'medicine' not in text and 'heals' not in text
+assert not render(second,'spell_cast',first,second,dict(spell_editor_id='MMESpraySpell54'))
 # A new blocked press cannot cancel an older queued reply.
 queued = dict(narration=f"Twin jets of milk from {player['name']}'s breasts blast {first['name']}.")
 text = render(first, 'direct_narration', first, player, queued, template=blocked)
@@ -138,4 +146,4 @@ assert not render(patient, 'hit', caster, patient, dict(hit, weapon_id=0))
 assert not render(patient, 'spell_cast', caster, patient, dict(spell_editor_id='Healing'))
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='An ordinary greeting.'))
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='A burst of breast milk from a bottle spills.'))
-print(f'{rendered} SkyrimNet previews passed for three speakers, five outcomes and unrelated events.')
+print(f'{rendered} SkyrimNet previews passed for three speakers, six outcomes and unrelated events.')

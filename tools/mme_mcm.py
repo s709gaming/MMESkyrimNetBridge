@@ -24,6 +24,7 @@ ERRORS = {
     "needs_idles": "The Milk Fullness Idles add-on is missing.",
     "needs_leaks": "Check both Oninus Lactis and the MME Milk Leaks patch.",
     "needs_shout": "The breastfeeding shout and MME Extensions must be available.",
+    "needs_spray": "Enable Milk Spray to choose how often NPC Milk Shows include a splash.",
     "needs_skyrimnet": "SkyrimNet must be running to register this action.",
     "read_only": "Use the in-game menu for this change.",
     "needs_free_slots": "Keep enough slots for all registered Maids.",

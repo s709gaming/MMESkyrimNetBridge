@@ -37,7 +37,7 @@ namespace MME::Spray
         RE::BGSKeyword* mageTarget{};
         RE::BGSKeyword* nearOrder{};
         RE::BGSKeyword* farOrder{};
-        std::array<RE::SpellItem*,3> channels{};
+        std::array<RE::SpellItem*,4> channels{};
         std::atomic_bool* logging{};
         std::mutex gate;
         std::unordered_map<unsigned,float> ready;
@@ -639,7 +639,8 @@ namespace MME::Spray
         logging = &trace;
         channels = { files->LookupForm<RE::SpellItem>(0x804,"MMESprayTest.esp"),
                      files->LookupForm<RE::SpellItem>(0x821,"MMESprayTest.esp"),
-                     files->LookupForm<RE::SpellItem>(0x822,"MMESprayTest.esp") };
+                     files->LookupForm<RE::SpellItem>(0x822,"MMESprayTest.esp"),
+                     files->LookupForm<RE::SpellItem>(0x836,"MMESprayTest.esp") };
         npcLance = files->LookupForm<RE::SpellItem>(0x82A,"MMESprayTest.esp");
         playerLance = files->LookupForm<RE::SpellItem>(0x828,"MMESprayTest.esp");
         if (const auto* defaults = RE::BGSDefaultObjectManager::GetSingleton())

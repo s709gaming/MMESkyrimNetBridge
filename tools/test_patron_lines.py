@@ -33,14 +33,96 @@ def groups(path, callback):
             assert rules == topic[index - index % 5][2]
     return topics.values()
 
-def matches(rules, values):
+def matches(rules, values, alias=None):
     ops = {0: operator.eq, 1: operator.ne, 3: operator.ge}
     for rule in rules:
-        assert rule[8:10] == pack('<H', 74)  # GetGlobalValue
         key = int.from_bytes(rule[12:15], 'little')
-        if not ops[rule[0] >> 5](values[key], unpack_from('<f', rule, 4)[0]):
+        predicate = unpack_from('<H', rule, 8)[0]
+        if predicate == 566:  # GetIsAliasRef
+            assert alias is not None and rule[20:24] == bytes(4)
+            actual = int(alias == key)
+        else:
+            assert predicate == 74  # GetGlobalValue
+            actual = values[key]
+        if not ops[rule[0] >> 5](actual, unpack_from('<f', rule, 4)[0]):
             return False
     return True
+
+requests = [
+    ['FeedAsk', 'FeedReply', 'FeedConfirm'],
+    ['ShowAsk', 'ShowReply', 'ShowConfirm'],
+    ['SexAsk', 'SexReply', 'SexConfirm'],
+    ['SexAsk', 'FreeSexReply', 'SexConfirm'],
+]
+
+def check_requests(path, pools):
+    data = {h[12:16]: list(fields(body)) for sig, h, body in records(path.read_bytes())}
+    def local(id):
+        return pack('<I', 0x02000000 | id)
+    def values(id, field):
+        return [v for name, v in data[id] if name == field]
+
+    for slot in range(4):
+        offer, walk, path_to_maid = (local(start + slot) for start in (0xE10, 0xE20, 0xE24))
+        quest, = values(path_to_maid, b'QNAM')
+        assert values(walk, b'PNAM') == [path_to_maid, quest]
+        assert values(walk, b'ALID')[-1] == pack('<I', 2)
+        assert values(path_to_maid, b'PLDT') == [pack('<III', 8, 1, 120)]
+        assert values(offer, b'PNAM') == [quest]
+        assert values(offer, b'ALID')[2:] == [pack('<I', i) for i in (2, 1, 2)]
+        assert values(offer, b'HTID') == [pack('<I', i) for i in (1, 2, 1)]
+        topics = values(offer, b'DATA')
+        assert len(topics) == 3
+        suffix = ['', 'Second', 'Third', 'Fourth'][slot]
+        for turn, key in enumerate(topics):
+            assert values(key, b'QNAM') == [quest]
+            assert values(key, b'EDID') == [f'MMEExt_PatronRequestLine{turn}{suffix}\0'.encode()]
+
+    package = local(0xE00)
+    assert values(package, b'PKCU') == [pack('<III', 20, 0x3C1C4, 18)]
+    assert values(package, b'PTDA') == [pack('<III', 0, 0x14, 0)]
+    assert values(package, b'QNAM') == [local(0x800)]
+    assert values(package, b'PDTO')[0] == bytes(4) + local(0x901)
+    assert values(local(0x900), b'DNAM') == [pack('<I', 2)]  # blocking
+    assert values(local(0x900), b'SNAM') == [local(0x901)]
+    topics = {group[0][1][b'TPIC']: group for group in groups(path, b'MMEPatronChoiceLine')}
+    assert len(topics) == 6 and sum(map(len, topics.values())) == 145
+    for key in topics:
+        assert values(key, b'BNAM') == [local(0x900)]
+        assert values(key, b'QNAM') == [local(0x800)]
+    def selected(key, state, alias=2):
+        return [(form, info) for form, info, rules in topics[key] if matches(rules, state, alias)]
+    def lines(chosen, decision, expected):
+        assert [i[b'NAM1'] for _, i in chosen] == pools[expected]
+        assert len(set(pools[expected])) == 5
+        for form, info in chosen:
+            assert b'Decision\x03\x01' + pack('<I', decision) in info[b'VMAD']
+            assert b'Fragment_0' in info[b'VMAD']
+            assert bool(info[b'ENAM'][0] & 1) == (decision != 0)
+            assert bool(info[b'ENAM'][0] & 128) == (decision == 0)
+    for service, (ask, reply, confirm) in enumerate(requests):
+        for yes in range(6):
+            for no in range(6):
+                state = {0xE01:yes, 0xE02:no, 0xF90:service}
+                valid = bool(yes and no)
+                assert matches(values(package, b'CTDA'), state, 2) == valid
+                assert not matches(values(package, b'CTDA'), state, 1)
+                assert not selected(local(0x901), state, 1)
+                greeting = selected(local(0x901), state)
+                if not valid:
+                    assert not greeting
+                    continue
+                lines(greeting, 0, ask)
+                links, = {tuple(values(form, b'TCLT')) for form, _ in greeting}
+                accept, decline = links
+                assert all(i[b'TWAT'] == decline for _, i in greeting)
+                for decision, topic, prompts, variant, responses in (
+                    (1, accept, reply, yes, confirm), (2, decline, 'Decline', no, 'DeclineReply')
+                ):
+                    chosen = selected(topic, state)
+                    lines(chosen, decision, responses)
+                    assert {i[b'RNAM'] for _, i in chosen} == {pools[prompts][variant-1]}
+                    assert not selected(topic, state, 1)
 
 def check(root):
     # Compare the shipped lines to their authored pools independently of the builder's routing.
@@ -58,19 +140,22 @@ def check(root):
     for price in (1, 2):
         choices = [info for _, info, rules in manual if matches([r for r in rules if r[12:15] == b'\xd8\x0f\0'], {0xFD8:price})]
         assert len(choices) == len({i[b'NAM1'] for i in choices}) == 5
-        assert [i[b'NAM1'] for i in choices] == pools['FeedRequest']
+        assert [i[b'NAM1'] for i in choices] == pools['ManualLead']
         assert all(b'Fragment_OfferEnd' in i[b'VMAD'] and i[b'ENAM'][0] & 1 for i in choices)
         prompt, = {i[b'RNAM'].rstrip(b'\0') for i in choices}
         assert prompt == b'Are you thirsty? How about a sip from my juicy melons' + (b' for a few septims?' if price == 2 else b'?')
 
-    topics = groups(root/'MME Extensions - Patron Encounters.esp', b'SpokenLine')
-    assert len(topics) == 20 and sum(map(len, topics)) == 380
+    path = root/'MME Extensions - Patron Encounters.esp'
+    check_requests(path, pools)
+    topics = groups(path, b'SpokenLine')
+    assert len(topics) == 32 and sum(map(len, topics)) == 660
     seen = set()
     for topic in topics:
         slot = int.from_bytes(topic[0][2][0][12:15], 'little') % 16
         turn = topic[0][1][b'VMAD'].split(b'Turn\x03\x01')[1][0]
-        assert (slot, turn) not in seen
-        seen.add((slot, turn))
+        patron_first = int.from_bytes(topic[0][1][b'TPIC'][:3], 'little') >= 0xE30
+        assert (slot, turn, patron_first) not in seen
+        seen.add((slot, turn, patron_first))
         for _, info, _ in topic:
             assert int.from_bytes(info[b'ENAM'][:2], 'little') & 512  # Force subtitles
             vm = info[b'VMAD']
@@ -79,11 +164,14 @@ def check(root):
             assert b'Turn\x03\x01' + pack('<I',turn) in vm
             assert b'Fragment_0' in vm and b'Fragment_1' in vm
         for price in range(3):
-            for kind in range(4):
+            for kind in range(5 if turn >= 3 else 4):
                 values = {0xF80+slot:price, 0xF90+slot:kind}
                 chosen = [i[b'NAM1'] for _, i, rules in topic if matches(rules, values)]
                 assert len(chosen) == len(set(chosen)) == 5, (slot, turn, kind, price, chosen)
-                expected = routes[kind][turn]
+                if patron_first:
+                    assert chosen == pools[requests[kind][turn]]
+                    continue
+                expected = routes[kind][turn] if kind < 4 else ['SplashAfter', 'ShowClose'][turn-3]
                 if turn == 0 and price == 1:
                     expected = 'PaidOpening'
                 if turn == 4 and kind == 0 and price:
@@ -95,8 +183,9 @@ def check(root):
                     assert all((b'septims' in line) == (kind == 2) for line in chosen)
                 if turn == 4 and kind == 3:
                     assert all(b'cost extra' not in line and b'charge' not in line for line in chosen)
-    assert seen == {(slot, turn) for slot in range(4) for turn in range(5)}
-    print('PASS: fixed paid/free prompts, 240 scene selections, 380 subtitle bindings')
+    assert seen == {(slot, turn, reverse) for slot in range(4) for reverse in (False, True)
+                    for turn in range(3 if reverse else 5)}
+    print('PASS: 100 ForceGreet choice combinations, 44 inactive combinations, four pairs, 408 scene selections, 660 subtitle bindings')
 
 if __name__ == '__main__':
     check(Path(sys.argv[1]) if len(sys.argv)>1 else ROOT)

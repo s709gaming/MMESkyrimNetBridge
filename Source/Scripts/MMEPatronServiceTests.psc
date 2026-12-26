@@ -3,6 +3,8 @@ Scriptname MMEPatronServiceTests Hidden
 ; Check both sides of each limit without changing inventory or settings.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    Check(checks, MMEPatronOptions.CanChoose(True, 5, 0) && MMEPatronOptions.CanChoose(True, 6, 0), "player offers")
+    Check(checks, !MMEPatronOptions.CanChoose(False, 5, 0) && !MMEPatronOptions.CanChoose(True, 6, 1), "player offers exclude NPCs and relief")
     Check(checks, MMEPatronOptions.CanChoose(False, 3, 0) && !MMEPatronOptions.CanChoose(True, 3, 0), "Work Here")
     Check(checks, !MMEPatronOptions.CanChoose(False, 2, 0) && !MMEPatronOptions.CanChoose(False, 0, 1), "promised feed")
     Check(checks, !MMEPatronOptions.PayNow(50, True) && MMEPatronOptions.PayNow(50, False), "deferred pay")

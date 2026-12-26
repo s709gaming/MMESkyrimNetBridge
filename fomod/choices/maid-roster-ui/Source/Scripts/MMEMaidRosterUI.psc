@@ -621,6 +621,9 @@ Function RefreshRoster()
                         market = MMEMilkCraze.Market(economy, candidate.GetCurrentLocation())
                     EndIf
                     String details = outside + "\"market\":" + market + ",\"kind\":" + MMEMilkCraze.MilkKind(economy, candidate) + ",\"blocked\":\"" + blocked + "\","
+                    If candidate == playerRef
+                        details += "\"playerPatrons\":" + ((JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatrons", 0) == 1) as Int) + ","
+                    EndIf
                     rows += "{" + details + "\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"nearby\":" + (nearby as Int) + ",\"order\":\"" + order + "\",\"status\":\"" + actorStatus + "\"}"
                     rowCount += 1
                 Else
@@ -634,7 +637,8 @@ Function RefreshRoster()
         SnapshotActors = nextActors
         SnapshotStamp = orderStamp
         SnapshotRevision = nextRevision
-        String payload = "{" + markets + "\"session\":\"" + (Generation as String) + "\",\"message\":\"" + Escape(statusMessage) + "\",\"arousalAvailable\":" + arousalAvailableJson + ",\"rows\":[" + rows + "]}"
+        Int patronsEnabled = JsonUtil.GetIntValue(Settings, "enablePatronEncounters", 1)
+        String payload = "{" + markets + "\"patronsEnabled\":" + patronsEnabled + ",\"session\":\"" + (Generation as String) + "\",\"message\":\"" + Escape(statusMessage) + "\",\"arousalAvailable\":" + arousalAvailableJson + ",\"rows\":[" + rows + "]}"
         Magelight.Call(ViewId, "setRoster", payload)
         If measure
             Float elapsed = MMELog.Elapsed(refreshStarted, refreshActive, refreshSession)
@@ -676,6 +680,24 @@ Event OnActionClick(String eventName, String strArg, Float numArg, Form sender)
     EndIf
     Bool isOrder = parts[2] == "follow" || parts[2] == "resume" || parts[2] == "wait" || parts[2] == "work" || parts[2] == "teleport" || parts[2] == "collect" || parts[2] == "collect_all" || parts[2] == "collect_all_milk"
     If isOrder && (SnapshotStamp == "" || SnapshotActors[rowIndex] == Game.GetPlayer())
+        Return
+    EndIf
+    If parts[2] == "offers_on" || parts[2] == "offers_off"
+        Actor customerTarget = Game.GetPlayer()
+        If SnapshotActors[rowIndex] != customerTarget
+            Return
+        EndIf
+        ActionBusy = True
+        String offers = "Off"
+        If parts[2] == "offers_on"
+            offers = "On"
+        EndIf
+        If offers == "Off" || (JsonUtil.GetIntValue(Settings, "enablePatronEncounters", 1) == 1 && MMEExtensionsAPI.IsMilkMaid(customerTarget))
+            String result = MMEMenuCatalog.Request("prostitution.playerPatrons", "set", offers, "Magelight")
+            Trace("patron offers | requested=" + offers + " | result=" + result)
+        EndIf
+        ActionBusy = False
+        RefreshRoster()
         Return
     EndIf
     If !isOrder && parts[2] != "patron" && parts[2] != "drink" && parts[2] != "self" && parts[2] != "mode_auto" && parts[2] != "mode_manual"

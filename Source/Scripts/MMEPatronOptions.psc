@@ -1,8 +1,8 @@
 Scriptname MMEPatronOptions Hidden
 
-; Direct invitations and relief promise a feed. Only Find Patron and Work Here draw a service.
+; Direct feeds and relief keep their promised service.
 Bool Function CanChoose(Bool playerMaid, Int mode, Int relief) Global
-    Return !playerMaid && (mode == 4 || mode == 3) && relief == 0
+    Return relief == 0 && ((!playerMaid && (mode == 4 || mode == 3)) || (playerMaid && (mode == 5 || mode == 6)))
 EndFunction
 
 Bool Function Ready(Actor maid, String kind, Bool working) Global
@@ -66,6 +66,18 @@ String Function DrawService(Actor maid, Bool working, String backend, Bool allow
         Return "sex"
     EndIf
     Return ""
+EndFunction
+
+; The optional Milk Magic build supplies the timed paid performance.
+Bool Function StartSplash(Actor maid, Actor patron, Int ticket) Global
+    Return False
+EndFunction
+
+Int Function SplashState(Actor maid, Actor patron, Int ticket) Global
+    Return -1
+EndFunction
+
+Function StopSplash(Actor maid, Int ticket) Global
 EndFunction
 
 Bool Function SetWeight(String file, String field, Int number) Global

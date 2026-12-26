@@ -192,4 +192,30 @@ assert.equal(giveMilkButton.textContent,'🥛');
 assert(!elements.rows.children[1].children[2].firstChild.children.some(x=>x.firstChild['aria-label']==='Find a Patron'));
 patronButton.listeners.click();assert.deepEqual(calls.pop(),['action','90|90:0|patron']);
 patronButton.listeners.click();assert(!calls.some(x=>x[0]==='action'));
-console.log('PASS: NPC patron button and absence of player patron button, exact selected-Maid tokens and duplicate-click guard');
+assert.equal(elements.rows.children[1].children[2].firstChild.children.length,3,'legacy player payload');
+for(const enabled of [0,1]){
+ window.setRoster({session:'91',rows:[{player:1,name:'Player',token:'91:0',playerPatrons:enabled,available:0},{player:0,name:'Maid',token:'91:1',playerPatrons:enabled,available:1}]});
+ const [npc,player]=elements.rows.children.map(row=>row.children[2].firstChild.children);
+ assert.equal(npc.length,4);assert.equal(npc[3].firstChild['aria-label'],'Find a Patron');
+ assert.equal(player.length,4);
+ const toggle=player[3].firstChild;
+ assert.equal(toggle['aria-label'],'Patrons Approach Me');assert.equal(toggle.textContent,'\u{1f48b}');
+ assert.equal(toggle['aria-pressed'],String(Boolean(enabled)));assert(!toggle.disabled);
+ assert(toggle.className.includes(enabled?'mode-auto':'mode-manual'));
+ toggle.listeners.focus();assert(elements.tooltip.textContent.includes(enabled?'stop new offers':'ask for your services'));toggle.listeners.blur();
+ toggle.listeners.click();assert.deepEqual(calls.pop(),['action','91|91:0|offers_'+(enabled?'off':'on')]);
+ toggle.listeners.click();assert(!calls.some(x=>x[0]==='action'));
+}
+window.setRoster({session:'92',patronsEnabled:0,rows:[{player:1,name:'Player',token:'92:0',playerPatrons:1,available:1},{player:0,name:'Maid',token:'92:1',available:1}]});
+for(const row of elements.rows.children){
+ const slot=row.children[2].firstChild.children[3];
+ assert(slot.firstChild.disabled);slot.listeners.focus();
+ assert(elements.tooltip.textContent.includes('Allow Milk Maids to Find Patrons'));slot.listeners.blur();
+ slot.firstChild.listeners.click();assert(!calls.some(x=>x[0]==='action'));
+}
+window.setRoster({session:'93',patronsEnabled:1,rows:[{player:1,name:'Player',token:'93:0',playerPatrons:1,canOfferMilk:0}]});
+const dryPlayerToggle=elements.rows.children[0].children[2].firstChild.children[3].firstChild;
+assert(!dryPlayerToggle.disabled);dryPlayerToggle.listeners.focus();
+assert(elements.tooltip.textContent.includes('need more milk'));dryPlayerToggle.listeners.blur();
+dryPlayerToggle.listeners.click();assert.deepEqual(calls.pop(),['action','93|93:0|offers_off']);
+console.log('PASS: NPC patron search, player offer toggle, selected-Maid tokens and duplicate-click guard');

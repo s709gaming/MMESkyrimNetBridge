@@ -15,6 +15,11 @@ Float last
 Float power
 Float healPower
 Bool playful
+Int showTicket
+Int lastShowCustomer
+Int lastShowSession
+Float showReplyUntil
+Bool confirmedSplash
 Spell bolt
 String previousRight
 Bool movedRight
@@ -181,7 +186,7 @@ EndFunction
 
 ; A peaceful Maid shares her player's encounter without entering combat herself.
 Function CheckFight()
-    If !owner || owner == Game.GetPlayer() || switching
+    If showTicket || !owner || owner == Game.GetPlayer() || switching
         Return
     EndIf
     ; Holding the casting pose briefly removes the caster from Skyrim's combat list.
@@ -545,10 +550,51 @@ Bool Function CanStart()
     Return FreeToHelp() && PO3_SKSEFunctions.GetActorState(owner) == 0 && owner.HasSpell(spray) && owner.HasNode("BreastMagic L") && !owner.GetAnimationVariableBool("IsCastingRight") && !owner.GetAnimationVariableBool("IsCastingLeft") && JsonUtil.GetIntValue("/MMEAlerts/Settings","enableMMEExtensions",1) == 1 && MMEExtensionsAPI.IsMilkMaid(owner)
 EndFunction
 
+Bool Function Initialized()
+    Return owner && spray && pose && casts
+EndFunction
+
+Bool Function Perform(Actor patron, Int ticket)
+    If !Initialized() || !CanStart() || ticket <= 0 || showTicket || pending || inFight || sillyFight || ending
+        Return false
+    EndIf
+    If MMEPatronOptions.SplashState(owner,patron,ticket) != 0 || ordering || assisting || changing || active
+        Return false
+    EndIf
+    ordering = true
+    showTicket = ticket
+    ReadOptions(false)
+    Bool started = StartStream(patron,false,true,true,ticket)
+    If !started
+        showTicket = 0
+        Dress()
+    EndIf
+    ordering = false
+    Return started
+EndFunction
+
+Function AbortShow(Int ticket)
+    If ticket > 0 && ticket == showTicket
+        CancelSpray()
+        showTicket = 0
+        Dress()
+    EndIf
+EndFunction
+
 ; A voice request never substitutes a different actor.
 Bool Function RequestCast(Actor target, Int kindCode)
     If !target || kindCode < 1 || kindCode > 4 || !CanStart()
         Return false
+    EndIf
+    ; A delayed voice reply can repeat the performance after the pair is released.
+    If kindCode == 4
+        If MMEExtensionsNative.PatronReserved(owner) || MMEExtensionsNative.PatronReserved(target)
+            Return false
+        EndIf
+        If lastShowCustomer == target.GetFormID() && lastShowSession == MMEExtensionsNative.GetMovementSlapSession() && MMEExtensionsNative.MilkLeakTime() < showReplyUntil
+            MMELog.MasterDiagnostic("[Milk Show] skipped duplicate spray for " + target)
+            Return false
+        EndIf
     EndIf
     ordering = true
     CheckFight()
@@ -606,14 +652,18 @@ Bool Function Recharge(Form bottle)
     Return true
 EndFunction
 
-Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = false)
+Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = false, Int performance = 0)
     Bool underOrders = mageOrders
     If !target || switching || active || changing || assisting || firing || (ordering && !asked)
         Return false
     EndIf
     Float now = MMEExtensionsNative.MilkLeakTime()
     Float reach = options[1] * 7.68
-    If heal
+    If performance
+        If showTicket != performance || !ReadyForShow(target)
+            Return false
+        EndIf
+    ElseIf heal
         If (!sillyFight && (now < nextHeal || !MMESprayRoster.CanHeal(owner))) || (support && !MMESprayRoster.CanHeal(owner)) || !MMESprayAssist.Wounded(owner,target,reach)
             Return false
         EndIf
@@ -639,7 +689,7 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
     EndIf
     Bool voiceAid = asked && heal
     Form bottle
-    If !sillyFight
+    If !performance && !sillyFight
         If options[4] && owner.GetActorValue("Stamina") < options[4]
             Return false
         EndIf
@@ -650,7 +700,7 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
             EndIf
         EndIf
     EndIf
-    If active || assisting || changing || firing || !Allowed(bottle != None,!heal && !splash)
+    If active || assisting || changing || firing || (!performance && !Allowed(bottle != None,!heal && !splash))
         Return false
     EndIf
     If switching || underOrders != mageOrders
@@ -720,7 +770,11 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
     owner.SetAngle(0,0,owner.GetAngleZ() + owner.GetHeadingAngle(target))
     MMELog.MasterDiagnostic("[Milk Spray] assist actor=" + owner + " target=" + target + " healing=" + heal + " combat=" + battleCast)
     If !active && !changing && assisting && aim
-        BeginFlow(voiceAid,bottle)
+        If performance
+            BeginShow(performance)
+        Else
+            BeginFlow(voiceAid,bottle)
+        EndIf
     EndIf
     If !active && !changing && assisting && aim
         MMELog.MasterDiagnostic("[Milk Spray] cast declined actor=" + owner + " ready=" + (owner.GetEquippedSpell(1)==spray) + " target=" + target)
@@ -747,15 +801,21 @@ Function ReturnHands()
     EndIf
     battleCast = false
     If owner && !owner.IsDeleted()
+        Bool canReset = !showTicket || (!owner.GetCurrentScene() && MMEAnimationSafety.GetResetBlockReason(owner,MMEState.Milk(),"MilkShow." + showTicket) == "")
         If helperPose
             owner.RemoveFromFaction(helperPose)
         EndIf
-        If helperPose && !owner.IsDead() && PO3_SKSEFunctions.GetActorKnockState(owner) == 0 && !owner.GetAnimationVariableBool("IsStaggering") && PO3_SKSEFunctions.GetActorState(owner) == 6
+        If canReset && helperPose && !owner.IsDead() && PO3_SKSEFunctions.GetActorKnockState(owner) == 0 && !owner.GetAnimationVariableBool("IsStaggering") && PO3_SKSEFunctions.GetActorState(owner) == 6
             Debug.SendAnimationEvent(owner,"IdleForceDefaultState")
         EndIf
         helperPose = None
-        owner.ClearLookAt()
+        If canReset
+            owner.ClearLookAt()
+        EndIf
         Bool keep = sillyFight && !support && !switching && (owner.IsInCombat() || regroupUntil > MMEExtensionsNative.MilkLeakTime())
+        If showTicket && rightGear == spray && leftGear == spray
+            keep = true
+        EndIf
         If !keep
             ResetPose()
             If owner.GetEquippedSpell(1) == spray
@@ -768,7 +828,7 @@ Function ReturnHands()
         If !keep && leftGear != spray
             MMESprayAssist.ReturnItem(owner,leftGear,leftID,0)
         EndIf
-        If !keep && !wasDrawn && !owner.IsInCombat() && owner.GetEquippedObject(1) == rightGear
+        If canReset && !keep && !wasDrawn && !owner.IsInCombat() && owner.GetEquippedObject(1) == rightGear
             owner.SheatheWeapon()
         EndIf
         If holding && PO3_SKSEFunctions.GetActorState(owner) == 6
@@ -837,6 +897,9 @@ EndFunction
 
 Event OnDying(Actor killer)
     ending = true
+    If showTicket
+        CancelSpray()
+    EndIf
     ChangeMode(false)
     Dress()
 EndEvent
@@ -868,7 +931,9 @@ Event OnEffectStart(Actor target, Actor caster)
             graceSession = StorageUtil.GetIntValue(owner,"MMESpray.GraceSession",-1)
             RemainingGrace()
         EndIf
-        If owner.IsInCombat() || Game.GetPlayer().IsInCombat()
+        If StorageUtil.GetIntValue(owner,"MMESpray.BorrowedControl")
+            Return
+        ElseIf owner.IsInCombat() || Game.GetPlayer().IsInCombat()
             Consider(new Actor[1])
         ElseIf graceUntil <= 0
             ClearBudget()
@@ -1263,7 +1328,7 @@ Event OnControlUp(String control, Float held)
 EndEvent
 
 Event OnSpellCast(Form item)
-    If switching || !owner
+    If showTicket || switching || !owner
         Return
     EndIf
     If mageOrders && !assisting && (item == spray || item == bolt)
@@ -1402,35 +1467,11 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         If mending
             channel = Game.GetFormFromFile(0x822,"MMESprayTest.esp") as Spell
         EndIf
-        ; Removing the body piece can restart the animation graph.
-        ; Start the marked idle only after dressing changes have settled.
-        helperPose = Game.GetFormFromFile(0x824,"MMESprayTest.esp") as Faction
-        If !helperPose
+        If !LaunchDirected(session,buying)
             Dress()
             changing = false
             Return
         EndIf
-        owner.AddToFaction(helperPose)
-        Debug.SendAnimationEvent(owner,"IdleStaticPoseBStart")
-        Utility.Wait(0.38)
-        ; A patient can move behind cover or recover during the wind-up.
-        If !aim || !assisting || !moved || session != MMEExtensionsNative.GetMovementSlapSession() || !FreeToHelp() || PO3_SKSEFunctions.GetActorState(owner) != 6 || !ReadyToCast(buying)
-            Dress()
-            changing = false
-            Return
-        EndIf
-        If MMESprayAssist.Probe(owner,aim,options[1]*7.68,logging) != aim || !aim || !assisting
-            checkCover = true
-            MMELog.MasterDiagnostic("[Milk Magic] path blocked actor=" + owner + " target=" + aim)
-            Dress()
-            changing = false
-            Return
-        EndIf
-        If channel && assisting && aim
-            ; Use the redirected left casting node, including the first frame.
-            PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)
-        EndIf
-        firstJet = MMEExtensionsNative.MilkLeakTime()
         sampling = logging && owner.GetParentCell() == Game.GetForm(0x32ae7)
     EndIf
     If !channel || !PO3_SKSEFunctions.IsCasting(owner, channel)
@@ -1541,6 +1582,31 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     EndIf
 EndFunction
 
+; Equipping armor can restart the graph. Pose only after wardrobe changes settle.
+Bool Function LaunchDirected(Int session, Bool buying)
+    helperPose = Game.GetFormFromFile(0x824,"MMESprayTest.esp") as Faction
+    If !channel || !helperPose
+        Return false
+    EndIf
+    owner.AddToFaction(helperPose)
+    Debug.SendAnimationEvent(owner,"IdleStaticPoseBStart")
+    Utility.Wait(0.38)
+    If !aim || !assisting || !moved || session != MMEExtensionsNative.GetMovementSlapSession() || (!showTicket && !FreeToHelp()) || PO3_SKSEFunctions.GetActorState(owner) != 6 || !ReadyToCast(buying)
+        Return false
+    EndIf
+    If MMESprayAssist.Probe(owner,aim,options[1]*7.68,logging) != aim || !aim || !assisting
+        If !showTicket
+            checkCover = true
+        EndIf
+        MMELog.MasterDiagnostic("[Milk Magic] path blocked actor=" + owner + " target=" + aim)
+        Return false
+    EndIf
+    ; Use the redirected left casting node, including the first frame.
+    PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)
+    firstJet = MMEExtensionsNative.MilkLeakTime()
+    Return true
+EndFunction
+
 Function StartAttackDelay(Bool lance)
     Int index = 50
     If lance
@@ -1556,7 +1622,136 @@ Function StartAttackDelay(Bool lance)
     EndIf
 EndFunction
 
+Bool Function ReadyForShow(Actor patron)
+    If !showTicket || ending || !patron || Game.GetPlayer().IsInCombat() || MMEExtensionsNative.PatronPairFacts(owner,patron) != 1
+        Return false
+    EndIf
+    ; PairFacts already checked both actors' health, posture, cells and scenes.
+    If owner.IsBleedingOut() || owner.IsInKillMove() || owner.IsInDialogueWithPlayer() || owner.GetAnimationVariableBool("IsStaggering") || PO3_SKSEFunctions.GetActorKnockState(owner) != 0
+        Return false
+    EndIf
+    If owner.GetDistance(patron) > options[1]*7.68 || patron.IsBleedingOut() || patron.IsInKillMove() || patron.IsInDialogueWithPlayer()
+        Return false
+    EndIf
+    String role = MMEAnimationSafety.GetOwner(patron)
+    Return (role == "MilkShow." + showTicket || role == "PatronEncounter." + showTicket) && MMEAnimationSafety.Owns(owner,"MilkShow." + showTicket)
+EndFunction
+
+; Share the pose, armor policy and sound. The harmless channel never enters Spend.
+Function BeginShow(Int ticket)
+    If ticket != showTicket || !moved || owner.GetEquippedSpell(1) != spray || owner.GetEquippedSpell(0) != spray
+        Return
+    EndIf
+    changing = true
+    castStart = Utility.GetCurrentRealTime()
+    castSession = MMEExtensionsNative.GetMovementSlapSession()
+    logging = JsonUtil.GetIntValue("/MMEAlerts/Settings","enablePapyrusTrace",0) == 1
+    channel = Game.GetFormFromFile(0x836,"MMESprayTest.esp") as Spell
+    If !PrepareBody() || !LaunchDirected(castSession,false) || !PO3_SKSEFunctions.IsCasting(owner,channel)
+        changing = false
+        Return
+    EndIf
+    If ticket != showTicket || !assisting || !aim
+        owner.InterruptCast()
+        changing = false
+        Return
+    EndIf
+    confirmedSplash = false
+    deadline = firstJet + 10.0
+    active = true
+    aim.SetLookAt(owner)
+    MMEExtensionsNative.TrackSpray(owner,channel,logging)
+    StartLoop()
+    changing = false
+    StorageUtil.SetIntValue(owner,"MMESpray.ShowState",1)
+    MMELog.MasterDiagnostic("[Milk Show] start actor=" + owner + " patron=" + aim + " ticket=" + ticket + " setup=" + (Utility.GetCurrentRealTime() - castStart))
+    QueueShow()
+EndFunction
+
+Function QueueShow()
+    If active && showTicket
+        Float remaining = deadline - MMEExtensionsNative.MilkLeakTime()
+        If remaining <= 0.0
+            StopFlow(false,true)
+        Else
+            RegisterForSingleUpdate(Min(0.5,remaining))
+        EndIf
+    EndIf
+EndFunction
+
+Bool Function HoldingShow(Actor patron)
+    Return holding && moved && ReadyForShow(patron) && PO3_SKSEFunctions.GetActorState(owner) == 6
+EndFunction
+
+Function UpdateShow()
+    ; Stop the jet on the deadline. Both actors remain held for the last ray.
+    If MMEExtensionsNative.MilkLeakTime() >= deadline
+        StopFlow(false,true)
+        Return
+    EndIf
+    Int ticket = showTicket
+    Actor patron = aim
+    If !HoldingShow(patron) || !PO3_SKSEFunctions.IsCasting(owner,channel)
+        StopFlow()
+        Return
+    EndIf
+    If !confirmedSplash
+        confirmedSplash = MMESprayAssist.Probe(owner,patron,options[1]*7.68,logging) == patron
+    EndIf
+    If !active || showTicket != ticket
+        Return
+    EndIf
+    If !confirmedSplash
+        StopFlow()
+    Else
+        QueueShow()
+    EndIf
+EndFunction
+
+Function FinishShow(Bool complete, Float stoppedAt)
+    Int ticket = showTicket
+    Actor patron = aim
+    Float duration = stoppedAt - firstJet
+    If patron
+        lastShowCustomer = patron.GetFormID()
+        lastShowSession = castSession
+        showReplyUntil = stoppedAt + 45.0
+    EndIf
+    UnregisterForUpdate()
+    If complete && confirmedSplash
+        complete = HoldingShow(patron) && MMESprayAssist.Probe(owner,patron,options[1]*7.68,logging) == patron
+    EndIf
+    MMEExtensionsNative.TrackSpray(owner,None,logging)
+    If patron && patron.Is3DLoaded() && !patron.GetCurrentScene() && (MMEAnimationSafety.Owns(patron,"MilkShow." + ticket) || MMEAnimationSafety.Owns(patron,"PatronEncounter." + ticket))
+        patron.ClearLookAt()
+    EndIf
+    ReturnHands()
+    Dress()
+    showTicket = 0
+    changing = false
+    If MMEPatronOptions.SplashState(owner,patron,ticket) != 1
+        Return
+    EndIf
+    Int result = -2
+    If complete && confirmedSplash && MMEExtensionsAPI.IsMilkMaid(owner) && MME_Storage.getMilkCurrent(owner) >= 1.0
+        MME_Storage.changeMilkCurrent(owner,-1.0,false)
+        result = 2
+        If Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) == 1
+            Float now = Utility.GetCurrentRealTime()
+            Bool speak = options[15] && now >= narrateAt && ClaimVoice(now)
+            MMEAlertsSkyrimNet.SprayOutcome(owner,patron,1,speak,4)
+        EndIf
+    EndIf
+    MMELog.MasterDiagnostic("[Milk Show] end actor=" + owner + " patron=" + patron + " ticket=" + ticket + " result=" + result + " seconds=" + duration + " cleanup=" + (MMEExtensionsNative.MilkLeakTime() - stoppedAt))
+    If MMEPatronOptions.SplashState(owner,patron,ticket) == 1
+        StorageUtil.SetIntValue(owner,"MMESpray.ShowState",result)
+    EndIf
+EndFunction
+
 Bool Function ReadyToCast(Bool buying)
+    If showTicket
+        Return ReadyForShow(aim)
+    EndIf
     Float reach = options[1] * 7.68
     If !Allowed(buying,!mending && !playful) || (sillyFight && !battleCast && !owner.IsInCombat() && !(support && Game.GetPlayer().IsInCombat()))
         Return false
@@ -1771,6 +1966,16 @@ Function ConfirmRescue()
 EndFunction
 
 Event OnUpdate()
+    If showTicket
+        If active
+            If castSession != MMEExtensionsNative.GetMovementSlapSession()
+                CancelSpray()
+            Else
+                UpdateShow()
+            EndIf
+        EndIf
+        Return
+    EndIf
     If pending && !active
         ; The package can start a new stream while the previous outfit or
         ; aid check finishes. Adopt it on this turn without recasting.
@@ -1866,7 +2071,7 @@ Function PlacePatch(Actor who, Float reach, Float now)
     MMEExtensionsNative.PlaceSprayPuddle(who, reach, patchLife, fxPatch, logging)
 EndFunction
 
-Function StopFlow(Bool allowAid = false)
+Function StopFlow(Bool allowAid = false, Bool showDone = false)
     If !active
         Return
     EndIf
@@ -1876,6 +2081,12 @@ Function StopFlow(Bool allowAid = false)
     active = false
     If assisting && channel && PO3_SKSEFunctions.IsCasting(owner,channel)
         owner.InterruptCast()
+    Else
+        showDone = false
+    EndIf
+    Float stoppedAt
+    If showTicket
+        stoppedAt = MMEExtensionsNative.MilkLeakTime()
     EndIf
     paid = false
     changing = true
@@ -1890,6 +2101,10 @@ Function StopFlow(Bool allowAid = false)
         EndIf
     EndIf
     previousHit = None
+    If showTicket
+        FinishShow(showDone && current,stoppedAt)
+        Return
+    EndIf
     If current
         AwardXP()
     Else

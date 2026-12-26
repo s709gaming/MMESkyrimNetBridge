@@ -27,6 +27,11 @@ Int AgreedPay
 Int AgreedBonus
 Bool Settled
 Int SlotIndex
+Bool PatronFirst
+Bool VisitorOffer
+Bool Splash
+Package Greet
+Int Decision
 
 Int Function SlotNumber()
     If PrivateBackend
@@ -44,6 +49,9 @@ Bool Function StillEligible()
         Return False
     EndIf
     If !MMEPatronOptions.Ready(Maid, ServiceKind, WorkVisit) || !MMEExtensionsAPI.IsMilkMaid(Maid)
+        Return False
+    EndIf
+    If VisitorOffer && !MMEPatronInvitation.Visitor(Patron)
         Return False
     EndIf
     If !MMEPatronService.AllowMaidCustomers() && MMEExtensionsAPI.IsMilkMaid(Patron)
@@ -147,7 +155,7 @@ Int Function TryPair(Actor source, Actor receiver, Int mode, Int episode, Int se
     If ticket == -1
         Return -1
     ElseIf ticket <= 0
-        If episode > 0 || mode == 3
+        If episode > 0 || mode == 3 || mode == 6
             Return 0
         EndIf
         Return Reject("pair unavailable", MMELocalization.Text("A patron offer is already in progress."))
@@ -155,7 +163,7 @@ Int Function TryPair(Actor source, Actor receiver, Int mode, Int episode, Int se
     PairTicket = ticket
     TicketEpoch = session
     RequestBusy = True
-    QuietRequest = mode == 3
+    QuietRequest = mode == 3 || mode == 6
     Int result = RequestInternal(source, receiver, mode, episode, session)
     QuietRequest = False
     If PairTicket == ticket && TicketEpoch == session
@@ -205,6 +213,102 @@ Bool PlayerSource = False
 Bool PlayerReceives = False
 Bool DirectDialogue = False
 Scene Property PlayerReceiveScene Auto
+Function InvitePlayerCustomer(Actor customer)
+    QueueDialoguePair(Game.GetPlayer(), customer)
+EndFunction
+
+Int Function TryVisitor()
+    If !CanQueueDialogue() || !Enabled() || SlotNumber() != 0 || !MMEPatronInvitation.Enabled()
+        Return 0
+    EndIf
+    Int roll = Utility.RandomInt(1, 100)
+    Trace("visitor check | roll=" + roll)
+    If roll > JsonUtil.GetIntValue(Settings, "playerPatronChance", 50)
+        Return 0
+    EndIf
+    Actor player = Game.GetPlayer()
+    If !MMEPatronInvitation.Available(player)
+        Return 0
+    EndIf
+    Return Request(player, None, 6)
+EndFunction
+
+Int Function BeginInvitation(Actor customer)
+    Patron = customer
+    DirectDialogue = True
+    Phase = "inviting"
+    Decision = -1
+    ActiveTurn = -1
+    FeedRequest = 0
+    If (VisitorOffer && (!MMEPatronInvitation.Available(Maid) || !MMEPatronInvitation.Visitor(Patron))) || UI.IsMenuOpen("Dialogue Menu")
+        Finish(False, "player unavailable before greeting")
+        Return 0
+    EndIf
+    RegisterPairVoices(Maid, Patron)
+    MaidAlias.ForceRefTo(Maid)
+    PatronAlias.ForceRefTo(Patron)
+    Deadline = Utility.GetCurrentRealTime() + 25.0
+    Greet = MMEPatronInvitation.Prepare(Patron)
+    If !Greet
+        Finish(False, "greeting unavailable")
+        Return 0
+    EndIf
+    Trace("invitation | patron=" + Patron + " | visitor=" + VisitorOffer + " | service=" + ServiceKind + " | seconds=" + (Utility.GetCurrentRealTime() - RequestedAt))
+    ScheduleEncounterUpdate()
+    Return Current
+EndFunction
+
+; INFO fragments record the choice. Only the update after goodbye may start a service.
+Function PlayerChoice(Actor speaker, Int choice)
+    If Phase != "inviting" || speaker != Patron || !speaker || Epoch != MMEExtensionsNative.GetMovementSlapSession() || Decision > 0 || Decision == choice
+        Return
+    EndIf
+    If choice >= 0 && choice <= 2
+        Decision = choice
+        Deadline = Utility.GetCurrentRealTime() + 45.0
+        If choice == 0 && Greet
+            ActorUtil.RemovePackageOverride(speaker, Greet)
+        EndIf
+        Trace("player choice | decision=" + Decision + " | seconds=" + (Utility.GetCurrentRealTime() - RequestedAt))
+    EndIf
+EndFunction
+
+Function CheckInvitation()
+    Bool talking = Patron.IsInDialogueWithPlayer()
+    Int pair = MMEExtensionsNative.PatronPairFacts(Maid, Patron)
+    ; A seated visitor may stand up on the way to the player.
+    If CancelRequested || (pair != 1 && pair != 33) || (VisitorOffer && !MMEPatronInvitation.Enabled()) || (!VisitorOffer && !Enabled())
+        Finish(False, "invitation interrupted")
+    ElseIf UI.IsMenuOpen("Dialogue Menu")
+        ; Skyrim clears the speaker before closing the menu during goodbye.
+        Actor listener = Game.GetDialogueTarget() as Actor
+        If listener && listener != Patron
+            Finish(False, "another conversation started")
+        EndIf
+    ElseIf Decision == 2 || (Decision == 0 && !talking)
+        Finish(False, "offer declined")
+    ElseIf Utility.GetCurrentRealTime() > Deadline || Maid.GetDistance(Patron) > 1500.0
+        Finish(False, "greeting expired")
+    ElseIf Decision == 1 && !talking
+        MMEPatronInvitation.Release(Patron, Greet)
+        Greet = None
+        If ClickReleaseBlock(Maid, Patron, Epoch) != "" || (ServiceKind == "sex" && !MMEPatronOptions.Ready(Maid, "feed", False))
+            Finish(False, "pair changed after acceptance")
+            Return
+        EndIf
+        If !PreparePair(Patron, True)
+            Return
+        EndIf
+        ExpectedTurn = 3
+        LastLineAt = Utility.GetCurrentRealTime()
+        Phase = "clicked_closing"
+        Trace("offer accepted | preparing " + ServiceKind)
+    EndIf
+    If Busy()
+        ScheduleEncounterUpdate()
+    EndIf
+EndFunction
+
 Function QueueDialoguePair(Actor source, Actor receiver)
     Quest ownerQuest = Self
     MMEPatronDialogue dialogue = ownerQuest as MMEPatronDialogue
@@ -252,6 +356,10 @@ Function Trace(String detail)
     If !MMELog.IsDiagnosticEnabled()
         Return
     EndIf
+    If !Maid && !Busy()
+        Debug.Trace("[MME Patron Encounter] slot=" + SlotNumber() + " | " + detail)
+        Return
+    EndIf
     Debug.Trace("[MME Patron Encounter] id=" + Current + " | state=" + Phase + " | maid=" + Maid + " | patron=" + Patron + " | " + detail)
 EndFunction
 Function Alarm(String reason)
@@ -264,7 +372,7 @@ Bool Function Enabled()
     Return MMEAlertsController.IsExtensionsEnabled() && JsonUtil.GetIntValue(Settings, "enablePatronEncounters", 1) == 1
 EndFunction
 Bool Function Busy()
-    Return Phase == "clicked_closing" || Phase == "preparing" || Phase == "retrying" || Phase == "ready_offer" || Phase == "approaching" || Phase == "settling_offer" || Phase == "opening_offer" || Phase == "offering" || Phase == "starting" || Phase == "feeding" || Phase == "aftermath"
+    Return Phase == "inviting" || Phase == "clicked_closing" || Phase == "preparing" || Phase == "retrying" || Phase == "ready_offer" || Phase == "approaching" || Phase == "settling_offer" || Phase == "opening_offer" || Phase == "offering" || Phase == "starting" || Phase == "feeding" || Phase == "aftermath"
 EndFunction
 MMEDebug Function FeedingService()
     If PrivateBackend != None
@@ -499,6 +607,10 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
         If !host || !host.CanDispatchWork(source, autoClientEpoch)
             Return 0
         EndIf
+    ElseIf mode == 5 || mode == 6
+        If SlotNumber() != 0 || source != Game.GetPlayer() || (mode == 5 && !explicitPatron) || (mode == 6 && explicitPatron)
+            Return 0
+        EndIf
     ElseIf mode != 0 && mode != 2 && mode != 4
         Trace("skip | unsupported dialogue mode=" + mode)
         Return 0
@@ -526,12 +638,12 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     Actor playerActor = Game.GetPlayer()
     Bool playerOffer = source == playerActor
     Bool playerReceive = mode == 2 && explicitPatron == playerActor
-    If mode == 2 && (explicitPatron == None || source == explicitPatron || source.GetParentCell() != explicitPatron.GetParentCell() || ((playerOffer || playerReceive) && !DialoguePairInRange(source, explicitPatron)))
+    If (mode == 2 || mode == 5) && (explicitPatron == None || source == explicitPatron || source.GetParentCell() != explicitPatron.GetParentCell() || ((playerOffer || playerReceive) && !DialoguePairInRange(source, explicitPatron)))
         Return Reject("dialogue pair no longer in range", MMELocalization.Text("This Milk Maid is unavailable right now."))
     EndIf
     String selectedService = "feed"
     Bool chooseService = MMEPatronOptions.CanChoose(playerOffer, mode, autoClientEpisode)
-    If !chooseService && !MMEPatronOptions.Ready(source, selectedService, False)
+    If (!chooseService || playerOffer) && !MMEPatronOptions.Ready(source, selectedService, False)
         Return Reject("below minimum fullness", MMELocalization.Text("Not enough milk for a patron yet."))
     EndIf
     Int price = MMEPatronService.BasePay(playerOffer)
@@ -631,22 +743,22 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     PreferredSex = -1
     StrictSex = False
-    If !explicitPatron && (mode == 3 || mode == 4)
+    If !explicitPatron && (mode == 3 || mode == 4 || mode == 6)
         Int chance = JsonUtil.GetIntValue(Settings, "patronMaleChance", 75)
         PreferredSex = (Utility.RandomInt(1, 100) > chance) as Int
         StrictSex = chance <= 0 || chance >= 100
     EndIf
     Actor chosen = explicitPatron
-    Bool invitedMaidAllowed = MMEPatronService.AllowMaidCustomers()
+    Bool invitedMaidAllowed = mode != 6 && MMEPatronService.AllowMaidCustomers()
     Bool accepted = False
     If chosen == None
         Form[] roles = GetElsiePatronExclusions()
-        chosen = SearchPatrons(source, None, milk, roles)
+        chosen = SearchPatrons(source, None, milk, roles, mode == 6)
         accepted = ClaimCustomer(ticket, session, chosen, source, milk, roles, invitedMaidAllowed)
         ; A second search may have reached the same customer first. Retry just once.
         If !accepted && chosen && ticket == PairTicket && MMEExtensionsNative.PatronReserved(chosen, ticket)
             Trace("customer claimed elsewhere | searching once more")
-            chosen = SearchPatrons(source, chosen, milk, roles)
+            chosen = SearchPatrons(source, chosen, milk, roles, mode == 6)
             accepted = ClaimCustomer(ticket, session, chosen, source, milk, roles, invitedMaidAllowed)
         EndIf
     ElseIf playerReceive
@@ -701,6 +813,8 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     EndIf
     Trace("service selected | kind=" + selectedService)
     ServiceKind = selectedService
+    VisitorOffer = mode == 6
+    PatronFirst = !playerOffer && chooseService && Utility.RandomInt(1, 100) <= JsonUtil.GetIntValue(Settings, "patronInitiates", 50)
     If clickEpoch < 0
         OpeningPose = MMEPatronPoses.Opening()
     EndIf
@@ -746,6 +860,9 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     Owner = "PatronEncounter." + Current
     Failure = ""
     ExpectedTurn = 0
+    If playerOffer && chooseService
+        Return BeginInvitation(chosen)
+    EndIf
     If PlayerSource || PlayerReceives
         If PlayerSource && DirectDialogue
             ExpectedTurn = 2
@@ -807,12 +924,18 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     Return Current
 EndFunction
 Scene Function GetTravelScene()
+    If PatronFirst
+        Return Game.GetFormFromFile(0xE20 + SlotIndex, "MME Extensions - Patron Encounters.esp") as Scene
+    EndIf
     If PlayerSource
         Return PlayerApproachScene
     EndIf
     Return ApproachScene
 EndFunction
 Scene Function GetReplyScene()
+    If PatronFirst
+        Return Game.GetFormFromFile(0xE10 + SlotIndex, "MME Extensions - Patron Encounters.esp") as Scene
+    EndIf
     If PlayerReceives
         Return PlayerReceiveScene
     EndIf
@@ -843,29 +966,34 @@ Bool Function ClaimCustomer(Int ticket, Int session, Actor chosen, Actor source,
     Return MMEExtensionsNative.SelectPatron(ticket, source, chosen, session)
 EndFunction
 
-Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles)
+Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool visitor = False)
     Float lookupAt = Utility.GetCurrentRealTime()
-    Bool allowMaids = MMEPatronService.AllowMaidCustomers()
+    Bool allowMaids = !visitor && MMEPatronService.AllowMaidCustomers()
     Faction excludedMaids = None
     If milk && !allowMaids
         excludedMaids = milk.MilkMaidFaction
     EndIf
-    Actor[] nearby = MMEExtensionsNative.GetPatronCandidates(source, excluded, excludedMaids)
+    Actor[] nearby
+    If visitor
+        nearby = MMEExtensionsNative.PlayerPatrons(source, excluded, excludedMaids, Utility.RandomInt(1, 100) <= 75)
+    Else
+        nearby = MMEExtensionsNative.GetPatronCandidates(source, excluded, excludedMaids)
+    EndIf
     If !nearby.Length
         Return SearchResult(None, lookupAt, 0, 0)
     EndIf
     If PreferredSex >= 0
         Actor[] pool = MMEExtensionsNative.PatronPool(nearby, PreferredSex)
-        Actor pick = BestPatron(pool, source, excluded, milk, elsieRoles, allowMaids, lookupAt)
+        Actor pick = BestPatron(pool, source, excluded, milk, elsieRoles, allowMaids, lookupAt, visitor)
         If pick || StrictSex
             Return pick
         EndIf
         nearby = MMEExtensionsNative.PatronPool(nearby, 1 - PreferredSex)
     EndIf
-    Return BestPatron(nearby, source, excluded, milk, elsieRoles, allowMaids, lookupAt)
+    Return BestPatron(nearby, source, excluded, milk, elsieRoles, allowMaids, lookupAt, visitor)
 EndFunction
 
-Actor Function BestPatron(Actor[] nearby, Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool allowMaids, Float lookupAt)
+Actor Function BestPatron(Actor[] nearby, Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool allowMaids, Float lookupAt, Bool visitor = False)
     Actor chosen
     ; Closest first. Only a standing customer in sight can beat a closer seated one.
     Int i = 0
@@ -877,9 +1005,9 @@ Actor Function BestPatron(Actor[] nearby, Actor source, Actor excluded, MilkQUES
                 Return SearchResult(chosen, lookupAt, nearby.Length, i)
             EndIf
             Bool ready = distance <= 200.0 && target.GetSitState() == 0 && target.HasLOS(source)
-            If (!chosen || ready) && CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, allowMaids)
+            If (!chosen || ready) && CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, allowMaids) && (!visitor || MMEPatronInvitation.Visitor(target))
                 chosen = target
-                If ready || distance > 200.0
+                If visitor || ready || distance > 200.0
                     Return SearchResult(chosen, lookupAt, nearby.Length, i + 1)
                 EndIf
             EndIf
@@ -1170,7 +1298,17 @@ Function BeginApproach()
     EndIf
     Phase = "approaching"
     ApproachGate.SetValue(1.0)
-    If PlayerSource
+    If PatronFirst
+        Scene approach = GetTravelScene()
+        Package path = Game.GetFormFromFile(0xE24 + SlotIndex, "MME Extensions - Patron Encounters.esp") as Package
+        If !approach || !path || !MMEAnimationSafety.Owns(Patron, Owner) || !MMEActorPreparation.ReleaseFrameworkHold(Patron, Owner)
+            Finish(False, "patron travel unavailable")
+            Return
+        EndIf
+        approach.Start()
+        Deadline = Utility.GetCurrentRealTime() + 5.0
+        StartTravelTiming(Patron, path)
+    ElseIf PlayerSource
         ; The player stays put. A scene alone can leave the customer on their usual route.
         Package route = PlayerTravel
         If route == None
@@ -1285,7 +1423,7 @@ Function LineBegin(Int turn, Actor speaker, String spokenLine)
         Return
     EndIf
     Actor expected = Maid
-    If turn == 1 || turn == 3
+    If turn == 3 || (PatronFirst && (turn == 0 || turn == 2)) || (!PatronFirst && turn == 1)
         expected = Patron
     EndIf
     If speaker != expected
@@ -1312,10 +1450,16 @@ Function LineBegin(Int turn, Actor speaker, String spokenLine)
         ClosingSubtitle = speaker.GetDisplayName() + ": " + closing
         UI.InvokeString("HUD Menu", "_root.HUDMovieBaseInstance.ShowSubtitle", ClosingSubtitle)
     EndIf
-    If diagnostics && turn == 1
+    If diagnostics && !PatronFirst && turn == 1
         Trace("reply cue | speaker idle=IdleLaugh")
     EndIf
-    If PoseHeld || PlayerSource
+    If PatronFirst && turn < 3
+        If turn == 1
+            PlayOfferPose(0)
+        ElseIf turn == 2 && !StopOfferPose()
+            Finish(False, "pose cleanup could not be completed")
+        EndIf
+    ElseIf PoseHeld || PlayerSource
         If turn == 1
             ; Clear the opening pose during the reply, before the invitation is sent.
             If !StopOfferPose()
@@ -1469,7 +1613,7 @@ Function LineDone(Int turn, Actor speaker)
         Return
     EndIf
     Actor expected = Maid
-    If turn == 1 || turn == 3
+    If turn == 3 || (PatronFirst && (turn == 0 || turn == 2)) || (!PatronFirst && turn == 1)
         expected = Patron
     EndIf
     If speaker != expected
@@ -1544,11 +1688,22 @@ Bool Function BeginShow()
     ShowStarted = False
     ShowFinished = False
     ShowSession = 0
+    If !PlayerSource && Utility.RandomInt(1, 100) <= JsonUtil.GetIntValue(Settings, "patronSplash", 50)
+        Splash = MMEPatronOptions.StartSplash(Maid, Patron, Current)
+        If Splash
+            Trace("paid splash requested")
+            Return True
+        EndIf
+    EndIf
+    Return BeginSelfShow()
+EndFunction
+
+Bool Function BeginSelfShow()
     RegisterForModEvent("MilkQuest.StartMilkingMachine", "ShowStart")
     RegisterForModEvent("MilkQuest.StopMilkingMachine", "ShowStop")
     Observing = True
     Patron.SetLookAt(Maid)
-    Return MMESelfMilking.StartExisting(Maid, False, False, True)
+    Return MMESelfMilking.StartExisting(Maid, PlayerSource, False, True)
 EndFunction
 
 Event ShowStart(Form who, Int speed, Int kind)
@@ -1567,6 +1722,10 @@ Event ShowStop(Form who, Int speed, Int kind)
 EndEvent
 
 Function StopWatching()
+    If Splash
+        MMEPatronOptions.StopSplash(Maid, Current)
+        Splash = False
+    EndIf
     If Observing
         Observing = False
         UnregisterForModEvent("MilkQuest.StartMilkingMachine")
@@ -1578,6 +1737,26 @@ Function StopWatching()
 EndFunction
 
 String Function ShowState()
+    If Splash
+        Int result = MMEPatronOptions.SplashState(Maid, Patron, Current)
+        If result == 2
+            GlobalVariable line = Game.GetFormFromFile(0xF90 + SlotIndex, "MME Extensions - Patron Encounters.esp") as GlobalVariable
+            If line
+                line.SetValueInt(4)
+            EndIf
+            Return "completed"
+        ElseIf result == 1
+            Return "started"
+        ElseIf result == -1 && !CancelRequested && Enabled()
+            StopWatching()
+            If !BeginSelfShow()
+                Return "aborted"
+            EndIf
+        ElseIf result < 0
+            Return "aborted"
+        EndIf
+        Return "starting"
+    EndIf
     If ShowFinished
         ; The stop event precedes bottle accounting and armor restoration.
         If MMEMilkingSource.GetLastSession(Maid) != ShowSession
@@ -1682,6 +1861,7 @@ String Function VisitState()
         Return "aborted"
     EndIf
     If OwnsVisit()
+        VisitLost = 0.0
         VisitSeen = True
         Return "started"
     EndIf
@@ -1722,6 +1902,10 @@ Function AdvanceEncounter()
     EndIf
     If Epoch != MMEExtensionsNative.GetMovementSlapSession()
         Finish(False, "save loaded")
+        Return
+    EndIf
+    If Phase == "inviting"
+        CheckInvitation()
         Return
     EndIf
     ; End an offer when her shift ends. Let an accepted service finish.
@@ -1866,7 +2050,7 @@ Function AdvanceEncounter()
         Else
             Actor runner = Maid
             Actor waiting = Patron
-            If PlayerSource
+            If PlayerSource || PatronFirst
                 runner = Patron
                 waiting = Maid
             EndIf
@@ -1923,7 +2107,9 @@ Function AdvanceEncounter()
             If !PlayerReceives && !(PlayerSource && DirectDialogue)
                 ; The standing package can leave the customer facing the wall.
                 MMEPatronPoses.Face(Patron, Maid)
-                ObservePatronGesture()
+                If !PatronFirst
+                    ObservePatronGesture()
+                EndIf
             EndIf
             reply.Start()
             Trace("offer scene requested | standing package active | package=" + hold)
@@ -2087,7 +2273,7 @@ Function AdvanceEncounter()
     ScheduleEncounterUpdate()
 EndFunction
 Function ScheduleEncounterUpdate()
-    If (Phase == "offering" && LastLineAt >= 0.0) || Phase == "clicked_closing" || Phase == "preparing" || Phase == "settling_offer" || Phase == "ready_offer"
+    If (Phase == "offering" && LastLineAt >= 0.0) || (Phase == "inviting" && Decision > 0) || Phase == "clicked_closing" || Phase == "preparing" || Phase == "settling_offer" || Phase == "ready_offer"
         RegisterForSingleUpdate(0.25)
     Else
         RegisterForSingleUpdate(1.0)
@@ -2119,7 +2305,7 @@ Function Finish(Bool success, String reason)
         Phase = "completed"
     Else
         Failure = reason
-        If !WorkVisit && reason != "save loaded" && reason != "cancelled by caller"
+        If !WorkVisit && oldPhase != "inviting" && reason != "save loaded" && reason != "cancelled by caller"
             If reason == "patron offers disabled"
                 Debug.Notification(MMELocalization.Text("Patron offers are disabled."))
             ElseIf reason == "actors became hostile"
@@ -2134,6 +2320,10 @@ Function Finish(Bool success, String reason)
         EndIf
     EndIf
     UnregisterForUpdate()
+    If Greet
+        MMEPatronInvitation.Release(Patron, Greet)
+        Greet = None
+    EndIf
     If ApproachGate != None
         ApproachGate.SetValue(0.0)
     EndIf
@@ -2180,6 +2370,8 @@ Function Finish(Bool success, String reason)
     ServiceKind = "feed"
     VisitPose = ""
     WorkVisit = False
+    VisitorOffer = False
+    PatronFirst = False
     AgreedPay = 0
     PlayerSource = False
     PlayerReceives = False

@@ -1,16 +1,15 @@
 Scriptname TIF_MMEExtPatronInvite extends TopicInfo Hidden
 
 Function Fragment_Offer(ObjectReference speaker)
-    Float clickedAt = Utility.GetCurrentRealTime()
-    MMELog.MasterDiagnostic("[MME Patron Dialogue] reply INFO begin | speaker idle=IdleLaugh | at=" + clickedAt + " | patron=" + speaker)
-    MMEPatronEncounterController controller = MMEPatronEncounterCoordinator.Available()
+    MMELog.MasterDiagnostic("[MME Patron Dialogue] offer begin | at=" + Utility.GetCurrentRealTime() + " | patron=" + speaker)
+    MMEPatronEncounterController controller = MMEPatronEncounterAPI.Get()
     If controller != None
-        controller.RequestClickedOffer(Game.GetPlayer(), speaker as Actor, clickedAt)
+        controller.InvitePlayerCustomer(speaker as Actor)
     EndIf
 EndFunction
 
 Function Fragment_OfferEnd(ObjectReference speaker)
-    MMELog.MasterDiagnostic("[MME Patron Dialogue] reply INFO end | at=" + Utility.GetCurrentRealTime() + " | patron=" + speaker)
+    MMELog.MasterDiagnostic("[MME Patron Dialogue] offer end | at=" + Utility.GetCurrentRealTime() + " | patron=" + speaker)
 EndFunction
 
 Function Fragment_Receive(ObjectReference speaker)

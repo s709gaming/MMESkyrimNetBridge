@@ -21,7 +21,9 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
         blast = " blast "
         heal = " heal "
     EndIf
-    If resultCode == 5
+    If kind == 4
+        fact += " playfully splash " + whom + " during the paid Milk Show."
+    ElseIf resultCode == 5
         fact += " brings " + whom + " back from the brink of death."
     ElseIf resultCode == 2
         fact += heal + whom + "'s wounds mid-battle."

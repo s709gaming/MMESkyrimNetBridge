@@ -57,9 +57,12 @@ assert unpack_from('<7I',data,stun+64)==(33,0xffffffff,0,0,1,3,0xffffffff)
 assert data.count(b'EFID\x04\x00'+pack('<I',0x1000825))==1
 assert records.pop(0x1000824) == b'FACT'
 assert records.pop(0x1000822) == b'SPEL'
+assert records.pop(0x1000836) == b'SPEL'
 assert records.pop(0x1000823) == b'MGEF'
 assert b'VMAD' not in data.split(b'MMESprayAid\0')[1].split(b'DATA')[0]
-assert data.count(b'EFID\x04\x00'+pack('<I',0x1000823)) == 1
+assert data.count(b'EFID\x04\x00'+pack('<I',0x1000823)) == 2
+show = data.split(b'MMESpraySpell54\0')[1].split(b'EFIT')[0]
+assert b'Milk Show\0' in show and b'ETYP' not in show and b'EFID\x04\x00'+pack('<I',0x1000823) in show
 npc_hit=data.index(b'DATA',data.index(b'MMESprayCompanion\0'))+6
 assert unpack_from('<I',data,npc_hit+12)[0] == 20
 assert data.count(b'EFID\x04\x00'+pack('<I',0x1000820))==1
@@ -81,7 +84,7 @@ assert burst.count(pack('<ff',1100,140)) == burst.count(pack('<ff',.11,.015)) ==
 assert burst.count(pack('<ff',1.28,180)) == 2 and burst.count(pack('<ff',0,180)) == 2
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices','MMESprayReserve'}
+assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEPatronOptions','MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices','MMESprayReserve'}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
@@ -266,7 +269,33 @@ assert rb'textures\milkfx\puddle.dds' in mesh.lower()
 assert b'decalpuddles.dds' not in mesh.lower()
 control = Path(__file__).with_name('MMESprayControl.psc').read_text()
 assert control.index('If !PrepareBody()') < control.index('Spend(0.1)')
-assert control.count('RegisterForSingleUpdate(') == 4 and 'If sillyFight && !switching && !pending' in control
+assert control.count('RegisterForSingleUpdate(') == 5 and 'If sillyFight && !switching && !pending' in control
+options = (gen/'MMEPatronOptions.psc').read_text()
+assert 'stream.Perform(patron,ticket)' in options and 'stream.AbortShow(ticket)' in options
+assert 'maid == playerRef' in options and 'patron == playerRef' in options
+assert 'MMEAnimationSafety.TryAcquire(maid,owner)' in options and 'MMEAnimationSafety.Release(maid,owner)' in options
+assert 'MMEExtensionsNative.PatronPairFacts(owner,patron) != 1' in control
+voice_cast = control.split('Bool Function RequestCast(',1)[1].split('EndFunction',1)[0]
+assert voice_cast.index('If kindCode == 4') < voice_cast.index('PatronReserved(owner)') < voice_cast.index('StartStream(')
+assert 'lastShowCustomer == target.GetFormID()' in voice_cast and 'MilkLeakTime() < showReplyUntil' in voice_cast
+assert 'showReplyUntil = stoppedAt + 45.0' in control
+assert 'MMEAnimationSafety.GetResetBlockReason(owner,' in control
+assert b'MMESpray.Shows' in (root/'Scripts/MMEPatronOptions.pex').read_bytes()
+native = (Path(__file__).resolve().parents[2]/'src/MilkSpray.cpp').read_text()
+assert 'LookupForm<RE::SpellItem>(0x836,"MMESprayTest.esp")' in native
+assert 'during the paid Milk Show.' in context and 'during the paid Milk Show.' in bridge
+assert 'outcome == 6' in context and 'cheeky review' in context
+show = control.split('Function BeginShow(')[1].split('Bool Function ReadyToCast(')[0]
+assert 'deadline = firstJet + 10.0' in show and 'MMESprayAssist.Probe(owner,patron' in show
+assert 'complete && confirmedSplash' in show and 'AbortShow' in control
+assert show.count('MME_Storage.changeMilkCurrent(owner,-1.0,false)') == 1
+assert show.count('SprayOutcome(owner,patron,1,speak,4)') == 1
+assert all(effect not in show for effect in ('Hit(', 'Burst(', 'Spend(', 'Stamina', 'Recharge(', 'CountCast(', 'React('))
+tick = show.split('Function UpdateShow()')[1].split('EndFunction')[0]
+finish = show.split('Function FinishShow(')[1].split('EndFunction')[0]
+assert tick.index('>= deadline') < tick.index('StopFlow(false,true)') < tick.index('HoldingShow(patron)')
+assert 'FreeToHelp()' not in tick and 'If remaining <= 0.0' in show
+assert finish.index('HoldingShow(patron)') < finish.index('MMESprayAssist.Probe(') < finish.index('ReturnHands()') < finish.index('MME_Storage.changeMilkCurrent')
 assert 'room = None' not in control
 assert control.index('If !PrepareBody()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'owner.SetRestrained(true)' in control and 'owner.SetRestrained(false)' in control
@@ -274,6 +303,7 @@ assert control.index('If !PrepareBody()') < control.index('IdleStaticPoseBStart'
 assert 'MMESprayAssist.HoldSeconds(sillyFight,aidCast,playful)' in control
 assert 'deadline = firstJet + duration' in control
 stop = control.split('Function StopFlow(')[1].split('EndFunction')[0]
+assert stop.index('IsCasting(owner,channel)') < stop.index('owner.InterruptCast()') < stop.index('showDone = false\n    EndIf') < stop.index('stoppedAt = MMEExtensionsNative.MilkLeakTime()') < stop.index('FinishShow(showDone && current,stoppedAt)')
 pending_turn = control.split('Event OnUpdate()')[1].split('If !active\n        CheckFight()')[0]
 assert pending_turn.index('IsCasting(owner,spray)') < pending_turn.index('BeginFlow()') < pending_turn.index('Assist()')
 assert 'retriedEnemy = aim' in stop and stop.index('retriedEnemy = aim') < stop.index('ReturnHands()')
@@ -314,7 +344,8 @@ assert claim.index('IntListAdd') < claim.index('GetFloatValue') < claim.index('S
 assert claim.index('SetFloatValue') < claim.index('narrateAt = untilTime')
 assert 'IntListClear(None,"MME.Spray.VoiceClaim")' in settings
 assert '&& ClaimVoice(now)' in control
-assert control.index('submitted = Utility.GetCurrentRealTime()') < control.index('MMEAlertsSkyrimNet.SprayOutcome(') < control.index('Float returned = Utility.GetCurrentRealTime()')
+publish = control.split('Function Publish(')[1].split('EndFunction')[0]
+assert publish.index('submitted = Utility.GetCurrentRealTime()') < publish.index('MMEAlertsSkyrimNet.SprayOutcome(') < publish.index('Float returned = Utility.GetCurrentRealTime()')
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
 assert 'options[15] && now >= narrateAt' in control and 'target.IsChild()' in control
 hit = control.split('Function Hit(Actor target, Float delta)',1)[1].split('EndFunction',1)[0]

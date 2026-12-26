@@ -747,10 +747,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 277)
+        self.assertEqual(sum(map(len, rows.values())), 283)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 289)
+        self.assertEqual(len(entries), 295)
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
         self.assertIn(("followerControls", "switch", "1", "Follower Controls"), groups["general"])
@@ -764,13 +764,17 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 169)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 171)
         for family in ("livingEffect", "dwemerEffect"):
             self.assertEqual(entries[family + "Level"], "switch")
             for gain in ("Milk", "Arousal"):
                 self.assertTrue(entries[family + gain].endswith("_slider"))
         self.assertNotIn("patronRequireFullness", entries)
-        for bonus in ("patronDemandBonus", "patronCrazeBonus"):
+        self.assertIn(("playerPatrons", "switch", "0", "Patrons Approach Me"), groups["prostitution"])
+        self.assertIn(("playerPatronTowns", "switch", "1", "Towns Only"), groups["prostitution"])
+        self.assertIn(("playerPatronMinutes", "int_slider", "5", "Approach Cooldown"), groups["prostitution"])
+        self.assertIn("playerPatronMinutes", limits["range|1|15|1|min"])
+        for bonus in ("patronDemandBonus", "patronCrazeBonus", "patronInitiates", "patronSplash", "playerPatronChance"):
             self.assertIn(bonus, limits["range|0|100|5|%"])
             self.assertEqual([row[2] for row in groups["prostitution"] if row[0] == bonus], ["50"])
         self.assertEqual({field for field, kind in entries.items() if kind == "toggle"}, {"enableMMEExtensions"})

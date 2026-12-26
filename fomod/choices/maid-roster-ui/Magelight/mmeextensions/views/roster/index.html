@@ -125,6 +125,7 @@ window.setRoster=function(payload){
   if(!data||!Array.isArray(data.rows)||typeof data.session!=='string')throw new Error('Invalid roster');
   hideTooltip();if(window.editorSessionChanged)window.editorSessionChanged(data.session);session=data.session;rows.textContent='';
   const showArousal=data.arousalAvailable===1||data.arousalAvailable===true;document.getElementById('arousal-heading').hidden=!showArousal;
+  const patronsEnabled=data.patronsEnabled!==0;
   const firstMaid=data.rows.find(m=>!m.player&&m.order&&m.token);
   showCollection(firstMaid?firstMaid.token:'');
   if(window.renderMarkets)window.renderMarkets(data);
@@ -170,6 +171,7 @@ window.setRoster=function(payload){
      const order=(maid.order||'').toLowerCase();
      let reason='Refresh the roster and try again.';
      if(typeof maid.token!=='string')reason='Refresh the roster and try again.';
+     else if(!patronsEnabled&&(kind==='patron'||kind.startsWith('offers_')))reason='Turn on Allow Milk Maids to Find Patrons in General.';
      else if(kind.startsWith('mode_'))reason=modeReason||'Check the milking mode in MME.';
      else if(icons[kind]&&((order==='external'&&!(kind==='work'&&maid.canWork))||(maid.workHold&&kind!=='resume'&&kind!=='work')))reason='Another follower mod controls her orders.';
      else if(order===kind)reason=({follow:'Already following you.',work:'Already working here.',wait:'Already waiting here.'})[kind]||reason;
@@ -189,7 +191,15 @@ window.setRoster=function(payload){
    const available=maid.available===1||maid.available===true;const player=maid.player===1||maid.player===true;
    actionButton(player?'Drink':'Give Milk','drink',!available);actionButton('Self Milk','self',!available||maid.selfReason!=='');
    const modeButton=actionButton('Milking: '+modeLabel,auto?'mode_manual':'mode_auto',!validMode||modeReason!=='','Switch to '+(auto?'manual':'automatic')+' milking in MME.');
-   if(!player)actionButton('Find a Patron','patron',!available||maid.canOfferMilk===0,'Find a Patron. Offer a service to a nearby customer.');
+   if(!player)actionButton('Find a Patron','patron',!patronsEnabled||!available||maid.canOfferMilk===0,'Find a Patron. Offer a service to a nearby customer.');
+   if(player&&(maid.playerPatrons===0||maid.playerPatrons===1)){
+    const offers=maid.playerPatrons===1;
+    const hint=!offers?'Patrons Approach Me is off. Click to let customers ask for your services.':
+     maid.canOfferMilk===0?'Patrons Approach Me is on. You need more milk before anyone asks. Click to stop new offers.':
+     'Patrons Approach Me is on. Click to stop new offers.';
+    const toggle=actionButton('Patrons Approach Me',offers?'offers_off':'offers_on',!patronsEnabled,hint);
+    toggle.textContent='\u{1f48b}';toggle.className+=offers&&patronsEnabled?' mode-auto':' mode-manual';toggle.setAttribute('aria-pressed',String(offers));
+   }
    if(!player&&maid.order){
     const duty=maid.order.toLowerCase();
     const borrowed=maid.workHold===1,external=duty==='external'||borrowed,member=duty!=='none'&&!external;

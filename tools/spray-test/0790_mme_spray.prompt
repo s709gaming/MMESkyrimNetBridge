@@ -32,7 +32,9 @@
 {% set subject = triggeringEvent.originatingActor %}
 {% set source_id = triggeringEvent.targetActor %}
 {# A queued reply can outlive the cast. Read its original outcome. #}
-{% if contains(fact, "back from the brink of death.") %}
+{% if contains(fact, "during the paid Milk Show.") %}
+{% set outcome = 6 %}
+{% else if contains(fact, "back from the brink of death.") %}
 {% set outcome = 5 %}
 {% else if contains(fact, "'s breasts blast ") or contains(fact, "'s breasts blasts ") %}
 {% set outcome = 3 %}
@@ -93,7 +95,9 @@ Twin jets of milk from {{ caster }}'s breasts hit {{ recipient }}.
 {% endif %}
 {% endif %}
 {% if casting %}
-{% if blocked %}
+{% if outcome == 6 %}
+Tease your freshly splashed customer about the perks of a front-row seat.
+{% else if blocked %}
 Make light of your failed cast.
 {% else %}
 Enjoy the absurdity of your own unconventional magic.
@@ -101,7 +105,9 @@ Enjoy the absurdity of your own unconventional magic.
 {% else if blocked or is_cast %}
 React with amusement to the spectacle unfolding before you.
 {% else if npc.UUID == subject %}
-{% if outcome == 5 %}
+{% if outcome == 6 %}
+Give {{ caster }} a cheeky review of the Milk Show you paid to see.
+{% else if outcome == 5 %}
 React to the delicious irony of what just saved your life.
 {% else if outcome == 3 and lance %}
 React to the absurd power of such an unconventional weapon.

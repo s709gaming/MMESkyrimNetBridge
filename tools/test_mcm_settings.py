@@ -34,13 +34,27 @@ class MenuSettings(unittest.TestCase):
         for path, data in outputs().items():
             self.assertEqual(path.read_text(encoding="utf8"), data, path.name)
         rows = settings()
-        self.assertEqual(len(rows), 347)
+        self.assertEqual(len(rows), 353)
         self.assertTrue(all(all(row) for row in rows))
         self.assertEqual([row[1] for row in rows if row[5] == "Read only"], ["general.enableMMEExtensions"])
         self.assertEqual(sum(row[-1] == "This save" for row in rows), 62)
         self.assertIn(("Normal", "Close / Normal / Far", "This save"), [r[4:] for r in rows if r[1] == "general.followDistance"])
         self.assertIn(("general.essentialFollowers", "This save"), [(row[1], row[-1]) for row in rows])
         self.assertIn(("general.followerControls", "This save"), [(row[1], row[-1]) for row in rows])
+
+    def test_patron_settings_wake_scheduler_after_changed_save(self):
+        catalog = script("MMEMenuCatalog")
+        request = catalog.split("String Function Request(", 1)[1].split("EndFunction", 1)[0]
+        wake = 'menu.SendModEvent("MMEExt_PlayerPatronsChanged")'
+        self.assertEqual(request.count(wake), 1)
+        menu = script("MMEAlertsMCM")
+        self.assertIn('MMEMenuCatalog.Request("general.enablePatronEncounters", "flip", "", "MCM")', menu)
+        master = menu.split('JsonUtil.SetIntValue(SettingsFile, "enableMMEExtensions", value)', 1)[1].split('EndEvent', 1)[0]
+        self.assertIn('SendModEvent("MMEExt_PlayerPatronsChanged")', master)
+        self.assertLess(request.index("If current == value"), request.index("If !SavePreference("))
+        self.assertLess(request.index('Return "save_failed"'), request.index(wake))
+        self.assertIn('If field == "playerPatrons" || field == "playerPatronMinutes" || field == "enablePatronEncounters"\n            ' + wake, request)
+        self.assertIn('field == "patronSplash" && Game.GetModByName("MMESprayTest.esp") == 255', catalog)
 
     def test_both_routes_share_the_allowlist(self):
         core = script("MMEMCMSettings")

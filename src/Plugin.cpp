@@ -473,6 +473,23 @@ namespace
         return {};
     }
 
+    bool PatronTown(RE::StaticFunctionTag*, RE::Actor* actor)
+    {
+        auto* loc = actor ? actor->GetCurrentLocation() : nullptr;
+        bool town = false;
+        for (int depth = 0; loc && depth < 16; ++depth, loc = loc->parentLoc) {
+            // A dungeon can belong to the city above it.
+            if (loc->HasKeywordString("LocTypeDungeon") || loc->HasKeywordString("LocTypeCave") ||
+                loc->HasKeywordString("LocTypeMine") || loc->HasKeywordString("LocTypeDwarvenRuin") ||
+                loc->HasKeywordString("LocTypeNordicRuin") || loc->HasKeywordString("LocTypeJail")) return false;
+            const auto venue = g_socialVenueForms.find(loc->GetFormID());
+            town |= (venue != g_socialVenueForms.end() && venue->second == SocialVenueKind::kJarlResidence) ||
+                    loc->HasKeywordString("LocTypeCity") || loc->HasKeywordString("LocTypeTown") ||
+                    loc->HasKeywordString("LocTypeSettlement");
+        }
+        return town;
+    }
+
     void SendSocialVenueEvent(const char* eventName, const SocialVenue& venue)
     {
         auto* source = SKSE::GetModCallbackEventSource();
@@ -849,6 +866,22 @@ namespace
             return (a->GetPosition() - origin).SqrLength() < (b->GetPosition() - origin).SqrLength();
         });
         return nearby;
+    }
+
+    std::vector<RE::Actor*> PlayerPatrons(RE::StaticFunctionTag* tag, RE::Actor* player, RE::Actor* excluded,
+                                          RE::TESFaction* maids, bool preferNamed)
+    {
+        auto actors = GetPatronCandidates(tag, player, excluded, maids);
+        std::erase_if(actors, [player](RE::Actor* actor) {
+            return actor->IsPlayerTeammate() || actor->GetParentCell() != player->GetParentCell();
+        });
+        if (preferNamed) {
+            std::stable_partition(actors.begin(), actors.end(), [](RE::Actor* actor) {
+                auto* base = actor->GetActorBase();
+                return base && base->IsUnique();
+            });
+        }
+        return actors;
     }
 
     std::vector<RE::Actor*> GetShoutActors(RE::StaticFunctionTag* tag, float radius, float halfAngle)
@@ -1424,6 +1457,8 @@ namespace
         vm->RegisterFunction("GetLocalizationError", "MMEExtensionsNative", GetLocalizationError);
         // Keep registration names synchronized with MMEExtensionsNative.psc.
         // Renaming either side is an API break for existing compiled scripts.
+        vm->RegisterFunction("PatronTown", "MMEExtensionsNative", PatronTown);
+        vm->RegisterFunction("PlayerPatrons", "MMEExtensionsNative", PlayerPatrons);
         vm->RegisterFunction("PatronPool", "MMEExtensionsNative", PatronPool);
         vm->RegisterFunction("GetPatronCandidates", "MMEExtensionsNative", GetPatronCandidates);
         vm->RegisterFunction("NearbyServiceActor", "MMEExtensionsNative", NearbyServiceActor);

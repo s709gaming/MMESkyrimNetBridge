@@ -271,9 +271,18 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 347);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 353);
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
+    auto cooldown = run("mme_mcm",{{"action","get"},{"key","prostitution.playerPatronMinutes"}},
+        {"int_slider|5|5|Approach Cooldown|range|1|15|1|min"},"describe");
+    assert(cooldown["minimum"] == 1 && cooldown["maximum"] == 15 && cooldown["step"] == 1 && cooldown["unit"] == "min");
+    assert(cooldown["scope"] == "shared across saves" && cooldown["description"].get<std::string>().contains("fast travel"));
+    auto noMagic = run("mme_mcm",{{"action","get"},{"key","prostitution.patronSplash"}},
+        {"int_slider|50|50|Playful Milk Show Chance|needs_spray"},"describe");
+    assert(!noMagic["writable"].get<bool>() && noMagic["reason"] == "needs_spray");
+    reject("mme_mcm",R"({"action":"set","key":"prostitution.playerPatrons","value":"On"})");
+    run("mme_mcm",{{"action","set"},{"key","prostitution.playerPatrons"},{"value","On"},{"confirm",true}},{"On","On"},"set");
     for (auto menuAction : {"get","set","apply","preview","result"})
         reject("mme_mcm",Json{{"action",menuAction}}.dump());
     reject("mme_mcm", R"({"action":"apply","mode":"undo"})");

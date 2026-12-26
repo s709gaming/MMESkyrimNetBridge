@@ -204,7 +204,7 @@ def settings():
     requirements = dict(re.findall(r'field == "(\w+)"[^\n]*\n +Return "needs_(\w+)"',source("MMEMenuCatalog")))
     requirements["enableArousalEffects"] = "arousal"
     addons = dict(ostim="OStim", arousal="an arousal mod", leaks="the milk leak add-on",
-                  shout="the breastfeeding shout and MME Extensions", skyrimnet="SkyrimNet")
+                  shout="the breastfeeding shout and MME Extensions", skyrimnet="SkyrimNet", spray="Milk Spray")
     for page, group in groups.items():
         for field, kind, default, label in group:
             key = page + "." + field

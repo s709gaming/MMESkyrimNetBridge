@@ -20,6 +20,7 @@ class Localization(unittest.TestCase):
   source=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text(encoding='utf-8-sig')
   hints=re.findall(r'SetInfoText\(MMELocalization.Text\("([^"]+)"',source)
   for prefix,labels in [('Full NPC Milk Maids can seek', ['Allow Milk Maids to Find Patrons']),
+                        ('Accept or decline offers as a Milk Maid.', ['Allow Milk Maids to Find Patrons','Minimum Milk Fullness']),
                         ('Set slap volume while moving', ['Sound Volume']),
                         ('Turn on Papyrus Logging', ['Papyrus Logging','Create Bug Report'])]:
    active=[k for k in hints if k.startswith(prefix)]
@@ -35,6 +36,17 @@ class Localization(unittest.TestCase):
   self.assertIn(patron,self.tr['Find a Patron. Offer milk to a nearby patron.'])
   for label in ('Drink','Give Milk','Self Milk','Find a Patron'):
    self.assertIn(self.tr[label],self.tr[label+' unavailable'])
+ def test_patron_offers_and_dialogue(self):
+  for label in ('Patrons Approach Me','Player Solicitation','Patron Approaches First','Playful Milk Show Chance',
+                'Patrons Approach Me is on. Click to stop new offers.',
+                'Patrons Approach Me is off. Click to let customers ask for your services.'):
+   self.assertNotEqual(label,self.tr[label])
+  script=(ROOT/'tools/patron-encounter-builder/PatronLines.cs').read_text(encoding='utf-8')
+  for pool in ('ManualLead','FeedAsk','FeedConfirm','ShowAsk','ShowConfirm','SexAsk','SexConfirm','Decline','DeclineReply','SplashAfter'):
+   lines=re.findall(r'"([^"]+)"',script.split('string[] '+pool+' = [',1)[1].split('];',1)[0])
+   self.assertEqual(len(lines),5,pool)
+   for line in lines:
+    self.assertNotEqual(line,self.tr[line])
  def test_dungeon_notification_length(self):
   notifications=json.loads((RU/'core/SKSE/Plugins/StorageUtilData/MMEAlerts/DungeonTraps.json').read_bytes())['notifications']
   for route,variants in notifications.items():

@@ -87,6 +87,8 @@ String Function BlockReason(String field) Global
         Return "needs_shout"
     ElseIf field == "enableSelfMilkingAction" && !MMEAlertsSkyrimNet.IsAvailable()
         Return "needs_skyrimnet"
+    ElseIf field == "patronSplash" && Game.GetModByName("MMESprayTest.esp") == 255
+        Return "needs_spray"
     EndIf
     Return ""
 EndFunction
@@ -318,7 +320,9 @@ String Function Request(String settingKey, String operation, String value, Strin
         If StorageUtil.GetIntValue(None, failedSave, 0) != 0
             StorageUtil.UnsetIntValue(None, failedSave)
         EndIf
-        If field == "workIncome"
+        If field == "playerPatrons" || field == "playerPatronMinutes" || field == "enablePatronEncounters"
+            menu.SendModEvent("MMEExt_PlayerPatronsChanged")
+        ElseIf field == "workIncome"
             MMEActorManager workers = MMEActorManagerAPI.Get()
             If workers
                 workers.IncomeChanged()
@@ -345,7 +349,7 @@ EndFunction
 String Function SliderChoices(String field) Global
     If field == "reactionSoundVolume" || field == "milkSpeedMediumPenalty" || field == "milkSpeedHighPenalty" || field == "armorStripHeavyPercent" || field == "armorStripLightPercent" || field == "armorStripClothingPercent" || field == "postMilkingNarrationChance" || field == "milkFullNarrationChance" || field == "patronFeed" || field == "patronShow" || field == "patronSex"
         Return "range|0|100|1|%"
-    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronDemandBonus" || field == "patronCrazeBonus" || field == "patronMinFullness" || field == "patronMaleChance"
+    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronDemandBonus" || field == "patronCrazeBonus" || field == "patronMinFullness" || field == "patronMaleChance" || field == "patronInitiates" || field == "patronSplash" || field == "playerPatronChance"
         Return "range|0|100|5|%"
     ElseIf field == "innPalaceDrinkDelaySeconds"
         Return "range|1|60|1|seconds"
@@ -421,6 +425,8 @@ String Function SliderChoices(String field) Global
         Return "range|0|1000|50|gold"
     ElseIf field == "patronLevelBonus"
         Return "range|0|5|1|%"
+    ElseIf field == "playerPatronMinutes"
+        Return "range|1|15|1|min"
     ElseIf field == "workCooldown"
         Return "range|1|24|1|h"
     ElseIf field == "workEncounters"
@@ -513,8 +519,10 @@ String Function Page(String section) Global
         Return entries
     ElseIf section == "prostitution"
         String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronDemandBonus~int_slider~50~High Demand Bonus|patronCrazeBonus~int_slider~50~Milk Craze Bonus"
-        entries += "|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronMaleChance~int_slider~75~Male Patron Chance|patronFeed~int_slider~50~Breastfeeding|patronShow~int_slider~25~Milk Show"
-        entries += "|patronSex~int_slider~25~Sex|randomPatronPoses~switch~1~Random Patron Poses|workIncome~switch~1~Daily Milk Maid Earnings|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
+        entries += "|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronMaleChance~int_slider~75~Male Patron Chance|patronInitiates~int_slider~50~Patron Approaches First|patronFeed~int_slider~50~Breastfeeding"
+        entries += "|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex|patronSplash~int_slider~50~Playful Milk Show Chance|randomPatronPoses~switch~1~Random Patron Poses|playerPatrons~switch~0~Patrons Approach Me"
+        entries += "|playerPatronChance~int_slider~50~Approach Chance|playerPatronMinutes~int_slider~5~Approach Cooldown|playerPatronTowns~switch~1~Towns Only|workIncome~switch~1~Daily Milk Maid Earnings|workCooldown~int_slider~4~Encounter Cooldown"
+        entries += "|workEncounters~int_slider~2~Simultaneous Encounters"
         Return entries
     EndIf
     Return "unknown_key"

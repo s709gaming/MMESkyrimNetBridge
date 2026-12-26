@@ -10,6 +10,17 @@ class RosterContracts(unittest.TestCase):
   root=ET.parse(ROOT/'fomod/ModuleConfig.xml').getroot();group=next(g for g in root.findall('.//group') if g.get('name')=='Optional Milk Maid UI')
   self.assertEqual(group.get('type'),'SelectAny');plugin=group.find('plugins/plugin');self.assertEqual(plugin.find('typeDescriptor/type').get('name'),'Optional');self.assertEqual(plugin.find('files/folder').get('source'),'fomod/choices/maid-roster-ui')
   mcm=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text(encoding='utf-8-sig');self.assertFalse(re.search(r'\bMagelight\.|\bMMEMaidRosterUI\b',re.sub(r'"(?:\\.|[^"\\])*"|;[^\n]*','',mcm)), 'Core MCM must not call optional UI types');self.assertIn('MMEExtensions_RosterOpen',mcm);self.assertIn('maidRosterMigration160',mcm);self.assertIn('AddKeyMapOption',mcm)
+ def test_player_offers_are_a_preference(self):
+  source=(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
+  click=source.split('Event OnActionClick(',1)[1].split('EndEvent',1)[0]
+  toggle=click.split('If parts[2] == "offers_on" || parts[2] == "offers_off"',1)[1].split('If !isOrder',1)[0]
+  self.assertLess(click.index('rowToken[0] != (SnapshotRevision as String)'),click.index('parts[2] == "offers_on"'))
+  self.assertIn('Actor customerTarget = Game.GetPlayer()',toggle)
+  self.assertIn('If SnapshotActors[rowIndex] != customerTarget',toggle)
+  self.assertIn('If offers == "Off" || (JsonUtil.GetIntValue(Settings, "enablePatronEncounters", 1) == 1 && MMEExtensionsAPI.IsMilkMaid(customerTarget))',toggle)
+  self.assertIn('MMEMenuCatalog.Request("prostitution.playerPatrons", "set", offers, "Magelight")',toggle)
+  self.assertIn('RefreshRoster()',toggle)
+  self.assertNotRegex(toggle,r'CloseRoster|RegisterFor|RequestPatronService')
  def test_safe_actions_and_identity(self):
   mcm=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text(encoding='utf-8-sig')
   availability=mcm.split('Bool Function RosterUiAvailable()',1)[1].split('EndFunction',1)[0]

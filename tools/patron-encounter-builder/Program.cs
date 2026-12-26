@@ -194,8 +194,8 @@ for (int slot=0;slot<suffixes.Length;slot++)
  }
 }
 // Keep existing topic IDs and turn callbacks. Each pair chooses its own replies.
-void AddService(int slot, GlobalShort service, int value, string[][] lines) {
- for(int turn=1;turn<=4;turn++) {
+void AddService(int slot, GlobalShort service, int value, string[][] lines, int firstTurn=1) {
+ for(int turn=firstTurn;turn<=4;turn++) {
   var topic=mod.DialogTopics.Single(t=>t.EditorID=="MMEExt_PatronLine"+turn+suffixes[slot]);
   var template=topic.Responses.Last();
   var variant=new DialogResponses(mod.GetNextFormKey(),SkyrimRelease.SkyrimSE) {
@@ -208,8 +208,9 @@ void AddService(int slot, GlobalShort service, int value, string[][] lines) {
   var test=new GetGlobalValueConditionData();
   test.Global.Link.SetTo(service.FormKey);
   variant.Conditions.Add(new ConditionFloat{Data=test,ComparisonValue=value,CompareOperator=CompareOperator.EqualTo});
-  topic.Responses.First().PreviousDialog.SetTo(variant.FormKey);
-  topic.Responses.Insert(0,variant);
+  // Append new aftermath groups so the older random alternatives retain their FormIDs.
+  if (firstTurn == 3) topic.Responses.Add(variant);
+  else topic.Responses.Insert(0,variant);
  }
 }
 var services=new List<GlobalShort>();
@@ -226,6 +227,12 @@ for(int slot=0;slot<suffixes.Length;slot++)
 for(int slot=0;slot<suffixes.Length;slot++)
  AddService(slot, services[slot], 3, PatronLines.FreeSex);
 
+for(int slot=0;slot<suffixes.Length;slot++) {
+ AddService(slot, services[slot], 4, PatronLines.Splash, 3);
+ PatronApproaches.AddPair(mod,slot,suffixes[slot]);
+}
+PatronApproaches.AddPlayer(mod);
+
 for(int slot=0;slot<suffixes.Length;slot++)
  for(int turn=0;turn<=4;turn++) {
   var topic=mod.DialogTopics.Single(t=>t.EditorID=="MMEExt_PatronLine"+turn+suffixes[slot]);
@@ -234,7 +241,7 @@ for(int slot=0;slot<suffixes.Length;slot++)
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[0]))!);mod.WriteToBinary(args[0]);
 var check=SkyrimMod.CreateFromBinary(args[0],SkyrimRelease.SkyrimSE);
 var masters=check.ModHeader.MasterReferences.Select(x=>x.Master.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);
-if(!masters.SetEquals(new[]{"Skyrim.esm","MMEAlert.esp"})||check.Scenes.Count!=24||check.DialogTopics.Count!=24||check.Quests.Count!=7||check.EnumerateMajorRecords().Any(x=>x.FormKey.ID>0xFFF))throw new InvalidDataException("Encounter structure/master validation failed");
+if(!masters.SetEquals(new[]{"Skyrim.esm","MMEAlert.esp"})||check.Scenes.Count!=32||check.DialogTopics.Count!=42||check.Quests.Count!=7||check.EnumerateMajorRecords().Any(x=>x.FormKey.ID>0xFFF))throw new InvalidDataException("Encounter structure/master validation failed");
 var seq=Path.Combine(Path.GetDirectoryName(args[0])!,"SEQ",Path.GetFileNameWithoutExtension(args[0])+".seq");Directory.CreateDirectory(Path.GetDirectoryName(seq)!);File.WriteAllBytes(seq,check.Quests.SelectMany(quest=>BitConverter.GetBytes(((uint)check.ModHeader.MasterReferences.Count << 24) | quest.FormKey.ID)).ToArray());
 if(check.Scenes.Any(scene=>scene.Phases.Any(phase=>phase.Unused2==null)||scene.Actors.Any(actor=>actor.Flags==null)))throw new InvalidDataException("Missing CK phase delimiter or actor flags");
 var playerOffer=check.Scenes.Single(scene=>scene.EditorID=="MMEExt_PlayerPatronOffer");
@@ -242,7 +249,7 @@ var playerReply=playerOffer.Actions[0];
 if(playerOffer.Actions.Count!=1 || playerOffer.Actions[0].ActorID!=1) throw new InvalidDataException("Clicked offer must contain only the closing maid invitation");
 if(!playerOffer.Actors.Any(actor=>actor.ID==1)||playerReply.ActorID!=1||playerReply.HeadtrackActorID!=2||playerReply.Flags!=SceneAction.Flag.FaceTarget)
  throw new InvalidDataException("Player reply must target the listener alias");
-Console.WriteLine("PASS: 24 owned scenes, four independent pairs, aliases/load recovery, ESL range, Skyrim + MME only; SEQ written");
+Console.WriteLine("PASS: 32 owned scenes, four independent pairs, ForceGreet, ESL range, Skyrim + MME only; SEQ written");
 static void PatchPatronDialogue(string input,string output)
 {
  var core=SkyrimMod.CreateFromBinary(input,SkyrimRelease.SkyrimSE);
@@ -346,16 +353,19 @@ static void PatchPatronDialogue(string input,string output)
  var offerInfo=offer.Responses.Single();
  offerInfo.VirtualMachineAdapter!.ScriptFragments!.OnEnd=new ScriptFragment{ScriptName="TIF_MMEExtPatronInvite",FragmentName="Fragment_OfferEnd",ExtraBindDataVersion=1};
  offerInfo.Flags=new DialogResponseFlags{Flags=DialogResponses.Flag.Goodbye};
- // The begin fragment requests both idles after checking for a pending feeding scene.
+ // Keep the menu offer neutral until the player hears the request and accepts.
  offerInfo.Responses.Single().SpeakerIdleAnimation.Clear();
  offerInfo.Responses.Single().Flags &= ~DialogResponse.Flag.UseEmotionAnimation;
  offerInfo.Responses.Single().ListenerIdleAnimation.Clear();
  var offerFaction=(GetInFactionConditionData)offerInfo.Conditions.Single(c=>c.Data is GetInFactionConditionData).Data;
  offerFaction.RunOnType=Condition.RunOnType.Target;
  offerFaction.Reference.Clear();
- var offerLink=opening.LinkTo.Single(link=>link.FormKey==offerKey);
- opening.LinkTo.Remove(offerLink);
- opening.LinkTo.Insert(0,offerLink);
+ if (!opening.LinkTo.Take(3).Any(link=>link.FormKey==offerKey))
+ {
+  var offerLink=opening.LinkTo.Single(link=>link.FormKey==offerKey);
+  opening.LinkTo.Remove(offerLink);
+  opening.LinkTo.Insert(0,offerLink);
+ }
  var receiveGate = new FormKey(core.ModKey, 0xFD7);
  if (!core.Globals.Any(g => g.FormKey == receiveGate && g.EditorID == "MMEExt_CanRequestMilk")) {
   if (core.EnumerateMajorRecords().Any(r => r.FormKey == receiveGate)) throw new InvalidDataException("Milk request gate occupied");
@@ -414,7 +424,7 @@ static void PatchPatronDialogue(string input,string output)
  {
   var topic=verified.DialogTopics.Single(t=>t.EditorID=="MMEExt_PatronDialogue"+suffix);
   var info=topic.Responses.First();
-  if(suffix=="Offer" && (root.LinkTo[0].FormKey!=topic.FormKey || !info.Responses.Single().ListenerIdleAnimation.IsNull || !info.Responses.Single().SpeakerIdleAnimation.IsNull)) throw new InvalidDataException("Clicked offer idles must respect the feeding guard");
+  if(suffix=="Offer" && (!root.LinkTo.Take(3).Any(link=>link.FormKey==topic.FormKey) || !info.Responses.Single().ListenerIdleAnimation.IsNull || !info.Responses.Single().SpeakerIdleAnimation.IsNull)) throw new InvalidDataException("Keep the offer near the top and defer poses until acceptance");
   if(root.LinkTo.Count(l=>l.FormKey==topic.FormKey)!=1||info.Topic.FormKey!=topic.FormKey
       ||info.VirtualMachineAdapter?.ScriptFragments?.OnBegin?.FragmentName!="Fragment_"+suffix)
    throw new InvalidDataException("Patron dialogue choice failed validation: "+suffix);

@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 347 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 353 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -19,7 +19,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 |---|---|---|---|---|
 | Enable MME Extensions<br>`general.enableMMEExtensions` | Use the in-game menu to turn MME Extensions on or off. | On | Read only | Shared |
 | Use OStim Breastfeeding<br>`general.enableOStimBreastfeeding` | Allow OStim for breastfeeding scenes and dialogue. Requires OStim. | Off | Off / On | Shared |
-| Allow Milk Maids to Find Patrons<br>`general.enablePatronEncounters` | Let Milk Maids look for a nearby patron to feed. | On | Off / On | Shared |
+| Allow Milk Maids to Find Patrons<br>`general.enablePatronEncounters` | Enable patron services for you and other Milk Maids, including dialogue, offers and Work Here encounters. | On | Off / On | Shared |
 | Enable Milk Maid Dashboard<br>`general.maidRosterUiEnabled` | Show the Milk Maid dashboard. | On | Off / On | Shared |
 | MCP Notifications<br>`general.enableMCPNotifications` | Show when MCP changes something or an action fails. Checks stay quiet. | On | Off / On | Shared |
 | Enable Sounds<br>`general.enableReactionSounds` | Controls MME sounds and moans. SkyrimNet dialogue and independent scene voices use their own settings. | On | Off / On | Shared |
@@ -342,12 +342,18 @@ Defaults are starting values. Add-ons and other settings can change availability
 | High Demand Bonus<br>`prostitution.patronDemandBonus` | Extra pay for all Milk Maids when local demand is High. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
 | Milk Craze Bonus<br>`prostitution.patronCrazeBonus` | Extra pay when the market favors her milk type. Stacks with High Demand. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
 | Exclude Milk Maid Patrons<br>`prostitution.patronExcludeMaids` | Only customers who are not Milk Maids can ask for a drink. This includes you. | On | Off / On | Shared |
-| Minimum Milk Fullness<br>`prostitution.patronMinFullness` | Minimum for breastfeeding and Milk Shows. At 0% any milk is enough. Work Here ignores this limit. | 50 | 0–100 %, step 5 | Shared |
-| Male Patron Chance<br>`prostitution.patronMaleChance` | Chance to prefer a man for Find a Patron and Work Here. Other patrons can fill in, except at 0% (women only) or 100% (men only). | 75 | 0–100 %, step 5 | Shared |
+| Minimum Milk Fullness<br>`prostitution.patronMinFullness` | At 0% or during Work Here, any milk is enough for breastfeeding. Milk Shows always need at least 1 unit. | 50 | 0–100 %, step 5 | Shared |
+| Male Patron Chance<br>`prostitution.patronMaleChance` | Chance to prefer a man when picking patrons automatically. Other patrons can fill in, except at 0% (women only) or 100% (men only). | 75 | 0–100 %, step 5 | Shared |
+| Patron Approaches First<br>`prostitution.patronInitiates` | Chance the patron makes the first move during Find a Patron or Work Here. | 50 | 0–100 %, step 5 | Shared |
 | Breastfeeding<br>`prostitution.patronFeed` | Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on. | 50 | 0–100 %, step 1 | Shared |
-| Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
+| Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will put on a show for a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
 | Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
+| Playful Milk Show Chance<br>`prostitution.patronSplash` | Chance an NPC Milk Maid sprays her patron for 10 seconds instead of milking herself. NPC patrons only. Requires Milk Spray. | 50 | 0–100 %, step 5 | Shared |
 | Random Patron Poses<br>`prostitution.randomPatronPoses` | Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations. | On | Off / On | Shared |
+| Patrons Approach Me<br>`prostitution.playerPatrons` | Accept or decline offers as a Milk Maid. All offers require Minimum Milk Fullness and Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask. | Off | Off / On | Shared |
+| Approach Chance<br>`prostitution.playerPatronChance` | Chance a nearby patron approaches you each time the cooldown ends. | 50 | 0–100 %, step 5 | Shared |
+| Approach Cooldown<br>`prostitution.playerPatronMinutes` | Minutes of play between attempts. Waiting and fast travel won't hurry things along. | 5 | 1–15 min, step 1 | Shared |
+| Towns Only<br>`prostitution.playerPatronTowns` | Only allow approaches in towns and cities, including shops, inns and palaces. | On | Off / On | Shared |
 | Daily Milk Maid Earnings<br>`prostitution.workIncome` | At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold. | On | Off / On | Shared |
 | Encounter Cooldown<br>`prostitution.workCooldown` | Game hours between groups of encounters. All working Milk Maids share this cooldown. | 4 | 1–24 h, step 1 | Shared |
 | Simultaneous Encounters<br>`prostitution.workEncounters` | How many nearby working Milk Maids can approach different patrons at once. | 2 | 1–4 points, step 1 | Shared |

@@ -746,11 +746,20 @@ Function DrawProstitution()
     AddToggleOptionST("SetPatronExcludeMaids", MMELocalization.Text("Exclude Milk Maid Patrons"), JsonUtil.GetIntValue(SettingsFile, "patronExcludeMaids", 1) == 1)
     AddSliderOptionST("SetPatronMinFullness", MMELocalization.Text("Minimum Milk Fullness"), JsonUtil.GetIntValue(SettingsFile, "patronMinFullness", 50), "{0}%")
     AddSliderOptionST("SetPatronMaleChance", MMELocalization.Text("Male Patron Chance"), JsonUtil.GetIntValue(SettingsFile, "patronMaleChance", 75), "{0}%")
+    AddSliderOptionST("SetPatronInitiates", MMELocalization.Text("Patron Approaches First"), JsonUtil.GetIntValue(SettingsFile, "patronInitiates", 50), "{0}%")
     AddHeaderOption(MMELocalization.Text("Patron Services"))
     AddSliderOptionST("SetPatronFeed", MMELocalization.Text("Breastfeeding "), JsonUtil.GetIntValue(SettingsFile, "patronFeed", 50), "{0}%")
     AddSliderOptionST("SetPatronShow", MMELocalization.Text("Milk Show "), JsonUtil.GetIntValue(SettingsFile, "patronShow", 25), "{0}%")
     AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex "), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
+    If Game.GetModByName("MMESprayTest.esp") != 255
+        AddSliderOptionST("SetPatronSplash", MMELocalization.Text("Playful Milk Show Chance"), JsonUtil.GetIntValue(SettingsFile, "patronSplash", 50), "{0}%")
+    EndIf
     AddToggleOptionST("SetRandomPatronPoses", MMELocalization.Text("Random Patron Poses"), JsonUtil.GetIntValue(SettingsFile, "randomPatronPoses", 1) == 1)
+    AddHeaderOption(MMELocalization.Text("Player Solicitation"))
+    AddToggleOptionST("SetPlayerPatrons", MMELocalization.Text("Patrons Approach Me"), JsonUtil.GetIntValue(SettingsFile, "playerPatrons", 0) == 1)
+    AddSliderOptionST("SetPlayerPatronChance", MMELocalization.Text("Approach Chance"), JsonUtil.GetIntValue(SettingsFile, "playerPatronChance", 50), "{0}%")
+    AddSliderOptionST("SetPlayerPatronMinutes", MMELocalization.Text("Approach Cooldown"), JsonUtil.GetIntValue(SettingsFile, "playerPatronMinutes", 5), "{0} min")
+    AddToggleOptionST("SetPlayerPatronTowns", MMELocalization.Text("Towns Only"), JsonUtil.GetIntValue(SettingsFile, "playerPatronTowns", 1) == 1)
     If MMEActorManagerAPI.Get()
         SetCursorPosition(1)
         DrawFollowers()
@@ -760,6 +769,114 @@ Function DrawProstitution()
         AddSliderOptionST("SetWorkEncounters", MMELocalization.Text("Simultaneous Encounters"), JsonUtil.GetIntValue(SettingsFile, "workEncounters", 2), "{0}")
     EndIf
 EndFunction
+
+State SetPatronInitiates
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronInitiates", 50))
+        SetSliderDialogDefaultValue(50)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.patronInitiates", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.patronInitiates", "set", "50", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance the patron makes the first move during Find a Patron or Work Here."))
+    EndEvent
+EndState
+
+State SetPatronSplash
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "patronSplash", 50))
+        SetSliderDialogDefaultValue(50)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.patronSplash", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.patronSplash", "set", "50", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance an NPC Milk Maid sprays her patron for 10 seconds instead of milking herself. NPC patrons only."))
+    EndEvent
+EndState
+
+State SetPlayerPatrons
+    Event OnSelectST()
+        MMEMenuCatalog.Request("prostitution.playerPatrons", "flip", "", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.playerPatrons", "set", "Off", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Accept or decline offers as a Milk Maid. All offers require Minimum Milk Fullness and Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask."))
+    EndEvent
+EndState
+
+State SetPlayerPatronChance
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "playerPatronChance", 50))
+        SetSliderDialogDefaultValue(50)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.playerPatronChance", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.playerPatronChance", "set", "50", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance a nearby patron approaches you each time the cooldown ends."))
+    EndEvent
+EndState
+
+State SetPlayerPatronMinutes
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "playerPatronMinutes", 5))
+        SetSliderDialogDefaultValue(5)
+        SetSliderDialogRange(1.0, 15.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.playerPatronMinutes", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.playerPatronMinutes", "set", "5", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Minutes of play between attempts. Waiting and fast travel won't hurry things along."))
+    EndEvent
+EndState
+
+State SetPlayerPatronTowns
+    Event OnSelectST()
+        MMEMenuCatalog.Request("prostitution.playerPatronTowns", "flip", "", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.playerPatronTowns", "set", "On", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Only allow approaches in towns and cities, including shops, inns and palaces."))
+    EndEvent
+EndState
 
 State SetRandomPatronPoses
     Event OnSelectST()
@@ -927,7 +1044,7 @@ State SetPatronMaleChance
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Chance to prefer a man for Find a Patron and Work Here. Other patrons can fill in, except at 0% (women only) or 100% (men only)."))
+        SetInfoText(MMELocalization.Text("Chance to prefer a man when picking patrons automatically. Other patrons can fill in, except at 0% (women only) or 100% (men only)."))
     EndEvent
 EndState
 
@@ -967,7 +1084,7 @@ State SetPatronShow
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Chance a Milk Maid will milk herself for a patron. 0% turns it off. Chances total 100%. Keep one service on."))
+        SetInfoText(MMELocalization.Text("Chance a Milk Maid will put on a show for a patron. 0% turns it off. Chances total 100%. Keep one service on."))
     EndEvent
 EndState
 
@@ -1053,7 +1170,7 @@ State SetPatronMinFullness
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Minimum for breastfeeding and Milk Shows. At 0% any milk is enough. Work Here ignores this limit."))
+        SetInfoText(MMELocalization.Text("At 0% or during Work Here, any milk is enough for breastfeeding. Milk Shows always need at least 1 unit."))
     EndEvent
 EndState
 
@@ -2624,7 +2741,7 @@ Event OnOptionHighlight(Int option)
         Return
     EndIf
     If option == patronEncounterOption
-        SetInfoText(MMELocalization.Text("Let Milk Maids look for a nearby patron to feed."))
+        SetInfoText(MMELocalization.Text("Enable patron services for you and other Milk Maids, including dialogue, offers and Work Here encounters."))
         Return
     EndIf
     If option == regressionOption
@@ -3309,10 +3426,7 @@ Event OnOptionSelect(Int option)
         EndIf
         Return
     ElseIf option == patronEncounterOption
-        Int patronEnabled = 1 - JsonUtil.GetIntValue(SettingsFile, "enablePatronEncounters", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enablePatronEncounters", patronEnabled)
-        JsonUtil.Save(SettingsFile, False)
-        ; Both active quests observe the setting on their next bounded update.
+        MMEMenuCatalog.Request("general.enablePatronEncounters", "flip", "", "MCM")
         ForcePageReset()
         Return
     ElseIf option == rosterEnabledOption
@@ -3602,6 +3716,7 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, value == 1)
         JsonUtil.Save(SettingsFile, False)
         SendModEvent("MMEExtensions_RosterSettings")
+        SendModEvent("MMEExt_PlayerPatronsChanged")
         MMEAlertsController controller = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
         If controller != None
             If value == 1

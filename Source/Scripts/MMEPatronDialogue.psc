@@ -76,7 +76,7 @@ Function RefreshCandidates()
             requestMilk.SetValue(1 + ((npcPay > 0) as Int))
         EndIf
     EndIf
-    If offerMilk && MMEPatronService.Ready(playerActor, minimum) && (allowMaids || !MMEExtensionsAPI.IsMilkMaid(patron))
+    If offerMilk && available == encounter && MMEExtensionsAPI.IsMilkMaid(playerActor) && MMEPatronService.Ready(playerActor, minimum) && (allowMaids || !MMEExtensionsAPI.IsMilkMaid(patron))
         Int playerPay = MMEPatronService.BasePay(True)
         If generation == MenuGeneration && Game.GetDialogueTarget() == patron
             offerMilk.SetValue(1 + ((playerPay > 0) as Int))
@@ -180,7 +180,12 @@ Function DispatchClosedPair()
             If epoch != MMEExtensionsNative.GetMovementSlapSession() || UI.IsMenuOpen("Dialogue Menu")
                 Return
             EndIf
-            Int token = MMEPatronEncounterAPI.RequestPatronFeed(maid, patron, 2)
+            Int token
+            If maid == Game.GetPlayer()
+                token = encounter.Request(maid, patron, 5)
+            Else
+                token = MMEPatronEncounterAPI.RequestPatronFeed(maid, patron, 2)
+            EndIf
             encounter.Trace("dialogue bus | dispatched | token=" + token + " | maid=" + maid + " | patron=" + patron + " | afterCloseSeconds=" + (Utility.GetCurrentRealTime() - releaseAt))
         EndIf
     EndIf

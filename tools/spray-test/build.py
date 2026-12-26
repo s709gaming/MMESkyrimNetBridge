@@ -46,7 +46,7 @@ def effect(idx, name, flags):
 def spell(idx, name, effects):
     ability = idx == 5
     body = sub('EDID','MMESpraySpell'+str(idx))+sub('OBND',bytes(12))+sub('FULL',name)
-    if not ability and idx != 34:
+    if not ability and idx not in (34,54):
         body += sub('ETYP',0x13f45 if idx in (4,33,40) else 0x13f44)
     lance = idx in (40,42)
     desc = {4:'Use both hands to spray milk and heal friends or hurt enemies.',
@@ -63,7 +63,7 @@ from mage_package import packages
 from mage_alias import aliases
 orders = packages()
 mage_quest, mage_list = aliases([key for key, _ in orders])
-header = sub('HEDR',pack('<fII',1.7,57+len(orders),0x842))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,58+len(orders),0x842))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -99,7 +99,9 @@ proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(bolt))
 # gameplay ray is instant. The shared visual missile needs time to fly.
 proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,2*2500,6400,*([0]*8),.15,0,0,0,0,0,4,0,.25,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
-plugin = rec('TES4',-1,header)+group('KYWD',b''.join(rec('KYWD',i,sub('EDID','MMEMage'+name)) for i,name in enumerate(('Enemy','Close','Far'),51)))+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+impact+lances)+group('PROJ',jets)
+# Reuse the visual effect, with a distinct name so observers don't report a heal.
+show = spell(54,'Milk Show',[35])
+plugin = rec('TES4',-1,header)+group('KYWD',b''.join(rec('KYWD',i,sub('EDID','MMEMage'+name)) for i,name in enumerate(('Enemy','Close','Far'),51)))+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+show+impact+lances)+group('PROJ',jets)
 # Keep the eight user-supplied loops in the local test package only.
 # Skyrim's sound manager repeats the loop points until StopInstance.
 markers = descriptors = b''

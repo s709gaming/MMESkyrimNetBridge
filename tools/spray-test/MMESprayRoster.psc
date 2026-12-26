@@ -158,6 +158,10 @@ Function Apply(Actor who, Bool learn) Global
     If !who || who.IsDeleted()
         Return
     EndIf
+    If StorageUtil.GetIntValue(who,"MMESpray.ShowTicket")
+        StorageUtil.SetIntValue(who,"MMESpray.ReapplyRole",1)
+        Return
+    EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     Spell shot = Jet(who)
     Spell bolt = Lance(who)
@@ -322,6 +326,19 @@ Function Observe(Actor[] nearby) Global
 EndFunction
 
 Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
+    If afterLoad
+        ; Untrained performers aren't in the combat roster.
+        Int n = StorageUtil.FormListCount(None,"MMESpray.Shows")
+        While n > 0
+            n -= 1
+            Actor performer = StorageUtil.FormListGet(None,"MMESpray.Shows",n) as Actor
+            If performer && !performer.IsDeleted()
+                MMEPatronOptions.StopSplash(performer,StorageUtil.GetIntValue(performer,"MMESpray.ShowTicket"))
+            Else
+                StorageUtil.FormListRemoveAt(None,"MMESpray.Shows",n)
+            EndIf
+        EndWhile
+    EndIf
     Actor playerRef = Game.GetPlayer()
     ; The player can gain or lose Maid status while still holding the spell.
     If !afterLoad && MMESprayWardrobe.Mode(playerRef) == 2

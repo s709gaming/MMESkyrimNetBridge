@@ -242,6 +242,18 @@ maid_lore = 'Return MMENarrationText.Text("Lore", "milkmaid_lore", "actor", Reso
 bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- Milk Maids can squeeze their breasts and spray milk to heal allies, blast enemies, or simply cause mischief."')
 (out/'MMEAlertsSkyrimNet.psc').write_text(bridge+'\n'+Path(__file__).with_name('outcome.inc').read_text(), encoding='utf-8')
 
+# The base mod works without Milk Magic. Override only the three show hooks.
+patrons = (source/'MMEPatronOptions.psc').read_text(encoding='utf-8-sig')
+show = Path(__file__).with_name('show.inc').read_text()
+for signature in ('Bool Function StartSplash(', 'Int Function SplashState(', 'Function StopSplash('):
+    def function(text):
+        start = text.index(signature)
+        return text[start:text.index('EndFunction', start) + len('EndFunction')]
+    stub, implementation = function(patrons), function(show)
+    assert stub.splitlines()[0] == implementation.splitlines()[0]
+    patrons = replace(patrons,stub,implementation)
+(out/'MMEPatronOptions.psc').write_text(patrons, encoding='utf-8')
+
 # Keep the optional Magelight roster independent of the release build.
 roster = source.parents[1]/'fomod/choices/maid-roster-ui'
 ui = (roster/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')

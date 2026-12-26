@@ -44,7 +44,7 @@ After loading or an activity, the manager selects the package for the saved orde
 
 ## Work Here
 
-Male Patron Chance applies to Work Here and Find a Patron. The default is 75% in steps of 5%. Only 0% and 100% exclude the other group. A retry keeps the original preference.
+Male Patron Chance applies to Work Here, Find a Patron and automatic player offers. The default is 75% in steps of 5%. Only 0% and 100% exclude the other group. A retry keeps the original preference.
 
 Work uses the same 512-unit area as Wait. Changing between them keeps the marker. Resume and dismissal clear it. All three assignments share the same 19 slots. An outside movement owner suspends work.
 
