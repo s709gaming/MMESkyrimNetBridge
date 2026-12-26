@@ -113,7 +113,7 @@
 - **Review:** Complete all three passes before finalizing. Fix issues as you find them.
 - **First:** Check that the change works as designed.
 - **Second:** Reread the request. Look for missed requirements, overlooked dependencies, and unintended effects.
-- **Third:** Remove leftovers, fix inconsistencies, and audit script timing for redundant checks and avoidable delays.
+- **Third:** Fix inconsistencies, audit script timing for redundant checks and avoidable delays, and remove temporary or unused files created by the current task so other modders can navigate the repo easily.
 - **Recheck:** After any correction, repeat the affected checks and rebuild the package if needed.
 
 ## Finalize
