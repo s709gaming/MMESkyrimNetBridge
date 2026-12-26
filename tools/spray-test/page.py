@@ -74,7 +74,7 @@ rows.extend([
     ('npcLanceVariation','Cooldown Variation',6,0,55,1,' seconds',variation),
     ('healVariation','Cooldown Variation',5,0,55,1,' seconds',variation),
     ('npcSprayDamage','NPC Spray Damage',100,0,200,5,'%','Adjust NPC stream damage. Healing and player spells stay the same.'),
-    ('combatLimit','Ammo',3,1,10,1,'','Milk Spray and Milk Blast share this many casts per Maid per fight. Milk Aid uses no Ammo. Emergency Milk Reserves and Silly Mode lift the limit.'),
+    ('combatLimit','Ammo',3,1,10,1,'','Milk Spray, Milk Blast and Milk Aid share this many casts per Maid per fight. Emergency Milk Reserves and Silly Mode lift the limit.'),
     ('silly','Silly Mode',0,0,1,1,'','Skip milk, stamina, Ammo and ordinary spell cooldowns in combat. Peaceful followers only heal with Milk Aid enabled.'),
     ('reserve','NPC Reserves',1,0,1,1,'','When dry, a Maid can drink one bottle per fight to temporarily ignore milk costs and Ammo. Magelight overrides this default.'),
     ('fearChance','Fear Chance',1,0,100,1,'%','Chance to scare an enemy on the first damaging hit per cast. Bosses and large creatures are immune.'),
@@ -106,6 +106,7 @@ rows.extend([
     ('playerReserve','Player Reserves',1,0,1,1,'','Drink milk in combat to cast without spending milk for a short time.'),
     ('fearDuration','Fear Duration',5,1,30,1,' seconds','How long a frightened enemy flees. Applies to new hits from any caster.'),
     ('narrationChance','Narration Chance',50,0,100,5,'%','Chance to request a SkyrimNet reaction after the cooldown. Fear skips this roll but still needs narration enabled and both cooldowns clear.'),
+    ('healThreshold','Healing Threshold',50,5,100,5,'%','Use Milk Aid at or below this health percentage. Rescue downed allies first, then help the most injured ally.'),
 ])
 # Left and right entries share a row. The menu always fits in SkyUI's 128 slots.
 sections = [
@@ -117,8 +118,8 @@ sections = [
     ('Milk Blast - Player','Milk Blast - NPCs',[
         (40,47), (76,80), (77,81), (39,49), (41,52),
         ('blastPower',53), ('blastHeal',None), (64,65), (66,69)]),
-    ('Milk Aid','Emergency Milk Reserves',[
-        (31,83), (32,58), (73,70), (19,None), (54,None), (71,None)]),
+    ('Healing','Emergency Milk Reserves',[
+        (86,83), (31,58), (32,70), (73,None), (19,None), (54,None), (71,None)]),
     ('Stagger','Fear',[(20,59), (28,84), (21,61), (8,62), (None,63)]),
     ('Friendly Reactions','SkyrimNet',[(9,15), (10,85), (11,16), (None,60)]),
 ]
@@ -126,7 +127,7 @@ previews = {'sprayPower':'Estimated Damage per Second','sprayHeal':'Estimated He
             'blastPower':'Estimated Damage per Shot','blastHeal':'Estimated Healing per Shot'}
 preview_help = 'Estimated output based on your current levels and settings. Actual results may vary.'
 legacy = {2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55}
-assert len(rows)==86 and len({row[0] for row in rows})==len(rows)
+assert len(rows)==87 and len({row[0] for row in rows})==len(rows)
 # Keep spell translations with Milk Magic. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
 translations = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
@@ -134,7 +135,7 @@ buttons = ['Milk Magic','Offensive Milk Magic','Milk Aid','On','Off','Learn Milk
            'Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.',
            'Silly Mode','MCM default','Preference','Combat followers only.','Right-click to restore the MCM default.',
            'Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily ignore milk costs and Ammo.',
-           'Ammo','Limit offensive milk spells per fight to save milk for future battles.',
+           'Ammo','Limit milk spells per fight to save milk for future battles.',
            'Show Milk Spells','Hide Milk Spells','Show or hide Milk Spell controls without changing anyone’s abilities.',
            'Body Armor','Keep On','Off While Casting','Off While Equipped',
            'Keep ordinary armor on when casting milk spells.',
@@ -520,7 +521,7 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
     button.setAttribute('aria-pressed',String(state===1));
    }
    magicButton('spray',player?'Milk Magic':'Offensive Milk Magic','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.');
-   if(!player)magicButton('ammo','Ammo','Limit offensive milk spells per fight to save milk for future battles.');
+   if(!player)magicButton('ammo','Ammo','Limit milk spells per fight to save milk for future battles.');
    if(!player)magicButton('aid','Milk Aid','Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.');
    if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily ignore milk costs and Ammo.');
    if(!player)magicButton('silly','Silly Mode','Unleash the dairy!','Give the dairy a rest.');

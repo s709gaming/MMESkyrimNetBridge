@@ -42,7 +42,8 @@ def boss_bases():
                     if body.startswith(b'EDID'):
                         name = body[6:].split(b'\0',1)[0].lower()
                         if b'boss' in name or b'chief' in name:
-                            yield form
+                            ordinary = name.startswith((b'lvlbanditboss',b'encbandit'))
+                            yield form, ordinary
                 return
             file.seek(size - 24 if tag == b'GRUP' else size, 1)
     raise ValueError('Missing Skyrim NPC group')
@@ -92,7 +93,7 @@ from mage_package import packages
 from mage_alias import aliases
 orders = packages()
 mage_quest, mage_list = aliases([key for key, _ in orders])
-header = sub('HEDR',pack('<fII',1.7,71+len(orders),0x84f))+sub('CNAM','MME Extensions' if release else 'MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,77+len(orders),0x854))+sub('CNAM','MME Extensions' if release else 'MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -108,11 +109,12 @@ impact = rec('SPEL',38,sub('EDID','MMESprayImpact')+sub('OBND',bytes(12))+
              sub('SPIT',pack('<9I',0,1,0,0,1,3,0,0,0))+
              sub('EFID',base+37)+sub('EFIT',pack('<fII',0.5,0,0)))
 # Direct, five-second Demoralize. Keep the two vanilla influence keywords
-# and Confidence actor value, with no second hit event or visual projectile.
+# and Confidence actor value. Persist the vanilla shader until fear ends.
 fear = bytearray(152)
-pack_into('<IfIII',fear,0,0x28913,0,0,21,0xffffffff)
+pack_into('<IfIII',fear,0,0x29913,0,0,21,0xffffffff)
 pack_into('<f',fear,28,1)
 pack_into('<f',fear,112,1)
+pack_into('<I',fear,32,0x7D450)  # IllusionFearFXS
 pack_into('<7I',fear,64,7,1,0,0,1,3,0xffffffff)
 effects += rec('MGEF',66,sub('EDID','MMESprayFear')+sub('FULL','Milk Panic')+
                sub('KSIZ',2)+sub('KWDA',pack('<II',0x78098,0x424e0))+
@@ -177,6 +179,13 @@ for i in range(8):
     desc += sub('ANAM',str(Path('data')/audio/wav))+sub('ONAM',0x10e425)
     desc += sub('LNAM',0x01001001)+sub('BNAM',bytes.fromhex('000080008400'))
     descriptors += rec('SNDR',24+i,desc)
+# Target feedback only. Refer to Skyrim's Restoration assets without casting
+# a second spell or granting extra health, experience or hit events.
+healing = b''
+for index, (name, art, sound) in enumerate((('Stream',0x3F810,0x3E958),('Burst',0x3F1B4,0x3F361))):
+    healing += rec('RFCT',80+index,sub('EDID','MMEHeal'+name+'FX')+sub('DATA',pack('<III',0x12FD9,art,0)))
+    markers += rec('SOUN',82+index,sub('EDID','MMEHeal'+name+'Sound')+sub('OBND',bytes(12))+sub('SDSC',sound))
+plugin += group('RFCT',healing)
 plugin += group('SOUN',markers)+group('SNDR',descriptors)
 # Private combat style for the active Silly Mode controller. Only magic scores.
 style = sub('EDID','MMEMilkMageStyle') + sub('CSGD',pack('<10f',1,0,1,0,10,0,0,0,0,.25))
@@ -185,8 +194,10 @@ style += sub('CSLR',pack('<f',.5)) + sub('CSFL',pack('<8f',*([.5]*8))) + sub('DA
 plugin += group('QUST',rec('QUST',64,mage_quest))
 plugin += group('PACK',b''.join(rec('PACK',key-base,body) for key, body in orders))
 plugin += group('CSTY',rec('CSTY',44,style))
-immune = sub('EDID','MMESprayBosses')+b''.join(sub('LNAM',form) for form in boss_bases())
-plugin += group('FLST',rec('FLST',65,mage_list)+rec('FLST',68,immune))
+bases = list(boss_bases())
+immune = sub('EDID','MMESprayBosses')+b''.join(sub('LNAM',form) for form,chief in bases if not chief)
+chiefs = sub('EDID','MMESprayChiefs')+b''.join(sub('LNAM',form) for form,chief in bases if chief)
+plugin += group('FLST',rec('FLST',65,mage_list)+rec('FLST',68,immune)+rec('FLST',79,chiefs))
 (out/'MMESprayTest.esp').write_bytes(plugin)
 if release:
     # Only FluidA is referenced by the stream. Omit the unused decal textures.

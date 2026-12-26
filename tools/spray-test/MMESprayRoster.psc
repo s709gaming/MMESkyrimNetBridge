@@ -96,7 +96,7 @@ Bool Function ChooseReserve(Actor who, Int choice) Global
     Return StorageUtil.GetIntValue(who,"MMESpray.ReserveOverride",-1) == choice
 EndFunction
 
-; The offensive spell limit is on for every NPC until that Maid opts out.
+; The shared combat spell limit is on for every NPC until that Maid opts out.
 Bool Function Ammo(Actor who) Global
     Return who && who != Game.GetPlayer() && StorageUtil.GetIntValue(who,"MMESpray.Ammo",1) != 0
 EndFunction
@@ -320,9 +320,13 @@ Function Observe(Actor[] nearby) Global
     ; GetNearbyActors starts with the player. Check wounds once per small room.
     Bool healthy = nearby.Length > 1 && nearby.Length <= i * 4 && !Game.GetPlayer().IsInCombat()
     Int n = nearby.Length
+    Float threshold
+    If healthy
+        threshold = MMESprayAssist.Threshold()
+    EndIf
     While healthy && n > 0
         n -= 1
-        If nearby[n] && nearby[n].GetActorValuePercentage("Health") < 0.70
+        If nearby[n] && MMESprayAssist.NeedsAid(nearby[n],threshold)
             healthy = false
         EndIf
     EndWhile

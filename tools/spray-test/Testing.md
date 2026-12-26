@@ -67,7 +67,7 @@ Use Learn Milk Magic to forget both spells. Do not save the QA session.
 Use the single Milk Magic page. Compare the player and NPC columns within
 each spell. Spray and its slip controls come immediately before Blast and its
 pressure controls. Hover the four read-only estimates and check their help.
-Check Milk Aid beside Emergency Milk Reserves, Stagger beside Fear, and
+Check Healing beside Emergency Milk Reserves, Stagger beside Fear, and
 Friendly Reactions beside SkyrimNet. Stagger Cooldown defaults to 60 seconds.
 Check that all five Fear controls share a heading and all Aid controls share one.
 An older save converts customized costs and scaling once. Where both damage
@@ -107,7 +107,7 @@ for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
 | stagger | npcStagger |
 | xp | npcAttack, npcHeal, npcBurst, npcBurstBonus |
 | | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation |
-| | healDelay, healVariation |
+| | healThreshold, healDelay, healVariation |
 | | combatLimit (alias ammo), silly |
 
 All five milk costs use tenths of a unit. Spell growth keys use tenths of a
@@ -188,13 +188,28 @@ payment. Check that Aid works again after the encounter releases the pair.
   and passive SkyrimNet outcomes 8/9. Check the five-second event names both
   actors, never forces a reply and never repeats the HUD joke as a fact.
 
+## Healing and immunity checks
+
+- Check Healing Threshold at 5, 50 and 100 percent. A full ally never needs
+  Aid. With two eligible allies, check the lower health percentage wins even
+  when the player is the healthier one. Check a rescue takes priority.
+- Hold Spray on an injured friend. Look for the Healing Hands effect and
+  a single audio loop. Lose contact, fill their health and release the cast
+  in separate trials. Check each start has one stop in the diagnostic log.
+  Blast and Aid should give a single flash and sound after actual healing.
+- Temporarily set the chances to 100% with no waiting period. Use a fresh,
+  hostile Bandit Chief for each reaction. Confirm fear, slip, launch and
+  stagger. Repeat with a neutral NPC and a warlock boss to check fear and
+  falls are blocked. Dragons, giants and mammoths should also ignore stagger.
+  Restore the test settings or discard the disposable session.
+
 ## Group combat
 
-- Ammo defaults to three attacks per NPC per fight (1–10). Check that
+- Ammo defaults to three casts per NPC per fight (1–10). Check that
   `combatLimit` and `ammo` read and write the same saved setting. Mix Spray
   and Blast. A held stream counts once. Failed wind-ups spend no Ammo.
-  At the limit, try another attack and heal a wounded ally. Only the heal
-  should succeed. Check its milk cost, recovery, patient and rescue timers.
+  At the limit, try another attack and heal a wounded ally. Both should fail.
+  Repeat with one charge and confirm a successful heal uses it. Check its milk cost, recovery, patient and rescue timers.
   A playful splash should also leave the attack count alone.
 - Disable Ammo on that Maid. Check that attacks still cost milk and respect
   recovery. Re-enable Ammo during the fight and verify the old count remains.
@@ -259,7 +274,7 @@ payment. Check that Aid works again after the encounter releases the pair.
   must preserve the other. Player learning starts on. Removing an NPC from
   the roster also removes training on the next roster check.
 - The helper reuses the room scan and checks again on combat entry. It looks for
-  a visible friend below 70% health, starting with the player. Otherwise it may
+  the most wounded visible friend at or below the healing threshold (default 50%), prioritizing rescues. Otherwise it may
   attack the current enemy if neither hand already holds an offensive spell.
   The helper holds the pose for three seconds from the first spray. A ranged
   attack fires once. Both attacks share the delay rolled for the spell used.

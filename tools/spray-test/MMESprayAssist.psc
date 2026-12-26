@@ -72,8 +72,20 @@ Bool Function AimAttack(Actor caster, Actor target, Bool lance, Bool logging) Gl
     Return result == 1
 EndFunction
 
-Bool Function Wounded(Actor caster, Actor ally, Float reach) Global
-    Return ally && ally != caster && ally.GetActorValuePercentage("Health") < 0.70 && Reachable(caster,ally,reach) && !caster.IsHostileToActor(ally) && !ally.IsHostileToActor(caster) && Friend(caster,ally)
+Float Function Threshold() Global
+    Return StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.healThreshold",50) / 100.0
+EndFunction
+
+Bool Function NeedsAid(Actor ally, Float threshold) Global
+    Float health = ally.GetActorValuePercentage("Health")
+    Return health < 1.0 && (health <= threshold || ally.IsBleedingOut())
+EndFunction
+
+Bool Function Wounded(Actor caster, Actor ally, Float reach, Float threshold = -1.0) Global
+    If threshold < 0
+        threshold = Threshold()
+    EndIf
+    Return ally && ally != caster && NeedsAid(ally,threshold) && Reachable(caster,ally,reach) && !caster.IsHostileToActor(ally) && !ally.IsHostileToActor(caster) && Friend(caster,ally)
 EndFunction
 
 ; Silly Mode can keep a clear offensive shot. A heal is still one burst.
@@ -126,8 +138,9 @@ Actor Function Pick(Actor caster, Float reach, Actor[] around, Bool canHeal = tr
     Actor p = Game.GetPlayer()
     Actor best
     Float lowest = 1.0
-    If canHeal && Wounded(caster,p,reach) && Available(p,rapid) && caster.HasLOS(p) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",p) < 0
-        If !rapid || p.IsBleedingOut()
+    Float threshold = Threshold()
+    If canHeal && Wounded(caster,p,reach,threshold) && Available(p,rapid) && caster.HasLOS(p) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",p) < 0
+        If p.IsBleedingOut()
             Return p
         EndIf
         best = p
@@ -142,8 +155,8 @@ Actor Function Pick(Actor caster, Float reach, Actor[] around, Bool canHeal = tr
         While i > 0
             i -= 1
             Actor ally = around[i]
-            If ally != p && Wounded(caster,ally,reach) && Available(ally,rapid) && caster.HasLOS(ally) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",ally) < 0
-                If !rapid || ally.IsBleedingOut()
+            If ally != p && Wounded(caster,ally,reach,threshold) && Available(ally,rapid) && caster.HasLOS(ally) && StorageUtil.FormListFind(None,"MMESpray.PendingAid",ally) < 0
+                If ally.IsBleedingOut()
                     Return ally
                 EndIf
                 Float hp = ally.GetActorValuePercentage("Health")

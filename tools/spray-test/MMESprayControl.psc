@@ -34,6 +34,9 @@ Int milkCost
 Int milkPeriod
 Float billedSeconds
 Actor previousHit
+Actor healingTarget
+Int healingLoop = -1
+VisualEffect healingFX
 Int staminaCost
 Int reactionPeriod
 Int gain
@@ -388,19 +391,19 @@ Bool Function HasAmmo(Int limit, Bool buying = false)
     Return spent < limit || HasReserve() || !MMESprayRoster.Ammo(owner)
 EndFunction
 
-Bool Function Allowed(Bool buying = false, Bool hostile = false)
+Bool Function Allowed(Bool buying = false, Bool costsAmmo = false)
     If sillyFight
         Return MMEExtensionsNative.MilkLeakTime() >= readyAt
     EndIf
-    Return !hostile || HasAmmo(options[56],buying)
+    Return !costsAmmo || HasAmmo(options[56],buying)
 EndFunction
 
-; Silly Mode recovers after every spell. Only attacks use ammo, once per launch.
+; Silly Mode recovers after every spell. Charge Aid on confirmed healing and attacks on launch.
 Function CountCast(String kind)
     If sillyFight
         readyAt = MMEExtensionsNative.MilkLeakTime() + 1.8
         retryOrderAt = readyAt + 1.7
-    ElseIf (inFight || graceUntil > 0) && (kind == "Lance" || (kind == "Spray" && !playful)) && MMESprayRoster.Ammo(owner)
+    ElseIf (inFight || graceUntil > 0) && (kind == "Aid" || kind == "Lance" || (kind == "Spray" && !playful)) && MMESprayRoster.Ammo(owner)
         used = StorageUtil.AdjustIntValue(owner,"MMESpray.FightCasts",1)
     Else
         Return
@@ -474,11 +477,11 @@ Function Consider(Actor[] nearby, Bool healthyRoom = false)
         If !combat || nextAssist > now || !MMESprayRoster.CanAttack(owner)
             Return
         EndIf
-        If !HasAmmo(StorageUtil.GetIntValue(playerRef,"MMESpray.combatLimit",3)) && !CanTryReserve()
-            Return
-        EndIf
     EndIf
-    If !combat && !support && !owner.IsPlayerTeammate() && playerRef.GetActorValuePercentage("Health") >= 0.7
+    If !sillyFight && !HasAmmo(StorageUtil.GetIntValue(playerRef,"MMESpray.combatLimit",3)) && !CanTryReserve()
+        Return
+    EndIf
+    If !combat && !support && !owner.IsPlayerTeammate() && !MMESprayAssist.NeedsAid(playerRef,MMESprayAssist.Threshold())
         Return
     EndIf
     pendingSession = MMEExtensionsNative.GetMovementSlapSession()
@@ -508,6 +511,9 @@ Function Assist()
     If sillyFight && !Allowed()
         Return
     EndIf
+    If !sillyFight && !Allowed(false,true) && !CanTryReserve()
+        Return
+    EndIf
     Actor[] nearby = room
     If !sillyFight
         room = new Actor[1]
@@ -530,10 +536,6 @@ Function Assist()
         Return
     EndIf
     If support || !owner.IsInCombat() || (!sillyFight && (now < nextAssist || !MMESprayRoster.CanAttack(owner))) || MMESprayRoster.Duty(owner) != 2
-        Return
-    EndIf
-    ; Aid can queue this turn even when the Maid has no ammo left.
-    If !sillyFight && !Allowed(false,true) && !CanTryReserve()
         Return
     EndIf
     Actor enemy = owner.GetCombatTarget()
@@ -664,7 +666,7 @@ Bool Function RequestCast(Actor target, Int kindCode)
     EndIf
     ReadOptions()
     Bool started
-    If !Allowed(false,kindCode == 2 || kindCode == 3) && !CanTryReserve()
+    If !Allowed(false,kindCode != 4) && !CanTryReserve()
         MMELog.MasterDiagnostic("[Milk Magic] out of ammo or recovering actor=" + owner + " used=" + used)
     ElseIf kindCode == 2
         started = FireLance(target)
@@ -777,7 +779,7 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
             EndIf
         EndIf
     EndIf
-    If active || assisting || changing || firing || (!performance && !Allowed(bottle != None,!heal && !splash))
+    If active || assisting || changing || firing || (!performance && !Allowed(bottle != None,!splash))
         Return false
     EndIf
     ; The offer scene releases the actor just before the paid cast takes the hands.
@@ -1267,7 +1269,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 86 || version != revision
+    If !options || options.Length != 87 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -1538,7 +1540,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         bottle = ReserveBottle()
     EndIf
     Bool buying = empty && !waiveMilk && bottle != None
-    If npc && !Allowed(buying,!aidCast && !playful)
+    If npc && !Allowed(buying,!playful)
         owner.InterruptCast()
         changing = false
         Return
@@ -1591,9 +1593,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         Return
     EndIf
     If npc
-        If aidCast
-            CountCast("Aid")
-        Else
+        If !aidCast
             CountCast("Spray")
             If !sillyFight
                 StartAttackDelay(false)
@@ -1892,7 +1892,7 @@ Bool Function ReadyToCast(Bool buying)
         Return ReadyForShow(aim)
     EndIf
     Float reach = options[1] * 7.68
-    If !Allowed(buying,!mending && !playful) || (sillyFight && !battleCast && !owner.IsInCombat() && !(support && Game.GetPlayer().IsInCombat()))
+    If !Allowed(buying,!playful) || (sillyFight && !battleCast && !owner.IsInCombat() && !(support && Game.GetPlayer().IsInCombat()))
         Return false
     EndIf
     If mending
@@ -2005,6 +2005,9 @@ Function Spend(Float seconds, Bool finished = false)
             EndIf
             lostShot = !struck
         EndIf
+        If healingTarget && struck != healingTarget
+            EndHealingFX(true)
+        EndIf
         previousHit = struck
         If struck
             Hit(struck,seconds)
@@ -2042,6 +2045,7 @@ Function Burst(Actor patient, Int level)
     If restored <= 0
         Return
     EndIf
+    CountCast("Aid")
     healed = restored
     Float now = MMEExtensionsNative.MilkLeakTime()
     Float delay = 0.0
@@ -2220,6 +2224,9 @@ Function StopFlow(Bool allowAid = false, Bool showDone = false)
     Int instance = loopID
     loopID = -1
     Bool current = castSession == MMEExtensionsNative.GetMovementSlapSession()
+    If healingTarget
+        EndHealingFX(current)
+    EndIf
     If current && instance >= 0
         Sound.StopInstance(instance)
         If logging
@@ -2477,38 +2484,32 @@ Function Hit(Actor target, Float delta)
     If logging
         healed += healPower * delta
     EndIf
-    ; Measure actual healing only for combat replies, skill credit or a trace.
+    ; Keep the target loop tied to confirmed healing, including late wounds.
     Bool combat = report && (owner.IsInCombat() || target.IsInCombat())
-    Bool measure = initial || report || xpLeft > 0 || (notify && now >= noticeAt)
-    Float before
-    Float started
-    If measure
-        started = Utility.GetCurrentRealTime()
-        before = target.GetActorValue("Health")
-    EndIf
+    Float before = target.GetActorValue("Health")
+    Float started = Utility.GetCurrentRealTime()
     target.RestoreActorValue("Health", healPower * delta)
-    Float change
+    Float change = target.GetActorValue("Health") - before
     Float regen
-    If measure
-        change = target.GetActorValue("Health") - before
-        If change > 0
-            Float seconds = Utility.GetCurrentRealTime() - started
-            If seconds > 0
-                regen = target.GetActorValueMax("Health") * target.GetActorValue("HealRate") * target.GetActorValue("HealRateMult") * seconds / 10000.0
-            EndIf
+    If change > 0
+        Float seconds = Utility.GetCurrentRealTime() - started
+        If seconds > 0
+            regen = target.GetActorValueMax("Health") * target.GetActorValue("HealRate") * target.GetActorValue("HealRateMult") * seconds / 10000.0
         EndIf
-        If logging && (initial || (combat && change > regen))
-            Debug.Trace("[Milk Spray] health change=" + change + " regen=" + regen)
+    EndIf
+    If logging && (initial || (combat && change > regen))
+        Debug.Trace("[Milk Spray] health change=" + change + " regen=" + regen)
+    EndIf
+    If change > regen && healPower > 0
+        If !healingTarget && active
+            Glow(target,true)
         EndIf
-        If change > regen && initial
-            Glow(target)
-        EndIf
-        If change > regen && healPower > 0
-            Notice(target,2,false,now)
-        EndIf
-        If change > regen && xpLeft > 0
+        Notice(target,2,false,now)
+        If xpLeft > 0
             Credit(true,now,delta)
         EndIf
+    ElseIf healingTarget
+        EndHealingFX(true)
     EndIf
     String friendlyLine
     If !combat && change <= regen && notify && now >= noticeAt && !assisting && now >= retryAt[slot] && (report || (!owner.IsInCombat() && !target.IsInCombat() && target.HasKeyword(person)))
@@ -2655,11 +2656,55 @@ Function AwardXP()
     EndIf
 EndFunction
 
-Function Glow(Actor patient)
-    EffectShader shaderFX = Game.GetForm(0x12FD9) as EffectShader
-    If shaderFX
-        shaderFX.Play(patient,1.0)
+Function Glow(Actor patient, Bool continuous = false)
+    Int offset = 1
+    Float duration = 1.0
+    If continuous
+        offset = 0
+        duration = -1.0
     EndIf
+    VisualEffect effect = Game.GetFormFromFile(0x850 + offset,"MMESprayTest.esp") as VisualEffect
+    If !effect
+        MMELog.Alarm("[Milk Magic] missing healing visual for " + patient)
+        Return
+    EndIf
+    effect.Play(patient,duration)
+    Int handle = -1
+    If options[14] && JsonUtil.GetIntValue("/MMEAlerts/Settings","enableReactionSounds",1)
+        Sound cue = Game.GetFormFromFile(0x852 + offset,"MMESprayTest.esp") as Sound
+        If cue
+            handle = cue.Play(patient)
+            If handle >= 0
+                Sound.SetInstanceVolume(handle,options[14] * 0.01)
+            EndIf
+        EndIf
+    EndIf
+    If continuous
+        healingFX = effect
+        healingLoop = handle
+        healingTarget = patient
+        If !active || previousHit != patient
+            EndHealingFX(true)
+        EndIf
+    EndIf
+    If logging
+        Debug.Trace("[Milk Magic] heal FX patient=" + patient + " stream=" + continuous + " audio=" + handle)
+    EndIf
+EndFunction
+
+Function EndHealingFX(Bool current)
+    If current && healingLoop >= 0
+        Sound.StopInstance(healingLoop)
+    EndIf
+    If healingFX && healingTarget
+        healingFX.Stop(healingTarget)
+    EndIf
+    If logging
+        Debug.Trace("[Milk Magic] heal FX stopped patient=" + healingTarget + " audio=" + healingLoop)
+    EndIf
+    healingLoop = -1
+    healingTarget = None
+    healingFX = None
 EndFunction
 
 Bool Function FireLance(Actor enemy = None)

@@ -35,6 +35,7 @@ namespace MME::Spray
         RE::SpellItem* impactSpell{};
         RE::SpellItem* fearSpell{};
         RE::BGSListForm* bosses{};
+        RE::BGSListForm* chiefs{};
         RE::SpellItem* npcLance{};
         RE::SpellItem* playerLance{};
         RE::BGSEquipSlot* rightHand{};
@@ -664,6 +665,7 @@ namespace MME::Spray
         if (!files || !files->LookupModByName("MMESprayTest.esp")) return;
         impactSpell = files->LookupForm<RE::SpellItem>(0x826,"MMESprayTest.esp");
         fearSpell = files->LookupForm<RE::SpellItem>(0x843,"MMESprayTest.esp");
+        chiefs = files->LookupForm<RE::BGSListForm>(0x84F,"MMESprayTest.esp");
         bosses = files->LookupForm<RE::BGSListForm>(0x844,"MMESprayTest.esp");
         if (!fearSpell || fearSpell->effects.size()!=1 || !fearSpell->effects[0] ||
             !fearSpell->effects[0]->baseEffect || !bosses || bosses->forms.empty()) {
@@ -1111,38 +1113,52 @@ namespace MME::Spray
         return mask;
     }
 
-    // Placed bosses have a location marker. Spawned bosses can instead inherit
-    // their identity from a leveled base or template.
+    // A generic Bandit Chief may occupy a boss marker. A named or dungeon
+    // boss is still protected even when it inherits a chief's combat template.
     static bool Boss(RE::Actor* actor)
     {
-        if (auto* marker = actor->extraList.GetByType<RE::ExtraLocationRefType>();
-            marker && marker->locRefType && marker->locRefType->GetFormID() == 0x130F7) return true;
-        const auto excluded = [](RE::TESActorBase* base) {
-            return base && (base->IsUnique() || bosses->HasForm(base));
-        };
-        if (excluded(actor->GetActorBase())) return true;
         auto* level = actor->extraList.GetByType<RE::ExtraLeveledCreature>();
-        return level && (excluded(level->originalBase) || excluded(level->templateBase));
+        const auto* marker = actor->extraList.GetByType<RE::ExtraLocationRefType>();
+        bool marked = marker && marker->locRefType && marker->locRefType->GetFormID() == 0x130F7;
+        bool chief = false;
+        for (auto* base : std::initializer_list<RE::TESActorBase*>{actor->GetActorBase(), level ? level->originalBase : nullptr, level ? level->templateBase : nullptr}) {
+            if (!base) continue;
+            if (base->IsUnique() || bosses->HasForm(base)) return true;
+            if (marked && chiefs && chiefs->HasForm(base)) chief = true;
+        }
+        return marked && !chief;
     }
 
-    static bool CanFear(RE::Actor* caster, RE::Actor* target)
+    // Keep normal damage and healing. Only suppress the physical reaction.
+    static bool Massive(RE::Actor* target)
+    {
+        auto* race = target->GetRace();
+        return !race || race->data.raceSize > RE::RACE_SIZE::kMedium ||
+            target->GetScale() > 1.25f || target->HasKeywordString("ActorTypeDragon") ||
+            target->HasKeywordString("ActorTypeGiant") || target->HasKeywordString("ActorTypeMammoth");
+    }
+
+    // Empty means eligible. Return the first reason for opt-in diagnostics.
+    static const char* ReactionBlock(RE::Actor* caster, RE::Actor* target)
     {
         if (!caster || !target || caster->IsDead() || !target->Is3DLoaded() || target->IsPlayerRef() ||
             target->IsChild() || target->IsDead() || target->IsProtected() || target->IsEssential() ||
             target->IsPlayerTeammate() || target->IsGhost() || target->IsSummoned() || target->IsCommandedActor() ||
-            target->IsInKillMove() || target->GetCurrentScene() || !target->IsHostileToActor(caster)) return false;
+            target->IsInKillMove() || target->GetCurrentScene()) return "protected or unavailable";
+        if (!target->IsHostileToActor(caster)) return "non-hostile";
         auto* state = target->AsActorState();
         auto* base = target->GetActorBase();
         auto* race = target->GetRace();
-        if (!state || state->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive || state->IsUnconscious() ||
-            !base || base->IsInvulnerable() || base->IsProtected() || !race || !race->GetPlayable() ||
+        if (!state || state->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive || state->IsUnconscious()) return "incapacitated";
+        if (!base || base->IsInvulnerable() || base->IsProtected() || !race || !race->GetPlayable() ||
             race->data.raceSize != RE::RACE_SIZE::kMedium || !race->HasKeywordString("ActorTypeNPC") ||
-            target->GetScale() > 1.25f || Boss(target)) return false;
+            target->GetScale() > 1.25f) return "race, size or protected base";
+        if (Boss(target)) return "boss or unique";
         for (const char* keyword : {"ActorTypeUndead","ActorTypeDaedra","ActorTypeDwarven","ActorTypeCreature",
             "ActorTypeGiant","ActorTypeDragon","ActorTypeGhost","Vampire","ImmuneFear","ImmuneToFear","ActorTypeBoss"})
-            if (target->HasKeywordString(keyword)) return false;
+            if (target->HasKeywordString(keyword)) return keyword;
         auto* combat = target->GetActorRuntimeData().combatController;
-        return !combat || !combat->state || !combat->IsFleeing();
+        return combat && combat->state && combat->IsFleeing() ? "already fleeing" : nullptr;
     }
 
     static bool ApplyFear(RE::Actor* caster, RE::Actor* target)
@@ -1212,7 +1228,8 @@ namespace MME::Spray
                 if (generation != epoch || found == fearRolls.end() || found->second.serial != serial) return;
             }
             const auto a = source.get(), b = victim.get();
-            const bool eligible = CanFear(a.get(),b.get());
+            const auto* block = ReactionBlock(a.get(),b.get());
+            const bool eligible = !block;
             const bool applied = eligible && ApplyFear(a.get(),b.get());
             {
                 std::scoped_lock lock(gate);
@@ -1223,8 +1240,8 @@ namespace MME::Spray
                 if (found != fearRolls.end() && found->second.serial == serial)
                     found->second.result = applied ? 1 : 0;
             }
-            if (trace) SKSE::log::info("[Spray] fear caster={:08X} target={:08X} cast={} eligible={} applied={} cooldown={}s",
-                a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,applied,cooldown);
+            if (trace) SKSE::log::info("[Spray] fear caster={:08X} target={:08X} cast={} eligible={} applied={} cooldown={}s block={}",
+                a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,applied,cooldown,block ? block : "none");
         });
         return -1;
     }
@@ -1302,7 +1319,8 @@ namespace MME::Spray
         SKSE::GetTaskInterface()->AddTask([generation,source,victim,key,serial,kind,cooldown,strength,trace] {
             if (generation != epoch) return;
             const auto a = source.get(), b = victim.get();
-            const bool eligible = CanFear(a.get(),b.get()) && !b->IsOnMount() && !b->IsInRagdollState() &&
+            const auto* block = ReactionBlock(a.get(),b.get());
+            const bool eligible = !block && !b->IsOnMount() && !b->IsInRagdollState() &&
                 b->AsActorState()->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal &&
                 b->AsActorState()->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal;
             std::scoped_lock lock(gate);
@@ -1325,8 +1343,8 @@ namespace MME::Spray
                 }
             }
             it->second.stage = allow ? KnockStage::Ready : KnockStage::Done;
-            if (trace) SKSE::log::info("[Spray] knock kind={} caster={:08X} target={:08X} cast={} eligible={} allow={} strength={}",
-                kind,a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,allow,strength);
+            if (trace) SKSE::log::info("[Spray] knock kind={} caster={:08X} target={:08X} cast={} eligible={} allow={} strength={} block={}",
+                kind,a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,allow,strength,block ? block : "none");
         });
         return -1;
     }
@@ -1338,6 +1356,10 @@ namespace MME::Spray
             delay < 5 || delay > 60 || delay%5) return 1.f;
         trace = trace && logging && logging->load();
         const bool friendly = !target->IsHostileToActor(caster);
+        if (Massive(target)) {
+            if (trace) SKSE::log::info("[Spray] stagger immune size target={:08X}",target->GetFormID());
+            return 1.f;
+        }
         if (friendly && (caster->IsInCombat() || target->IsInCombat())) return 1.f;
         const auto victim = target->GetHandle();
         const auto id = victim.native_handle();

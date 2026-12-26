@@ -6,7 +6,7 @@ Milk Magic uses **powerofthree’s Papyrus Extender** for casting and **Open Ani
 
 - In **MCM → Milk Magic**, turn on **Learn Milk Magic** to use both two-handed spells. Hold **Milk Spray** for a stream or fire **Milk Blast** for a long-range burst. Both hurt enemies and heal friends.
 - **NPCs Learn Milk Magic** sets the default for eligible Milk Maids. In Magelight, use the droplets to teach attacks and the green plus to teach **Milk Aid**. Peaceful followers can help without joining the fight.
-- **Ammo** limits offensive casts per fight. Milk Aid has its own cooldown. **Silly Mode** lets an individual Milk Maid cast without spending milk.
+- **Ammo** is shared by NPC Milk Spray, Milk Blast and successful Milk Aid casts each fight. Under **Healing**, set when Milk Maids step in (50% health by default). They rescue downed allies first, then help the ally with the lowest health percentage. Milk Aid also has its own cooldown. **Silly Mode** lets an individual Milk Maid cast without spending milk.
 
 ## Credits
 
