@@ -15,7 +15,7 @@
 {% endif %}
 {% else if triggeringEvent.type == "hit" and existsIn(triggeringEvent, "targetActor") %}
 {% set event_text = format_event(triggeringEvent, "recent_events") %}
-{% set lance = contains(event_text, " with Milk Lance (") %}
+{% set lance = contains(event_text, " with Milk Blast (") %}
 {% set aid = contains(event_text, " with Milk Spray Aid (") %}
 {% set is_hit = isValidActor(triggeringEvent.targetActor) and (lance or contains(event_text, " with Milk Spray (") or aid) %}
 {% else if triggeringEvent.type == "direct_narration" and existsIn(triggeringEvent, "targetActor") and isValidActor(triggeringEvent.targetActor) %}
@@ -110,7 +110,7 @@ Give {{ caster }} a cheeky review of the Milk Show you paid to see.
 {% else if outcome == 5 %}
 React to the delicious irony of what just saved your life.
 {% else if outcome == 3 and lance %}
-React to the absurd power of such an unconventional weapon.
+React to the absurd power of a single burst of milk.
 {% else if outcome == 3 %}
 React to the pain and indignity of being attacked with breast milk.
 {% else if outcome == 2 %}

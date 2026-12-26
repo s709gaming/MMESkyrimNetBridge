@@ -3,6 +3,8 @@ Scriptname MMEPatronServiceTests Hidden
 ; Check both sides of each limit without changing inventory or settings.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    Check(checks, MMEState.WellMilked(2.0, 5.0) && !MMEState.WellMilked(2.1, 5.0), "Well Milked cutoff after refilling")
+    Check(checks, MMEState.WellMilked(1.0, 0.0) && !MMEState.WellMilked(4.0, 4.0), "unknown capacity and stale Well Milked effect")
     Check(checks, MMEPatronOptions.CanChoose(True, 5, 0) && MMEPatronOptions.CanChoose(True, 6, 0), "player offers")
     Check(checks, !MMEPatronOptions.CanChoose(False, 5, 0) && !MMEPatronOptions.CanChoose(True, 6, 1), "player offers exclude NPCs and relief")
     Check(checks, MMEPatronOptions.CanChoose(False, 3, 0) && !MMEPatronOptions.CanChoose(True, 3, 0), "Work Here")
@@ -16,6 +18,10 @@ Int[] Function Run() Global
     Check(checks, !MMEMilkCraze.Matches(84, 8) && !MMEMilkCraze.Matches(6004, 0), "expired or unknown")
     Check(checks, MMEMilkCraze.Adjust(50, 75) == 88 && MMEMilkCraze.Adjust(0, 200) == 0, "market rounding")
     Check(checks, MMEMilkCraze.Adjust(63, 200) == 189 && MMEMilkCraze.Adjust(63, 0) == 63, "market limits")
+    Check(checks, !MMEPatronOptions.SelectSplash(False, 100, 1) && !MMEPatronOptions.SelectSplash(True, 0, 1), "ordinary show without magic or at zero chance")
+    Check(checks, MMEPatronOptions.SelectSplash(True, 100, 100) && MMEPatronOptions.SelectSplash(True, 50, 50) && !MMEPatronOptions.SelectSplash(True, 50, 51), "shared spray roll")
+    Check(checks, MMEReactionAnimation.GroundedStandingEvent("ZaZAPCHorFA") == "ZaZAPCHorFB" && MMEReactionAnimation.GroundedStandingEvent("ZaZAPCHorFC") == "ZaZAPCHorFB", "grounded stock standing shows")
+    Check(checks, MMEReactionAnimation.GroundedStandingEvent("CustomIdle") == "CustomIdle", "custom standing shows")
     ; A busy player is valid here. Zero means the native checker did not answer.
     Int facts = MMEExtensionsNative.PatronPairFacts(Game.GetPlayer())
     Check(checks, facts == 1 || facts == 2, "native actor check")

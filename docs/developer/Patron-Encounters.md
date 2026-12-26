@@ -18,9 +18,9 @@ For latency, compare the dialogue preview, candidate filtering, pair preparation
 
 ## Who approaches
 
-Find a Patron and Work Here roll `prostitution.patronInitiates` once per pair. At the default 50%, either the Maid or the customer can walk over and start the conversation. Both routes use the same service and pay rules. With Milk Magic installed, `prostitution.patronSplash` gives NPC Milk Shows a 50% chance to use a ten-second spray. A failed start can fall back to self-milking. An interrupted performance earns nothing. Player shows always use self-milking.
+Find a Patron and Work Here roll `prostitution.patronInitiates` once per pair. At the default 50%, either the Maid or the customer can walk over and start the conversation. Both routes use the same service and pay rules. With Milk Magic installed, `prostitution.patronSplash` gives both player and NPC performers a 50% chance to spray an NPC customer for ten seconds. At 100%, a failed start cancels the show. An interrupted performance earns nothing.
 
-The player can enable **Patrons Approach Me** in Magelight or the MCM. It starts off. The shared settings are `prostitution.playerPatrons`, `playerPatronChance`, `playerPatronMinutes` and `playerPatronTowns` under the same page. Each check rolls once after 1–15 minutes of play. Defaults are five minutes, 50% and towns only. Fast travel never queues extra attempts. Visitors prefer named NPCs and exclude other Milk Maids and followers.
+The player can enable **Patrons Approach Me** in Magelight or the MCM. It starts off. Sheathe weapons and spells to receive offers. The shared settings are `prostitution.playerPatrons`, `playerPatronChance`, `playerPatronMinutes` and `playerPatronTowns` under the same page. Each check rolls once after 1–15 minutes of play. Defaults are five minutes, 50% and towns only. Fast travel never queues extra attempts. Visitors prefer named NPCs and exclude other Milk Maids and followers.
 
 Both player sales routes reserve the first slot for ForceGreet. The patron asks for one service. Accept and decline each draw one line and keep it through menu refreshes. Only acceptance from the reserved customer can start preparation, after goodbye. Leaving cancels the offer. The approach never locks player movement.
 

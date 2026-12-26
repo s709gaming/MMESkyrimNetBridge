@@ -41,7 +41,8 @@ def effect(idx, name, flags):
     if ability:
         script = b'MMESprayControl'
         body += sub('VMAD',pack('<4H',5,2,1,len(script))+script+b'\0\0\0')
-    return rec('MGEF',idx,body+sub('FULL',name)+sub('DATA',data)+sub('DNAM',''))
+    display = 'Milk Blast' if idx in (39,41) else name
+    return rec('MGEF',idx,body+sub('FULL',display)+sub('DATA',data)+sub('DNAM',''))
 
 def spell(idx, name, effects):
     ability = idx == 5
@@ -51,8 +52,8 @@ def spell(idx, name, effects):
     lance = idx in (40,42)
     desc = {4:'Use both hands to spray milk and heal friends or hurt enemies.',
             33:'Spray milk at an enemy.',34:'Heal a wounded ally.',
-            40:'Use both hands to fire a burst of milk. Heal a friend or harm an enemy at long range.',
-            42:'Fire a burst of milk at a distant enemy.'}.get(idx,'')
+            40:'Use both hands to fire a high-pressure burst of milk. Heal a friend or harm an enemy at long range.',
+            42:'Fire a high-pressure burst of milk at a distant enemy.'}.get(idx,'')
     body += sub('DESC','' if ability else desc)
     body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else (1 if lance else 2),0 if ability else 2,0,0,6400 if lance else 0))
     for i in effects:
@@ -91,7 +92,7 @@ for i, percent in enumerate(range(50,201,25)):
     proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768*percent/100,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
     jets += rec('PROJ',idx,proj+sub('NAM1','')+sub('VNAM',1))
 effects += effect(39,'Lance',0x1C10) + effect(41,'LanceAttack',0x1C10)
-lances = spell(40,'Milk Lance',[39]) + spell(42,'Milk Lance',[41])
+lances = spell(40,'Milk Blast',[39]) + spell(42,'Milk Blast',[41])
 bolt = model.with_name('MMELance.nif')
 (out/'Meshes'/bolt).write_bytes(twin_stream(source,left=-3,spacing=6,burst=True))
 proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(bolt))

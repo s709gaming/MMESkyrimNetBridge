@@ -5,6 +5,11 @@ MilkQUEST Function Milk() Global
     Return Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
 EndFunction
 
+; A stored Well Milked effect can outlast the next refill. Match PostMilk's cutoff.
+Bool Function WellMilked(Float amount, Float capacity) Global
+    Return capacity <= 0.0 || amount / capacity <= 0.4
+EndFunction
+
 String Function Unavailable(Actor target) Global
     If target == None
         Return "missing_actor"

@@ -38,8 +38,8 @@ class Localization(unittest.TestCase):
    self.assertIn(self.tr[label],self.tr[label+' unavailable'])
  def test_patron_offers_and_dialogue(self):
   for label in ('Patrons Approach Me','Player Solicitation','Patron Approaches First','Playful Milk Show Chance',
-                'Patrons Approach Me is on. Click to stop new offers.',
-                'Patrons Approach Me is off. Click to let customers ask for your services.'):
+                'Patrons Approach Me is on. Sheathe weapons and spells to receive offers. Click to stop.',
+                'Patrons Approach Me is off. Click to allow offers with weapons and spells sheathed.'):
    self.assertNotEqual(label,self.tr[label])
   script=(ROOT/'tools/patron-encounter-builder/PatronLines.cs').read_text(encoding='utf-8')
   for pool in ('ManualLead','FeedAsk','FeedConfirm','ShowAsk','ShowConfirm','SexAsk','SexConfirm','Decline','DeclineReply','SplashAfter'):

@@ -135,11 +135,11 @@ String Function Regression() Global
     EndIf
     Spell lance = MMESprayRoster.Lance(Game.GetPlayer())
     If !lance || lance.GetNthEffectMagicEffect(0).GetAssociatedSkill() != "Restoration"
-        Return "Player Lance school failed"
+        Return "Player Blast school failed"
     EndIf
     MagicEffect attack = Game.GetFormFromFile(0x829,"MMESprayTest.esp") as MagicEffect
     If !attack || attack.GetAssociatedSkill() != "Destruction"
-        Return "NPC Lance school failed"
+        Return "NPC Blast school failed"
     EndIf
     Spell spray = MMESprayRoster.Jet(Game.GetPlayer())
     EquipSlot both = Game.GetForm(0x13F45) as EquipSlot
@@ -162,7 +162,7 @@ String Function Regression() Global
         Return "NPC damage defaults changed"
     EndIf
     If MMESpraySettings.Scale(100,10,100,1,50,0,60) != 0 || MMESpraySettings.Scale(100,0,100,1,50,25,0) != 25
-        Return "NPC Lance base damage rules changed"
+        Return "NPC Blast base damage rules changed"
     EndIf
     If MMESpraySettings.Scale(60,10,60,5,50,16,80) != 120 || MMESpraySettings.Scale(100,11,60,5,50,50,120) != 180 || MMESpraySettings.Scale(10,0,1,5,50,50,120) != 50
         Return "Milk magic scaling failed"

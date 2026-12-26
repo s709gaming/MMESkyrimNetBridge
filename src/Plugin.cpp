@@ -10,6 +10,7 @@
 #include "../include/MilkSpray.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
+#include "../include/SmartNarration.h"
 #include "../include/ArmorEventGate.h"
 #include "../include/MimicSafety.h"
 #include "../include/ActorPreparation.h"
@@ -237,6 +238,20 @@ namespace
     void EndMilkLeak(RE::StaticFunctionTag*, RE::Actor* actor, std::int32_t token)
     {
         gMilkLeakGate.End(actor ? actor->GetFormID() : 0, token, gMovementSlapSession.load(), false);
+    }
+
+    MME::SmartNarration::Gate gSmartNarration;
+    std::int32_t OfferSmartNarration(RE::StaticFunctionTag*, RE::Actor* actor, std::int32_t priority)
+    {
+        return gSmartNarration.Offer(actor ? actor->GetFormID() : 0, priority);
+    }
+    bool ClaimSmartNarration(RE::StaticFunctionTag*, RE::Actor* actor, std::int32_t ticket)
+    {
+        return actor && gSmartNarration.Claim(actor->GetFormID(), ticket);
+    }
+    void FinishSmartNarration(RE::StaticFunctionTag*, RE::Actor* actor, std::int32_t ticket, bool accepted)
+    {
+        if (actor) gSmartNarration.Finish(actor->GetFormID(), ticket, accepted);
     }
 
     // One room at a time. The controller keeps outstanding deadlines and event requests.
@@ -1522,6 +1537,9 @@ namespace
         vm->RegisterFunction("BodyMaid", "MMEExtensionsNative", BodyMaid);
         vm->RegisterFunction("RosterFacts", "MMEExtensionsNative", RosterFacts);
         vm->RegisterFunction("FollowerFacts", "MMEExtensionsNative", FollowerFacts);
+        vm->RegisterFunction("OfferSmartNarration", "MMEExtensionsNative", OfferSmartNarration, true);
+        vm->RegisterFunction("ClaimSmartNarration", "MMEExtensionsNative", ClaimSmartNarration, true);
+        vm->RegisterFunction("FinishSmartNarration", "MMEExtensionsNative", FinishSmartNarration, true);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);
         vm->RegisterFunction("MilkLeakTime", "MMEExtensionsNative", MilkLeakTime);
         vm->RegisterFunction("BeginMilkLeak", "MMEExtensionsNative", BeginMilkLeak);
@@ -1977,6 +1995,7 @@ namespace
             MME::Patrons::Reset(gMovementSlapSession.load());
             gMilkLeakGate.Reset(gMovementSlapSession.load());
             gNearbyScanGate.Reset(gMovementSlapSession.load());
+            gSmartNarration.Reset();
             gPromptRefreshGate.Reset(gMovementSlapSession.load());
             MME::LockProtection::ResetSession();
             MME::NarrationEditor::ResetSession();

@@ -197,6 +197,7 @@ $scriptNames += "MMEMaidBodyScaling"
 $scriptNames += @("MMENarrationText", "MMENarrationDefaults")
 & python (Join-Path $PSScriptRoot 'tools\generate_narration_defaults.py')
 if ($LASTEXITCODE) { throw 'Narration JSON/default generation failed' }
+& (Join-Path $PSScriptRoot 'tools/Test-SmartNarration.ps1')
 & python -B (Join-Path $PSScriptRoot 'tools\test_narration_json.py')
 if ($LASTEXITCODE) { throw 'Narration JSON contracts failed' }
 & python -B (Join-Path $projectRoot 'tools\test_narration_dashboard_contracts.py')

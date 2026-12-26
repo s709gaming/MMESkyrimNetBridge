@@ -13,6 +13,111 @@ Bool Function IsAvailable() Global
     Return Game.GetModByName("SkyrimNet.esp") != 255
 EndFunction
 
+; Only eligible requests enter this gate. Gameplay never waits for the spoken
+; response. Priorities are drink, half, full, clothing, then new Milk Maid.
+Bool Function QueueSmart(Actor who, Int priority, String content) Global
+    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableSmartNarration", 1) != 1
+        Return False
+    EndIf
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Int ticket = MMEExtensionsNative.OfferSmartNarration(who, priority)
+    If ticket <= 0
+        MMELog.MasterDiagnostic("[MME Smart Narration] combined or cooling down | actor=" + who + " priority=" + priority)
+        Return True
+    EndIf
+    Int handle = ModEvent.Create("MMEExtensions_SmartNarration")
+    If handle
+        ModEvent.PushForm(handle, who)
+        ModEvent.PushInt(handle, priority)
+        ModEvent.PushInt(handle, ticket)
+        ModEvent.PushInt(handle, session)
+        ModEvent.PushString(handle, content)
+        If ModEvent.Send(handle)
+            MMELog.MasterDiagnostic("[MME Smart Narration] pending | actor=" + who + " priority=" + priority + " ticket=" + ticket)
+            Return True
+        EndIf
+    EndIf
+    MMEExtensionsNative.FinishSmartNarration(who, ticket, False)
+    MMELog.Alarm("[MME Smart Narration] failed to queue reaction for " + who)
+    Return True
+EndFunction
+
+; Recheck the live setting and shared cooldown without rolling chance twice.
+; A different actor may have used that category during the short delay.
+Bool Function DeliverSmart(Actor who, Int priority, String content) Global
+    String settings = "/MMEAlerts/Settings"
+    If !IsExtensionsEnabled() || !IsAvailable() || who.IsDead() || !who.Is3DLoaded() || JsonUtil.GetIntValue(settings, "enableSmartNarration", 1) != 1
+        Return False
+    EndIf
+    String field = ""
+    String cooldownKey = ""
+    Float fallback = 60.0
+    Actor playerRef = Game.GetPlayer()
+    If priority == 1
+        field = "NPCDrinkNarration"
+        cooldownKey = "npcDrinkNarrationCooldown"
+        If who == playerRef
+            field = "PlayerDrinkNarration"
+            cooldownKey = "playerDrinkNarrationCooldown"
+        EndIf
+    ElseIf priority == 2 || priority == 3
+        Int current = MMEActorPromptState.GetFullnessState(who)
+        If MMESkyrimNetVoiceControls.DialogueBusy() || (priority == 2 && current != 2) || (priority == 3 && current < 3)
+            Return False
+        EndIf
+        field = "MilkHalfFullNarration"
+        cooldownKey = "milkHalfFullNarrationCooldown"
+        If priority == 3
+            field = "MilkFullNarration"
+            cooldownKey = "milkFullNarrationCooldown"
+            fallback = 120.0
+        EndIf
+    ElseIf priority == 4 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) == 1
+        field = "ArmorStripNarration"
+        cooldownKey = "armorStripNarrationCooldown"
+        fallback = 300.0
+    Else
+        Return False
+    EndIf
+    Int defaultOn = 0
+    If priority >= 3
+        defaultOn = 1
+    EndIf
+    If JsonUtil.GetIntValue(settings, "enable" + field, defaultOn) != 1
+        Return False
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    String lastKey = "last" + field + "RealTime"
+    Float last
+    If priority == 3
+        last = StorageUtil.GetFloatValue(None, "MME.After.FullNarrationGlobal", -1.0)
+    Else
+        last = JsonUtil.GetFloatValue(settings, lastKey, -1.0)
+    EndIf
+    If last >= 0.0 && last <= now && now - last < JsonUtil.GetFloatValue(settings, cooldownKey, fallback)
+        Return False
+    EndIf
+    Actor speaker = MMEDialogueKnowledge.SelfSpeaker(who)
+    Actor listener = None
+    If speaker
+        listener = playerRef
+    ElseIf priority == 4 || (priority == 1 && who != playerRef)
+        listener = who
+    EndIf
+    content = MMEDialogueKnowledge.Append(content, speaker)
+    Int result = SkyrimNetApi.DirectNarration(content, speaker, listener)
+    If result != 0
+        MMELog.Alarm("[MME Smart Narration] SkyrimNet rejected " + field + " for " + who + " result=" + result)
+        Return False
+    EndIf
+    If priority == 3
+        StorageUtil.SetFloatValue(None, "MME.After.FullNarrationGlobal", now)
+    Else
+        JsonUtil.SetFloatValue(settings, lastKey, now)
+    EndIf
+    Return True
+EndFunction
+
 Function VoicePatronClosingLine(String line) Global
     If line != "" && IsAvailable() && IsExtensionsEnabled() && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) == 1
         Int result = SkyrimNetApi.TriggerPlayerTTS(line)
@@ -702,6 +807,9 @@ Int Function NarrateArmorStrip(Actor wearer, Armor strippedArmor, String sourceL
 
     String content = MMENarrationText.Text("Armor", "narrate_armor_strip_1", "actor", actorName, "armorName", armorName)
     ReportArmorStripNarration(diagnostic, "Armor Strip Narration: sending DirectNarration")
+    If QueueSmart(wearer, 4, content)
+        Return -7
+    EndIf
     Actor reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(wearer)
     Actor reactionListener = wearer
     If reactionSpeaker != None
@@ -801,6 +909,9 @@ Function NarrateMilkFull(Actor milkMaid) Global
     If diagnostic
         MMELog.Diagnostic("Milk Full Narration: sending general Milk Maid situation")
     EndIf
+    If QueueSmart(milkMaid, 3, content)
+        Return
+    EndIf
     Actor reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(milkMaid)
     Actor reactionListener = None
     If reactionSpeaker != None
@@ -836,7 +947,7 @@ Function NarrateMilkHalfFull(Actor milkMaid) Global
     If diagnostic
         MMELog.Diagnostic("Half-Full Narration: crossing detected")
     EndIf
-    If JsonUtil.GetIntValue(settingsFile, "enableMilkHalfFullNarration", 1) != 1
+    If JsonUtil.GetIntValue(settingsFile, "enableMilkHalfFullNarration", 0) != 1
         If diagnostic
             MMELog.Diagnostic("Half-Full Narration: skipped - feature disabled")
         EndIf
@@ -876,6 +987,9 @@ Function NarrateMilkHalfFull(Actor milkMaid) Global
     EndIf
     If diagnostic
         MMELog.Diagnostic("Half-Full Narration: sending general Milk Maid situation")
+    EndIf
+    If QueueSmart(milkMaid, 2, content)
+        Return
     EndIf
     Actor reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(milkMaid)
     Actor reactionListener = None
@@ -1039,7 +1153,14 @@ Function NarrateNPCMilkDrink(Actor drinker, Bool dialogueDrink = False, String r
     ElseIf diagnosticTest
         route = "troubleshoot"
     EndIf
-    If JsonUtil.GetIntValue(settingsFile, "enableNPCDrinkNarration", 1) != 1
+    If !diagnosticTest && JsonUtil.GetIntValue(settingsFile, "enableSkyrimNetMilkDrinks", 1) == 1 && IsAvailable() && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) == 1
+        ; These paths include Give Milk and breastfeeding, so never invent a bottle.
+        String fact = MMENarrationText.Text("MilkDrinking", "drinkMessage", "actor", actorName, "item", MMELocalization.Text("some milk"))
+        Int ttlMs = JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "drinkTtlMs", 90000)
+        Int recorded = SkyrimNetApi.RegisterShortLivedEvent("milk_drink_npc_" + drinker.GetFormID(), "milk_drink", fact, fact, ttlMs, drinker, None)
+        MMELog.MasterDiagnostic("[MME Smart Narration] passive NPC drink | actor=" + drinker + " result=" + recorded)
+    EndIf
+    If JsonUtil.GetIntValue(settingsFile, "enableNPCDrinkNarration", 0) != 1
         If diagnostic
             MMELog.Diagnostic("NPC Drink Narration: skipped - narration disabled")
         EndIf
@@ -1083,6 +1204,9 @@ Function NarrateNPCMilkDrink(Actor drinker, Bool dialogueDrink = False, String r
     EndIf
     If diagnosticTest
         MMELog.Status("[MME Extensions Global NPC Drink Test] 04 SKYRIM.NET DISPATCH | route=" + route + " | actor=" + actorName + " | cooldown bypassed")
+    EndIf
+    If !diagnosticTest && QueueSmart(drinker, 1, content)
+        Return
     EndIf
     Actor reactionSpeaker = MMEDialogueKnowledge.SelfSpeaker(drinker)
     Actor reactionListener = drinker
@@ -1179,6 +1303,9 @@ Function NarratePlayerMilkDrink(Actor drinker, Form drinkItem, String renderedRe
             content = restrainedContent
         EndIf
     EndIf
+    If QueueSmart(drinker, 1, content)
+        Return
+    EndIf
     content = MMEDialogueKnowledge.Append(content, None)
     Int result = SkyrimNetApi.DirectNarration(content, None, None)
     If result == 0
@@ -1234,6 +1361,16 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
         Return
     EndIf
 
+    ; Creation is the highest priority. It can speak immediately on either route.
+    Int ticket = 0
+    If JsonUtil.GetIntValue(settingsFile, "enableSmartNarration", 1) == 1
+        ticket = MMEExtensionsNative.OfferSmartNarration(milkMaid, 5)
+        If ticket <= 0 || !MMEExtensionsNative.ClaimSmartNarration(milkMaid, ticket)
+            MMELog.MasterDiagnostic("[MME Smart Narration] creation cooling down | actor=" + milkMaid)
+            Return
+        EndIf
+        MMELog.MasterDiagnostic("[MME Smart Narration] creation selected | actor=" + milkMaid + " priority=5 ticket=" + ticket)
+    EndIf
     String content = MMENarrationText.Text("MilkMaidCreation", "narrate_milkmaid_created_1", "actor", actorName)
     If milkMaid == Game.GetPlayer()
         Int cue = Utility.RandomInt(0, 2)
@@ -1254,12 +1391,18 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
         ; send it only through the dedicated player TTS endpoint instead.
         MMEAlertsController bridge = Game.GetFormFromFile(0x000800, "MMEAlert.esp") as MMEAlertsController
         If bridge == None
+            If ticket > 0
+                MMEExtensionsNative.FinishSmartNarration(milkMaid, ticket, False)
+            EndIf
             MMELog.Alarm("[MMEAlert SkyrimNet] New Milk Maid player narration skipped: callback script unavailable")
             Return
         EndIf
         String contextJson = "{\"playerInstructions\":\"" + EscapeJsonString(instructions) + "\",\"speaker\":\"" + EscapeJsonString(actorName) + "\",\"situation\":\"" + EscapeJsonString(content) + "\",\"milkKnowledge\":\"" + EscapeJsonString(MMEDialogueKnowledge.ForRequest(Game.GetPlayer(), "player self-comment")) + "\"}"
         Int queued = SkyrimNetApi.SendCustomPromptToLLM("mme_wearer_self_comment", "", contextJson, bridge, "MMEAlertsController", "OnNewMilkMaidPlayerLine")
         MMELog.MasterDiagnostic("[MMEAlert SkyrimNet] New Milk Maid player generation result " + queued + " (1=queued); no NPC fallback")
+        If ticket > 0
+            MMEExtensionsNative.FinishSmartNarration(milkMaid, ticket, queued == 1)
+        EndIf
         If queued == 1
             JsonUtil.SetFloatValue(settingsFile, "lastMilkmaidCreatedNarrationRealTime", now)
         EndIf
@@ -1278,6 +1421,9 @@ Function NarrateMilkmaidCreated(Actor milkMaid) Global
     ; DirectNarration dialogue manager only chooses eligible NPC speakers.
     content = MMEDialogueKnowledge.Append(content, milkMaid)
     Int result = SkyrimNetApi.DirectNarration(content, milkMaid, listener)
+    If ticket > 0
+        MMEExtensionsNative.FinishSmartNarration(milkMaid, ticket, result == 0)
+    EndIf
     If result == 0
         JsonUtil.SetFloatValue(settingsFile, "lastMilkmaidCreatedNarrationRealTime", now)
         If diagnostic

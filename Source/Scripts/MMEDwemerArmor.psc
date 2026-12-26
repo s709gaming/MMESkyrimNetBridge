@@ -311,16 +311,11 @@ String Function GetAnimationBlockReason(Actor candidate, MilkQUEST milkControlle
 EndFunction
 
 String Function PickStandingAnimation() Global
-    Int animationCount = JsonUtil.StringListCount("/MME/Strings", "standingmilkinganimations")
-    If animationCount <= 0
-        MMELog.Alarm("[MME Extensions Dwemer Armor] MME standing animation pool is missing or empty")
-        Return ""
+    String pose = MMEReactionAnimation.PickStandingAnimation("Dwemer Armor", False)
+    If pose == ""
+        MMELog.Alarm("[MME Extensions Dwemer Armor] MME standing animation unavailable")
     EndIf
-    String animationEvent = JsonUtil.StringListGet("/MME/Strings", "standingmilkinganimations", Utility.RandomInt(0, animationCount - 1))
-    If animationEvent == ""
-        MMELog.Alarm("[MME Extensions Dwemer Armor] selected MME standing animation is empty")
-    EndIf
-    Return animationEvent
+    Return pose
 EndFunction
 
 Function CleanupSequence(Actor candidate, MilkQUEST milkController, Bool animationStarted, Bool controlsDisabled, Bool npcUnconscious, EffectShader activationShader = None) Global

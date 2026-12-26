@@ -178,6 +178,7 @@ Int postMilkingCooldownOption
 Int postMilkingChanceOption
 Int fullHistoryOption
 Int milkFullNarrationChanceOption
+Int smartNarrationOption
 Int milkFullNarrationOption
 Int milkFullNarrationCooldownOption
 Int milkHalfFullNarrationOption
@@ -726,7 +727,7 @@ Function MMESetting(Int requestId, String settingKey, String operation, String v
 EndFunction
 ; SkyUI uses this version to run settings migrations on existing saves.
 Int Function GetVersion()
-    Return 186
+    Return 187
 EndFunction
 
 Int followerDistance = -1
@@ -806,7 +807,7 @@ State SetPatronSplash
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Chance an NPC Milk Maid sprays her patron for 10 seconds instead of milking herself. NPC patrons only."))
+        SetInfoText(MMELocalization.Text("Chance you or another Milk Maid gives an NPC patron a 10-second Milk Spray during a Milk Show. At 100%, a failed spray cancels the show."))
     EndEvent
 EndState
 
@@ -820,7 +821,7 @@ State SetPlayerPatrons
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Accept or decline offers as a Milk Maid. All offers require Minimum Milk Fullness and Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask."))
+        SetInfoText(MMELocalization.Text("Accept or decline offers as a Milk Maid. Sheathe weapons and spells first. Meet Minimum Milk Fullness and enable Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask."))
     EndEvent
 EndState
 
@@ -1330,6 +1331,10 @@ Function EnsureDefaults()
     MMEFixedLactacid.EnsureDefaults()
     MMEMilkLeakAPI.EnsureDefaults()
     MMETentacleTiers.Configure()
+    If !JsonUtil.HasIntValue(SettingsFile, "enableSmartNarration")
+        JsonUtil.SetIntValue(SettingsFile, "enableSmartNarration", 1)
+        JsonUtil.Save(SettingsFile, False)
+    EndIf
     If !JsonUtil.HasIntValue(SettingsFile, "enableChestCurseNarration")
         JsonUtil.SetIntValue(SettingsFile, "enableChestCurseNarration", 1)
         JsonUtil.Save(SettingsFile, False)
@@ -1492,10 +1497,18 @@ Function EnsureDefaults()
         JsonUtil.SetIntValue(SettingsFile, "enableVoiceGiveMilk", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkFullNarrationCooldown", 120.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "milkHalfFullNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "npcDrinkNarrationCooldown", 60.0)
+        If !JsonUtil.HasIntValue(SettingsFile, "enableMilkHalfFullNarration")
+            JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", 0)
+        EndIf
+        If !JsonUtil.HasFloatValue(SettingsFile, "milkHalfFullNarrationCooldown")
+            JsonUtil.SetFloatValue(SettingsFile, "milkHalfFullNarrationCooldown", 60.0)
+        EndIf
+        If !JsonUtil.HasIntValue(SettingsFile, "enableNPCDrinkNarration")
+            JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", 0)
+        EndIf
+        If !JsonUtil.HasFloatValue(SettingsFile, "npcDrinkNarrationCooldown")
+            JsonUtil.SetFloatValue(SettingsFile, "npcDrinkNarrationCooldown", 60.0)
+        EndIf
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkDrinks", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkingEvents", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableSkyrimNetMilkmaidCreated", 1)
@@ -1549,9 +1562,15 @@ Function EnsureDefaults()
         JsonUtil.SetFloatValue(SettingsFile, "armorCheckReminderCooldown", 60.0)
         JsonUtil.SetIntValue(SettingsFile, "armorCheckReminderCooldownMigration102", 1)
         JsonUtil.SetIntValue(SettingsFile, "armorCheckReminderCooldownMigration103", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarration", 0)
-        JsonUtil.SetFloatValue(SettingsFile, "playerDrinkNarrationCooldown", 60.0)
-        JsonUtil.SetIntValue(SettingsFile, "playerDrinkNarrationChance", 25)
+        If !JsonUtil.HasIntValue(SettingsFile, "enablePlayerDrinkNarration")
+            JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarration", 0)
+        EndIf
+        If !JsonUtil.HasFloatValue(SettingsFile, "playerDrinkNarrationCooldown")
+            JsonUtil.SetFloatValue(SettingsFile, "playerDrinkNarrationCooldown", 60.0)
+        EndIf
+        If !JsonUtil.HasIntValue(SettingsFile, "playerDrinkNarrationChance")
+            JsonUtil.SetIntValue(SettingsFile, "playerDrinkNarrationChance", 25)
+        EndIf
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkmaidCreatedNarrationCooldown", 60.0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkMaidThoughts", 1)
@@ -1734,8 +1753,12 @@ Function EnsureDefaults()
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "npcDrinkNarrationMigration54", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "npcDrinkNarrationCooldown", 60.0)
+        If !JsonUtil.HasIntValue(SettingsFile, "enableNPCDrinkNarration")
+            JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", 0)
+        EndIf
+        If !JsonUtil.HasFloatValue(SettingsFile, "npcDrinkNarrationCooldown")
+            JsonUtil.SetFloatValue(SettingsFile, "npcDrinkNarrationCooldown", 60.0)
+        EndIf
         JsonUtil.SetIntValue(SettingsFile, "npcDrinkNarrationMigration54", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1746,8 +1769,12 @@ Function EnsureDefaults()
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "milkHalfFullNarrationMigration58", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1)
-        JsonUtil.SetFloatValue(SettingsFile, "milkHalfFullNarrationCooldown", 60.0)
+        If !JsonUtil.HasIntValue(SettingsFile, "enableMilkHalfFullNarration")
+            JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", 0)
+        EndIf
+        If !JsonUtil.HasFloatValue(SettingsFile, "milkHalfFullNarrationCooldown")
+            JsonUtil.SetFloatValue(SettingsFile, "milkHalfFullNarrationCooldown", 60.0)
+        EndIf
         JsonUtil.SetIntValue(SettingsFile, "milkHalfFullNarrationMigration58", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1758,8 +1785,12 @@ Function EnsureDefaults()
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "playerDrinkFeaturesMigration61", 0) == 0
         JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNotifications", 1)
-        JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarration", 0)
-        JsonUtil.SetFloatValue(SettingsFile, "playerDrinkNarrationCooldown", 60.0)
+        If !JsonUtil.HasIntValue(SettingsFile, "enablePlayerDrinkNarration")
+            JsonUtil.SetIntValue(SettingsFile, "enablePlayerDrinkNarration", 0)
+        EndIf
+        If !JsonUtil.HasFloatValue(SettingsFile, "playerDrinkNarrationCooldown")
+            JsonUtil.SetFloatValue(SettingsFile, "playerDrinkNarrationCooldown", 60.0)
+        EndIf
         JsonUtil.SetIntValue(SettingsFile, "playerDrinkFeaturesMigration61", 1)
         JsonUtil.Save(SettingsFile, False)
     EndIf
@@ -1771,7 +1802,9 @@ Function EnsureDefaults()
         JsonUtil.Save(SettingsFile, False)
     EndIf
     If JsonUtil.GetIntValue(SettingsFile, "milkmaidNarrationMigration64", 0) == 0
-        JsonUtil.SetIntValue(SettingsFile, "playerDrinkNarrationChance", 25)
+        If !JsonUtil.HasIntValue(SettingsFile, "playerDrinkNarrationChance")
+            JsonUtil.SetIntValue(SettingsFile, "playerDrinkNarrationChance", 25)
+        EndIf
         JsonUtil.SetIntValue(SettingsFile, "enableMilkmaidCreatedNarration", 1)
         JsonUtil.SetFloatValue(SettingsFile, "milkmaidCreatedNarrationCooldown", 60.0)
         JsonUtil.SetIntValue(SettingsFile, "milkmaidNarrationMigration64", 1)
@@ -2582,6 +2615,7 @@ Event OnPageReset(String page)
     postMilkingChanceOption = -1
     fullHistoryOption = -1
     milkFullNarrationChanceOption = -1
+    smartNarrationOption = -1
     milkFullNarrationOption = -1
     milkFullNarrationCooldownOption = -1
     milkHalfFullNarrationOption = -1
@@ -3188,16 +3222,18 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Shows whether SkyrimNet.esp is active."))
     ElseIf option == skyrimNetMilkStatusesOption
         SetInfoText(MMELocalization.Text("Show each Milk Maid's current fullness and briefly note when she feels lighter."))
+    ElseIf option == smartNarrationOption
+        SetInfoText(MMELocalization.Text("Ask for one comment per character every 15 seconds. When milk events overlap, the biggest moment wins. Even the town gossip needs a breather!"))
     ElseIf option == milkFullNarrationOption
-        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate Milk Maid reaction at full capacity. Uses AI tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for a Milk Maid reaction at full capacity. Uses AI tokens."))
     ElseIf option == milkFullNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to fullness."))
     ElseIf option == milkHalfFullNarrationOption
-        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate Milk Maid reaction at half capacity. Uses AI tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for a Milk Maid reaction at half capacity. Uses AI tokens."))
     ElseIf option == milkHalfFullNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to half fullness."))
     ElseIf option == playerDrinkNarrationOption
-        SetInfoText(MMELocalization.Text("Ask SkyrimNet for one immediate reaction after you drink recognized milk. Uses AI tokens."))
+        SetInfoText(MMELocalization.Text("Ask SkyrimNet for a reaction after you drink recognized milk. Uses AI tokens."))
     ElseIf option == playerDrinkNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to your milk drinks."))
     ElseIf option == playerDrinkNarrationChanceOption
@@ -3267,7 +3303,7 @@ Event OnOptionHighlight(Int option)
     ElseIf option == npcDrinkNarrationCooldownOption
         SetInfoText(MMELocalization.Text("Set the shared wait in real time between SkyrimNet reactions to NPC milk drinks."))
     ElseIf option == skyrimNetMilkDrinksOption
-        SetInfoText(MMELocalization.Text("Send recognized player milk drinks to SkyrimNet."))
+        SetInfoText(MMELocalization.Text("Tell SkyrimNet when you or an NPC drink milk. This adds context without asking for a comment."))
     ElseIf option == skyrimNetMilkingEventsOption
         SetInfoText(MMELocalization.Text("Send nearby Milk Maid milking start and end events to SkyrimNet."))
     ElseIf option == skyrimNetMilkmaidCreatedOption
@@ -3853,13 +3889,15 @@ Event OnOptionSelect(Int option)
             MMELog.MasterDiagnostic("[MME Bug Report] Export saved")
             Debug.MessageBox(MMELocalization.Text("Bug report saved. Attach this file when reporting the issue.") + "\n\n" + reportPath)
         EndIf
+    ElseIf option == smartNarrationOption
+        ToggleMenuSwitch(option, "skyrimnet.enableSmartNarration")
     ElseIf option == milkFullNarrationOption
         Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkFullNarration", 1)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkFullNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == milkHalfFullNarrationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1)
+        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarration", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableMilkHalfFullNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
@@ -3874,7 +3912,7 @@ Event OnOptionSelect(Int option)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
     ElseIf option == npcDrinkNarrationOption
-        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarration", 1)
+        Int value = 1 - JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarration", 0)
         JsonUtil.SetIntValue(SettingsFile, "enableNPCDrinkNarration", value)
         SetToggleOptionValue(option, value == 1)
         ForcePageReset()
@@ -6543,7 +6581,8 @@ Function DrawSkyrimNetPage()
     EndIf
     postMilkingCooldownOption = AddSliderOption(MMELocalization.Text("Completion Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "postMilkingNarrationCooldown", 120.0), MMELocalization.Text("{0} seconds"), completionFlags)
     postMilkingChanceOption = AddSliderOption(MMELocalization.Text("Completion Chance"), JsonUtil.GetIntValue(SettingsFile, "postMilkingNarrationChance", 100), "{0}%", completionFlags)
-    AddHeaderOption(MMELocalization.Text("AI Reactions"))
+    AddHeaderOption(MMELocalization.Text("Narration Settings"))
+    smartNarrationOption = AddToggleOption(MMELocalization.Text("Smart Narration"), JsonUtil.GetIntValue(SettingsFile, "enableSmartNarration", 1) == 1)
     milkFullNarrationOption = AddToggleOption(MMELocalization.Text("Narrate Milk Full"), JsonUtil.GetIntValue(SettingsFile, "enableMilkFullNarration", 1) == 1)
     Int narrationFlags = OPTION_FLAG_NONE
     If JsonUtil.GetIntValue(SettingsFile, "enableMilkFullNarration", 1) != 1
@@ -6551,9 +6590,9 @@ Function DrawSkyrimNetPage()
     EndIf
     milkFullNarrationChanceOption = AddSliderOption(MMELocalization.Text("Milk Full Narration Chance"), JsonUtil.GetIntValue(SettingsFile, "milkFullNarrationChance", 100), "{0}%", narrationFlags)
     milkFullNarrationCooldownOption = AddSliderOption(MMELocalization.Text("Milk Full Narration Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "milkFullNarrationCooldown", 120.0), MMELocalization.Text("{0} seconds"), narrationFlags)
-    milkHalfFullNarrationOption = AddToggleOption(MMELocalization.Text("Half-Full Milk Narration"), JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1) == 1)
+    milkHalfFullNarrationOption = AddToggleOption(MMELocalization.Text("Half-Full Milk Narration"), JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarration", 0) == 1)
     narrationFlags = OPTION_FLAG_NONE
-    If JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarration", 1) != 1
+    If JsonUtil.GetIntValue(SettingsFile, "enableMilkHalfFullNarration", 0) != 1
         narrationFlags = OPTION_FLAG_DISABLED
     EndIf
     milkHalfFullNarrationCooldownOption = AddSliderOption(MMELocalization.Text("Half-Full Narration Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "milkHalfFullNarrationCooldown", 60.0), MMELocalization.Text("{0} seconds"), narrationFlags)
@@ -6570,9 +6609,9 @@ Function DrawSkyrimNetPage()
         narrationFlags = OPTION_FLAG_DISABLED
     EndIf
     milkmaidCreatedNarrationCooldownOption = AddSliderOption(MMELocalization.Text("New Milk Maid Narration Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "milkmaidCreatedNarrationCooldown", 60.0), MMELocalization.Text("{0} seconds"), narrationFlags)
-    npcDrinkNarrationOption = AddToggleOption(MMELocalization.Text("NPC Drink Narration"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarration", 1) == 1)
+    npcDrinkNarrationOption = AddToggleOption(MMELocalization.Text("NPC Drink Narration"), JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarration", 0) == 1)
     narrationFlags = OPTION_FLAG_NONE
-    If JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarration", 1) != 1
+    If JsonUtil.GetIntValue(SettingsFile, "enableNPCDrinkNarration", 0) != 1
         narrationFlags = OPTION_FLAG_DISABLED
     EndIf
     npcDrinkNarrationCooldownOption = AddSliderOption(MMELocalization.Text("NPC Drink Narration Cooldown"), JsonUtil.GetFloatValue(SettingsFile, "npcDrinkNarrationCooldown", 60.0), MMELocalization.Text("{0} seconds"), narrationFlags)

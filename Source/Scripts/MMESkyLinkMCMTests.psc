@@ -95,6 +95,12 @@ EndFunction
 
 ; Test both ends of a slider without moving it. Reject bad input before it can reach a save.
 Bool Function CheckPages() Global
+    If MMEExtensionsAPI.MenuSetting("skyrimnet.enableSmartNarration", "type") != "switch" || MMEExtensionsAPI.MenuSetting("skyrimnet.enableSmartNarration", "default") != "On"
+        Return False
+    EndIf
+    If MMEExtensionsAPI.MenuSetting("skyrimnet.enableNPCDrinkNarration", "default") != "Off" || MMEExtensionsAPI.MenuSetting("skyrimnet.enableMilkHalfFullNarration", "default") != "Off"
+        Return False
+    EndIf
     String sliderKey = "armor.armorStripNarrationCooldown"
     String limits = MMEExtensionsAPI.MenuSetting(sliderKey, "choices")
     If limits != "range|0|3600|60|seconds" || !MMEMenuCatalog.ValidTick("0", limits) || !MMEMenuCatalog.ValidTick("3600", limits)

@@ -194,9 +194,9 @@ window.setRoster=function(payload){
    if(!player)actionButton('Find a Patron','patron',!patronsEnabled||!available||maid.canOfferMilk===0,'Find a Patron. Offer a service to a nearby customer.');
    if(player&&(maid.playerPatrons===0||maid.playerPatrons===1)){
     const offers=maid.playerPatrons===1;
-    const hint=!offers?'Patrons Approach Me is off. Click to let customers ask for your services.':
-     maid.canOfferMilk===0?'Patrons Approach Me is on. You need more milk before anyone asks. Click to stop new offers.':
-     'Patrons Approach Me is on. Click to stop new offers.';
+    const hint=!offers?'Patrons Approach Me is off. Click to allow offers with weapons and spells sheathed.':
+     maid.canOfferMilk===0?'Patrons Approach Me is on. You need more milk and sheathed weapons and spells. Click to stop.':
+     'Patrons Approach Me is on. Sheathe weapons and spells to receive offers. Click to stop.';
     const toggle=actionButton('Patrons Approach Me',offers?'offers_off':'offers_on',!patronsEnabled,hint);
     toggle.textContent='\u{1f48b}';toggle.className+=offers&&patronsEnabled?' mode-auto':' mode-manual';toggle.setAttribute('aria-pressed',String(offers));
    }

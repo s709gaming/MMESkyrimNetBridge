@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 353 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 354 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -300,7 +300,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Setting and key | What it does | Default | Options | Scope |
 |---|---|---|---|---|
 | Track Full Capacity<br>`skyrimnet.enableSkyrimNetFullEvents` | Remember when a Milk Maid reaches full capacity. | On | Off / On | Shared |
-| Track Milk Drinks<br>`skyrimnet.enableSkyrimNetMilkDrinks` | Send recognized player milk drinks to SkyrimNet. | On | Off / On | Shared |
+| Track Milk Drinks<br>`skyrimnet.enableSkyrimNetMilkDrinks` | Tell SkyrimNet when you or an NPC drink milk. This adds context without asking for a comment. | On | Off / On | Shared |
 | Track Milking Start / Completion<br>`skyrimnet.enableSkyrimNetMilkingEvents` | Send nearby Milk Maid milking start and end events to SkyrimNet. | On | Off / On | Shared |
 | Track New Milk Maids<br>`skyrimnet.enableSkyrimNetMilkmaidCreated` | Record confirmed new Milk Maids in SkyrimNet event history. | On | Off / On | Shared |
 | Milk Status in Actor Prompts<br>`skyrimnet.enableSkyrimNetMilkStatuses` | Show each Milk Maid's current fullness and briefly note when she feels lighter. | On | Off / On | Shared |
@@ -319,17 +319,18 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Narrate Milking Completion<br>`skyrimnet.enablePostMilkingNarration` | Let Milk Maids comment on how they were milked. You can still record the event with speech off. | On | Off / On | Shared |
 | Completion Cooldown<br>`skyrimnet.postMilkingNarrationCooldown` | After one Milk Maid reacts to milking, everyone waits this many real seconds before reacting again. This includes you. | 120.0 | 0–3600 seconds, step 10 | Shared |
 | Completion Chance<br>`skyrimnet.postMilkingNarrationChance` | Chance to describe a completed milking session. | 100 | 0–100 %, step 1 | Shared |
-| Narrate Milk Full<br>`skyrimnet.enableMilkFullNarration` | Ask SkyrimNet for one immediate Milk Maid reaction at full capacity. Uses AI tokens. | On | Off / On | Shared |
+| Smart Narration<br>`skyrimnet.enableSmartNarration` | Ask for one comment per character every 15 seconds. When milk events overlap, the biggest moment wins. Even the town gossip needs a breather! | On | Off / On | Shared |
+| Narrate Milk Full<br>`skyrimnet.enableMilkFullNarration` | Ask SkyrimNet for a Milk Maid reaction at full capacity. Uses AI tokens. | On | Off / On | Shared |
 | Milk Full Narration Chance<br>`skyrimnet.milkFullNarrationChance` | Chance to describe a Maid reaching full capacity. | 100 | 0–100 %, step 1 | Shared |
 | Milk Full Narration Cooldown<br>`skyrimnet.milkFullNarrationCooldown` | Set the shared wait in real time between SkyrimNet reactions to fullness. | 120.0 | 10–3600 seconds, step 10 | Shared |
-| Half-Full Milk Narration<br>`skyrimnet.enableMilkHalfFullNarration` | Ask SkyrimNet for one immediate Milk Maid reaction at half capacity. Uses AI tokens. | On | Off / On | Shared |
+| Half-Full Milk Narration<br>`skyrimnet.enableMilkHalfFullNarration` | Ask SkyrimNet for a Milk Maid reaction at half capacity. Uses AI tokens. | Off | Off / On | Shared |
 | Half-Full Narration Cooldown<br>`skyrimnet.milkHalfFullNarrationCooldown` | Set the shared wait in real time between SkyrimNet reactions to half fullness. | 60.0 | 10–3600 seconds, step 10 | Shared |
-| Player Drink Narration<br>`skyrimnet.enablePlayerDrinkNarration` | Ask SkyrimNet for one immediate reaction after you drink recognized milk. Uses AI tokens. | Off | Off / On | Shared |
+| Player Drink Narration<br>`skyrimnet.enablePlayerDrinkNarration` | Ask SkyrimNet for a reaction after you drink recognized milk. Uses AI tokens. | Off | Off / On | Shared |
 | Player Drink Narration Cooldown<br>`skyrimnet.playerDrinkNarrationCooldown` | Set the shared wait in real time between SkyrimNet reactions to your milk drinks. | 60.0 | 10–3600 seconds, step 10 | Shared |
 | Player Drink Narration Chance<br>`skyrimnet.playerDrinkNarrationChance` | Set the chance that an eligible player drink requests narration after normal drink tracking. | 25 | 0–100 %, step 5 | Shared |
 | New Milk Maid Narration<br>`skyrimnet.enableMilkmaidCreatedNarration` | Ask SkyrimNet for one immediate reaction when an actor becomes a new Milk Maid. Uses AI tokens. | On | Off / On | Shared |
 | New Milk Maid Narration Cooldown<br>`skyrimnet.milkmaidCreatedNarrationCooldown` | Set the shared wait in real time between SkyrimNet reactions to new Milk Maids. | 60.0 | 10–3600 seconds, step 10 | Shared |
-| NPC Drink Narration<br>`skyrimnet.enableNPCDrinkNarration` | Ask SkyrimNet for a playful comment after Give Milk dialogue or an adult NPC's milk drink. Each request uses AI tokens. | On | Off / On | Shared |
+| NPC Drink Narration<br>`skyrimnet.enableNPCDrinkNarration` | Ask SkyrimNet for a playful comment after Give Milk dialogue or an adult NPC's milk drink. Each request uses AI tokens. | Off | Off / On | Shared |
 | NPC Drink Narration Cooldown<br>`skyrimnet.npcDrinkNarrationCooldown` | Set the shared wait in real time between SkyrimNet reactions to NPC milk drinks. | 60.0 | 10–3600 seconds, step 10 | Shared |
 
 ## Prostitution
@@ -348,9 +349,9 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Breastfeeding<br>`prostitution.patronFeed` | Chance a Milk Maid will feed a patron. 0% turns it off. Chances total 100%. Keep one service on. | 50 | 0–100 %, step 1 | Shared |
 | Milk Show<br>`prostitution.patronShow` | Chance a Milk Maid will put on a show for a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
 | Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
-| Playful Milk Show Chance<br>`prostitution.patronSplash` | Chance an NPC Milk Maid sprays her patron for 10 seconds instead of milking herself. NPC patrons only. Requires Milk Spray. | 50 | 0–100 %, step 5 | Shared |
+| Playful Milk Show Chance<br>`prostitution.patronSplash` | Chance you or another Milk Maid gives an NPC patron a 10-second Milk Spray during a Milk Show. At 100%, a failed spray cancels the show. Requires Milk Spray. | 50 | 0–100 %, step 5 | Shared |
 | Random Patron Poses<br>`prostitution.randomPatronPoses` | Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations. | On | Off / On | Shared |
-| Patrons Approach Me<br>`prostitution.playerPatrons` | Accept or decline offers as a Milk Maid. All offers require Minimum Milk Fullness and Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask. | Off | Off / On | Shared |
+| Patrons Approach Me<br>`prostitution.playerPatrons` | Accept or decline offers as a Milk Maid. Sheathe weapons and spells first. Meet Minimum Milk Fullness and enable Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask. | Off | Off / On | Shared |
 | Approach Chance<br>`prostitution.playerPatronChance` | Chance a nearby patron approaches you each time the cooldown ends. | 50 | 0–100 %, step 5 | Shared |
 | Approach Cooldown<br>`prostitution.playerPatronMinutes` | Minutes of play between attempts. Waiting and fast travel won't hurry things along. | 5 | 1–15 min, step 1 | Shared |
 | Towns Only<br>`prostitution.playerPatronTowns` | Only allow approaches in towns and cities, including shops, inns and palaces. | On | Off / On | Shared |

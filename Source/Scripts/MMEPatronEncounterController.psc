@@ -266,6 +266,10 @@ Function PlayerChoice(Actor speaker, Int choice)
     If choice >= 0 && choice <= 2
         Decision = choice
         Deadline = Utility.GetCurrentRealTime() + 45.0
+        ; Have a standing package ready before the greeting yields to sandbox AI.
+        If choice == 0 || choice == 1
+            BeginReplyWait(speaker, Epoch)
+        EndIf
         If choice == 0 && Greet
             ActorUtil.RemovePackageOverride(speaker, Greet)
         EndIf
@@ -290,8 +294,6 @@ Function CheckInvitation()
     ElseIf Utility.GetCurrentRealTime() > Deadline || Maid.GetDistance(Patron) > 1500.0
         Finish(False, "greeting expired")
     ElseIf Decision == 1 && !talking
-        MMEPatronInvitation.Release(Patron, Greet)
-        Greet = None
         If ClickReleaseBlock(Maid, Patron, Epoch) != "" || (ServiceKind == "sex" && !MMEPatronOptions.Ready(Maid, "feed", False))
             Finish(False, "pair changed after acceptance")
             Return
@@ -299,6 +301,10 @@ Function CheckInvitation()
         If !PreparePair(Patron, True)
             Return
         EndIf
+        ; BeginSocial now owns the hold. Reevaluate only with it in place.
+        EndReplyWait()
+        MMEPatronInvitation.Release(Patron, Greet)
+        Greet = None
         ExpectedTurn = 3
         LastLineAt = Utility.GetCurrentRealTime()
         Phase = "clicked_closing"
@@ -324,6 +330,7 @@ Bool Function CanQueueDialogue()
 EndFunction
 
 Bool PlayerMovementHeld = False
+Bool ShowFightingHeld = False
 Bool CancelRequested = False
 Bool Cleaning = False
 Bool AutomaticPatron = False
@@ -945,6 +952,11 @@ Scene Function GetReplyScene()
     Return OfferScene
 EndFunction
 Function ReleasePlayerMovement()
+    If ShowFightingHeld
+        ShowFightingHeld = False
+        Game.EnablePlayerControls(False, True, False, False, False, False, False, False)
+        Trace("player show combat controls released")
+    EndIf
     If PlayerMovementHeld
         PlayerMovementHeld = False
         Game.EnablePlayerControls(True, False, False, False, False, False, False, False)
@@ -1102,7 +1114,7 @@ Actor WaitingListener
 ; Queue a short wait before goodbye so the listener cannot wander off while we prepare.
 ; Let dialogue finish naturally. Normal preparation takes over the same package.
 Function BeginReplyWait(Actor listener, Int clickEpoch)
-    If listener == None || listener != ClickListener || listener == Game.GetPlayer() || WaitingListener != None
+    If listener == None || listener == Game.GetPlayer() || WaitingListener != None
         Return
     EndIf
     If !Safe(listener) || listener.GetCurrentScene() != None || listener.GetSitState() != 0 || MMEAnimationSafety.GetOwner(listener) != ""
@@ -1114,6 +1126,9 @@ Function BeginReplyWait(Actor listener, Int clickEpoch)
     EndIf
     Actor talkingTo = Game.GetDialogueTarget() as Actor
     If talkingTo != None && talkingTo != listener
+        Return
+    EndIf
+    If listener != ClickListener && !(Phase == "inviting" && (Decision == 0 || Decision == 1) && listener == Patron && !Cleaning)
         Return
     EndIf
     WaitingListener = listener
@@ -1674,7 +1689,7 @@ Function TraceBlockedPair(MMEDebug feed)
     EndIf
 EndFunction
 
-; The original spell owns the Maid. Keep the customer's standing package until it ends.
+; Keep both standing packages while the selected spell owns the performer.
 Bool ShowStarted
 Bool ShowFinished
 Int ShowSession
@@ -1688,17 +1703,44 @@ Bool Function BeginShow()
     ShowStarted = False
     ShowFinished = False
     ShowSession = 0
-    If !PlayerSource && Utility.RandomInt(1, 100) <= JsonUtil.GetIntValue(Settings, "patronSplash", 50)
+    Int chance = JsonUtil.GetIntValue(Settings, "patronSplash", 50)
+    Bool available = Game.GetModByName("MMESprayTest.esp") != 255
+    Int roll = Utility.RandomInt(1, 100)
+    Bool selected = MMEPatronOptions.SelectSplash(available, chance, roll)
+    Trace("show roll=" + roll + " | chance=" + chance + " | magic=" + available + " | spray=" + selected)
+    ; Both shows need the standing package through completion. Release only
+    ; the animation lock so a worker cannot return to furniture before casting.
+    MMEActorPreparation.Handoff(Maid, Owner)
+    If selected
+        If PlayerSource
+            ; Accepted invitations skip the movement lock used by direct feeds.
+            ; Only take inputs we can restore without overriding someone else's hold.
+            If (!PlayerMovementHeld && !Game.IsMovementControlsEnabled()) || !Game.IsFightingControlsEnabled()
+                Trace("paid splash refused | player controls unavailable")
+                Return False
+            EndIf
+            PlayerMovementHeld = True
+            ShowFightingHeld = True
+            Game.DisablePlayerControls(True, True, False, False, False, False, False, False)
+            Trace("player show movement and combat controls locked")
+        EndIf
         Splash = MMEPatronOptions.StartSplash(Maid, Patron, Current)
         If Splash
             Trace("paid splash requested")
             Return True
         EndIf
+        If chance >= 100 || CancelRequested || Epoch != MMEExtensionsNative.GetMovementSlapSession() || !Enabled()
+            Trace("paid splash refused | ordinary fallback blocked")
+            Return False
+        EndIf
+        Trace("paid splash refused | ordinary fallback")
     EndIf
     Return BeginSelfShow()
 EndFunction
 
 Bool Function BeginSelfShow()
+    ReleasePlayerMovement()
+    Trace("ordinary show | MilkSelf")
     RegisterForModEvent("MilkQuest.StartMilkingMachine", "ShowStart")
     RegisterForModEvent("MilkQuest.StopMilkingMachine", "ShowStop")
     Observing = True
@@ -1724,6 +1766,7 @@ EndEvent
 Function StopWatching()
     If Splash
         MMEPatronOptions.StopSplash(Maid, Current)
+        ReleasePlayerMovement()
         Splash = False
     EndIf
     If Observing
@@ -1747,11 +1790,6 @@ String Function ShowState()
             Return "completed"
         ElseIf result == 1
             Return "started"
-        ElseIf result == -1 && !CancelRequested && Enabled()
-            StopWatching()
-            If !BeginSelfShow()
-                Return "aborted"
-            EndIf
         ElseIf result < 0
             Return "aborted"
         EndIf
@@ -2228,12 +2266,10 @@ Function AdvanceEncounter()
             Return
         EndIf
         ReleasePose()
-        If ServiceKind == "show"
-            MMEActorPreparation.Release(Maid, Owner, "Milk Show")
-        Else
+        If ServiceKind != "show"
             ReleasePreparation()
+            ReleasePlayerMovement()
         EndIf
-        ReleasePlayerMovement()
         ; Releasing the holds lets another conversation take control.
         If CancelRequested || Epoch != MMEExtensionsNative.GetMovementSlapSession() || Maid.IsInDialogueWithPlayer() || Patron.IsInDialogueWithPlayer()
             Finish(False, "feeding cancelled during release")
@@ -2320,6 +2356,9 @@ Function Finish(Bool success, String reason)
         EndIf
     EndIf
     UnregisterForUpdate()
+    If WaitingListener
+        EndReplyWait()
+    EndIf
     If Greet
         MMEPatronInvitation.Release(Patron, Greet)
         Greet = None

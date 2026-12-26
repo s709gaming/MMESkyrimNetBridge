@@ -46,6 +46,11 @@ Bool Function IsPlayerMovingOnFoot() Global Native
 ; Actor-scoped companion; the original player signature remains unchanged.
 Bool Function IsActorMovingOnFoot(Actor target) Global Native
 
+; Actor-specific, in-memory priorities for closely related milk reactions.
+Int Function OfferSmartNarration(Actor who, Int priority) Global Native
+Bool Function ClaimSmartNarration(Actor who, Int ticket) Global Native
+Function FinishSmartNarration(Actor who, Int ticket, Bool accepted) Global Native
+
 ; Session token for rejecting audio instance IDs restored from another load.
 Int Function GetMovementSlapSession() Global Native
 ; Accept stored levels too. Managed Maids can be outside the loaded area.

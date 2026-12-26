@@ -1,18 +1,34 @@
 Bool Function StartSplash(Actor maid, Actor patron, Int ticket) Global
     Actor playerRef = Game.GetPlayer()
-    If ticket <= 0 || !MMESprayRoster.Eligible(maid) || maid == playerRef || !patron || patron == playerRef || playerRef.IsInCombat()
+    String label = "[Milk Show] refusal actor=" + maid + " patron=" + patron + " ticket=" + ticket + " reason="
+    If ticket <= 0 || !MMESprayRoster.Eligible(maid) || !patron || patron == playerRef || playerRef.IsInCombat()
+        MMELog.MasterDiagnostic(label + "invalid pair, ticket or player in combat")
         Return False
     EndIf
-    If MMEExtensionsNative.PatronPairFacts(maid,patron) != 1 || !MMEExtensionsAPI.IsMilkMaid(maid) || MME_Storage.getMilkCurrent(maid) < 1.0
+    Int facts = MMEExtensionsNative.PatronPairFacts(maid,patron)
+    If facts != 1
+        MMELog.MasterDiagnostic(label + "pair changed, facts=" + facts)
+        Return False
+    EndIf
+    If !MMEExtensionsAPI.IsMilkMaid(maid) || MME_Storage.getMilkCurrent(maid) < 1.0
+        MMELog.MasterDiagnostic(label + "maid unavailable or less than one milk")
         Return False
     EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     Spell jet = MMESprayRoster.Jet(maid)
     If !training || !jet || !Game.GetFormFromFile(0x836,"MMESprayTest.esp")
+        MMEActorPreparation.Alarm(maid,"paid Milk Show missing Milk Magic forms")
         Return False
     EndIf
     ; Unloading the controller also forgets its Jet. Never borrow one over a stray Jet.
-    If (!maid.HasSpell(training) && maid.HasSpell(jet)) || StorageUtil.FormListAdd(None,"MMESpray.Shows",maid,false) < 0
+    Bool hasTraining = maid.HasSpell(training)
+    Bool hasJet = maid.HasSpell(jet)
+    If !hasTraining && hasJet
+        MMELog.MasterDiagnostic(label + "existing spray spell without controller")
+        Return False
+    EndIf
+    If StorageUtil.FormListAdd(None,"MMESpray.Shows",maid,false) < 0
+        MMELog.MasterDiagnostic(label + "performer already reserved")
         Return False
     EndIf
     StorageUtil.SetIntValue(maid,"MMESpray.ShowTicket",ticket)
@@ -21,15 +37,16 @@ Bool Function StartSplash(Actor maid, Actor patron, Int ticket) Global
     ; The encounter keeps the customer's package but may have released both animation locks.
     String owner = "MilkShow." + ticket
     If !MMEAnimationSafety.TryAcquire(maid,owner) || (!MMEAnimationSafety.Owns(patron,"PatronEncounter." + ticket) && !MMEAnimationSafety.TryAcquire(patron,owner))
+        MMELog.MasterDiagnostic(label + "animation busy owners=" + MMEAnimationSafety.GetOwner(maid) + "/" + MMEAnimationSafety.GetOwner(patron))
         StopSplash(maid,ticket)
         Return False
     EndIf
     ; Borrow only missing spells. Neither training preferences nor combat roles change.
-    If !maid.HasSpell(training)
+    If !hasTraining
         StorageUtil.SetIntValue(maid,"MMESpray.BorrowedControl",1)
         maid.AddSpell(training,false)
     EndIf
-    If !maid.HasSpell(jet)
+    If !hasJet
         StorageUtil.SetIntValue(maid,"MMESpray.BorrowedJet",1)
         maid.AddSpell(jet,false)
     EndIf
@@ -78,6 +95,7 @@ Function StopSplash(Actor maid, Int ticket) Global
     StorageUtil.UnsetIntValue(maid,"MMESpray.ShowState")
     StorageUtil.UnsetFormValue(maid,"MMESpray.Patron")
     StorageUtil.FormListRemove(None,"MMESpray.Shows",maid,true)
+    MMELog.MasterDiagnostic("[Milk Show] released actor=" + maid + " ticket=" + ticket)
     If StorageUtil.GetIntValue(maid,"MMESpray.ReapplyRole")
         StorageUtil.UnsetIntValue(maid,"MMESpray.ReapplyRole")
         MMESprayRoster.Apply(maid,MMESprayRoster.Eligible(maid) && MMEExtensionsAPI.IsMilkMaid(maid) && MMESprayRoster.Wants(maid))

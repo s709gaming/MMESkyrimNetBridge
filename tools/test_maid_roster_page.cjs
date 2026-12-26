@@ -202,7 +202,8 @@ for(const enabled of [0,1]){
  assert.equal(toggle['aria-label'],'Patrons Approach Me');assert.equal(toggle.textContent,'\u{1f48b}');
  assert.equal(toggle['aria-pressed'],String(Boolean(enabled)));assert(!toggle.disabled);
  assert(toggle.className.includes(enabled?'mode-auto':'mode-manual'));
- toggle.listeners.focus();assert(elements.tooltip.textContent.includes(enabled?'stop new offers':'ask for your services'));toggle.listeners.blur();
+ toggle.listeners.focus();assert(elements.tooltip.textContent.includes(enabled?'Click to stop':'Click to allow offers'));
+ assert(/weapons and spells/i.test(elements.tooltip.textContent) && /sheathe/i.test(elements.tooltip.textContent));toggle.listeners.blur();
  toggle.listeners.click();assert.deepEqual(calls.pop(),['action','91|91:0|offers_'+(enabled?'off':'on')]);
  toggle.listeners.click();assert(!calls.some(x=>x[0]==='action'));
 }

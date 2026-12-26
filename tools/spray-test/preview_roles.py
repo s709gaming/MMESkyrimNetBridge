@@ -43,7 +43,7 @@ def render(speaker, kind, source, target, data, mode=None, template=cue):
               '{% set render_mode = "' + mode + '" %}\n')
     body = preview('render-template-preview',
                    dict(actorUUID=speaker['uuid'], content=prefix + template))['renderedContent'].strip()
-    assert not any(w in body for w in ('Milk Lance', 'scald', 'burn', 'hot milk', "'s breast hits")), body
+    assert not any(w in body for w in ('Milk Lance', 'Milk Blast', 'scald', 'burn', 'hot milk', "'s breast hits")), body
     if body:
         assert body.count(tone) == 1, body
     rendered += 1
@@ -97,7 +97,7 @@ for caster, patient, witness in [(player, first, second), (first, second, player
         for code in results:
             direction = directions[code]
             if stem == lance and code == 3:
-                direction = 'React to the absurd power of such an unconventional weapon.'
+                direction = 'React to the absurd power of a single burst of milk.'
             fact = facts[code]
             for actor, role in [(caster, cast_line), (patient, direction), (witness, watch_line)]:
                 # A queued reply should still work after the live turn expires.
@@ -118,7 +118,7 @@ for caster, patient, witness in [(player, first, second), (first, second, player
         text = render(actor, 'hit', caster, patient, hit, template=hit_state(3))
         check_role(text, role)
         assert f"{spray} blast {whom}." in text and directions[3] not in text, text
-    # A Lance hit must not borrow an unrelated Spray result on the same actor.
+    # A Blast hit must not borrow an unrelated Spray result on the same actor.
     raw = dict(hit, weapon_id=weapon + 36)
     text = render(patient, 'hit', caster, patient, raw, template=hit_state(2))
     assert 'surprise' in text and 'wounds' not in text, text

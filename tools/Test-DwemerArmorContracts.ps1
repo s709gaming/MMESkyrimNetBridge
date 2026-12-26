@@ -34,7 +34,7 @@ Assert-Contract ($dwemer -match 'MME_Storage\.getMilkMaximum\(candidate\)' -and 
 Assert-Contract ($dwemer -match 'milkController\.MilkingToContainer\(candidate, 0, 4, 0, milkDestination\)') "core transaction uses MME external Mode 4"
 Assert-Contract ($dwemer -match 'MME_MilkBarrel_Default' -and $dwemer -match 'MME_MilkBarrel_Override' -and $dwemer -match 'milkDestination = candidate') "collection honors configured destinations with wearer inventory fallback"
 Assert-Contract ($dwemer -notmatch '\.InitiateTrade|\.AddItem\(') "Dwemer leaves bottle awards inside the original transaction without a second payout"
-Assert-Contract ($dwemer -match 'standingmilkinganimations' -and $dwemer -match 'IdleForceDefaultState') "sequence reuses and cleans up MME standing animations"
+Assert-Contract ($dwemer -match 'MMEReactionAnimation\.PickStandingAnimation' -and $dwemer -match 'IdleForceDefaultState') "sequence reuses and cleans up MME standing animations"
 Assert-Contract ($controller -match 'MMEDwemerArmor\.HandleMMEMilkingStart\(milkMaid\)' -and $dwemer -match 'standing animation dispatched from MME start') "standing animation is dispatched after MME resets its animation state"
 Assert-Contract ($dwemer -match 'Function StoryDAS\(' -and $dwemer -match 'Function StoryDAE\(') "dedicated Dwemer start and end story functions exist"
 Assert-Contract ($dwemer -match 'MMEStoryPopup\.ShowRandomStoryPopup\(Game\.GetPlayer\(\), GetConfigFile\(\), poolName' -and $dwemer -match 'dwemerarmorstart' -and $dwemer -match 'dwemerarmorend') "story lookup uses the shared facade with dedicated stable keys"

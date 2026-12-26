@@ -264,7 +264,16 @@ String Function PickStandingAnimation(String requestLabel, Bool diagnostic) Glob
         Report(diagnostic, requestLabel, "rejected: selected MME animation entry is empty")
         Return ""
     EndIf
-    Return animationEvent
+    Return GroundedStandingEvent(animationEvent)
+EndFunction
+
+; Stock A and C can lift the visible body even at the correct floor height.
+; Keep player-added events and shared ZaZ assets intact.
+String Function GroundedStandingEvent(String selected) Global
+    If selected == "ZaZAPCHorFA" || selected == "ZaZAPCHorFC"
+        Return "ZaZAPCHorFB"
+    EndIf
+    Return selected
 EndFunction
 
 String Function GetActorName(Actor target) Global

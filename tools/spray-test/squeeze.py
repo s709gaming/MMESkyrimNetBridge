@@ -41,7 +41,7 @@ def condition(name, **fields):
 
 
 def steps(stance):
-    # Lance uses separate wind-up and hold clips. Keep the original timings
+    # Blast uses separate wind-up and hold clips. Keep the original timings
     # and spell cues, including the longer charge while crouched.
     for hand in ('mlh', 'mrh'):
         for action in ('precharge', 'chargeloop', 'readyloop'):
@@ -109,7 +109,7 @@ def build_poses(out, motion):
     folder.mkdir(parents=True, exist_ok=True)
     (folder/'config.json').write_text(json.dumps({
         'name': 'MME Milk Spray',
-        'description': 'Hold the squeeze while Milk Spray or Milk Lance is drawn. Lower hands by sheathing.'
+        'description': 'Hold the squeeze while Milk Spray or Milk Blast is drawn. Lower hands by sheathing.'
     }, indent=2))
     arms = arm_pose(pose_data('Standing')[0])
     # Scripted casts don't enter Skyrim's player casting graph. Give the
@@ -152,7 +152,7 @@ def build_poses(out, motion):
             (sub/'sneakmtidle.hkx').write_bytes(data)
         else:
             data = face_forward(data)
-        # Change only the arms on movement and Lance charge clips.
+        # Change only the arms on movement and Blast charge clips.
         files = movement_files(motion, stance)
         for name, src in steps(stance):
             walking = apply_pose(files[src], arms)

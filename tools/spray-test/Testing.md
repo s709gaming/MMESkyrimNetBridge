@@ -31,7 +31,7 @@ on the right. Shared settings below them apply to everyone. Existing saves copy
 custom costs, stream scaling and stagger choices to NPCs once. Old player defaults
 upgrade once. A deliberately chosen value equal to an old default also upgrades.
 
-In Magelight, 💦 teaches an NPC Milk Spray and Milk Lance. The green ✚ teaches
+In Magelight, 💦 teaches an NPC Milk Spray and Milk Blast. The green ✚ teaches
 Milk Aid. Try all four combinations. Turning one off must leave the other
 unchanged. The player keeps a single button for both spells. Older individual
 choices carry over to both NPC roles until edited. The MCM switches Attack
@@ -77,9 +77,9 @@ MMESprayTests.Regression after setting different costs for each column.
 ## Group combat
 
 - `combatLimit` defaults to three spells per NPC per fight (1–10). Mix Spray,
-  Lance and Aid. A stream counts once. Failed wind-ups cost no turn. Change
+  Blast and Aid. A stream counts once. Failed wind-ups cost no turn. Change
   targets, exhaust the limit, then leave combat for five seconds and check for a fresh count.
-  Set NPC Lance damage to zero with its peak above zero. A rejected Lance
+  Set NPC Blast damage to zero with its peak above zero. A rejected Blast
   should spend neither milk nor a combat turn. Restore the damage and repeat.
 - `reserve` defaults on. When completely dry, a Maid uses one Hearthfire jug,
   Dilute or Weak milk (in that order) on her next paid combat cast. Right-click
@@ -108,13 +108,13 @@ MMESprayTests.Regression after setting different costs for each column.
 - Set Body Armor in the MCM or use MMESpraySettings.Setting("armor", mode).
   Cycle a caster in Magelight through 🛡️ keep (0), 👕 casting (1, default)
   and 👙 equipped (2). Right-click to inherit the MCM setting again.
-- Switch from two-handed Spray to Lance, repeat casts, try a second
+- Switch from two-handed Spray to Blast, repeat casts, try a second
   shirt and unequip the spell. In equipped mode the original copy should return
   only when the last spell leaves. Keep fullness below the separate armor
   stripping threshold. Repeat with Silly Mode and Milk Aid.
   In QASmoke, call MMESprayLab.Wardrobe(slot, action). Use -1 for the player
   or 0–2 for a Team slot. Actions -1–2 set the preference (-1 inherits),
-  3/4 equip Spray or Lance, 5/6 clear them, 7/8 equip ordinary
+  3/4 equip Spray or Blast, 5/6 clear them, 7/8 equip ordinary
   armor, 9 equips the MME cuirass, and 10 reads the settled state.
   Check that a replacement milking cuirass stays on, locked or living armor
   blocks casting, and save/load preserves the choice and original garment.
@@ -160,7 +160,7 @@ MMESprayTests.Regression after setting different costs for each column.
   three seconds in QASmoke. The equipped spell alone cannot prove the pose.
   Use 35 to open Magelight, 36/37 for a strong player/NPC stagger and 38/39
   for leak and provider state. Check the provider log for actual puddles.
-  Mode 46 attempts an NPC Lance at the other actor. Verify the hit, cost and
+  Mode 46 attempts an NPC Blast at the other actor. Verify the hit, cost and
   health change in the logs. A blocked shot should leave the cost untouched.
 - For a group test in QASmoke, call `MMESprayLab.Team(mode, slot)` for slots
   0–2. Create a temporary teammate (1), train and refill a caster (2), add
@@ -171,13 +171,13 @@ MMESprayTests.Regression after setting different costs for each column.
   Modes 20 and 21 clear or set the teammate flag. Run 99 per slot for
   cleanup, then quit without saving.
 - `MMESprayLab.Order(slot, kind, name)` tests the same handler as voice chat.
-  Use 1 for Aid, 2 for Lance, 3 for Spray and 4 for a playful splash.
+  Use 1 for Aid, 2 for Blast, 3 for Spray and 4 for a playful splash.
   A splash requires an adult outside combat, shares the attack timer and never changes health.
   Check the actual result in
   Papyrus. A started cast can miss. Use a fresh game in QASmoke or an isolated
   test history. Loading an older save can roll back SkyrimNet memories.
   Mode 47 stages a fight at 490 units. Set range to 50% to test automatic
-  Lance selection beyond Spray range. Check visibility with mode 31.
+  Blast selection beyond Spray range. Check visibility with mode 31.
   Remove both test actors (98 then 99) and quit without saving.
 
 ## Live checks
@@ -204,8 +204,8 @@ the idle recovery rate over the same interval. Never save changes to relationshi
   and sneak state, casting, speed, wrist distances to the chest, left emitter
   distance and pitch. A missing node reads -1. Compare on the same character.
   Check both visible streams and actual hits separately.
-- Hold the mouse to charge Milk Lance. Repeat the movement test before releasing.
-  Motion's cast flag tracks Spray only. Confirm a single Lance shot on release.
+- Hold the mouse to charge Milk Blast. Repeat the movement test before releasing.
+  Motion's cast flag tracks Spray only. Confirm a single Blast shot on release.
   Watch the elbows and compare both hands with the upper torso on dry ground.
   Chest anchors move with physics. For a stable comparison, use MMESprayTests.Gap
   between NPC L Hand [LHnd] and NPC R Hand [RHnd], then from each hand to
@@ -230,11 +230,11 @@ With tracing on, check these settings and the [Milk Spray] footprints.
   Flames. Normal magic and unrelated greetings should remain available.
 - Check Milk Spray labels and hints with the installed language pack. MCP keys stay in English.
 
-- At level 60 and Maid level 10, expect 120 damage per second or 180 per Lance.
-  Healing stays at 60 per second or 90 per Lance.
+- At level 60 and Maid level 10, expect 120 damage per second or 180 per Blast.
+  Healing stays at 60 per second or 90 per Blast.
 - With regeneration disabled, check five seconds costs one milk and 50 stamina total.
   Release and resume partway through. Zero cost should ignore only that resource.
-- Use `MMESprayLab.PlayerKit(2052)` for Spray or 2088 for Lance in QASmoke.
+- Use `MMESprayLab.PlayerKit(2052)` for Spray or 2088 for Blast in QASmoke.
   Call it with zero to inspect both hands and milk. A four-unit refill covers four bursts.
   `MMESprayLab.Ray(0)` compares the reticle with the first helper's aim back at the player.
   Check a clear shot, a miss and cover. Only the ray can apply a result.
@@ -267,7 +267,7 @@ that history.
 - A confirmed Milk Aid rescue (5) mentions the brink of death. Check a downed
   patient who stays down as well. Neither a cast nor a health increase proves a rescue.
 - Check the final speaker prompt for the one-line humor cue. Check for “pain and
-  indignity” on hostile Spray and “absurd power” on hostile Lance. Both use
+  indignity” on hostile Spray and “absurd power” on hostile Blast. Both use
   “blast” in the fact. Only the speaker prompt should mention a chuckle.
 - With narrate off (default), expect a five-second fact. With narrate on, the
   first eligible hit requests a reply from the recipient. Repeat inside the

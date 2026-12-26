@@ -40,6 +40,9 @@ class NarrationContracts(unittest.TestCase):
                 self.assertEqual(len(calls),5)
                 # Recent events render the data argument as text.
                 calls=[c.replace('content, "{}",', 'content, content,') for c in calls[3:]]
+                calls.insert(0,'SkyrimNetApi.RegisterShortLivedEvent("milk_drink_npc_" + drinker.GetFormID(), "milk_drink", fact, fact, ttlMs, drinker, None)')
+            elif name=='DirectNarration':
+                calls=['SkyrimNetApi.DirectNarration(content, speaker, listener)', *calls]
             expected=re.findall(r'SkyrimNetApi\.'+name+r'\([^\n]*',baseline_source)
             if name=='RegisterShortLivedEvent':
                 self.assertTrue(all(', "{}",' not in call for call in expected))

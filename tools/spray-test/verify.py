@@ -16,6 +16,12 @@ while offset < len(data):
         offset += 24
         continue
     assert version == 44 and flags == 0 and form not in records
+    if form in (0x1000827, 0x1000828, 0x1000829, 0x100082a):
+        body = data[offset+24:offset+24+size]
+        assert b'FULL\x0b\x00Milk Blast\x00' in body
+        if kind == b'SPEL':
+            assert b'high-pressure burst of milk' in body
+            assert b'MMESpraySpell'+str(form-0x1000800).encode()+b'\0' in body
     records[form] = kind
     offset += 24 + size
 assert offset == len(data)
@@ -244,18 +250,19 @@ assert 'React with amusement to the spectacle unfolding before you.' in hit
 assert context.count('Find a fresh way to make someone chuckle') == 1
 assert 'get_scene_context' not in context
 assert 'source_id = triggeringEvent.originatingActor' in context and ' with Milk Spray (' in context
+assert ' with Milk Blast (' in context and 'Milk Lance' not in context
 bridge=Path(__file__).with_name('outcome.inc').read_text()
 for code, detail in [(1,'playful splash'), (2,'wounds mid-battle.'), (3,' blast '), (4,"'s wounds."), (5,'back from the brink of death.')]:
     assert f'outcome == {code}' in hit and f'resultCode == {code}' in bridge
     assert detail in hit and detail in bridge
 assert bridge.count('DirectNarration(')==1 and bridge.count('RegisterShortLivedEvent(')==1
 assert 'If speak && resultCode >= 1 && resultCode <= 5' in bridge
-assert all('A high-pressure burst of milk from ' in s and 'fired Milk Lance at' not in s for s in (bridge,context))
+assert all('A high-pressure burst of milk from ' in s and 'fired Milk Blast at' not in s for s in (bridge,context))
 assert 'DirectNarration(fact, recipient, caster)' in bridge and 'fact, fact, 5000, caster, recipient' in bridge
 assert 'subject = triggeringEvent.originatingActor' in hit and 'source_id = triggeringEvent.targetActor' in hit
 assert 'Twin jets of milk from ' in bridge and 'Twin jets of milk from ' in context
 assert ' blasts ' in hit and ' blasts ' in bridge
-assert 'and lance' in hit and 'unconventional weapon' in hit and 'pain and indignity' in hit
+assert 'and lance' in hit and 'absurd power of a single burst of milk' in hit and 'pain and indignity' in hit
 assert 'chuckle' not in bridge and 'Respond to' not in bridge and 'React to' not in bridge
 assert (root/'Scripts/MMEAlertsSkyrimNet.pex').read_bytes().find(b'back from the brink of death.') >= 0
 print('Verified optional cast, outcome and witness prompt guards')
@@ -272,7 +279,26 @@ assert control.index('If !PrepareBody()') < control.index('Spend(0.1)')
 assert control.count('RegisterForSingleUpdate(') == 5 and 'If sillyFight && !switching && !pending' in control
 options = (gen/'MMEPatronOptions.psc').read_text()
 assert 'stream.Perform(patron,ticket)' in options and 'stream.AbortShow(ticket)' in options
-assert 'maid == playerRef' in options and 'patron == playerRef' in options
+start_show = options.split('Bool Function StartSplash(',1)[1].split('EndFunction')[0]
+assert 'maid == playerRef' not in start_show and 'patron == playerRef' in start_show
+perform = control.split('Bool Function Perform(',1)[1].split('EndFunction')[0]
+assert '(!paidShow && owner == Game.GetPlayer())' in control
+assert perform.index('If !CanDirect(true)') < perform.index('ordering = true') < perform.index('If pending') < perform.index('UnregisterForUpdate()') < perform.index('showTicket = ticket')
+assert '|| pending ||' not in perform
+assert 'If !performance || owner != Game.GetPlayer()' in control
+hold = control.split('Bool Function DirectedHold()',1)[1].split('EndFunction')[0]
+assert 'Return holding && PO3_SKSEFunctions.GetActorState(owner) == 0' in hold
+assert 'ControlsEnabled()' not in hold and 'Return PO3_SKSEFunctions.GetActorState(owner) == 6' in hold
+assert 'dx*dx + dy*dy > 1024.0' in control and 'showX = owner.GetPositionX()' in control
+assert 'holding && moved && ReadyForShow(patron) && DirectedHold()' in control
+assert 'If !hasTraining' in start_show and 'If !hasJet' in start_show
+encounter = (Path(__file__).resolve().parents[2]/'Source/Scripts/MMEPatronEncounterController.psc').read_text()
+route = encounter.split('Bool Function BeginShow()',1)[1].split('EndFunction')[0]
+assert '!PlayerSource' not in route and 'MMEPatronOptions.SelectSplash(available, chance, roll)' in route
+assert route.index('MMEActorPreparation.Handoff') < route.index('If selected') < route.index('MMEPatronOptions.StartSplash') < route.index('If chance >= 100') < route.index('Return BeginSelfShow()')
+assert 'BeginSelfShow()' not in encounter.split('String Function ShowState()',1)[1].split('EndFunction')[0]
+assert 'ReleasePlayerMovement()' in encounter.split('Function StopWatching()',1)[1].split('EndFunction')[0]
+assert 'If ShowFightingHeld' in encounter.split('Function ReleasePlayerMovement()',1)[1].split('EndFunction')[0]
 assert 'MMEAnimationSafety.TryAcquire(maid,owner)' in options and 'MMEAnimationSafety.Release(maid,owner)' in options
 assert 'MMEExtensionsNative.PatronPairFacts(owner,patron) != 1' in control
 voice_cast = control.split('Bool Function RequestCast(',1)[1].split('EndFunction',1)[0]
@@ -468,6 +494,7 @@ import json
 import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
 assert len(set(keys)) == len(keys) == 59
+assert keys[39:50] == 'lanceCost lanceDamage lanceHeal lanceMax lanceMaxHeal lanceCap lanceBonus lanceLimit npcLance npcLancePeak npcLanceCost'.split()
 assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly reserve'.split()
 assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
 assert keys[22:33] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()

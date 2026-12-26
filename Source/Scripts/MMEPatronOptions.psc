@@ -24,15 +24,18 @@ Bool Function PayNow(Int agreed, Bool working) Global
 EndFunction
 
 Bool Function CanShow(Actor maid) Global
-    If MMEState.Amount(maid) < 1.0 || MMESelfMilking.MilkBlockReason(maid, False) != ""
+    Float amount = MMEState.Amount(maid)
+    If amount < 1.0 || MMESelfMilking.MilkBlockReason(maid, False) != ""
         Return False
     EndIf
     MilkQUEST controller = MMEState.Milk()
     If controller.MilkingReq40PctMilk && maid.HasSpell(controller.MME_Spells_Buffs.GetAt(2) as Spell)
-        Return False
+        If MMEState.WellMilked(amount, MME_Storage.getMilkMaximum(maid))
+            Return False
+        EndIf
     EndIf
     Armor worn = maid.GetWornForm(Armor.GetMaskForSlot(32)) as Armor
-    Int armorType = MMEArmorScript.ClassifyArmor(MMEState.Milk(), worn, "milk show", maid)
+    Int armorType = MMEArmorScript.ClassifyArmor(controller, worn, "milk show", maid)
     Return armorType != 2 && armorType != 3 && armorType != 4
 EndFunction
 
@@ -68,8 +71,14 @@ String Function DrawService(Actor maid, Bool working, String backend, Bool allow
     Return ""
 EndFunction
 
+; Both player and NPC shows use the same roll. Base-only installs keep MilkSelf.
+Bool Function SelectSplash(Bool available, Int chance, Int roll) Global
+    Return available && roll >= 1 && roll <= chance
+EndFunction
+
 ; The optional Milk Magic build supplies the timed paid performance.
 Bool Function StartSplash(Actor maid, Actor patron, Int ticket) Global
+    MMEActorPreparation.Alarm(maid,"Milk Magic is enabled but its paid show scripts are missing")
     Return False
 EndFunction
 

@@ -10,6 +10,14 @@ Function MMEExtPlayMilkingVoiceSafe(Actor akActor, Int minimumStrength, Int maxi
     MMEFrameworkBackend.PresentationSkipped(akActor)
 EndFunction
 
+Function MMEExtStandingMilk(Actor akActor)
+    String pose = MMEReactionAnimation.PickStandingAnimation("MilkQUEST", False)
+    If pose != ""
+        Debug.SendAnimationEvent(akActor, pose)
+        MMELog.MasterDiagnostic("[MME Milking] standing actor=" + akActor + " pose=" + pose)
+    EndIf
+EndFunction
+
 Function MMEExtTraceMilkingVoice(Actor akActor, String status)
     ; Only log changes. This check can run several times per session.
     String reportKey = "MME.Extensions.Milking.VoiceStatus"
@@ -358,7 +366,7 @@ Event OnKeyDown(int keyCode)
 
 			If akActor != None && (MILKmaid.find(akActor) != -1 || MILKslave.find(akActor) != -1)
 				if StorageUtil.GetIntValue(akActor, "MME.MilkMaid.IsAnimating") == 1 && akActor.HasSpell( BeingMilkedPassive ) && akActor == PlayerRef && MobileMilkingAnims
-					Debug.SendAnimationEvent(akActor,JsonUtil.StringListGet("/MME/Strings", "standingmilkinganimations", Utility.RandomInt(0, JsonUtil.StringListCount("/MME/Strings", "standingmilkinganimations") - 1)))
+					MMEExtStandingMilk(akActor)
 				endif
 				Float MilkCnt = MME_Storage.getMilkCurrent(akActor)
 				Float PainCnt = MME_Storage.getPainCurrent(akActor)
@@ -1332,7 +1340,7 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 		if Mode != 4
 			; The Well Milked effect can block another session away from a pump.
 			if MilkingReq40PctMilk
-				if akActor.HasSpell(MME_Spells_Buffs.GetAt(2) as Spell) && StopMilking != true
+				if !StopMilking && akActor.HasSpell(MME_Spells_Buffs.GetAt(2) as Spell) && MMEState.WellMilked(MilkCnt, MilkMax)
 					StopMilking = true
 					MMELog.MasterDiagnostic("[MME Core] skipped | action=milk | actor=" + akActor + " | reason=Well Milked")
 					if MilkMsgs && PlayerREF == akActor
@@ -1549,7 +1557,7 @@ Function MilkingCycle(Actor akActor, int i, int Mode, int MilkingType, objectref
 							if Mode != 0 && PlayerREF != akActor
 								akActor.Setunconscious(true)
 							Endif
-							Debug.SendAnimationEvent(akActor,JsonUtil.StringListGet("/MME/Strings", "standingmilkinganimations", Utility.RandomInt(0, JsonUtil.StringListCount("/MME/Strings", "standingmilkinganimations") - 1)))
+							MMEExtStandingMilk(akActor)
 							StorageUtil.SetIntValue(akActor, "MME.MilkMaid.IsAnimating", 1)
 						EndIf
 					EndIf
@@ -2248,7 +2256,7 @@ Function PostMilk(Actor akActor)
 
 		akActor.AddSpell(MME_Spells_Buffs.GetAt(0) as Spell, false)
 
-		if MilkCnt / MilkMax <= 0.4
+		if MMEState.WellMilked(MilkCnt, MilkMax)
 			akActor.AddSpell(MME_Spells_Buffs.GetAt(2) as Spell, false)
 		elseif MilkCnt / MilkMax >= 0.6
 			akActor.AddSpell(MME_Spells_Buffs.GetAt(1) as Spell, false)

@@ -81,7 +81,8 @@ assert 'regularChestMilkMaidChanceOption' not in assignments
 assert assignments['regressionOption'] == 'DrawTroubleshootPage'
 assert assignments['femaleVoiceOption'] == assignments['soundsOption']
 assert assignments['feedingAnimationOption'] == 'DrawMilkDrinkingPage'
-assert len(assignments) == 249
+assert assignments['smartNarrationOption'] == 'DrawSkyrimNetPage'
+assert len(assignments) == 250
 assert 'DrawDebugPage' not in MCM and 'Verbose Papyrus Logging' not in MCM
 trouble = builders['DrawTroubleshootPage']
 regular, gated = trouble.split('If MMEDevQuickStart.Enabled()', 1)

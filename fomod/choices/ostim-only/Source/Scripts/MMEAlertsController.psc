@@ -169,6 +169,7 @@ Function InitializeController(Bool reportStatus = False)
     RegisterForModEvent("MMEExtensions_FittingRetry", "OnFittingRetry")
     RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
     RegisterForModEvent("MMEExtensions_FullnessPose", "OnFullnessPose")
+    RegisterForModEvent("MMEExtensions_SmartNarration", "OnSmartNarration")
     MMEMovementSounds.MigrateFullRoutes()
     MMEExhaustion.Recover()
     MMEDungeonTrapEquipment.Recover()
@@ -2001,6 +2002,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         RegisterForModEvent("MMEExtensions_FittingRetry", "OnFittingRetry")
         RegisterForModEvent("MMEExtensions_RoomReaction", "OnRoomReaction")
         RegisterForModEvent("MMEExtensions_FullnessPose", "OnFullnessPose")
+        RegisterForModEvent("MMEExtensions_SmartNarration", "OnSmartNarration")
         MMEMovementSounds.MigrateFullRoutes()
         MMETimedArmorLock.RecoverAfterLoad()
         MMEExhaustion.Recover()
@@ -3016,6 +3018,23 @@ Int Function ReactToCapacity(Actor candidate, Int crossing, Bool processLocalRea
     EndIf
     Return crossing
 EndFunction
+
+; A drink, a fullness crossing and displaced clothing may all belong to one sip.
+; Only this event stack sleeps. A higher-priority ticket replaces an earlier one.
+Event OnSmartNarration(Form subject, Int priority, Int ticket, Int session, String content)
+    Utility.Wait(2.0)
+    Actor who = subject as Actor
+    If !who || session != MMEExtensionsNative.GetMovementSlapSession()
+        Return
+    EndIf
+    If !MMEExtensionsNative.ClaimSmartNarration(who, ticket)
+        MMELog.MasterDiagnostic("[MME Smart Narration] superseded or expired | actor=" + who + " priority=" + priority + " ticket=" + ticket)
+        Return
+    EndIf
+    Bool accepted = MMEAlertsSkyrimNet.DeliverSmart(who, priority, content)
+    MMEExtensionsNative.FinishSmartNarration(who, ticket, accepted)
+    MMELog.MasterDiagnostic("[MME Smart Narration] dispatch | actor=" + who + " priority=" + priority + " ticket=" + ticket + " accepted=" + accepted)
+EndEvent
 
 Event OnFullnessPose(Form subject, Int crossing, Int session)
     Actor target = subject as Actor

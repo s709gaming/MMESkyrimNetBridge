@@ -16,6 +16,52 @@ class Actor:
  def IsInDialogueWithPlayer(self):return False
  def GetSitState(self):return self.sit
  def IsHostileToActor(self, other): return False
+class PatronShows(unittest.TestCase):
+ def test_paid_show_route_and_refusal_for_both_performers(self):
+  options=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronOptions.psc').read_text()
+  for player in (False,True):
+   for chance,roll,installed,cast,expected in (
+     (0,1,True,True,['ordinary']), (100,1,False,True,['ordinary']),
+     (50,51,True,True,['ordinary']), (50,50,True,False,['spray','ordinary']),
+     (100,100,True,True,['spray']), (100,1,True,False,['spray'])):
+    with self.subTest(player=player,chance=chance,roll=roll,installed=installed,cast=cast):
+     actions=[]
+     controls=[]
+     ns=dict(Maid='maid',Patron='customer',Current=3,Owner='patron',Settings='settings',
+      PlayerSource=player,PlayerMovementHeld=False,ShowFightingHeld=False,
+      CancelRequested=False,Epoch=1,Enabled=lambda:True,
+      MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
+      JsonUtil=NS(GetIntValue=lambda *_:chance),Utility=NS(RandomInt=lambda *_:roll),
+      Game=NS(GetModByName=lambda _:1 if installed else 255,IsFightingControlsEnabled=lambda:True,
+              IsMovementControlsEnabled=lambda:True, DisablePlayerControls=lambda *flags:controls.append(flags)),
+      MMEActorPreparation=NS(Handoff=lambda *_:actions.append('handoff')),
+      BeginSelfShow=lambda:actions.append('ordinary') or True)
+     exec(translate('SelectSplash','available,chance,roll',options),ns)
+     ns['MMEPatronOptions']=NS(CanShow=lambda _:True,SelectSplash=ns['SelectSplash'],
+        StartSplash=lambda *_:actions.append('spray') or cast)
+     exec(translate('BeginShow','',SOURCE).replace('def BeginShow():','def BeginShow():\n    global PlayerMovementHeld,ShowFightingHeld'),ns)
+     self.assertEqual(ns['BeginShow'](),cast or 'ordinary' in expected)
+     self.assertEqual(actions,['handoff']+expected)
+     hold = player and 'spray' in expected
+     self.assertEqual(controls,[(True,True,False,False,False,False,False,False)] if hold else [])
+     self.assertEqual((ns['PlayerMovementHeld'],ns['ShowFightingHeld']),(hold,hold))
+     if hold:
+      for movement,combat in ((False,True),(True,False)):
+       ns.update(PlayerMovementHeld=False,ShowFightingHeld=False)
+       ns['Game'].IsMovementControlsEnabled=lambda:movement
+       ns['Game'].IsFightingControlsEnabled=lambda:combat
+       actions.clear()
+       controls.clear()
+       self.assertFalse(ns['BeginShow']())
+       self.assertEqual(actions,['handoff'])
+       self.assertEqual(controls,[])
+       self.assertFalse(ns['PlayerMovementHeld'] or ns['ShowFightingHeld'])
+ def test_incomplete_spray_never_starts_a_second_show(self):
+  for state in (-1,-2,0,1):
+   ns=dict(Splash=True,Maid='maid',Patron='customer',Current=3,MMEPatronOptions=NS(SplashState=lambda *_:state))
+   exec(translate('ShowState','',SOURCE.replace('GlobalVariable line','line').replace(' as GlobalVariable','')),ns)
+   self.assertEqual(ns['ShowState'](),{-1:'aborted',-2:'aborted',0:'starting',1:'started'}[state])
+
 class PatronVisit(unittest.TestCase):
  def plan(self,prefer,pose,match,thread=7):
   calls=[]
@@ -185,6 +231,8 @@ class PatronInvitation(unittest.TestCase):
    RegisterPairVoices=lambda *args:None,MaidAlias=NS(ForceRefTo=lambda who:self.assertIs(who,self.player)),
    PatronAlias=NS(ForceRefTo=lambda who:self.assertIs(who,self.customer)),
    ScheduleEncounterUpdate=lambda:None,ClickReleaseBlock=lambda *_:'',
+   BeginReplyWait=lambda *args:('wait',*args) in self.calls or self.calls.append(('wait',*args)),
+   EndReplyWait=lambda:self.calls.append(('handoff',)),
    PreparePair=lambda *args:self.calls.append(('pair',*args)) or True,
    Request=lambda *args:self.calls.append(('request',*args)) or 7)
   scripts=Path(__file__).resolve().parents[1]/'Source/Scripts'
@@ -301,7 +349,7 @@ class PatronInvitation(unittest.TestCase):
   self.assertEqual(45,self.ns['Deadline'])
   choose(self.customer,2);choose(self.customer,1);choose(self.customer,0)
   self.assertEqual(2,self.ns['Decision'])
-  self.assertEqual([('greet',self.customer),('detach',self.customer,'package')],self.calls)
+  self.assertEqual([('greet',self.customer),('wait',self.customer,1),('detach',self.customer,'package')],self.calls)
  def test_accept_waits_for_menu_and_speaker_release_then_prepares_once(self):
   self.settings.clear();self.ns['VisitorOffer']=False
   self.assertEqual(7,self.ns['BeginInvitation'](self.customer))
@@ -314,10 +362,10 @@ class PatronInvitation(unittest.TestCase):
   self.menu=False;self.talking=True
   self.ns['CheckInvitation']()
   self.assertEqual('inviting',self.ns['Phase'])
-  self.assertEqual([('greet',self.customer),('detach',self.customer,'package')],self.calls)
+  self.assertEqual([('greet',self.customer),('wait',self.customer,1),('detach',self.customer,'package')],self.calls)
   self.talking=False
   self.ns['CheckInvitation']()
-  self.assertEqual([('release',self.customer,'package'),('pair',self.customer,True)],self.calls[2:])
+  self.assertEqual([('pair',self.customer,True),('handoff',),('release',self.customer,'package')],self.calls[3:])
   self.assertEqual(('clicked_closing',3,None),(self.ns['Phase'],self.ns['ExpectedTurn'],self.ns['Greet']))
  def test_decline_walkaway_timeout_or_interruption_never_prepare_a_pair(self):
   for decision,reason in [(2,'offer declined'),(0,'offer declined'),(-1,'greeting expired'),
@@ -492,6 +540,20 @@ class PatronPreparation(unittest.TestCase):
   end()
   self.assertEqual(calls,["queue"])
   self.assertIsNone(ns["WaitingListener"])
+  calls.clear()
+  flags["owner"]=""
+  ns.update(ClickListener=None,Patron=who,Phase='inviting',Cleaning=False,Decision=-1)
+  begin(who,1)
+  self.assertEqual(calls,[])
+  ns['Decision']=0
+  begin(who,1)
+  self.assertEqual(calls,['queue'])
+  ns['Decision']=1
+  begin(who,1)
+  self.assertEqual(calls,['queue'])
+  end()
+  self.assertEqual(calls,['queue','remove','resume'])
+  self.assertIn('If WaitingListener\n        EndReplyWait()',SOURCE.split('Function Finish(',1)[1].split('EndFunction',1)[0])
   self.assertIn("Function Recover()\n    EndReplyWait()",SOURCE)
   self.assertLess(SOURCE.index("BeginReplyWait(explicitPatron"),SOURCE.index("Float untilClose"))
  def test_clicked_offer_release_reasons(self):
@@ -889,10 +951,10 @@ class PatronPreparation(unittest.TestCase):
   self.check_close_range_route(148,False,False)
  def test_player_movement_release_is_owned_and_only_changes_movement(self):
   calls=[]
-  ns=dict(PlayerMovementHeld=False,Game=NS(EnablePlayerControls=lambda *flags:calls.append(flags),
+  ns=dict(PlayerMovementHeld=False,ShowFightingHeld=False,Game=NS(EnablePlayerControls=lambda *flags:calls.append(flags),
    IsMovementControlsEnabled=lambda:True),Trace=lambda msg:None,Alarm=lambda msg:self.fail(msg))
   code=translate('ReleasePlayerMovement','',SOURCE)
-  code=code.replace('def ReleasePlayerMovement():','def ReleasePlayerMovement():\n    global PlayerMovementHeld')
+  code=code.replace('def ReleasePlayerMovement():','def ReleasePlayerMovement():\n    global PlayerMovementHeld,ShowFightingHeld')
   exec(code,ns)
   ns['ReleasePlayerMovement']()
   self.assertEqual([],calls)
@@ -900,6 +962,11 @@ class PatronPreparation(unittest.TestCase):
   ns['ReleasePlayerMovement']()
   ns['ReleasePlayerMovement']()
   self.assertEqual([(True,False,False,False,False,False,False,False)],calls)
+  calls.clear()
+  ns.update(PlayerMovementHeld=True,ShowFightingHeld=True)
+  ns['ReleasePlayerMovement']()
+  ns['ReleasePlayerMovement']()
+  self.assertEqual([(False,True,False,False,False,False,False,False),(True,False,False,False,False,False,False,False)],calls)
  def test_patron_moves_for_player_and_maid_moves_for_customer(self):
   self.check_close_range_route(310,False,False,player=True)
   self.check_close_range_route(310,False,False)
