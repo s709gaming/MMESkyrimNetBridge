@@ -233,7 +233,7 @@ assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Stagger")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(61):
+for i in range(64):
     if i==2: continue
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
@@ -251,7 +251,7 @@ assert 'SetMenuDialogOptions(MilkArmorLabels())' in page and 'SetMenuDialogStart
 assert 'MMESpraySettings.SetArmorMode(index)' in page and 'MMESpraySettings.SetArmorMode(1)' in page
 assert 'StorageUtil.SetIntValue(None,"MMESpray.Strip",mode)' in settings and 'MMESprayWardrobe.Refresh()' in settings
 assert 'If name == "armor"' in settings and 'Return keys + "armor"' in settings
-print('Verified seven paired range variants, 61 settings, Body Armor menu and page routing')
+print('Verified seven paired range variants, 64 settings, Body Armor menu and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -331,7 +331,9 @@ assert b'MMESpray.Shows' in (root/'Scripts/MMEPatronOptions.pex').read_bytes()
 native = (Path(__file__).resolve().parents[2]/'src/MilkSpray.cpp').read_text()
 assert 'LookupForm<RE::SpellItem>(0x836,"MMESprayTest.esp")' in native
 assert 'during the requested Milk Show.' in context and 'during the requested Milk Show.' in bridge
-assert 'outcome == 6' in context and 'cheeky review' in context
+assert 'outcome == 6' in context and 'Thank {{ caster }} with one delighted, cheeky compliment' in context
+assert 'asked for this splash and were ready for it' in context
+assert 'watching the Milk Show {{ recipient }} requested from {{ caster }}' in context
 show = control.split('Function BeginShow(')[1].split('Bool Function ReadyToCast(')[0]
 assert 'deadline = firstJet + 10.0' in show and 'MMESprayAssist.Probe(owner,patron' in show
 assert 'complete && confirmedSplash' in show and 'AbortShow' in control
@@ -369,6 +371,7 @@ assert control.index('owner.SetAngle(') < control.index('MMESprayAssist.Probe(ow
 assert 'If intended && struck != intended' in aiming
 retry = control.split('Bool Function StartStream(')[1].split('EndFunction')[0]
 handoff = retry.split('If performance',1)[1].split('ElseIf heal',1)[0]
+assert retry.index('MMESprayAssist.Wounded(') < retry.index('If heal && MMEExtensionsNative.PatronReserved(owner)') < retry.index('assisting = true') < retry.index('owner.GetWornForm(4)')
 assert handoff.count('Utility.Wait(0.2)') == 1 and handoff.count('ReadyForShow(target)') == 2
 assert handoff.count('MMEPatronOptions.SplashState(owner,target,performance)') == 2
 assert retry.index('If checkCover') < retry.index('MMESprayAssist.Probe(owner,target,reach,false) != target') < retry.index('checkCover = false') < retry.index('assisting = true')
@@ -380,8 +383,8 @@ assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 61' in control and 'now + options[16]' in control
-assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
+assert 'options.Length != 64' in control and 'now + options[16]' in control
+assert control.count('loopID = PlayStream()') == 2 and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
 assert 'stream.Recover()' in settings and 'MMESprayRoster.Control(p)' in settings
@@ -395,6 +398,15 @@ assert claim.index('IntListAdd') < claim.index('GetFloatValue') < claim.index('S
 assert claim.index('SetFloatValue') < claim.index('narrateAt = untilTime')
 assert 'IntListClear(None,"MME.Spray.VoiceClaim")' in settings
 assert '&& ClaimVoice(now)' in control
+assert control.count('&& options[15] && target != Game.GetPlayer() && ClaimReply(resultCode,now)') == 2
+reply = control.split('Function ClaimReply(')[1].split('EndFunction')[0]
+assert reply.index('resultCode != 7') < reply.index('ClaimVoice(now)') < reply.index('!options[62]') < reply.index('IntListAdd')
+assert reply.index('IntListAdd') < reply.index('GetFloatValue') < reply.index('>= options[63]') < reply.index('SetFloatValue') < reply.index('IntListRemove')
+assert 'IntListClear(None,"MME.Spray.FearVoiceClaim")' in settings
+assert 'UnsetFloatValue(None,"MME.Spray.LastFearVoice")' in settings
+assert 'Int delay = options[61]' in control and control.count('SprayFearTimed(owner,target,serial,chance,logging,delay)') == 2
+assert b'SprayFearTimed' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert 'ticket && target != fleeing' in control and 'If lost > 0 && target != fleeing' in control
 publish = control.split('Function Publish(')[1].split('EndFunction')[0]
 assert publish.index('submitted = Utility.GetCurrentRealTime()') < publish.index('MMEAlertsSkyrimNet.SprayOutcome(') < publish.index('Float returned = Utility.GetCurrentRealTime()')
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
@@ -449,6 +461,7 @@ assert assist.index('If options[47] <= 0') < assist.index('RearmMilkMage(owner,e
 assert lance.index('AimAttack(owner,enemy,false') < lance.index('!PrepareBody()') < lance.index('AimAttack(owner,enemy,true')
 assert lance.index('AimAttack(owner,enemy,true') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
 assert lance.index('MMESprayAssist.Probe(') < lance.index('changeMilkCurrent(') < lance.index('LanceHit(struck)')
+assert lance.index('PlayStream(true)') < lance.index('LanceHit(struck)') < lance.index('Utility.Wait(remaining)') < lance.index('Sound.StopInstance(instance)')
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert control.index('If target.IsHostileToActor(owner)') < control.index('If lost > 0 && impact') < control.index('MMEExtensionsNative.SprayImpact(')
 assert control.count('MMEExtensionsNative.SprayImpact(') == 4
@@ -518,9 +531,9 @@ print('Verified reserve bottle priority, launch guards, shared fight credit and 
 import json
 import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
-assert len(set(keys)) == len(keys) == 61
+assert len(set(keys)) == len(keys) == 64
 assert keys[39:50] == 'lanceCost lanceDamage lanceHeal lanceMax lanceMaxHeal lanceCap lanceBonus lanceLimit npcLance npcLancePeak npcLanceCost'.split()
-assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly reserve fearChance reactionMatch'.split()
+assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly reserve fearChance reactionMatch fearCooldown fearNarration fearNarrationDelay'.split()
 assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
 assert keys[22:33] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
 assert 'If amount != -1 && !Write(i, amount)' in settings

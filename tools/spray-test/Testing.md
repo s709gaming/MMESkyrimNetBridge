@@ -87,9 +87,34 @@ shortest delay stays at least five seconds.
 
 Range, stagger cooldown, reactions, sound and SkyrimNet settings are shared.
 Each target has one stagger cooldown across casters. Milk Spell Notifications
-(`notify`) start on. Their shared `cooldown` defaults to 15 seconds, adjustable
+(`notify`) start on. Their shared `cooldown` defaults to 10 seconds, adjustable
 from 5 to 300 in steps of 5. Test in QASmoke and check
 MMESprayTests.Regression after setting different costs for each column.
+
+## Milk Aid during a paid show
+
+With Milk Aid enabled and the player wounded, book a Spray show with a
+nearby Maid. Request Aid just as the offer ends. The reservation should
+keep the Maid free for the show, with one splash, one sound and one
+payment. Check that Aid works again after the encounter releases the pair.
+
+## Fear cooldowns
+
+- Set `fearChance` to 100 for a test. With `fearCooldown` at 300 seconds,
+  an immune target should leave the next attempt available. Confirm success
+  against a bandit, then use another caster and spell to check the shared wait.
+  Repeat with a 10-second wait, zero delay and zero chance. The slider accepts
+  0–600 seconds in 10-second steps. Simultaneous casts accepted before
+  confirmation may frighten different enemies.
+- Enable Request Milk Magic Reactions and leave `fearNarration` on. An
+  ordinary reply immediately before fear should still allow one frightened
+  speaker. Set `fearCooldown` to zero to check the separate shared voice
+  timer, `fearNarrationDelay` (60 seconds, 10–300 in steps of 10).
+  Confirm only a passive event for another scare during that window or when
+  either narration switch is off. Check that reload clears pending claims.
+- Test Milk Spell Volume at 0%, 50% and 100% on both casters. Compare a
+  short interruption, sustained Spray, Blast, Aid and a requested Milk Show.
+  Expect one random clip per cast and a matching stop for each playback ID.
 
 ## Group combat
 

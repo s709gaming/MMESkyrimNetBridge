@@ -258,8 +258,20 @@ String Function Regression() Global
     If MMESprayRoster.Reserve(Game.GetPlayer()) || MMESprayRoster.Reserve(None) || MMESprayReserve.SelectBottle(None)
         Return "Emergency Milk Reserves NPC boundaries failed"
     EndIf
-    If MMESpraySettings.Count() != 61 || MMESpraySettings.Write(61,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Count() != 64 || MMESpraySettings.Write(64,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
+    EndIf
+    If MMESpraySettings.Key(14) != "volume" || MMESpraySettings.Initial(14) != 100 || MMESpraySettings.Low(14) != 0 || MMESpraySettings.High(14) != 100 || MMESpraySettings.StepSize(14) != 5
+        Return "Milk spell volume changed"
+    EndIf
+    If MMESpraySettings.Key(61) != "fearCooldown" || MMESpraySettings.Initial(61) != 300 || MMESpraySettings.Low(61) != 0 || MMESpraySettings.High(61) != 600 || MMESpraySettings.StepSize(61) != 10 || MMESpraySettings.Write(61,1)
+        Return "Fear cooldown setting failed"
+    EndIf
+    If MMESpraySettings.Key(62) != "fearNarration" || MMESpraySettings.Initial(62) != 1 || MMESpraySettings.Low(62) != 0 || MMESpraySettings.High(62) != 1 || MMESpraySettings.Write(62,2)
+        Return "Fear narration setting failed"
+    EndIf
+    If MMESpraySettings.Key(63) != "fearNarrationDelay" || MMESpraySettings.Initial(63) != 60 || MMESpraySettings.Low(63) != 10 || MMESpraySettings.High(63) != 300 || MMESpraySettings.StepSize(63) != 10 || MMESpraySettings.Write(63,0) || MMESpraySettings.Write(63,15)
+        Return "Fear narration cooldown setting failed"
     EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1
         Return "Burst tuning failed"
@@ -267,8 +279,8 @@ String Function Regression() Global
     Actor playerRef = Game.GetPlayer()
     Int[] mine = MMESpraySettings.Snapshot(playerRef,false)
     Int[] theirs = MMESpraySettings.Snapshot(playerRef,true)
-    If mine[59] != MMESpraySettings.Read(59) || mine[60] != MMESpraySettings.Read(60) || mine[59] != theirs[59] || mine[60] != theirs[60]
-        Return "Shared fear or reaction settings differ"
+    If mine.Length != MMESpraySettings.Count() || theirs.Length != mine.Length
+        Return "Incomplete milk spell settings"
     EndIf
     If MMESprayNotices.Pool(6,false) != 9 || MMESprayNotices.Pool(7,true) != 10 || MMESprayNotices.Pool(7,false) != 10
         Return "Show or fear notice routing failed"
@@ -287,6 +299,10 @@ String Function Regression() Global
         If i >= 2 && i <= 7
             If mine[i] != v || theirs[i] != MMESpraySettings.Read(i + 20)
                 Return "Wrong caster for " + MMESpraySettings.Key(i)
+            EndIf
+        ElseIf (i >= 14 && i <= 16) || (i >= 59 && i <= 63)
+            If mine[i] != v || theirs[i] != v
+                Return "Shared setting differs for " + MMESpraySettings.Key(i)
             EndIf
         EndIf
         If v < MMESpraySettings.Low(i) || v > MMESpraySettings.High(i)

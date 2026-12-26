@@ -5,6 +5,7 @@ import sys
 import zlib
 from pathlib import Path
 from struct import pack, pack_into, unpack_from
+from spell_audio import copy_spell_sound
 
 assets, out, motion, master = map(Path, sys.argv[1:])
 base = 0x1000800
@@ -155,7 +156,7 @@ audio = Path('Sound/fx/MMESpray')
 for i in range(8):
     name = ('Spray' if i < 4 else 'Jet') + str(i%4+1)
     wav = 'MaMi_' + name + '_LPM.wav'
-    shutil.copyfile(assets/'Sound/fx/MartialMilk/Loop'/wav, out/audio/wav)
+    copy_spell_sound(assets/'Sound/fx/MartialMilk/Loop'/wav, out/audio/wav)
     body = sub('EDID','MMESprayLoop'+name)+sub('OBND',bytes(12))+sub('SDSC',base+24+i)
     markers += rec('SOUN',16+i,body)
     desc = sub('EDID','MMESprayLoopSD'+name)+sub('CNAM',0x1eef540a)+sub('GNAM',0x71e63)

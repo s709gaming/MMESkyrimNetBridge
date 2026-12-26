@@ -2,10 +2,15 @@
 
 December 25, 2026. The approved changes are installed for testing in Default. The original scope and investigation are recorded below.
 
-## Next pass
+## Milk Magic follow-up
 
-- **Keep accepted Milk Shows playful.** A patron who asked for a show should recognize the agreement. Reprimanding Hulda for fulfilling it breaks the consensual fantasy. In the Bannered Mare, a reaction attributed to Prisoner asked Hulda for a warning while the actual patron was Saadia. Trace the speaker, recipient and event timing before changing the narration. Distinguish a paying customer from a bystander and a requested show from an unsolicited spell. Leave individual personalities room for humor.
-- **Watch the player's arms during transitions.** Arm flapping was reported around an isolated idle test. It did not recur in the observed frames of the final paid casts. If it returns, record which idle and replacement were active at the time.
+- **Shared fear cooldown.** Player and NPC Spray and Blast share a five-minute wait after confirmed fear. Misses and immunity leave the timer alone. Casts accepted together can still frighten separate enemies. Zero removes the wait. The chance to cause fear is unchanged.
+- **Fear narration.** A confirmed scare replaces the normal hit reaction. One fleeing victim can speak per minute by default, even if an ordinary reply was just requested. Other scares give SkyrimNet brief context. Both narration switches must be on for speech. The MCM and MCP expose both timers in ten-second steps.
+- **Milk Shows.** The performer addresses the customer. The customer knows the splash was requested and gives a playful compliment. Witnesses comment from the sidelines. In the live retest, Saadia complimented Lydia by name. The player and NPC shows each consumed one milk and paid 50 gold once at the test settings.
+- **Milk Aid.** A heal could take over between the last offer line and the start of a paid show. The caster now checks the existing patron reservation before committing to a heal. With the player wounded, Lydia finished the show and healed afterward.
+- **Spell audio.** The test build balances the eight private loop copies and keeps the original recordings intact. Milk Spell Volume uses the existing saved value. Blast starts its sound with the visual. Diagnostic logs identify each sample, caster, sound instance and stop.
+
+The Default profile passed 361 in-game checks. The local SkyrimNet preview passed 197 checks across three speaker roles. The desktop run passed 151 suites. See `tools/spray-test/Testing.md` for repeatable checks.
 
 ## Implementation and checks
 

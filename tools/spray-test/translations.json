@@ -129,30 +129,30 @@
     "通知冷却",
     "알림 대기 시간"
   ],
-  "Spray Volume": [
-    "Громкость струи",
-    "喷射音量",
-    "분사 음량"
+  "Milk Spell Volume": [
+    "Громкость молочных заклинаний",
+    "乳汁法术音量",
+    "모유 주문 음량"
   ],
-  "Volume of the stream from the next cast. Zero mutes it independently of voices.": [
-    "Громкость со следующего применения. Ноль отключает звук струи, голоса остаются.",
-    "下次施放时生效。设为零只关闭喷射声，保留语音。",
-    "다음 시전부터 적용됩니다. 0이면 음성은 유지하고 분사 소리만 끕니다."
+  "Set the sound of Milk Spray, Milk Blast and Milk Aid for all casters. Zero mutes spell sounds. Voices stay the same.": [
+    "Громкость молочной струи, молочного залпа и молочной помощи для всех заклинателей. Ноль отключает звуки заклинаний. Громкость голосов не меняется.",
+    "调整所有施法者的乳汁喷射、高压乳炮和乳汁救援音量。设为零可关闭法术音效，语音音量不变。",
+    "모든 시전자의 모유 분사, 모유 강타, 모유 응급처치 음량을 조절합니다. 0이면 주문 효과음만 꺼지고 음성은 그대로 유지됩니다."
   ],
-  "Ask a target to respond through SkyrimNet. Uses AI requests.": [
-    "Попросить цель ответить через SkyrimNet. Использует запросы к ИИ.",
-    "通过 SkyrimNet 请求目标回应。会发出 AI 请求。",
-    "SkyrimNet으로 대상의 응답을 요청합니다. AI 요청을 사용합니다."
+  "Ask targets to speak through SkyrimNet. Uses AI requests. Turning this off also stops fear narration.": [
+    "Просить цели ответить через SkyrimNet. Использует запросы к ИИ. При отключении испуганные враги тоже перестанут кричать.",
+    "通过 SkyrimNet 请求目标开口回应。会发出 AI 请求。关闭后也将停用恐惧喊话。",
+    "SkyrimNet을 통해 대상에게 대사를 요청합니다. AI 요청을 사용합니다. 끄면 공포 대사도 꺼집니다."
   ],
   "Narration Cooldown": [
     "Пауза реплик",
     "旁白冷却",
     "반응 요청 대기 시간"
   ],
-  "Seconds between forced replies across all targets, including new casts.": [
-    "Секунды между запрошенными ответами для всех целей, даже при повторном применении.",
-    "所有目标共用的强制回应间隔秒数，再次施放也有效。",
-    "새로 시전해도 모든 대상이 공유하는 강제 응답 간격(초)입니다."
+  "Seconds between ordinary replies across all targets. Fear narration has its own cooldown.": [
+    "Время между обычными репликами в секундах, общее для всех целей. У испуганных врагов своя пауза между криками.",
+    "所有目标共用的普通回应间隔秒数。恐惧喊话有单独的冷却时间。",
+    "모든 대상이 공유하는 일반 대사 간격(초)입니다. 공포 대사에는 별도의 대기 시간이 적용됩니다."
   ],
   "Skill Experience": [
     "Опыт навыков",
@@ -683,5 +683,35 @@
     "Шанс передать SkyrimNet реакцию из уведомления о брызгах, шоу или страхе. Герои сами подберут слова.",
     "将喷溅、表演或恐惧通知中的反应传达给 SkyrimNet 的几率。角色仍会自行措辞。",
     "분사, 공연, 공포 알림의 반응을 SkyrimNet에 전달할 확률입니다. 대사는 캐릭터가 직접 정합니다."
+  ],
+  "Fear Cooldown": [
+    "Пауза между испугами",
+    "恐惧冷却",
+    "공포 대기 시간"
+  ],
+  "Seconds all casters must wait after an enemy flees before another cast can cause fear. Zero removes the wait.": [
+    "Сколько секунд после бегства врага все заклинатели должны ждать, чтобы снова вызвать страх. Ноль убирает паузу.",
+    "敌人逃跑后，所有施法者再次施法造成恐惧前需要等待的秒数。设为零可取消等待。",
+    "적이 달아난 뒤 모든 시전자가 다음 주문으로 다시 공포를 일으킬 때까지 기다리는 시간(초)입니다. 0이면 대기 시간이 없습니다."
+  ],
+  "Fear Narration": [
+    "Крики испуганных врагов",
+    "恐惧喊话",
+    "공포 대사"
+  ],
+  "Ask the fleeing enemy to shout through SkyrimNet. Requires Request Milk Magic Reactions. Turning this off still lets enemies flee.": [
+    "Попросить убегающего врага крикнуть через SkyrimNet. Нужна настройка «Реакции на молочную магию». Даже без криков враги всё равно убегают.",
+    "通过 SkyrimNet 请求逃跑的敌人喊话。需要开启“请求乳汁魔法反应”。关闭喊话后，敌人仍可逃跑。",
+    "SkyrimNet을 통해 도망치는 적에게 외치도록 요청합니다. ‘우유 마법 반응 요청’을 켜야 합니다. 이 설정을 꺼도 적은 도망칩니다."
+  ],
+  "Fear Narration Cooldown": [
+    "Пауза между криками",
+    "恐惧喊话冷却",
+    "공포 대사 대기 시간"
+  ],
+  "Seconds between shouts from fleeing enemies across all casters. Ordinary replies do not use this cooldown.": [
+    "Время между криками убегающих врагов в секундах, общее для всех заклинателей. Обычные реплики на эту паузу не влияют.",
+    "逃跑的敌人喊话的间隔秒数，所有施法者共用。普通回应不占用此冷却时间。",
+    "모든 시전자가 공유하는 도망치는 적의 외침 간격(초)입니다. 일반 대사는 이 대기 시간에 영향을 주지 않습니다."
   ]
 }

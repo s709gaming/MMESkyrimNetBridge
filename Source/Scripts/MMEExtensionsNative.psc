@@ -237,7 +237,10 @@ Actor Function TakeMilkHit(Int ticket) Global Native
 Int Function SprayHands(Actor caster, Spell channel) Global Native
 Float Function SprayImpact(Actor caster, Actor target, Int cooldown, Bool trace) Global Native
 ; Reuse one serial per cast. Only -1 needs another check. 1 confirms fear, 0 skips.
+; Older scripts use the shared five-minute cooldown.
 Int Function SprayFear(Actor caster, Actor target, Int serial, Int chance, Bool trace) Global Native
+; Cooldown in seconds for all casters, 0 to 600 in steps of 10. Zero removes the wait.
+Int Function SprayFearTimed(Actor caster, Actor target, Int serial, Int chance, Bool trace, Int cooldown) Global Native
 Function WatchMilkImpacts(Actor[] maids) Global Native
 ; Zero range places a spray hit at the target. Positive range follows the caster's aim.
 Function PlaceSprayPuddle(Actor target, Float reach, Float lifetime, Bool fx, Bool trace) Global Native

@@ -230,6 +230,7 @@ EndFunction
 Function Sync() Global
     StorageUtil.FormListClear(None,"MMESpray.PendingAid")
     StorageUtil.IntListClear(None,"MME.Spray.VoiceClaim")
+    StorageUtil.IntListClear(None,"MME.Spray.FearVoiceClaim")
     StorageUtil.IntListClear(None,"MME.Spray.NoticeClaim")
     StorageUtil.UnsetFloatValue(None,"MME.Spray.NextNotice")
     StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
@@ -260,6 +261,7 @@ Function Sync() Global
     EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
     StorageUtil.UnsetFloatValue(None,"MME.Spray.NextVoice")
+    StorageUtil.UnsetFloatValue(None,"MME.Spray.LastFearVoice")
     StorageUtil.UnsetIntValue(p,"MME.Spray.Active")
     If training && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1)
         MMESprayRoster.Apply(p,Read(0) == 1)

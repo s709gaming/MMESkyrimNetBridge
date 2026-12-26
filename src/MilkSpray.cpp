@@ -53,6 +53,7 @@ namespace MME::Spray
             int result{};
         };
         std::unordered_map<unsigned,FearRoll> fearRolls;
+        float lastFearAt{-1.f};
         std::mutex aimGate;
         std::unordered_map<int,int> shots;
         int nextShot{};
@@ -682,6 +683,7 @@ namespace MME::Spray
         evidence.shields.clear();
         ready.clear();
         fearRolls.clear();
+        lastFearAt = -1.f;
         shots.clear();
         shotAlarm = false;
         probes.clear();
@@ -1129,11 +1131,17 @@ namespace MME::Spray
         return magic->AddTarget(hit) && magic->HasMagicEffect(effect->baseEffect);
     }
 
-    // Record misses too, so hitting a second actor cannot reroll a held spell.
-    // Only a winning roll needs a game-thread task. Confirmation is consumed once.
-    int Fear(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, int serial, int chance, bool trace)
+    int Fear(RE::StaticFunctionTag* tag, RE::Actor* caster, RE::Actor* target, int serial, int chance, bool trace)
     {
-        if (!caster || !target || caster == target || serial <= 0 || chance < 0 || chance > 100 || !fearSpell) return 0;
+        return FearTimed(tag,caster,target,serial,chance,trace,300);
+    }
+
+    // Record misses and cooldown skips so a held spell cannot roll again.
+    // Only a winning roll needs a game-thread task. Confirmation is consumed once.
+    int FearTimed(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, int serial, int chance, bool trace, int cooldown)
+    {
+        if (!caster || !target || caster == target || serial <= 0 || chance < 0 || chance > 100 ||
+            cooldown < 0 || cooldown > 600 || cooldown%10 || !fearSpell) return 0;
         const auto source = caster->GetHandle(), victim = target->GetHandle();
         const auto id = source.native_handle();
         if (!source || !victim) return 0;
@@ -1148,6 +1156,15 @@ namespace MME::Spray
                 return roll.result == 1 ? std::exchange(roll.result,0) : roll.result;
             }
             roll = {serial,victim,0};
+            // Only new rolls wait. Casts already accepted can still scare different enemies.
+            if (cooldown && lastFearAt >= 0.f) {
+                const float elapsed = Now() - lastFearAt;
+                if (elapsed >= 0.f && elapsed < cooldown) {
+                    if (trace) SKSE::log::info("[Spray] fear cooling caster={:08X} target={:08X} cast={} remaining={:.2f}s",
+                        caster->GetFormID(),target->GetFormID(),serial,cooldown-elapsed);
+                    return 0;
+                }
+            }
             static std::mt19937 rng(std::random_device{}());
             if (!chance || (chance < 100 && std::uniform_int_distribution<int>(1,100)(rng) > chance)) {
                 if (trace) SKSE::log::info("[Spray] fear miss caster={:08X} cast={} chance={}",caster->GetFormID(),serial,chance);
@@ -1155,7 +1172,7 @@ namespace MME::Spray
             }
             roll.result = -1;
         }
-        SKSE::GetTaskInterface()->AddTask([source,victim,serial,generation,trace] {
+        SKSE::GetTaskInterface()->AddTask([source,victim,serial,generation,trace,cooldown] {
             const auto key = source.native_handle();
             {
                 std::scoped_lock lock(gate);
@@ -1165,12 +1182,17 @@ namespace MME::Spray
             const auto a = source.get(), b = victim.get();
             const bool eligible = CanFear(a.get(),b.get());
             const bool applied = eligible && ApplyFear(a.get(),b.get());
-            if (trace) SKSE::log::info("[Spray] fear caster={:08X} target={:08X} cast={} eligible={} applied={}",
-                a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,applied);
-            std::scoped_lock lock(gate);
-            auto found = fearRolls.find(key);
-            if (generation == epoch && found != fearRolls.end() && found->second.serial == serial)
-                found->second.result = applied ? 1 : 0;
+            {
+                std::scoped_lock lock(gate);
+                if (generation != epoch) return;
+                // Remember success time so changing the wait also affects the next cast.
+                if (applied) lastFearAt = Now();
+                auto found = fearRolls.find(key);
+                if (found != fearRolls.end() && found->second.serial == serial)
+                    found->second.result = applied ? 1 : 0;
+            }
+            if (trace) SKSE::log::info("[Spray] fear caster={:08X} target={:08X} cast={} eligible={} applied={} cooldown={}s",
+                a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,applied,cooldown);
         });
         return -1;
     }

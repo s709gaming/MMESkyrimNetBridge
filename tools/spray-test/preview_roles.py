@@ -132,14 +132,14 @@ for actor, expected in [(player, 'failed cast'), (second, watch_line)]:
 # A paid show uses a harmless channel. Only its confirmed splash gets a reply.
 paid = dict(narration=f"Twin jets of milk from {first['name']}'s breasts playfully splash {second['name']} during the requested Milk Show.")
 for actor, role in [(first,'Tease your freshly splashed customer'),
-                    (second,f"Give {first['name']} a cheeky review"), (player,'audience participation')]:
+                    (second,f"Thank {first['name']} with one delighted, cheeky compliment"), (player,'audience participation')]:
     text = render(actor, 'direct_narration', second, first, paid)
     check_role(text,role)
     assert 'medicine' not in text and 'heals' not in text
 assert not render(second,'spell_cast',first,second,dict(spell_editor_id='MMESpraySpell54'))
 show_hit = dict(hit, weapon_id=weapon+50)
 booked = cue.replace('papyrus_util("GetIntValue", source_id, "MMESpray.ShowTicket", 0)', '12').replace('papyrus_util("GetIntValue", subject, "MMESpray.ShowAudience", 0)', '12')
-for actor, role in [(first,'Tease your freshly splashed customer'), (second,'cheeky review'), (player,'audience participation')]:
+for actor, role in [(first,'Tease your freshly splashed customer'), (second,'one delighted, cheeky compliment'), (player,'audience participation')]:
     text = render(actor,'hit',first,second,show_hit,template=booked)
     assert 'one friendly performance' in text and role in text, text
 miss = render(player,'hit',first,second,show_hit,template=booked.replace('12 == booking', '13 == booking'))

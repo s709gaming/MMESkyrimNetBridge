@@ -738,6 +738,12 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
     If active || assisting || changing || firing || (!performance && !Allowed(bottle != None,!heal && !splash))
         Return false
     EndIf
+    ; The offer scene releases the actor just before the paid cast takes the hands.
+    ; A queued heal must respect the pair reservation across that gap.
+    If heal && MMEExtensionsNative.PatronReserved(owner)
+        MMELog.MasterDiagnostic("[Milk Magic] aid deferred for patron encounter actor=" + owner)
+        Return false
+    EndIf
     If switching || underOrders != mageOrders
         Return false
     EndIf
@@ -1208,7 +1214,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 61 || version != revision
+    If !options || options.Length != 64 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -1603,7 +1609,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     notify = options[12] == 1
     cooldown = options[13]
     active = true
-    StartLoop()
+    loopID = PlayStream()
     changing = false
     last = Utility.GetCurrentRealTime() + 0.1
     billedSeconds = 0
@@ -1733,7 +1739,7 @@ Function BeginShow(Int ticket)
     active = true
     aim.SetLookAt(owner)
     MMEExtensionsNative.TrackSpray(owner,channel,logging)
-    StartLoop()
+    loopID = PlayStream()
     changing = false
     StorageUtil.SetIntValue(owner,"MMESpray.ShowState",1)
     MMELog.MasterDiagnostic("[Milk Show] start actor=" + owner + " patron=" + aim + " ticket=" + ticket + " pose=IdleStaticPoseBStart setup=" + (Utility.GetCurrentRealTime() - castStart))
@@ -1840,26 +1846,28 @@ Bool Function ReadyToCast(Bool buying)
     Return !support && (sillyFight || MMESprayRoster.CanAttack(owner)) && MMESprayRoster.Duty(owner) == 2 && MMESprayAssist.Enemy(owner,aim,reach)
 EndFunction
 
-; Use the WAV loop points. One playback handle owns the whole cast.
-Function StartLoop()
+; A held stream owns one handle. Each Blast keeps its own local handle.
+Int Function PlayStream(Bool blast = false)
     Int volume = options[14]
     If !volume || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableReactionSounds", 1) != 1
-        Return
+        Return -1
     EndIf
     Int index = Utility.RandomInt(0, 7)
+    Int instance = -1
     Sound stream = Game.GetFormFromFile(0x810 + index, "MMESprayTest.esp") as Sound
     If stream
-        loopID = stream.Play(owner)
+        instance = stream.Play(owner)
     EndIf
-    If loopID >= 0
-        Sound.SetInstanceVolume(loopID, volume * 0.01)
+    If instance >= 0
+        Sound.SetInstanceVolume(instance, volume * 0.01)
         If logging
-            Debug.Trace("[Milk Spray] loop start index=" + index + " id=" + loopID + " volume=" + volume)
+            Debug.Trace("[Milk Spray] loop start index=" + index + " id=" + instance + " volume=" + volume + " actor=" + owner + " blast=" + blast + " aid=" + mending + " show=" + showTicket)
         EndIf
     ElseIf !loopAlarm
         loopAlarm = true
-        MMELog.Alarm("[Milk Spray] missing stream sound or playback failed, index=" + index)
+        MMELog.Alarm("[Milk Spray] missing stream sound or playback failed, index=" + index + " actor=" + owner + " blast=" + blast)
     EndIf
+    Return instance
 EndFunction
 
 Function Spend(Float seconds, Bool finished = false)
@@ -2250,14 +2258,15 @@ Bool Function TryFear(Actor target)
     Int serial = StorageUtil.AdjustIntValue(owner,"MME.Spray.FearSerial",1)
     Int session = castSession
     Int chance = options[59]
-    Int result = MMEExtensionsNative.SprayFear(owner,target,serial,chance,logging)
+    Int delay = options[61]
+    Int result = MMEExtensionsNative.SprayFearTimed(owner,target,serial,chance,logging,delay)
     Int attempts = 0
     While result == -1 && attempts < 10
         Utility.Wait(0.05)
         If session != MMEExtensionsNative.GetMovementSlapSession()
             Return false
         EndIf
-        result = MMEExtensionsNative.SprayFear(owner,target,serial,chance,logging)
+        result = MMEExtensionsNative.SprayFearTimed(owner,target,serial,chance,logging,delay)
         attempts += 1
     EndWhile
     If logging
@@ -2289,7 +2298,7 @@ Function Hit(Actor target, Float delta)
     EndIf
     casts[slot] = generation
     Int ticket = turn
-    Bool report = ticket && (initial || (options[15] && now >= narrateAt && now >= reportAt[slot] && now >= retryAt[slot] && target != Game.GetPlayer()))
+    Bool report = ticket && target != fleeing && (initial || (options[15] && now >= narrateAt && now >= reportAt[slot] && now >= retryAt[slot] && target != Game.GetPlayer()))
     If report
         reportAt[slot] = now + 1.0
     EndIf
@@ -2474,11 +2483,37 @@ Bool Function ClaimVoice(Float now)
     Return claimed
 EndFunction
 
+; Only a confirmed fear can spend this shared timer. Ordinary banter cannot
+; block it. Losing a simultaneous claim still publishes one passive event.
+Bool Function ClaimReply(Int resultCode, Float now)
+    If resultCode != 7
+        Return now >= narrateAt && ClaimVoice(now)
+    EndIf
+    If !options[62]
+        Return false
+    EndIf
+    Int session = castSession
+    If StorageUtil.IntListAdd(None,"MME.Spray.FearVoiceClaim",session,false) < 0
+        Return false
+    EndIf
+    Float lastVoice = StorageUtil.GetFloatValue(None,"MME.Spray.LastFearVoice",-1.0)
+    Float confirmed = MMEExtensionsNative.MilkLeakTime()
+    Bool claimed = lastVoice < 0.0 || confirmed - lastVoice >= options[63]
+    If claimed
+        StorageUtil.SetFloatValue(None,"MME.Spray.LastFearVoice",confirmed)
+    EndIf
+    StorageUtil.IntListRemove(None,"MME.Spray.FearVoiceClaim",session)
+    If logging
+        Debug.Trace("[Milk Magic] fear voice actor=" + owner + " claimed=" + claimed + " delay=" + options[63])
+    EndIf
+    Return claimed
+EndFunction
+
 Function Publish(Actor target, Int ticket, Int resultCode, Float now, String reaction = "")
     If !active || !ticket || ticket != turn || target.IsDead()
         Return
     EndIf
-    Bool speak = resultCode && options[15] && now >= narrateAt && target != Game.GetPlayer() && ClaimVoice(now)
+    Bool speak = resultCode && options[15] && target != Game.GetPlayer() && ClaimReply(resultCode,now)
     StorageUtil.SetIntValue(target, "MME.Spray.Result", resultCode)
     StorageUtil.SetIntValue(target, "MME.Spray.Cast", ticket)
     Bool trace = logging
@@ -2654,6 +2689,10 @@ Bool Function FireLance(Actor enemy = None)
     shotSession = MMEExtensionsNative.GetMovementSlapSession()
     castSession = shotSession
     shotAt = Utility.GetCurrentRealTime()
+    ; Start with the visual, before waiting for fear confirmation or SkyrimNet.
+    Int session = shotSession
+    Float endSound = MMEExtensionsNative.MilkLeakTime() + 1.0
+    Int instance = PlayStream(true)
     If !playerCast
         CountCast("Lance")
         If !sillyFight
@@ -2677,21 +2716,16 @@ Bool Function FireLance(Actor enemy = None)
         LanceHit(struck)
     EndIf
     firing = false
-    Int instance = -1
-    If options[14] && JsonUtil.GetIntValue("/MMEAlerts/Settings","enableReactionSounds",1)
-        Sound cue = Game.GetFormFromFile(0x810 + Utility.RandomInt(0,7),"MMESprayTest.esp") as Sound
-        If cue
-            instance = cue.Play(owner)
-            If instance >= 0
-                Sound.SetInstanceVolume(instance,options[14] * 0.01)
-            EndIf
-        EndIf
+    Float remaining = endSound - MMEExtensionsNative.MilkLeakTime()
+    If remaining > 0.0 && remaining <= 1.0
+        Utility.Wait(remaining)
     EndIf
-    Int session = shotSession
-    Utility.Wait(1.0)
     If session == MMEExtensionsNative.GetMovementSlapSession()
         If instance >= 0
             Sound.StopInstance(instance)
+            If logging
+                Debug.Trace("[Milk Blast] loop stop id=" + instance)
+            EndIf
         EndIf
         If !active && !changing && !firing && Utility.GetCurrentRealTime() - shotAt >= 0.95
             Dress()
@@ -2760,7 +2794,7 @@ Function LanceHit(Actor target)
     String reaction = Notice(target,resultCode,true,now)
     MMELog.MasterDiagnostic("[Milk Lance] caster=" + owner + " target=" + target + " result=" + resultCode + " delay=" + (now - shotAt))
     If target.HasKeyword(person) && Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1)
-        Bool speak = resultCode && options[15] && target != Game.GetPlayer() && ClaimVoice(now)
+        Bool speak = resultCode && options[15] && target != Game.GetPlayer() && ClaimReply(resultCode,now)
         MMEAlertsSkyrimNet.SprayOutcome(owner,target,resultCode,speak,1,reaction)
     EndIf
 EndFunction

@@ -123,7 +123,7 @@ Enjoy the absurdity of your own unconventional magic.
 React with amusement to the spectacle unfolding before you.
 {% else if npc.UUID == subject %}
 {% if outcome == 6 %}
-Give {{ caster }} a cheeky review of the Milk Show you asked for.
+You asked for this splash and were ready for it. Thank {{ caster }} with one delighted, cheeky compliment about the show.
 {% else if outcome == 5 %}
 React to the delicious irony of what just saved your life.
 {% else if outcome == 3 and lance %}
@@ -140,7 +140,7 @@ Respond to {{ caster }} with good humor and a little mischief.
 React to the surprise of getting sprayed by {{ caster }}.
 {% endif %}
 {% else if outcome == 6 %}
-Enjoy the absurd amount of audience participation in this Milk Show.
+You’re watching the Milk Show {{ recipient }} requested from {{ caster }}. Joke about audience participation from the sidelines.
 {% else %}
 React with amusement to the spectacle unfolding before you.
 {% endif %}
