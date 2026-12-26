@@ -229,7 +229,7 @@ Function CheckFight()
     ; The pose can briefly drop combat. Keep the budget until both are clear,
     ; without making a bystander eligible to attack.
     Bool sharedFight = inFight && duty == 2 && playerFighting
-    If inFight && used && !support && !fighting && !playerFighting && PartyStillFighting()
+    If inFight && (used || reserveBlocked) && !support && !fighting && !playerFighting && PartyStillFighting()
         sharedFight = true
     EndIf
     If !inFight && graceUntil > 0
@@ -373,24 +373,34 @@ Bool Function CanTryReserve()
     Return inFight && !sillyFight && !reserveBlocked && !HasReserve() && MMESprayRoster.Reserve(owner) && MME_Storage.getMilkCurrent(owner) <= 0
 EndFunction
 
-Bool Function Allowed(Bool buying = false, Bool hostile = false)
-    ; A directed attack can still target an enemy while Skyrim drops combat.
-    ; Only an active timed effect may bypass the suspended count.
-    If hostile && !inFight && graceUntil > 0
-        Return StorageUtil.GetIntValue(owner,"MMESpray.FightCasts",0) < options[56] || HasReserve()
+; A directed attack may still target an enemy while Skyrim briefly drops combat.
+; Keep the same ammo count through that gap, but never open a new bottle there.
+Bool Function HasAmmo(Int limit, Bool buying = false)
+    Int spent = used
+    If !inFight
+        If graceUntil <= 0
+            Return true
+        EndIf
+        spent = StorageUtil.GetIntValue(owner,"MMESpray.FightCasts",0)
+    ElseIf buying
+        Return true
     EndIf
+    Return spent < limit || HasReserve() || !MMESprayRoster.Ammo(owner)
+EndFunction
+
+Bool Function Allowed(Bool buying = false, Bool hostile = false)
     If sillyFight
         Return MMEExtensionsNative.MilkLeakTime() >= readyAt
     EndIf
-    Return !inFight || used < options[56] || buying || HasReserve()
+    Return !hostile || HasAmmo(options[56],buying)
 EndFunction
 
-; Only launched spells count. A held stream takes one turn.
+; Silly Mode recovers after every spell. Only attacks use ammo, once per launch.
 Function CountCast(String kind)
     If sillyFight
         readyAt = MMEExtensionsNative.MilkLeakTime() + 1.8
         retryOrderAt = readyAt + 1.7
-    ElseIf inFight || (graceUntil > 0 && (kind == "Lance" || (kind == "Spray" && !playful)))
+    ElseIf (inFight || graceUntil > 0) && (kind == "Lance" || (kind == "Spray" && !playful)) && MMESprayRoster.Ammo(owner)
         used = StorageUtil.AdjustIntValue(owner,"MMESpray.FightCasts",1)
     Else
         Return
@@ -456,15 +466,17 @@ Function Consider(Actor[] nearby, Bool healthyRoom = false)
         Return
     EndIf
     CheckFight()
-    If inFight && !sillyFight && used >= StorageUtil.GetIntValue(Game.GetPlayer(),"MMESpray.combatLimit",3) && !HasReserve() && !CanTryReserve()
-        Return
-    EndIf
     Float now = MMEExtensionsNative.MilkLeakTime()
     Bool combat = owner.IsInCombat()
     ; Keep the shared room scan cheap. Load full settings only for a queued cast.
     Actor playerRef = Game.GetPlayer()
-    If !sillyFight && (nextHeal > now || !MMESprayRoster.CanHeal(owner)) && (!combat || nextAssist > now || !MMESprayRoster.CanAttack(owner))
-        Return
+    If !sillyFight && (healthyRoom || nextHeal > now || !MMESprayRoster.CanHeal(owner))
+        If !combat || nextAssist > now || !MMESprayRoster.CanAttack(owner)
+            Return
+        EndIf
+        If !HasAmmo(StorageUtil.GetIntValue(playerRef,"MMESpray.combatLimit",3)) && !CanTryReserve()
+            Return
+        EndIf
     EndIf
     If !combat && !support && !owner.IsPlayerTeammate() && playerRef.GetActorValuePercentage("Health") >= 0.7
         Return
@@ -492,8 +504,7 @@ Function Assist()
     ReadOptions()
     Float now = MMEExtensionsNative.MilkLeakTime()
     Float reach = options[1] * 7.68
-    ; Consider already screened the budget. StartStream and FireLance enforce
-    ; it with the selected bottle. Only Silly Mode has a separate recovery.
+    ; Silly Mode shares a short recovery across attacks and aid.
     If sillyFight && !Allowed()
         Return
     EndIf
@@ -519,6 +530,10 @@ Function Assist()
         Return
     EndIf
     If support || !owner.IsInCombat() || (!sillyFight && (now < nextAssist || !MMESprayRoster.CanAttack(owner))) || MMESprayRoster.Duty(owner) != 2
+        Return
+    EndIf
+    ; Aid can queue this turn even when the Maid has no ammo left.
+    If !sillyFight && !Allowed(false,true) && !CanTryReserve()
         Return
     EndIf
     Actor enemy = owner.GetCombatTarget()
@@ -649,8 +664,8 @@ Bool Function RequestCast(Actor target, Int kindCode)
     EndIf
     ReadOptions()
     Bool started
-    If !Allowed() && (kindCode == 1 || !CanTryReserve())
-        MMELog.MasterDiagnostic("[Milk Magic] cast limit or recovery actor=" + owner + " used=" + used)
+    If !Allowed(false,kindCode == 2 || kindCode == 3) && !CanTryReserve()
+        MMELog.MasterDiagnostic("[Milk Magic] out of ammo or recovering actor=" + owner + " used=" + used)
     ElseIf kindCode == 2
         started = FireLance(target)
     Else
@@ -1252,7 +1267,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 84 || version != revision
+    If !options || options.Length != 86 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -1821,7 +1836,7 @@ Function UpdateShow()
             Float now = Utility.GetCurrentRealTime()
             String reaction = Notice(patron,6,false,now)
             If Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) == 1
-                Bool speak = options[15] && now >= narrateAt && ClaimVoice(now)
+                Bool speak = options[15] && patron != Game.GetPlayer() && ClaimReply(6,now)
                 MMEAlertsSkyrimNet.SprayOutcome(owner,patron,6,speak,4,reaction)
             EndIf
         EndIf
@@ -2294,7 +2309,7 @@ Bool Function TryFear(Actor target)
         attempts += 1
     EndWhile
     If logging
-        Debug.Trace("[Milk Magic] fear actor=" + owner + " target=" + target + " serial=" + serial + " chance=" + chance + " result=" + result + " waits=" + attempts)
+        Debug.Trace("[Milk Magic] fear actor=" + owner + " target=" + target + " serial=" + serial + " chance=" + chance + " duration=" + options[84] + " result=" + result + " waits=" + attempts)
     EndIf
     Return result == 1
 EndFunction
@@ -2367,7 +2382,9 @@ Function Hit(Actor target, Float delta)
     EndIf
     casts[slot] = generation
     Int ticket = turn
-    Bool report = ticket && target != fleeing && (initial || (options[15] && now >= narrateAt && now >= reportAt[slot] && now >= retryAt[slot] && target != Game.GetPlayer()))
+    ; Retry only unconfirmed contact (e.g. a full ally who later takes damage).
+    ; A resolved outcome gets one narration roll per target in this stream.
+    Bool report = ticket && target != fleeing && (initial || (reportAt[slot] > 0.0 && options[15] && options[85] && now >= narrateAt && now >= reportAt[slot] && now >= retryAt[slot] && target != Game.GetPlayer()))
     If report
         reportAt[slot] = now + 1.0
     EndIf
@@ -2387,7 +2404,8 @@ Function Hit(Actor target, Float delta)
     EndIf
     If playful
         String splashLine = Notice(target,1,false,now)
-        If report || (ticket && splashLine != "")
+        If report
+            reportAt[slot] = 0.0
             Publish(target,ticket,1,now,splashLine)
         EndIf
         React(target,slot,now)
@@ -2445,6 +2463,7 @@ Function Hit(Actor target, Float delta)
                     Notice(target,3,false,now)
                 EndIf
                 If report
+                    reportAt[slot] = 0.0
                     Publish(target, ticket, 3, now)
                 EndIf
             EndIf
@@ -2495,10 +2514,13 @@ Function Hit(Actor target, Float delta)
     If !combat && change <= regen && notify && now >= noticeAt && !assisting && now >= retryAt[slot] && (report || (!owner.IsInCombat() && !target.IsInCombat() && target.HasKeyword(person)))
         friendlyLine = Notice(target,1,false,now)
     EndIf
-    If report || (ticket && friendlyLine != "")
+    If report
         Int outcome = MMESpraySettings.Outcome(change, regen, combat)
         If !combat && change > regen && healPower > 0
             outcome = 4
+        EndIf
+        If outcome
+            reportAt[slot] = 0.0
         EndIf
         If outcome || initial
             Publish(target, ticket, outcome, now, friendlyLine)
@@ -2546,68 +2568,31 @@ String Function Notice(Actor target, Int resultCode, Bool lance, Float now)
     Return ""
 EndFunction
 
-Bool Function ClaimVoice(Float now, Bool deferCombat = false)
-    ; The claim covers only the cooldown update. Never hold it during narration.
-    Int session = castSession
-    If StorageUtil.IntListAdd(None,"MME.Spray.VoiceClaim",session,false) < 0
-        Return false
-    EndIf
-    Float untilTime = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
-    Bool claimed = now >= untilTime
-    If claimed
-        ; The contact timestamp can predate a physics check. Start the
-        ; interval at dispatch, allowing for the detached combat reply.
-        Float sentAt = Utility.GetCurrentRealTime()
-        untilTime = sentAt + options[16]
-        If deferCombat
-            StorageUtil.SetFloatValue(None,"MME.Spray.PendingReply",sentAt)
-            untilTime += 0.4
-        EndIf
-        StorageUtil.SetFloatValue(None,"MME.Spray.NextVoice",untilTime)
-    EndIf
-    narrateAt = untilTime
-    StorageUtil.IntListRemove(None,"MME.Spray.VoiceClaim",session)
-    Return claimed
-EndFunction
-
-; Fear has its own minimum interval and takes priority over a pending combat
-; reaction. Once a line goes out, the same silence applies to every caster.
+; Check the caster snapshot before queuing work. The bridge arbitrates simultaneous
+; casters and starts the shared cooldown only after SkyrimNet accepts a request.
 Bool Function ClaimReply(Int resultCode, Float now)
-    If resultCode == 8 || resultCode == 9
+    If resultCode < 1 || resultCode > 7 || now < narrateAt
         Return false
     EndIf
-    If resultCode != 7
-        Return now >= narrateAt && ClaimVoice(now,resultCode == 2 || resultCode == 3 || resultCode == 5)
+    If resultCode == 7
+        Return options[62] == 1
     EndIf
-    If !options[62]
+    Int chance = options[85]
+    If !chance
         Return false
     EndIf
-    Int session = castSession
-    If StorageUtil.IntListAdd(None,"MME.Spray.VoiceClaim",session,false) < 0
+    narrateAt = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
+    If now < narrateAt
         Return false
     EndIf
-    Float lastVoice = StorageUtil.GetFloatValue(None,"MME.Spray.LastFearVoice",-1.0)
-    Float confirmed = MMEExtensionsNative.MilkLeakTime()
-    Bool claimed = lastVoice < 0.0 || confirmed - lastVoice >= options[63]
-    If claimed
-        Float sentAt = Utility.GetCurrentRealTime()
-        Float pendingAt = StorageUtil.GetFloatValue(None,"MME.Spray.PendingReply",-1.0)
-        narrateAt = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
-        claimed = sentAt >= narrateAt || (pendingAt >= 0.0 && sentAt >= pendingAt && sentAt - pendingAt < 0.35)
-        If claimed
-            StorageUtil.UnsetFloatValue(None,"MME.Spray.PendingReply")
-            narrateAt = sentAt + options[16]
-            StorageUtil.SetFloatValue(None,"MME.Spray.NextVoice",narrateAt)
+    If chance < 100
+        Int roll = Utility.RandomInt(1,100)
+        If logging
+            Debug.Trace("[Milk Magic] narration actor=" + owner + " outcome=" + resultCode + " chance=" + chance + " roll=" + roll)
         EndIf
+        Return roll <= chance
     EndIf
-    If claimed
-        StorageUtil.SetFloatValue(None,"MME.Spray.LastFearVoice",confirmed)
-    EndIf
-    StorageUtil.IntListRemove(None,"MME.Spray.VoiceClaim",session)
-    If logging
-        Debug.Trace("[Milk Magic] fear voice actor=" + owner + " claimed=" + claimed + " delay=" + options[63])
-    EndIf
-    Return claimed
+    Return true
 EndFunction
 
 Function Publish(Actor target, Int ticket, Int resultCode, Float now, String reaction = "")
@@ -2633,7 +2618,7 @@ Function Publish(Actor target, Int ticket, Int resultCode, Float now, String rea
     MMEAlertsSkyrimNet.SprayOutcome(owner, target, resultCode, speak, kind, reaction)
     If trace
         Float returned = Utility.GetCurrentRealTime()
-        Debug.Trace("[Milk Spray] outcome=" + resultCode + " cast=" + ticket + " force=" + speak + " at=" + now + " ready=" + (ready - started) + " contact=" + (now - started) + " submit=" + (submitted - started) + " bridge=" + (returned - submitted))
+        Debug.Trace("[Milk Spray] outcome=" + resultCode + " cast=" + ticket + " requested=" + speak + " at=" + now + " ready=" + (ready - started) + " contact=" + (now - started) + " submit=" + (submitted - started) + " bridge=" + (returned - submitted))
     EndIf
 EndFunction
 

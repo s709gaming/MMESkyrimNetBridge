@@ -23,12 +23,12 @@ rows = [
 ('cooldown','Notification Cooldown',10,5,300,5,' seconds','Shared by all casters. Fear, slips, knockbacks and reserve drinks can appear sooner.'),
 ('volume','Milk Spell Volume',100,0,100,5,'%','Set the sound of Milk Spray, Milk Blast and Milk Aid for all casters. Zero mutes spell sounds. Voices stay the same.'),
 ('narrate','Request Milk Magic Reactions',0,0,1,1,'','Ask targets to speak through SkyrimNet. Uses AI requests. Turning this off also stops fear narration.'),
-('narrationDelay','Narration Cooldown',60,5,300,5,' seconds','Minimum time between requests across all casters. Fear takes priority.'),
+('narrationDelay','Narration Cooldown',300,5,300,5,' seconds','Minimum time between requests across all casters. Fear takes priority.'),
 ('xp','Skill Experience',100,0,300,25,'%','Earn Restoration for healing and Destruction for damage. Player only. Zero disables XP.'),
 ('teach','NPCs Learn Milk Magic',0,0,1,1,'','Teach eligible NPC Milk Maids. Magelight choices override this default.'),
 ('healDelay','Base Cooldown',30,5,60,1,' seconds','Average wait before this healer or patient can receive another turn.'),
 ('stagger','Player Staggers Enemies',1,0,1,1,'','Damaging hits can stagger enemies.'),
-('staggerDelay','Stagger Cooldown',15,5,60,5,' seconds','Seconds before the same enemy can stagger again, even if another Maid hits them.'),
+('staggerDelay','Stagger Cooldown',60,5,60,5,' seconds','Seconds before the same enemy can stagger again, even if another Maid hits them.'),
 ]
 # Keep the original MCP keys for the player. NPC controls share their ranges.
 split = {2:22, 3:23, 4:24, 5:25, 6:26, 7:27, 20:28}
@@ -73,10 +73,10 @@ rows.extend([
     ('npcLanceVariation','Cooldown Variation',6,0,55,1,' seconds',variation),
     ('healVariation','Cooldown Variation',5,0,55,1,' seconds',variation),
     ('npcSprayDamage','NPC Spray Damage',100,0,200,5,'%','Adjust NPC stream damage. Healing and player spells stay the same.'),
-    ('combatLimit','Combat Cast Limit',3,1,10,1,'','Milk spells per Maid per fight, including Milk Aid. Emergency Milk Reserves and Silly Mode lift this limit.'),
-    ('silly','Silly Mode',0,0,1,1,'','Skip milk, stamina, cast limits and ordinary spell cooldowns in combat. Peaceful followers only heal with Milk Aid enabled.'),
-    ('reserve','NPC Reserves',1,0,1,1,'','When dry, a Maid can drink one bottle per fight to temporarily skip milk costs and the cast limit. Magelight overrides this default.'),
-    ('fearChance','Fear Chance',1,0,100,1,'%','Chance to scare an enemy for 5 seconds on the first damaging hit per cast. Bosses and large creatures are immune.'),
+    ('combatLimit','Ammo',3,1,10,1,'','Milk Spray and Milk Blast share this many casts per Maid per fight. Milk Aid uses no Ammo. Emergency Milk Reserves and Silly Mode lift the limit.'),
+    ('silly','Silly Mode',0,0,1,1,'','Skip milk, stamina, Ammo and ordinary spell cooldowns in combat. Peaceful followers only heal with Milk Aid enabled.'),
+    ('reserve','NPC Reserves',1,0,1,1,'','When dry, a Maid can drink one bottle per fight to temporarily ignore milk costs and Ammo. Magelight overrides this default.'),
+    ('fearChance','Fear Chance',1,0,100,1,'%','Chance to scare an enemy on the first damaging hit per cast. Bosses and large creatures are immune.'),
     ('reactionMatch','SkyrimNet Reaction Match',25,0,100,5,'%','Chance to share the displayed splash, show or fear reaction with SkyrimNet. Characters choose their own words.'),
     ('fearCooldown','Fear Cooldown',300,0,600,10,' seconds','Seconds all casters must wait after an enemy flees before another cast can cause fear. Zero removes the wait.'),
     ('fearNarration','Fear Narration',1,0,1,1,'','Ask the fleeing enemy to shout through SkyrimNet. Requires Request Milk Magic Reactions. Turning this off still lets enemies flee.'),
@@ -103,6 +103,8 @@ for spell,rate in [('spray',70),('blast',25),('npcSpray',70),('npcBlast',25)]:
 rows.extend([
     ('npcSprayCost','Milk Cost',10,0,100,1,'','Milk spent each interval while spraying. Zero is free.'),
     ('playerReserve','Player Reserves',1,0,1,1,'','Drink milk in combat to cast without spending milk for a short time.'),
+    ('fearDuration','Fear Duration',5,1,30,1,' seconds','How long a frightened enemy flees. Applies to new hits from any caster.'),
+    ('narrationChance','Narration Chance',50,0,100,5,'%','Chance to request a SkyrimNet reaction after the cooldown. Fear skips this roll but still needs narration enabled and both cooldowns clear.'),
 ])
 # Left and right entries share a row. The menu always fits in SkyUI's 128 slots.
 sections = [
@@ -110,27 +112,29 @@ sections = [
         (0,18), ('armor',29), (17,30), (14,56), (12,57), (13,None)]),
     ('Milk Spray - Player','Milk Spray - NPCs',[
         (34,72), (74,78), (75,79), (33,82), (3,23), (4,24),
-        (35,50), ('sprayPower',51), ('sprayHeal',None)]),
-    ('Milk Spray - Effects','Emergency Milk Reserves',[(1,83),(67,58),(68,70)]),
+        (35,50), ('sprayPower',51), ('sprayHeal',1), (67,68)]),
     ('Milk Blast - Player','Milk Blast - NPCs',[
         (40,47), (76,80), (77,81), (39,49), (41,52),
-        ('blastPower',53), ('blastHeal',None)]),
-    ('Milk Blast - High Pressure','Stagger',[(64,20), (65,28), (66,21), (69,8)]),
-    ('Milk Aid','Aid Cooldowns',[(31,19), (32,54), (73,71)]),
-    ('Fear','Friendly Reactions',[(59,9), (61,10), (None,11)]),
-    ('SkyrimNet','Fear Narration',[(15,62), (16,63), (60,None)]),
+        ('blastPower',53), ('blastHeal',None), (64,65), (66,69)]),
+    ('Milk Aid','Emergency Milk Reserves',[
+        (31,83), (32,58), (73,70), (19,None), (54,None), (71,None)]),
+    ('Stagger','Fear',[(20,59), (28,84), (21,61), (8,62), (None,63)]),
+    ('Friendly Reactions','SkyrimNet',[(9,15), (10,85), (11,16), (None,60)]),
 ]
-previews = {'sprayPower':'Damage per Second','sprayHeal':'Healing per Second',
-            'blastPower':'Damage per Shot','blastHeal':'Healing per Shot'}
+previews = {'sprayPower':'Estimated Damage per Second','sprayHeal':'Estimated Healing per Second',
+            'blastPower':'Estimated Damage per Shot','blastHeal':'Estimated Healing per Shot'}
+preview_help = 'Estimated output based on your current levels and settings. Actual results may vary.'
 legacy = {2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55}
-assert len(rows)==84 and len({row[0] for row in rows})==len(rows)
+assert len(rows)==86 and len({row[0] for row in rows})==len(rows)
 # Keep the prototype translations with the prototype. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
 translations = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
 buttons = ['Milk Magic','Offensive Milk Magic','Milk Aid','On','Off','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.',
            'Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.',
            'Silly Mode','MCM default','Preference','Combat followers only.','Right-click to restore the MCM default.',
-           'Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily skip milk costs and the cast limit.',
+           'Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily ignore milk costs and Ammo.',
+           'Ammo','Limit offensive milk spells per fight to save milk for future battles.',
+           'Show Milk Spells','Hide Milk Spells','Show or hide Milk Spell controls without changing anyone’s abilities.',
            'Body Armor','Keep On','Off While Casting','Off While Equipped',
            'Keep ordinary armor on when casting milk spells.',
            'Remove ordinary armor only during a cast.',
@@ -141,7 +145,7 @@ buttons = ['Milk Magic','Offensive Milk Magic','Milk Aid','On','Off','Learn Milk
 armor_help = 'Keep body armor on, remove it during casts, or leave it off while a milk spell is equipped. Locked gear still blocks casting. Magelight choices override this default.'
 time_format = '{0} seconds'
 variation_format = '+/- {0} seconds'
-labels = {*buttons,armor_help,time_format,variation_format, *previews.values(),
+labels = {*buttons,armor_help,time_format,variation_format,preview_help, *previews.values(),
           *(heading for left,right,_ in sections for heading in (left,right)),
           *(r[1] for r in rows), *(r[7] for r in rows)}
 assert translations.keys() == labels
@@ -218,8 +222,8 @@ for i in sorted(parents):
 disabled = {
     3:'!choice33', 23:'!choice82 && !choice73', 13:'!choice12',
     21:'!choice20 && !choice28', 51:'choice50 <= 5', 53:'choice52 <= 5', 54:'choice19 <= 5',
-    15:'netMissing',16:'netMissing || !choice15',60:'netMissing || !choice12',
-    61:'!choice59',62:'netMissing || !choice15 || !choice59',
+    15:'netMissing',16:'netMissing || !choice15',85:'netMissing || !choice15',60:'netMissing || !choice12',
+    61:'!choice59',84:'!choice59',62:'netMissing || !choice15 || !choice59',
     63:'netMissing || !choice15 || !choice59 || !choice62',
     65:'!choice64',66:'!choice64',69:'!choice64',68:'!choice67',
 }
@@ -229,7 +233,8 @@ def draw_cell(i):
     if i=='armor':
         return 'sprayArmorMenu = AddMenuOption(MMELocalization.Text("Body Armor"), armorLabels[MMESpraySettings.ArmorMode()])'
     if i in previews:
-        return f'AddSliderOption(MMELocalization.Text("{previews[i]}"), preview[{list(previews).index(i)}], "{{1}}", OPTION_FLAG_DISABLED)'
+        index = list(previews).index(i)
+        return f'AddTextOptionST("MilkEstimate{index}", MMELocalization.Text("{previews[i]}"), MilkEstimate(preview[{index}]))'
     _,label,_,_,hi,_,unit,_ = rows[i]
     get=f'choice{i}' if i in parents else f'MMESpraySettings.Read({i})'
     text=f'MMELocalization.Text("{label}")'
@@ -267,7 +272,20 @@ String[] Function MilkArmorLabels()
     labels[1] = MMELocalization.Text("Off While Casting")
     labels[2] = MMELocalization.Text("Off While Equipped")
     Return labels
+EndFunction
+
+String Function MilkEstimate(Float amount)
+    Int tenths = Math.Floor(amount * 10.0 + 0.5)
+    Return ((tenths / 10) as String) + "." + (tenths % 10)
 EndFunction""")
+# Text rows leave room for the full label. SkyUI needs a unique state per row.
+for index in range(len(previews)):
+    draw.append(f"""
+State MilkEstimate{index}
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("{preview_help}"))
+    EndEvent
+EndState""")
 for event,body in {
     'MenuOpen':'SetMenuDialogOptions(MilkArmorLabels())\nSetMenuDialogStartIndex(MMESpraySettings.ArmorMode())\nSetMenuDialogDefaultIndex(1)',
     'MenuAccept':'MMESpraySettings.SetArmorMode(index)\nForcePageReset()',
@@ -295,6 +313,8 @@ race = Path(__file__).parent.parent/'mme-sdk/NiOverride.psc'
 extra = Path(__file__).parent/'sdk/NiOverride.psc'
 (out/'NiOverride.psc').write_text(race.read_text()+'\n'+'\n'.join(extra.read_text().splitlines()[1:]))
 settings=Path(__file__).with_name('settings.inc').read_text()
+timers = ' || '.join(f'i == {i}' for i,row in enumerate(rows) if row[6]==' seconds')
+settings += f'\nBool Function UsesSeconds(Int i) Global\n    Return {timers}\nEndFunction\n'
 for name,index in [('Key',0),('Initial',2),('Low',3),('Maximum',4),('StepSize',5),('Help',7)]:
     string=index in (0,7)
     settings+=f'\n{"String" if string else "Int"} Function {name}(Int i) Global\n'
@@ -369,6 +389,7 @@ ui = replace(ui,'                    Int milkingMode =', """                    
                             aidKnown = MMESprayRoster.Trained(candidate,true) as Int
                             Bool followsDefault = StorageUtil.GetIntValue(candidate,"MMESpray.SillyOverride",-1) < 0
                             combatJson = ",\\"silly\\":" + (MMESprayRoster.Silly(candidate) as Int) + ",\\"sillyDefault\\":" + (followsDefault as Int)
+                            combatJson += ",\\"ammo\\":" + (MMESprayRoster.Ammo(candidate) as Int)
                             Int reservePick = StorageUtil.GetIntValue(candidate,"MMESpray.ReserveOverride",-1)
                             Bool useDefault = reservePick < 0
                             If useDefault
@@ -383,7 +404,8 @@ ui = replace(ui,'String payload = "{" + markets', 'String payload = "{\\"languag
 ui = replace(ui,'    If !isOrder && parts[2] != "patron"', """    Bool sillyAction = parts[2] == "silly_on" || parts[2] == "silly_off" || parts[2] == "silly_default"
     Bool armorAction = parts[2] == "strip_on" || parts[2] == "strip_off" || parts[2] == "strip_equipped" || parts[2] == "strip_default"
     Bool reserveAction = parts[2] == "reserve_on" || parts[2] == "reserve_off" || parts[2] == "reserve_default"
-    If parts[2] == "spray_on" || parts[2] == "spray_off" || parts[2] == "aid_on" || parts[2] == "aid_off" || sillyAction || armorAction || reserveAction
+    Bool ammoAction = parts[2] == "ammo_on" || parts[2] == "ammo_off"
+    If parts[2] == "spray_on" || parts[2] == "spray_off" || parts[2] == "aid_on" || parts[2] == "aid_off" || sillyAction || armorAction || reserveAction || ammoAction
         ActionBusy = True
         Actor student = SnapshotActors[rowIndex] as Actor
         Bool changed = False
@@ -398,6 +420,8 @@ ui = replace(ui,'    If !isOrder && parts[2] != "patron"', """    Bool sillyActi
                 MMESprayWardrobe.SetMode(student,armorChoice)
                 changed = StorageUtil.GetIntValue(student,"MMESpray.Strip",-1) == armorChoice
             EndIf
+        ElseIf ammoAction
+            changed = MMESprayRoster.ChooseAmmo(student,(parts[2] == "ammo_on") as Int)
         ElseIf reserveAction
             Int reserveChoice = (parts[2] == "reserve_on") as Int
             If parts[2] == "reserve_default"
@@ -427,25 +451,27 @@ html = (roster/view/'index.html').read_text(encoding='utf-8')
 html = replace(html, '</style>', '''.icon-button.milk-aid{color:#99e690;font-family:"Segoe UI Symbol",Arial,sans-serif}
 .milk-aid.mode-auto{background:#233f27;border-color:#99e690;box-shadow:inset 0 0 0 1px #99e690}
 #rows:not([data-combat="open"]) .combat-row{display:none}
-#combat-toggle{margin-left:12px;padding:4px 10px;font-size:14px;letter-spacing:normal;white-space:nowrap}
+#combat-toggle{margin-left:8px;padding:4px 8px;font-size:14px;letter-spacing:normal;max-width:13em;vertical-align:middle;white-space:normal;text-transform:none}
+@media(max-width:1000px){#combat-toggle{margin-left:4px;padding:4px 5px;font-size:13px;max-width:11em}}
 #combat-toggle::after{content:" ▸"}
 #combat-toggle[aria-expanded="true"]::after{content:" ▾"}
 </style>''')
 html = replace(html, '<th>Action</th>', '<th>Action<button id="combat-toggle" type="button" aria-controls="rows" aria-expanded="false" hidden></button></th>')
 words = {k:translations[k] for k in buttons}
-words['Show Combat'] = ['Показать боевые навыки','显示战斗选项','전투 표시']
-words['Hide Combat'] = ['Скрыть боевые навыки','隐藏战斗选项','전투 숨기기']
-html = replace(html, 'const icons={follow:', "const magicWords="+json.dumps(words,ensure_ascii=False)+";\nconst icons={spray_on:'💦',spray_off:'💦',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',reserve_on:'🍼',reserve_off:'🍼',follow:")
+html = replace(html, 'const icons={follow:', "const magicWords="+json.dumps(words,ensure_ascii=False)+";\nconst icons={spray_on:'💦',spray_off:'💦',ammo_on:'🎯',ammo_off:'🎯',aid_on:'✚',aid_off:'✚',silly_on:'😂',silly_off:'😂',reserve_on:'🍼',reserve_off:'🍼',follow:")
+# The header survives roster refreshes. Resolve its tooltip in the current language on hover or focus.
+html = replace(html, 'tooltip.textContent=text;', "tooltip.textContent=typeof text==='function'?text():text;")
 html = replace(html, "let collectionToken='';", '''let collectionToken='';
 const combatToggle=document.getElementById('combat-toggle');
 const combatKey='mme-roster-combat';
 const combatDefaults={silly:'silly_default',strip:'strip_default',reserve:'reserve_default'};
 let showCombat=false,combatLabel=key=>key;
+explain(combatToggle,()=>combatLabel('Show or hide Milk Spell controls without changing anyone’s abilities.'));
 try{showCombat=window.localStorage.getItem(combatKey)==='1';}catch(error){}
 function displayCombat(){
  rows.setAttribute('data-combat',showCombat?'open':'closed');
  combatToggle.setAttribute('aria-expanded',String(showCombat));
- combatToggle.textContent=combatLabel(showCombat?'Hide Combat':'Show Combat');
+ combatToggle.textContent=combatLabel(showCombat?'Hide Milk Spells':'Show Milk Spells');
 }
 combatToggle.addEventListener('click',()=>{
  showCombat=!showCombat;
@@ -481,7 +507,7 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
     let title=say(label)+': '+say(state?'On':'Off');
     let hint=say(state&&forget?forget:learn);
     if(!player){
-     title+=' ('+say(maid[kind+'Default']===1?'MCM default':'Preference')+')';
+     if(kind!=='ammo')title+=' ('+say(maid[kind+'Default']===1?'MCM default':'Preference')+')';
      if(kind==='silly'){
       hint+=' '+say('Free, unlimited casts in battle. Combat followers attack and heal. Peaceful followers only heal with ✚ on.');
      }
@@ -494,8 +520,9 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
     button.setAttribute('aria-pressed',String(state===1));
    }
    magicButton('spray',player?'Milk Magic':'Offensive Milk Magic','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.');
+   if(!player)magicButton('ammo','Ammo','Limit offensive milk spells per fight to save milk for future battles.');
    if(!player)magicButton('aid','Milk Aid','Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.');
-   if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily skip milk costs and the cast limit.');
+   if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, drink one bottle of ordinary milk per fight to temporarily ignore milk costs and Ammo.');
    if(!player)magicButton('silly','Silly Mode','Unleash the dairy!','Give the dairy a rest.');
    if([0,1,2].includes(maid.strip)){
     const [icon,label,description,next]=[

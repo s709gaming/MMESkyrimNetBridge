@@ -96,6 +96,19 @@ Bool Function ChooseReserve(Actor who, Int choice) Global
     Return StorageUtil.GetIntValue(who,"MMESpray.ReserveOverride",-1) == choice
 EndFunction
 
+; The offensive spell limit is on for every NPC until that Maid opts out.
+Bool Function Ammo(Actor who) Global
+    Return who && who != Game.GetPlayer() && StorageUtil.GetIntValue(who,"MMESpray.Ammo",1) != 0
+EndFunction
+
+Bool Function ChooseAmmo(Actor who, Int choice) Global
+    If choice < 0 || choice > 1 || !Eligible(who) || who == Game.GetPlayer() || !MMEExtensionsAPI.IsMilkMaid(who)
+        Return false
+    EndIf
+    StorageUtil.SetIntValue(who,"MMESpray.Ammo",choice)
+    Return StorageUtil.GetIntValue(who,"MMESpray.Ammo",-1) == choice
+EndFunction
+
 Bool Function Wants(Actor who) Global
     Return Trained(who) || Trained(who,true) || Silly(who)
 EndFunction

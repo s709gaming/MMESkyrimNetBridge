@@ -194,8 +194,24 @@ String Function Regression() Global
         EndIf
         i += 1
     EndWhile
-    If MMESpraySettings.Initial(15) != 0 || MMESpraySettings.Initial(16) != 60 || MMESpraySettings.Low(16) != 5 || MMESpraySettings.High(16) != 300 || MMESpraySettings.StepSize(16) != 5
+    If MMESpraySettings.Initial(15) != 0 || MMESpraySettings.Initial(16) != 300 || MMESpraySettings.Low(16) != 5 || MMESpraySettings.High(16) != 300 || MMESpraySettings.StepSize(16) != 5
         Return "Narration defaults failed"
+    EndIf
+    If MMESpraySettings.DisplayAmount(1," seconds") != "1 second" || MMESpraySettings.DisplayAmount(5," seconds") != "5 seconds" || MMESpraySettings.DisplayAmount(1,"") != "1"
+        Return "MCP time units failed"
+    EndIf
+    If MMESpraySettings.Key(84) != "fearDuration" || MMESpraySettings.Initial(84) != 5 || MMESpraySettings.Low(84) != 1 || MMESpraySettings.High(84) != 30 || MMESpraySettings.StepSize(84) != 1 || MMESpraySettings.Write(84,0) || MMESpraySettings.Write(84,31)
+        Return "Fear duration bounds failed"
+    EndIf
+    Spell fearEffect = Game.GetFormFromFile(0x843,"MMESprayTest.esp") as Spell
+    If !fearEffect || fearEffect.GetNthEffectDuration(0) != MMESpraySettings.Read(84)
+        Return "Fear duration out of sync"
+    EndIf
+    If MMESpraySettings.Key(85) != "narrationChance" || MMESpraySettings.Initial(85) != 50 || MMESpraySettings.Low(85) != 0 || MMESpraySettings.High(85) != 100 || MMESpraySettings.StepSize(85) != 5 || MMESpraySettings.Write(85,3) || MMESpraySettings.Write(85,105)
+        Return "Narration chance bounds failed"
+    EndIf
+    If MMESpraySettings.Initial(56) != 3 || MMESprayRoster.Ammo(None) || MMESprayRoster.Ammo(Game.GetPlayer()) || MMESprayRoster.ChooseAmmo(Game.GetPlayer(),0) || MMESprayRoster.ChooseAmmo(None,1)
+        Return "Ammo defaults or actor guard failed"
     EndIf
     ; Exercise the same one-winner claim without changing a live cooldown.
     String probe = "MMESpray.TestVoiceClaim"
@@ -252,7 +268,7 @@ String Function Regression() Global
     If MMESprayAssist.HoldSeconds(true,false,false) != 7.5 || MMESprayAssist.HoldSeconds(false,false,false) != 3.1 || MMESprayAssist.HoldSeconds(true,true,false) != 3.1 || MMESprayAssist.HoldSeconds(true,false,true) != 3.1
         Return "Sustained combat stream changed a normal cast, splash or heal"
     EndIf
-    If MMESpraySettings.Initial(20) != 1 || MMESpraySettings.Initial(21) != 15 || MMESpraySettings.Low(21) != 5 || MMESpraySettings.High(21) != 60 || MMESpraySettings.StepSize(21) != 5
+    If MMESpraySettings.Initial(20) != 1 || MMESpraySettings.Initial(21) != 60 || MMESpraySettings.Low(21) != 5 || MMESpraySettings.High(21) != 60 || MMESpraySettings.StepSize(21) != 5
         Return "Stagger interval failed"
     EndIf
     If !Game.GetFormFromFile(0x826,"MMESprayTest.esp") || MMESpraySettings.Write(21,0)
@@ -273,7 +289,7 @@ String Function Regression() Global
     If MMESprayRoster.Reserve(Game.GetPlayer()) || MMESprayRoster.Reserve(None) || MMESprayReserve.SelectBottle(None)
         Return "Emergency Milk Reserves NPC boundaries failed"
     EndIf
-    If MMESpraySettings.Count() != 84 || MMESpraySettings.Write(84,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Count() != 86 || MMESpraySettings.Write(86,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESpraySettings.Key(14) != "volume" || MMESpraySettings.Initial(14) != 100 || MMESpraySettings.Low(14) != 0 || MMESpraySettings.High(14) != 100 || MMESpraySettings.StepSize(14) != 5

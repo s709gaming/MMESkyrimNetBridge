@@ -53,7 +53,7 @@ EndFunction
 String Function DelayRange(Int i) Global
     Int base = Read(BaseSlot(i))
     Int spread = Read(i)
-    Return " (" + (base - spread) + "-" + (base + spread) + " s)"
+    Return " (" + (base - spread) + "-" + (base + spread) + " seconds)"
 EndFunction
 
 ; Percentages use tenths so the menu can offer half-percent steps.
@@ -212,8 +212,29 @@ Function Reach(Int percent) Global
     EndIf
 EndFunction
 
+; Each new hit uses this spell's duration. Already frightened enemies keep their timer.
+Bool Function ApplyFearDuration(Int seconds) Global
+    Spell fear = Game.GetFormFromFile(0x843,"MMESprayTest.esp") as Spell
+    If !fear || fear.GetNumEffects() != 1 || !fear.GetNthEffectMagicEffect(0) || seconds < Low(84) || seconds > Maximum(84)
+        MMELog.Alarm("[Milk Magic] invalid fear spell or duration spell=" + fear + " seconds=" + seconds)
+        Return false
+    EndIf
+    If fear.GetNthEffectDuration(0) != seconds
+        fear.SetNthEffectDuration(0,seconds)
+        If fear.GetNthEffectDuration(0) != seconds
+            MMELog.Alarm("[Milk Magic] could not set fear duration spell=" + fear + " seconds=" + seconds)
+            Return false
+        EndIf
+        MMELog.MasterDiagnostic("[Milk Magic] fear duration set seconds=" + seconds)
+    EndIf
+    Return true
+EndFunction
+
 Bool Function Write(Int i, Int amount) Global
     If i < 0 || i >= Count() || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
+        Return false
+    EndIf
+    If i == 84 && !ApplyFearDuration(amount)
         Return false
     EndIf
     Actor p = Game.GetPlayer()
@@ -248,6 +269,13 @@ Bool Function Write(Int i, Int amount) Global
     Return true
 EndFunction
 
+String Function DisplayAmount(Int amount, String unit) Global
+    If amount == 1 && unit == " seconds"
+        Return "1 second"
+    EndIf
+    Return amount + unit
+EndFunction
+
 ; Call from SkyLink or SkyrimNet. Omit the value to read. Empty name lists keys.
 String Function Setting(String name = "", Int amount = -1) Global
     If name == "armor"
@@ -261,7 +289,8 @@ String Function Setting(String name = "", Int amount = -1) Global
     String keys = ""
     Int size = Count()
     While i < size
-        If name == Key(i)
+        String keyName = Key(i)
+        If name == keyName || (name == "ammo" && i == 56)
             If i == 38 || i == 46
                 Return name + " retired. Milk Maid bonuses now scale without a limit."
             EndIf
@@ -280,19 +309,27 @@ String Function Setting(String name = "", Int amount = -1) Global
             If i == 33 || i == 39 || i == 49 || i == 73 || i == 82
                 Return name + "=" + Read(i) + " [" + scope + "] Tenths of milk (10 = 1). Default " + Initial(i) + ". " + Help(i) + " Range 0-100, step 1"
             EndIf
+            Int value = Read(i)
+            Int step = StepSize(i)
+            String unit = ""
+            If UsesSeconds(i)
+                unit = " seconds"
+            EndIf
             String timing = ""
             If BaseSlot(i) >= 0
                 timing = DelayRange(i)
             EndIf
-            Return name + "=" + Read(i) + timing + " [" + scope + "] " + Help(i) + " Range " + Low(i) + "-" + High(i) + ", step " + StepSize(i)
+            Return name + "=" + DisplayAmount(value,unit) + timing + " [" + scope + "] " + Help(i) + " Range " + Low(i) + "-" + High(i) + unit + ", step " + DisplayAmount(step,unit)
         EndIf
-        keys += Key(i) + " "
+        If name == ""
+            keys += keyName + " "
+        EndIf
         i += 1
     EndWhile
     If name != ""
         Return "Unknown Milk Magic setting: " + name
     EndIf
-    Return keys + "armor"
+    Return keys + "ammo armor"
 EndFunction
 
 ; Copy custom costs and strength once. Later player edits stay independent.
@@ -378,6 +415,7 @@ Function Sync() Global
         MMESprayRoster.Refresh(true)
     EndIf
     Reach(Read(1))
+    ApplyFearDuration(Read(84))
     MMELog.MasterDiagnostic("[Milk Spray] sync training=" + p.HasSpell(training))
 EndFunction
 

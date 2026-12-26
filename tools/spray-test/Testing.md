@@ -34,7 +34,7 @@ leaves old overrides under DynamicAnimationReplacer. The new set belongs under
 OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
 
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and OAR.
-Use third person with an adult player Milk Maid. Open MME Extensions > Milk Spray
+Use third person with an adult player Milk Maid. Open MME Extensions > Milk Magic
 after Movement. Training defaults on. Toggle it off and on if needed. Start with a shield equipped.
 Each player spell should occupy both hands. Check one cost and one result per burst or stream tick.
 Settings are stored per save. This local build
@@ -44,8 +44,11 @@ Use Learn Milk Magic to forget both spells. Do not save the QA session.
 ## Player and NPC settings
 
 Use the single Milk Magic page. Compare the player and NPC columns within
-each spell. Check Spray effects beside Emergency Milk Reserves, then Blast
-pressure beside Stagger. Check both columns through the final SkyrimNet rows.
+each spell. Spray and its slip controls come immediately before Blast and its
+pressure controls. Hover the four read-only estimates and check their help.
+Check Milk Aid beside Emergency Milk Reserves, Stagger beside Fear, and
+Friendly Reactions beside SkyrimNet. Stagger Cooldown defaults to 60 seconds.
+Check that all five Fear controls share a heading and all Aid controls share one.
 An older save converts customized costs and scaling once. Where both damage
 and healing had independent endpoints, damage takes priority for the shared rate.
 Try a new save and a customized save and check both again after reloading.
@@ -55,6 +58,12 @@ Milk Aid. Try all four combinations. Turning one off must leave the other
 unchanged. The player keeps a single button for both spells. Older individual
 choices carry over to both NPC roles until edited. The MCM switches Attack
 Enemies and Heal Allies pause a role for all NPCs without erasing training.
+
+Hide Milk Spells and Show Milk Spells must leave the learned roles intact.
+Check the NPC-only Ammo button on two Maids. Hover and focus both states.
+Toggle one Maid's limit and check the other Maid after refreshing the roster.
+MMESprayRoster.ChooseAmmo(actor, 0 or 1) sets the override. Read it with
+MMESprayRoster.Ammo(actor). The player has no Ammo button.
 
 Use either MCP bridge to call the global function MMESpraySettings.Setting.
 Pass both arguments. Use ["",-1] to list keys, ["npcHeal",-1] to read a switch,
@@ -78,7 +87,7 @@ for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
 | xp | npcAttack, npcHeal, npcBurst, npcBurstBonus |
 | | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation |
 | | healDelay, healVariation |
-| | combatLimit, silly |
+| | combatLimit (alias ammo), silly |
 
 All five milk costs use tenths of a unit. Spell growth keys use tenths of a
 percent. Five means 0.5% in the menu. At character level 1 and Maid level 0,
@@ -106,7 +115,12 @@ nearby Maid. Request Aid just as the offer ends. The reservation should
 keep the Maid free for the show, with one splash, one sound and one
 payment. Check that Aid works again after the encounter releases the pair.
 
-## Fear cooldowns
+## Fear duration and cooldowns
+
+- Check the five-second default and the 1–30 second range of `fearDuration`.
+  Use an unrestrained hostile bandit in active combat. Confirm the effect on
+  the target, then check it expires at the new duration. Restore the default
+  and reload a second save to check that the first duration does not carry over.
 
 - Set `fearChance` to 100 for a test. With `fearCooldown` at 300 seconds,
   an immune target should leave the next attempt available. Confirm success
@@ -115,9 +129,11 @@ payment. Check that Aid works again after the encounter releases the pair.
   0–600 seconds in 10-second steps. Simultaneous casts accepted before
   confirmation may frighten different enemies.
 - Enable Request Milk Magic Reactions and leave `fearNarration` on. An
-  ordinary reply immediately before fear should still allow one frightened
-  speaker. Set `fearCooldown` to zero to check the separate shared voice
-  timer, `fearNarrationDelay` (60 seconds, 10–300 in steps of 10).
+  ordinary combat request still pending in the first 0.35 seconds should yield
+  to fear. After submission, the shared narration cooldown covers both.
+  Set `fearCooldown` to zero and `narrationDelay` to five seconds to check
+  the extra fear timer, `fearNarrationDelay` (60 seconds, 10–300 in steps of 10).
+  Fear skips the ordinary chance roll but must clear both timers.
   Confirm only a passive event for another scare during that window or when
   either narration switch is off. Check that reload clears pending claims.
 - Test Milk Spell Volume at 0%, 50% and 100% on both casters. Compare a
@@ -153,15 +169,21 @@ payment. Check that Aid works again after the encounter releases the pair.
 
 ## Group combat
 
-- `combatLimit` defaults to three spells per NPC per fight (1–10). Mix Spray,
-  Blast and Aid. A stream counts once. Failed wind-ups cost no turn. Change
-  targets, exhaust the limit, then leave combat for five seconds and check for a fresh count.
-  Set NPC Blast base damage to zero. A rejected Blast
-  should spend neither milk nor a combat turn. Restore the damage and repeat.
+- Ammo defaults to three attacks per NPC per fight (1–10). Check that
+  `combatLimit` and `ammo` read and write the same saved setting. Mix Spray
+  and Blast. A held stream counts once. Failed wind-ups spend no Ammo.
+  At the limit, try another attack and heal a wounded ally. Only the heal
+  should succeed. Check its milk cost, recovery, patient and rescue timers.
+  A playful splash should also leave the attack count alone.
+- Disable Ammo on that Maid. Check that attacks still cost milk and respect
+  recovery. Re-enable Ammo during the fight and verify the old count remains.
+  Change targets and confirm the cap holds. Leave combat for five seconds and
+  check for a fresh count. Set NPC Blast base damage to zero. A rejected Blast
+  should spend neither milk nor Ammo. Restore the damage and repeat.
 - `reserve` defaults on. When completely dry, a Maid uses one Hearthfire jug,
   Dilute or Weak milk (in that order) on her next paid combat cast. Right-click
   the Magelight bottle to restore the MCM default. A consumed bottle removes
-  the milk cost and cast limit for reserveDuration (15 seconds by default).
+  the milk cost and Ammo limit for reserveDuration (15 seconds by default).
   Try a dry cast at the cap and a second cast after expiry in the same fight.
   The normal limit applies again and the second bottle must stay put.
   Keep stamina, normal spell cooldowns, target protections and role checks.
@@ -351,9 +373,12 @@ that history.
 - Check the final speaker prompt for the one-line humor cue. Check for “pain and
   indignity” on hostile Spray and “absurd power” on hostile Blast. Both use
   “blast” in the fact. Only the speaker prompt should mention a chuckle.
-- With narrate off (default), expect a five-second fact. With narrate on, the
-  first eligible hit requests a reply from the recipient. Repeat inside the
-  shared narrationDelay window (60 seconds by default, 5 to 300 in steps of 5).
+- With `narrate` off (default), expect a five-second fact. Turn it on and
+  test `narrationChance` at 0, 50 (default) and 100 percent, in steps of five.
+  A confirmed outcome gets one roll per target in a stream. A miss or rejected
+  submission must leave the timer free. Check a wounded ally after an initial
+  full-health contact. Repeat inside the shared `narrationDelay` window
+  (300 seconds by default, 5–300 in steps of five). Recheck a customized save.
   Check two targets, separate casts and simultaneous hits by two casters.
   Only one forced reply should win. A suppressed request can still leave
   a fact. SkyrimNet independently controls ordinary witness and caster turns.

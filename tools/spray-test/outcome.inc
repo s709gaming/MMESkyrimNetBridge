@@ -53,39 +53,82 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
         fact += " " + reaction
     EndIf
     If speak && resultCode >= 1 && resultCode <= 7 && recipient != Game.GetPlayer()
-        If resultCode == 2 || resultCode == 3 || resultCode == 5
-            Float ticket = StorageUtil.GetFloatValue(None,"MME.Spray.PendingReply",-1.0)
-            If ticket >= 0.0
-                Int handle = ModEvent.Create("MMEExtensions_MilkReply")
-                If handle
-                    ModEvent.PushForm(handle,caster)
-                    ModEvent.PushForm(handle,recipient)
-                    ModEvent.PushInt(handle,MMEExtensionsNative.GetMovementSlapSession())
-                    ModEvent.PushFloat(handle,ticket)
-                    ModEvent.PushString(handle,fact)
-                    If ModEvent.Send(handle)
-                        MMELog.MasterDiagnostic("[Milk Spray] queued target=" + recipient + " outcome=" + resultCode)
-                        Return
-                    EndIf
-                EndIf
-                MMELog.Alarm("[Milk Spray] failed to queue combat reply for " + recipient)
-            EndIf
-            ; Superseded by a fear or failed to queue. Retain the fact once.
-            speak = false
+        If TryMilkReply(caster,recipient,fact,resultCode)
+            Return
         EndIf
-    Else
-        speak = false
     EndIf
-    DeliverMilkReply(caster,recipient,fact,lifetime,speak)
+    MilkFact(caster,recipient,fact,lifetime)
 EndFunction
 
-; SkyrimNet remembers narration as fact. Keep acting directions in the prompt.
-Function DeliverMilkReply(Actor caster, Actor recipient, String fact, Int lifetime, Bool speak) Global
-    Int result
-    If speak
-        result = SkyrimNetApi.DirectNarration(fact, recipient, caster)
-    Else
-        result = SkyrimNetApi.RegisterShortLivedEvent("mme_spray_" + recipient.GetFormID(), "mme_spray", fact, fact, lifetime, caster, recipient)
+; Serialize just the synchronous submission. Never hold this across the
+; optional combat delay. A missed roll, lost ticket or API error costs nothing.
+Bool Function TryMilkReply(Actor caster, Actor recipient, String fact, Int kind, Float ticket = -1.0) Global
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    If StorageUtil.IntListAdd(None,"MME.Spray.VoiceClaim",session,false) < 0
+        Return false
     EndIf
-    MMELog.MasterDiagnostic("[Milk Spray] context actor=" + recipient + " force=" + speak + " result=" + result)
+    Bool submitted = SubmitMilkReply(caster,recipient,fact,kind,ticket,session)
+    StorageUtil.IntListRemove(None,"MME.Spray.VoiceClaim",session)
+    Return submitted
+EndFunction
+
+Bool Function SubmitMilkReply(Actor caster, Actor recipient, String fact, Int kind, Float ticket, Int session) Global
+    Float now = Utility.GetCurrentRealTime()
+    Float pending = StorageUtil.GetFloatValue(None,"MME.Spray.PendingReply",-1.0)
+    If ticket >= 0.0
+        If ticket != pending
+            Return false
+        EndIf
+        StorageUtil.UnsetFloatValue(None,"MME.Spray.PendingReply")
+    ElseIf pending >= 0.0 && now >= pending && now - pending <= 5.0
+        If kind != 7 || now - pending >= 0.35
+            Return false
+        EndIf
+    EndIf
+    If now < StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
+        Return false
+    EndIf
+    If kind == 7
+        Float lastFear = StorageUtil.GetFloatValue(None,"MME.Spray.LastFearVoice",-1.0)
+        If lastFear >= 0.0 && MMEExtensionsNative.MilkLeakTime() - lastFear < MMESpraySettings.Read(63)
+            Return false
+        EndIf
+    ElseIf kind == 2 || kind == 3 || kind == 5
+        ; Give a simultaneous fear priority, without delaying the spell.
+        Int handle = ModEvent.Create("MMEExtensions_MilkReply")
+        If handle
+            ModEvent.PushForm(handle,caster)
+            ModEvent.PushForm(handle,recipient)
+            ModEvent.PushInt(handle,session)
+            ModEvent.PushFloat(handle,now)
+            ModEvent.PushString(handle,fact)
+            StorageUtil.SetFloatValue(None,"MME.Spray.PendingReply",now)
+            If ModEvent.Send(handle)
+                MMELog.MasterDiagnostic("[Milk Spray] queued target=" + recipient + " outcome=" + kind)
+                Return true
+            EndIf
+            StorageUtil.UnsetFloatValue(None,"MME.Spray.PendingReply")
+        EndIf
+        MMELog.Alarm("[Milk Spray] failed to queue combat reply for " + recipient)
+        Return false
+    EndIf
+
+    Int result = SkyrimNetApi.DirectNarration(fact, recipient, caster)
+    If result != 0
+        MMELog.MasterDiagnostic("[Milk Spray] narration rejected target=" + recipient + " result=" + result)
+        Return false
+    EndIf
+    Int delay = MMESpraySettings.Read(16)
+    StorageUtil.SetFloatValue(None,"MME.Spray.NextVoice",Utility.GetCurrentRealTime() + delay)
+    If kind == 7
+        StorageUtil.UnsetFloatValue(None,"MME.Spray.PendingReply")
+        StorageUtil.SetFloatValue(None,"MME.Spray.LastFearVoice",MMEExtensionsNative.MilkLeakTime())
+    EndIf
+    MMELog.MasterDiagnostic("[Milk Spray] context actor=" + recipient + " force=True result=0 cooldown=" + delay + " fear=" + (kind == 7))
+    Return true
+EndFunction
+
+Function MilkFact(Actor caster, Actor recipient, String fact, Int lifetime) Global
+    Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_spray_" + recipient.GetFormID(), "mme_spray", fact, fact, lifetime, caster, recipient)
+    MMELog.MasterDiagnostic("[Milk Spray] context actor=" + recipient + " force=False result=" + result)
 EndFunction
