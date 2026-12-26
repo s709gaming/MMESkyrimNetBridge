@@ -1,6 +1,6 @@
 name: MMERequestMilkSpray
 label: Spray an enemy with breast milk
-description: "Use when a Milk Maid agrees to blast a nearby enemy with a steady spray of breast milk now."
+description: "Use when a Milk Maid agrees to squeeze her breasts and blast a nearby enemy with a steady spray of milk now."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMERequestMilkSpray
@@ -8,7 +8,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: maid
-    description: "The Milk Maid casting the spell."
+    description: "The Milk Maid doing the spraying."
   - type: dynamic
     name: targetName
     description: "Exact name of one enemy. Use 'opponent' only for the Maid's current foe. Ask which enemy if unclear."

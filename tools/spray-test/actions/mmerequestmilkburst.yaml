@@ -1,6 +1,6 @@
 name: MMERequestMilkBurst
 label: Fire a high-pressure milk burst
-description: "Use when a Milk Maid agrees to fire one high-pressure burst of milk from her breasts at an enemy now."
+description: "Use when a Milk Maid agrees to squeeze her breasts and fire one high-pressure burst of milk at a distant enemy now."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMERequestMilkBurst
@@ -8,7 +8,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: maid
-    description: "The Milk Maid casting the spell."
+    description: "The Milk Maid firing the burst."
   - type: dynamic
     name: targetName
     description: "Exact name of one enemy. Use 'opponent' only for the Maid's current foe. Ask which enemy if unclear."

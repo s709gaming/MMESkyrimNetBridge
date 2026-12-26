@@ -49,20 +49,20 @@ rows.extend([
 ])
 rows.extend([
     ('sprayCost', 'Milk Cost', 10, 0, 100, 1, '', 'Milk spent each interval while spraying. Zero is free.'),
-    ('sprayDamage', 'Base Damage', 16, 0, 200, 1, '', 'Starting damage per second of Milk Spray.'),
+    ('sprayDamage', 'Base Damage', 8, 0, 200, 1, '', 'Starting damage per second of Milk Spray.'),
     ('sprayHeal', 'Base Healing', 8, 0, 200, 1, '', 'Starting healing per second of Milk Spray.'),
     ('sprayMax', 'Spray Peak Damage', 80, 0, 300, 1, '', 'Damage at the level cap before mastery.'),
     ('sprayMaxHeal', 'Spray Peak Healing', 40, 0, 300, 1, '', 'Healing at the level cap before mastery.'),
     ('masteryCap', 'Mastery Limit', 50, 0, 200, 5, '%', 'Maximum extra strength from Milk Maid levels.'),
     ('lanceCost', 'Milk Cost', 10, 0, 100, 1, '', 'Milk spent per shot, even on a miss.'),
-    ('lanceDamage', 'Base Damage', 50, 0, 200, 1, '', 'Starting damage per shot.'),
+    ('lanceDamage', 'Base Damage', 25, 0, 200, 1, '', 'Starting damage per shot.'),
     ('lanceHeal', 'Base Healing', 25, 0, 200, 1, '', 'Starting healing per shot.'),
     ('lanceMax', 'Blast Peak Damage', 120, 0, 300, 1, '', 'Damage at the level cap before mastery.'),
     ('lanceMaxHeal', 'Blast Peak Healing', 60, 0, 300, 1, '', 'Healing at the level cap before mastery.'),
     ('lanceCap', 'Blast Level Cap', 60, 1, 200, 1, '', 'Set to one to disable level scaling.'),
     ('lanceBonus', 'Blast Maid Bonus', 5, 0, 20, 1, '%', 'Extra Blast strength per Milk Maid level.'),
     ('lanceLimit', 'Blast Mastery Limit', 50, 0, 200, 5, '%', 'Maximum extra Blast strength from mastery.'),
-    ('npcLance', 'Base Damage', 25, 0, 200, 1, '', 'Starting damage per NPC shot.'),
+    ('npcLance', 'Base Damage', 13, 0, 200, 1, '', 'Starting damage per NPC shot.'),
     ('npcLancePeak', 'NPC Blast Peak', 60, 0, 300, 1, '', 'Damage at the NPC level cap before mastery.'),
     ('npcLanceCost', 'Milk Cost', 5, 0, 100, 1, '', 'Milk spent per NPC shot. Zero is free.'),
 ])
@@ -93,7 +93,7 @@ rows.extend([
     ('knockCooldown','Knockback Cooldown',30,0,300,5,' seconds','Time before any caster can launch the same target again. Zero removes the wait.'),
     ('reserveDuration','Reserve Duration',15,5,300,5,' seconds','How long Emergency Milk Reserves last for players and NPCs. Stamina costs still apply.'),
     ('rescueCooldown','Rescue Cooldown',300,0,600,5,' seconds','Time before any healer can rescue the same downed ally again. Zero removes the wait.'),
-    ('npcSprayBase','Base Damage',8,0,200,1,'','Starting damage per second of Milk Spray.'),
+    ('npcSprayBase','Base Damage',4,0,200,1,'','Starting damage per second of Milk Spray.'),
     ('npcAidCost','Milk Cost',10,0,100,1,'','Milk used by Milk Aid. It shares the NPC stream interval and stamina cost.'),
 ])
 for spell,rate in [('spray',70),('blast',25),('npcSpray',70),('npcBlast',25)]:
@@ -107,11 +107,12 @@ rows.extend([
     ('fearDuration','Fear Duration',5,1,30,1,' seconds','How long a frightened enemy flees. Applies to new hits from any caster.'),
     ('narrationChance','Narration Chance',50,0,100,5,'%','Chance to request a SkyrimNet reaction after the cooldown. Fear skips this roll but still needs narration enabled and both cooldowns clear.'),
     ('healThreshold','Healing Threshold',50,5,100,5,'%','Use Milk Aid at or below this health percentage. Rescue downed allies first, then help the most injured ally.'),
+    ('cuirassEfficiency','Cuirass Efficiency',75,0,100,5,'%','Reduces milk costs for players and NPCs wearing a Milking Cuirass or milking fitting. Why waste a perfectly good plumbing system?'),
 ])
 # Left and right entries share a row. The menu always fits in SkyUI's 128 slots.
 sections = [
     ('General','NPC Combat',[
-        (0,18), ('armor',29), (17,30), (14,56), (12,57), (13,None)]),
+        (0,18), ('armor',29), (87,30), (17,56), (14,57), (12,None), (13,None)]),
     ('Milk Spray - Player','Milk Spray - NPCs',[
         (34,72), (74,78), (75,79), (33,82), (3,23), (4,24),
         (35,50), ('sprayPower',51), ('sprayHeal',1), (67,68)]),
@@ -127,7 +128,7 @@ previews = {'sprayPower':'Estimated Damage per Second','sprayHeal':'Estimated He
             'blastPower':'Estimated Damage per Shot','blastHeal':'Estimated Healing per Shot'}
 preview_help = 'Estimated output based on your current levels and settings. Actual results may vary.'
 legacy = {2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55}
-assert len(rows)==87 and len({row[0] for row in rows})==len(rows)
+assert len(rows)==88 and len({row[0] for row in rows})==len(rows)
 # Keep spell translations with Milk Magic. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
 translations = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
@@ -353,7 +354,7 @@ settings += '    Return values\nEndFunction\n'
 bridge = (source/'MMEAlertsSkyrimNet.psc').read_text(encoding='utf-8-sig')
 # Only this option includes milk spells. Keep each Maid's existing lore and custom edits.
 maid_lore = 'Return MMENarrationText.Text("Lore", "milkmaid_lore", "actor", ResolveActorName(participant, "The Milk Maid"))'
-bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- In Skyrim, a Milk Maid’s playful spray is a friendly gesture. It can heal allies or blast enemies in battle."')
+bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- A Milk Maid can squeeze her breasts to spray milk for fun, heal friends, or blast enemies. A playful splash is a friendly gesture."')
 (out/'MMEAlertsSkyrimNet.psc').write_text(bridge+'\n'+Path(__file__).with_name('outcome.inc').read_text(), encoding='utf-8')
 
 # The base mod works without Milk Magic. Override only the three show hooks.

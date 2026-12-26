@@ -58,6 +58,8 @@ class Guards(unittest.TestCase):
         tier = translate('DetermineTier','arousal,thresholds',src)
         src=src.split('    If MMELog.IsDiagnosticEnabled()',1)[0]+'    Return selectedActor, selectedTier, selectedArousal\nEndFunction'
         src=src.replace('Quest provider =','Actor provider =').replace('Faction maidFaction =','Actor maidFaction =')
+        # A bare Papyrus array starts as None. Python would read an unbound local.
+        src=re.sub(r'(?m)^( +Int\[\] \w+)[ \t]*$',r'\1 = None',src)
         src=re.sub(r'(?m)^( +)MMELog\..*',r'\1pass',src)
         store=self.ns['StorageUtil']
         store.GetStringValue=store.GetFloatValue
@@ -187,6 +189,7 @@ class Guards(unittest.TestCase):
         self.framework.slaArousal=None
         self.scan([1,2,3])
         self.assertEqual(len(self.lookups),3)
+        self.assertEqual(self.threshold_reads,0)
         self.now=4.9
         self.framework.slaArousal=object()
         self.scan([1,2])
@@ -194,6 +197,7 @@ class Guards(unittest.TestCase):
         self.now=5.
         self.scan([1])
         self.assertEqual(len(self.lookups),4)
+        self.assertEqual(self.threshold_reads,1)
 
     def test_missing_legacy_property_backoff_alarm_and_recovery(self):
         self.framework.slaArousalBlocked = None

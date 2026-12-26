@@ -54,7 +54,7 @@ Use a clean output and replace the test mod in MO2 when upgrading. Merging
 leaves old overrides under DynamicAnimationReplacer. The new set belongs under
 OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
 
-Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender and OAR.
+Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender 6.0 or newer and OAR.
 Use third person with an adult player Milk Maid. Open MME Extensions > Milk Magic
 after Movement. Training defaults on. Toggle it off and on if needed. Start with a shield equipped.
 Each player spell should occupy both hands. Check one cost and one result per burst or stream tick.
@@ -112,10 +112,15 @@ for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
 
 All five milk costs use tenths of a unit. Spell growth keys use tenths of a
 percent. Five means 0.5% in the menu. At character level 1 and Maid level 0,
-check Spray at 16 damage and 8 healing per second and Blast at 50 and 25 per shot.
-NPC base damage starts at 8 and 25. Each additional character level adds 7% of
+check Spray at 8 damage and 8 healing per second and Blast at 25 and 25 per shot.
+NPC base damage starts at 4 and 13. Each additional character level adds 7% of
 base Spray or 2.5% of base Blast. Each Maid level adds 5% of that subtotal.
 Compare all four previews with the same calculation at level 60 and above.
+Compare the same casts with a Milking Cuirass and ordinary clothing. Test
+`cuirassEfficiency` at 0%, 75% and 100% with a short cast and a partial tank.
+Check that stamina and NPC ammo costs stay the same. Verify one damage entry
+per hit, a matching killer, and no forced reply from a defeated target.
+
 Set each bonus to zero independently. Verify no old peak or limit cuts off growth.
 
 Both attacks default to 24 ±6 seconds. Aid defaults to 30 ±5 seconds.
@@ -370,9 +375,11 @@ With tracing on, check these settings and the [Milk Spray] footprints.
   Flames. Normal magic and unrelated greetings should remain available.
 - Check Milk Spray labels and hints with the installed language pack. MCP keys stay in English.
 
-- At level 60 and Maid level 10, expect 120 damage per second or 180 per Blast.
-  Healing stays at 60 per second or 90 per Blast.
-- With regeneration disabled, check five seconds costs one milk and 50 stamina total.
+- At character level 60 and Maid level 10, the fresh player defaults give
+  61.56 per second for Spray and 92.8125 per Blast before rounding. Check
+  both damage and healing with enough health to see the full change.
+- With regeneration disabled, check five seconds costs one milk and 50 stamina
+  in ordinary clothing or 0.25 milk and 50 stamina with a Milking Cuirass.
   Release and resume partway through. Zero cost should ignore only that resource.
 - Use `MMESprayLab.PlayerKit(2052)` for Spray or 2088 for Blast in QASmoke.
   Call it with zero to inspect both hands and milk. A four-unit refill covers four bursts.
@@ -395,7 +402,14 @@ witness may respond before contact. A miss must leave the recipient unnamed.
 With the spell idle, two differently named adults nearby and no blocked cast,
 run `python preview_roles.py 1F000804` from this folder. Substitute the Milk Spray
 weapon ID in SkyrimNet.log for this load order. The check uses the local preview
-on port 8080. It supplies sample events without generating dialogue.
+on port 8080. It supplies sample events without generating dialogue. Check that
+the five Milk Magic abilities retain the caster and time. Milk Show, Healing
+and a spell with a similar name must keep SkyrimNet's original text.
+
+Within a minute of a real cast, run `python preview_recent.py --live`. Compare
+SkyrimNet's default line with the installed recent event. It should describe
+the squeeze without naming a target. If the default wins, check for a competing
+`components/context/component_recent_events.prompt` in another prompt pack.
 For live lines, check the speaker, listener and hit in the same turn. A witness
 may join later through conversation history. Keep acting instructions out of
 that history.
@@ -404,6 +418,10 @@ that history.
 - During combat only a measured health gain above regeneration gives healing (2).
   A full ally gets a contact fact (0) without a forced line.
 - A hostile adult (3) gets the blast description. Check actual damage with Target(0).
+- A confirmed kill (10) names the attacker and victim in a passive fact for
+  60 seconds. The victim should receive no request to speak. When two followers
+  fire at once, compare the health trace and MME fact with SkyrimNet's death
+  entry. Skyrim credits the player and SkyrimNet can name the other follower.
 - A confirmed Milk Aid rescue (5) mentions the brink of death. Check a downed
   patient who stays down as well. Neither a cast nor a health increase proves a rescue.
 - Check the final speaker prompt for the one-line humor cue. Check for “pain and

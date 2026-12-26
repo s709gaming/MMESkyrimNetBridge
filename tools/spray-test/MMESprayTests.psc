@@ -88,7 +88,9 @@ EndFunction
 String Function Outfit() Global
     Actor p = Game.GetPlayer()
     Armor body = p.GetWornForm(4) as Armor
-    Return "armorMode=" + MMESprayWardrobe.Mode(p) + " body=" + body + " copy=" + p.GetWornItemId(4) + " block=" + MMESprayWardrobe.Check(p, body) + " leak=" + MMEMilkLeakAPI.IsLeaking(p)
+    Int policy = MMESprayWardrobe.Inspect(p, body)
+    Float price = MMESprayWardrobe.MilkPrice(MMESpraySettings.Read(39),policy,MMESpraySettings.Read(87))
+    Return "armorMode=" + MMESprayWardrobe.Mode(p) + " body=" + body + " copy=" + p.GetWornItemId(4) + " policy=" + policy + " blastCost=" + price + " leak=" + MMEMilkLeakAPI.IsLeaking(p)
 EndFunction
 
 String Function Regression() Global
@@ -112,7 +114,7 @@ String Function Regression() Global
     Int kind = 1
     While kind <= 4
         If kind == 1 || kind == 4
-            If MMESprayWardrobe.Policy(kind,0,false,false) != -1 || MMESprayWardrobe.Policy(0,kind,false,false) != -1 || MMESprayWardrobe.Policy(kind,0,false,true) != 6
+            If MMESprayWardrobe.Policy(kind,0,false,false) >= 0 || MMESprayWardrobe.Policy(0,kind,false,false) >= 0 || MMESprayWardrobe.Policy(kind,0,false,true) != 6
                 Return "Compatible armor failed " + kind
             EndIf
         ElseIf MMESprayWardrobe.Policy(kind,1,false,false) != kind
@@ -123,7 +125,16 @@ String Function Regression() Global
         EndIf
         kind += 1
     EndWhile
-    If MMESpraySettings.Scale(1,0,16,70,50) != 16.0 || MMESpraySettings.Scale(100,20,50,0,0) != 50.0
+    If MMESprayWardrobe.Policy(1,0,false,false) != -1 || MMESprayWardrobe.Policy(0,1,false,false) != -1 || MMESprayWardrobe.Policy(4,0,false,false) != -2 || MMESprayWardrobe.Policy(0,4,false,false) != -2
+        Return "Milking cuirass or fitting classification failed"
+    EndIf
+    If MMESprayWardrobe.MilkPrice(10,-1,75) != 0.25 || MMESprayWardrobe.MilkPrice(5,-1,75) != 0.125 || Math.Abs(MMESprayWardrobe.MilkPrice(1,-1,95) - 0.005) > 0.00001
+        Return "Fractional milk costs failed"
+    EndIf
+    If MMESprayWardrobe.MilkPrice(10,-1,0) != 1.0 || MMESprayWardrobe.MilkPrice(10,-1,100) != 0 || MMESprayWardrobe.MilkPrice(10,-2,75) != 1.0 || MMESprayWardrobe.MilkPrice(10,0,100) != 1.0
+        Return "Cuirass discount boundaries failed"
+    EndIf
+    If MMESpraySettings.Scale(1,0,8,70,50) != 8.0 || MMESpraySettings.Scale(100,20,25,0,0) != 25.0
         Return "Base strength failed"
     EndIf
     If MMESpraySettings.Outcome(0,0) != 0 || MMESpraySettings.Outcome(0.2,0.3) != 0 || MMESpraySettings.Outcome(1,0,false) != 1 || MMESpraySettings.Outcome(0.8,0.1) != 2
@@ -145,7 +156,7 @@ String Function Regression() Global
     If MMESpraySettings.Initial(33) != 10 || MMESpraySettings.Initial(39) != 10 || MMESpraySettings.Initial(3) != 5 || MMESpraySettings.Initial(4) != 10
         Return "Player milk or stamina costs failed"
     EndIf
-    If MMESpraySettings.Initial(34) != 16 || MMESpraySettings.Initial(36) != 80 || MMESpraySettings.Initial(40) != 50 || MMESpraySettings.Initial(42) != 120
+    If MMESpraySettings.Initial(34) != 8 || MMESpraySettings.Initial(36) != 80 || MMESpraySettings.Initial(40) != 25 || MMESpraySettings.Initial(42) != 120
         Return "Player damage defaults failed"
     EndIf
     If MMESpraySettings.Initial(35) != 8 || MMESpraySettings.Initial(37) != 40 || MMESpraySettings.Initial(41) != 25 || MMESpraySettings.Initial(43) != 60
@@ -154,16 +165,16 @@ String Function Regression() Global
     If MMESpraySettings.Initial(22) != 1 || MMESpraySettings.Initial(23) != 5 || MMESpraySettings.Initial(24) != 5 || MMESpraySettings.Initial(49) != 5
         Return "NPC costs changed"
     EndIf
-    If MMESpraySettings.Initial(47) != 25 || MMESpraySettings.Initial(48) != 60 || MMESpraySettings.Initial(55) != 100
+    If MMESpraySettings.Initial(72) != 4 || MMESpraySettings.Initial(47) != 13 || MMESpraySettings.Initial(48) != 60 || MMESpraySettings.Initial(55) != 100
         Return "NPC damage defaults changed"
     EndIf
     If MMESpraySettings.Scale(100,10,0,25,50) != 0 || MMESpraySettings.Scale(1,-1,25,25,50) != 25
         Return "Zero or unknown mastery scaling failed"
     EndIf
-    If Math.Abs(MMESpraySettings.Scale(60,10,16,70,50) - 123.12) > 0.01 || Math.Abs(MMESpraySettings.Scale(60,10,50,25,50) - 185.625) > 0.01
+    If Math.Abs(MMESpraySettings.Scale(60,10,8,70,50) - 61.56) > 0.01 || Math.Abs(MMESpraySettings.Scale(60,10,25,25,50) - 92.8125) > 0.01
         Return "Expert level scaling failed"
     EndIf
-    If Math.Abs(MMESpraySettings.Scale(100,20,16,70,50) - 253.76) > 0.01 || Math.Abs(MMESpraySettings.Scale(100,20,25,25,50) - 173.75) > 0.01
+    If Math.Abs(MMESpraySettings.Scale(100,20,8,70,50) - 126.88) > 0.01 || Math.Abs(MMESpraySettings.Scale(100,20,25,25,50) - 173.75) > 0.01
         Return "Uncapped scaling failed"
     EndIf
     If MMESpraySettings.Rate(16,80,60) != 70 || MMESpraySettings.Rate(50,120,60) != 25 || MMESpraySettings.Rate(16,80,1) != 0
@@ -285,7 +296,10 @@ String Function Regression() Global
     If MMESprayRoster.Reserve(Game.GetPlayer()) || MMESprayRoster.Reserve(None) || MMESprayReserve.SelectBottle(None)
         Return "Emergency Milk Reserves NPC boundaries failed"
     EndIf
-    If MMESpraySettings.Count() != 87 || MMESpraySettings.Initial(86) != 50 || MMESpraySettings.Write(86,51) || MMESpraySettings.Write(87,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Key(87) != "cuirassEfficiency" || MMESpraySettings.Initial(87) != 75 || MMESpraySettings.Low(87) != 0 || MMESpraySettings.High(87) != 100 || MMESpraySettings.StepSize(87) != 5 || MMESpraySettings.Write(87,1) || MMESpraySettings.Write(87,105)
+        Return "Cuirass efficiency bounds failed"
+    EndIf
+    If MMESpraySettings.Count() != 88 || MMESpraySettings.Initial(86) != 50 || MMESpraySettings.Write(86,51) || MMESpraySettings.Write(88,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESpraySettings.Key(14) != "volume" || MMESpraySettings.Initial(14) != 100 || MMESpraySettings.Low(14) != 0 || MMESpraySettings.High(14) != 100 || MMESpraySettings.StepSize(14) != 5

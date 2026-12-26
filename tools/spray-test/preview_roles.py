@@ -2,22 +2,19 @@
 import json
 from pathlib import Path
 from sys import argv
-from urllib.request import Request, urlopen
-
-
-def preview(action, body=None):
-    request = Request('http://127.0.0.1:8080/prompts?api=' + action,
-                      data=json.dumps(body).encode() if body else None,
-                      headers={'Content-Type': 'application/json'})
-    with urlopen(request, timeout=10) as response:
-        result = json.load(response)
-    assert result['success'], result.get('error')
-    return result
+from preview_recent import check_recent, preview
 
 
 weapon = int(argv[1], 16)
 actors = preview('nearby-actors-preview&radius=1150')['actors']
 player = next(a for a in actors if a['isPlayer'])
+# In some interiors the picker returns just the player. Ask the same preview
+# which actors the dialogue decorator currently sees in the room.
+if len(actors) < 3:
+    content = '{{ get_nearby_npc_list(player.UUID) }}'
+    data = preview('render-template-preview', dict(actorUUID=player['uuid'], content=content))
+    actors.extend(dict(name=n['name'], uuid=f"{n['UUID']:016X}", isPlayer=False)
+                  for n in json.loads(data['renderedContent']))
 others = list({a['name']: a for a in actors if not a['isPlayer'] and a['name'] != player['name']}.values())
 if len(others) < 2:
     raise SystemExit("Position two named NPCs within 1150 units for the role previews.")
@@ -30,7 +27,7 @@ rendered = 0
 
 
 tone = 'Stay in character. Keep it brief and playful. Find a fresh way to make someone chuckle, with innocent words and delightfully naughty implications.'
-cast_line = 'Enjoy the absurdity of your own unconventional magic.'
+cast_line = 'Enjoy the absurdity of your own dairy talents.'
 watch_line = 'React with amusement to the spectacle unfolding before you.'
 
 
@@ -43,7 +40,7 @@ def render(speaker, kind, source, target, data, mode=None, template=cue):
               '{% set render_mode = "' + mode + '" %}\n')
     body = preview('render-template-preview',
                    dict(actorUUID=speaker['uuid'], content=prefix + template))['renderedContent'].strip()
-    assert not any(w in body for w in ('Milk Lance', 'Milk Blast', 'scald', 'burn', 'hot milk', "'s breast hits")), body
+    assert not any(w in body for w in ('Milk Lance', 'Milk Blast', 'scald', 'burn', 'hot milk', "'s breast hits", 'magic', 'spell', ' casts ')), body
     if body and 'one short, panicked line' not in body:
         assert body.count(tone) == 1, body
     rendered += 1
@@ -74,7 +71,8 @@ for caster, patient, witness in [(player, first, second), (first, second, player
             assert who in text and whom not in text, text
             assert ('meant to heal' in text) == (number == 34), text
             assert ('high-pressure' in text) == (number in (40, 42)), text
-            assert ('both breasts' in text) == (number in (4, 33)), text
+            assert 'squeezes both breasts' in text, text
+            assert ('steady stream' in text) == (number in (4, 33)), text
 
     spray = f"Twin jets of milk from {who}'s breasts"
     lance = f"A high-pressure burst of milk from {who}'s breasts"
@@ -99,11 +97,13 @@ for caster, patient, witness in [(player, first, second), (first, second, player
             if stem == lance and code == 3:
                 direction = 'React to the absurd power of a single burst of milk.'
             fact = facts[code]
-            for actor, role in [(caster, cast_line), (patient, direction), (witness, watch_line)]:
-                # A queued reply should still work after the live turn expires.
-                text = render(actor, 'direct_narration', patient, caster, dict(narration=fact))
-                check_role(text, role)
-                assert fact not in text and (direction in text) == (actor == patient), text
+            current = f"{who} squeezes her breasts. " + fact.replace(stem, stem.split(' from ')[0])
+            for message in (current, fact):
+                for actor, role in [(caster, cast_line), (patient, direction), (witness, watch_line)]:
+                    # A queued reply should still work after a change of templates.
+                    text = render(actor, 'direct_narration', patient, caster, dict(narration=message))
+                    check_role(text, role)
+                    assert message not in text and (direction in text) == (actor == patient), text
             if stem != lance:
                 text = render(patient, 'hit', caster, patient, raw, template=hit_state(code))
                 assert fact in text and direction in text, text
@@ -133,7 +133,7 @@ for caster, patient, witness in [(player, first, second), (first, second, player
     assert 'surprise' in render(patient, 'hit', caster, patient, hit, template=hit_state(8, ticket=11))
 
 blocked = cue.replace('papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0)', '1')
-for actor, expected in [(player, 'failed cast'), (second, watch_line)]:
+for actor, expected in [(player, 'failed squeeze'), (second, watch_line)]:
     text = render(actor, 'spell_cast', player, second, dict(spell_editor_id='MMESpraySpell4'), template=blocked)
     assert expected in text and 'Nobody was hit.' in text and second['name'] not in text, text
 # A paid show uses a harmless channel. Only its confirmed splash gets a reply.
@@ -153,11 +153,17 @@ miss = render(player,'hit',first,second,show_hit,template=booked.replace('12 == 
 assert 'stray splash' in miss and 'asked' not in miss, miss
 late = render(second,'hit',first,second,show_hit,template=booked.replace('set booking = 12', 'set booking = 0'))
 assert 'playful Milk Show' in late and 'stray' not in late and 'asked' not in late, late
-for spell in ['Milk Spray','Milk Blast']:
-    panic = dict(narration=f"{first['name']} hit {second['name']} with {spell}. Terrified by the breast milk, {second['name']} turned and fled.")
+for event in (f"{first['name']} hit {second['name']} with Milk Spray.",
+              f"{first['name']} hit {second['name']} with Milk Blast.",
+              f"{first['name']} squeezes her breasts. Twin jets of milk hit {second['name']}.",
+              f"{first['name']} squeezes her breasts. A high-pressure burst of milk hits {second['name']}."):
+    panic = dict(narration=f"{event} Terrified by the breast milk, {second['name']} turned and fled.")
     for actor in (first,second,player):
         text=render(actor,'direct_narration',second,first,panic)
         assert bool(text) == (actor == second) and (not text or 'one short, panicked line' in text), text
+for actor in (first, second, player):
+    kill = f"{first['name']} squeezed her breasts and killed {second['name']} with a high-pressure blast of breast milk."
+    assert not render(actor, 'mme_spray', first, second, dict(description=kill))
 # A new blocked press cannot cancel an older queued reply.
 queued = dict(narration=f"Twin jets of milk from {player['name']}'s breasts blast {first['name']}.")
 text = render(first, 'direct_narration', first, player, queued, template=blocked)
@@ -168,3 +174,5 @@ assert not render(patient, 'spell_cast', caster, patient, dict(spell_editor_id='
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='An ordinary greeting.'))
 assert not render(patient, 'direct_narration', patient, caster, dict(narration='A burst of breast milk from a bottle spills.'))
 print(f'{rendered} SkyrimNet previews passed for three speakers, nine outcomes and unrelated events.')
+
+check_recent(player, first, weapon)

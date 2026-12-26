@@ -1,0 +1,26 @@
+{# Milk Magic only. Keep SkyrimNet's source check, ordering, time labels and
+   default formatting. A cast identifies the actor's attempt. Hits and their
+   outcomes arrive separately, so never infer a victim or a heal here. #}
+{% for event in scene.short_lived_events %}
+    {% set source_entity = decnpc(event.source_uuid) %}
+    {% if source_entity and event.type != "gamemaster_dialogue" %}
+        {% set line = format_event(event, "recent_events") %}
+        {% if event.type == "spell_cast" and existsIn(event, "data") %}
+            {% if isObject(event.data) and existsIn(event.data, "spell_editor_id") and existsIn(event.data, "spell") %}
+                {% set ability = event.data.spell_editor_id %}
+                {% set motion = "" %}
+                {% if ability == "MMESpraySpell40" or ability == "MMESpraySpell42" %}
+                    {% set motion = "squeezed both breasts to fire a high-pressure burst of milk" %}
+                {% else if ability == "MMESpraySpell4" or ability == "MMESpraySpell33" %}
+                    {% set motion = "squeezed both breasts to spray a steady stream of milk" %}
+                {% else if ability == "MMESpraySpell34" %}
+                    {% set motion = "squeezed both breasts for a quick burst of milk meant to heal" %}
+                {% endif %}
+                {% if motion != "" %}
+                    {% set line = replace(line, "cast the " + event.data.spell + " spell", motion) %}
+                {% endif %}
+            {% endif %}
+        {% endif %}
+        - {{ line }}
+    {% endif %}
+{% endfor %}

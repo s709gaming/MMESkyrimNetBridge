@@ -23,14 +23,15 @@
 {% set is_hit = isValidActor(triggeringEvent.targetActor) and (show or lance or contains(event_text, " with Milk Spray (") or aid) %}
 {% else if triggeringEvent.type == "direct_narration" and existsIn(triggeringEvent, "targetActor") and isValidActor(triggeringEvent.targetActor) %}
 {% set fact = format_event(triggeringEvent, "verbose") %}
-{% set lance = contains(fact, "A high-pressure burst of milk from ") and contains(fact, "'s breasts ") %}
-{% set aid = contains(fact, "A burst of breast milk from ") and (contains(fact, " heals ") or contains(fact, " brings ")) %}
+{# Queued replies can still use the previous version's sentences. #}
+{% set lance = contains(fact, " squeezes her breasts. A high-pressure burst of milk ") or (contains(fact, "A high-pressure burst of milk from ") and contains(fact, "'s breasts ")) %}
+{% set aid = (contains(fact, " squeezes her breasts. A burst of breast milk ") or contains(fact, "A burst of breast milk from ")) and (contains(fact, " heals ") or contains(fact, " brings ")) %}
 {% set fear = contains(fact, "Terrified by the breast milk, ") and contains(fact, " turned and fled.") %}
-{% set directed = lance or aid or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts ")) %}
+{% set directed = lance or aid or contains(fact, " squeezes her breasts. Twin jets of milk ") or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts ")) %}
 {% endif %}
 {% if fear and existsIn(triggeringEvent, "originatingActor") and npc.UUID == triggeringEvent.originatingActor %}
 You’re running for your life from a squirt of breast milk. Shout one short, panicked line as you flee. Find a fresh way to express your terror each time. Make it funny, stay in character, and mention the milk.
-{% else if (is_cast or is_hit or directed) and existsIn(triggeringEvent, "originatingActor") and isValidActor(triggeringEvent.originatingActor) %}
+{% else if not fear and (is_cast or is_hit or directed) and existsIn(triggeringEvent, "originatingActor") and isValidActor(triggeringEvent.originatingActor) %}
 {% set source_id = triggeringEvent.originatingActor %}
 {% if directed or is_hit %}
 {% set subject = triggeringEvent.targetActor %}
@@ -42,7 +43,7 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 {% set outcome = 6 %}
 {% else if contains(fact, "back from the brink of death.") %}
 {% set outcome = 5 %}
-{% else if contains(fact, "'s breasts blast ") or contains(fact, "'s breasts blasts ") %}
+{% else if contains(fact, "milk blast ") or contains(fact, "milk blasts ") or contains(fact, "'s breasts blast ") or contains(fact, "'s breasts blasts ") %}
 {% set outcome = 3 %}
 {% else if contains(fact, "'s wounds mid-battle.") %}
 {% set outcome = 2 %}
@@ -69,14 +70,14 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 {% set casting = npc.UUID == source_id %}
 {% set blocked = not directed and not show and source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) > 0 %}
 {% if blocked %}
-{{ caster }} couldn't fire the milk spell. Nobody was hit.
+{{ caster }} tried to squeeze out some milk. Nobody was hit.
 {% else if is_cast %}
 {% if lance %}
-A high-pressure burst of milk shoots from {{ caster }}'s breasts.
+{{ caster }} squeezes both breasts to fire a high-pressure burst of milk.
 {% else if aid %}
-{{ caster }} casts Milk Aid, a quick burst of breast milk meant to heal.
+{{ caster }} squeezes both breasts for a quick burst of milk meant to heal.
 {% else %}
-{{ caster }} casts Milk Spray. Milk streams from both breasts.
+{{ caster }} squeezes both breasts to spray a steady stream of milk.
 {% endif %}
 {% else %}
 {% set recipient = get_name(subject) %}
@@ -89,7 +90,7 @@ A stray splash from {{ caster }}'s Milk Show reached {{ recipient }}.
 {% else if show %}
 {{ recipient }} caught a splash of breast milk during {{ caster }}'s playful Milk Show.
 {% else if lance %}
-A high-pressure burst of milk from {{ caster }}'s breasts hits {{ recipient }}.
+{{ caster }} squeezes both breasts, hitting {{ recipient }} with a high-pressure burst of milk.
 {% else if aid %}
 {% if outcome == 5 %}
 A burst of breast milk from {{ caster }} brings {{ recipient }} back from the brink of death.
@@ -117,9 +118,9 @@ Twin jets of milk from {{ caster }}'s breasts hit {{ recipient }}.
 {% if outcome == 6 %}
 Tease your freshly splashed customer about the perks of a front-row seat.
 {% else if blocked %}
-Make light of your failed cast.
+Make light of your failed squeeze.
 {% else %}
-Enjoy the absurdity of your own unconventional magic.
+Enjoy the absurdity of your own dairy talents.
 {% endif %}
 {% else if blocked or is_cast %}
 React with amusement to the spectacle unfolding before you.

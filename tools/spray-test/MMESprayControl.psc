@@ -30,7 +30,11 @@ Float shotAt
 Int shotSession
 Actor shotTarget
 Bool firing
+; Retained for saves from before continuous billing. Never charge old elapsed time.
+Float elapsed
 Int milkCost
+Float milkPerInterval
+Armor efficientBody
 Int milkPeriod
 Float billedSeconds
 Actor previousHit
@@ -644,7 +648,13 @@ EndFunction
 
 ; A voice request never substitutes a different actor.
 Bool Function RequestCast(Actor target, Int kindCode)
-    If !target || kindCode < 1 || kindCode > 4 || !CanStart()
+    If !target || kindCode < 1 || kindCode > 4
+        Return false
+    EndIf
+    If !CanStart()
+        If owner && MMELog.IsDiagnosticEnabled()
+            Debug.Trace("[Milk Magic] request unavailable actor=" + owner + " kind=" + kindCode + " busy=" + (active || switching || changing || assisting || firing || ordering) + " free=" + FreeToHelp() + " state=" + PO3_SKSEFunctions.GetActorState(owner) + " spell=" + owner.HasSpell(spray) + " node=" + owner.HasNode("BreastMagic L"))
+        EndIf
         Return false
     EndIf
     ; A delayed voice reply can repeat the performance after the pair is released.
@@ -772,7 +782,7 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
         If options[4] && owner.GetActorValue("Stamina") < options[4]
             Return false
         EndIf
-        If !voiceAid && StreamCost(heal) && !HasReserve() && MME_Storage.getMilkCurrent(owner) <= 0
+        If !voiceAid && StreamCost(heal) && !HasReserve() && MME_Storage.getMilkCurrent(owner) <= 0 && !FreeCuirass()
             bottle = ReserveBottle()
             If !bottle
                 Return false
@@ -794,11 +804,7 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
     assisting = true
     Armor body = owner.GetWornForm(4) as Armor
     If body
-        checkedAt = Utility.GetCurrentRealTime()
-        checkedCopy = owner.GetWornItemId(4)
-        checkedBody = body
-        checkedReason = MMESprayWardrobe.Inspect(owner,body)
-        If checkedReason > 0
+        If WindupPolicy(body) > 0
             MMELog.MasterDiagnostic("[Milk Spray] assist blocked actor=" + owner + " reason=" + checkedReason)
             checkedBody = None
             assisting = false
@@ -1161,7 +1167,10 @@ Event OnObjectEquipped(Form item, ObjectReference ref)
 EndEvent
 
 Event OnObjectUnequipped(Form item, ObjectReference ref)
-    If item == spray || item == bolt
+    If item && item == efficientBody && owner.GetWornForm(4) != item
+        efficientBody = None
+        milkPerInterval = milkCost / 10.0
+    ElseIf item == spray || item == bolt
         SyncHand()
         SyncWardrobe()
     EndIf
@@ -1244,6 +1253,10 @@ Function ApplyWardrobe()
     If ending || wardrobeDirty || owner.GetWornForm(4) != body || owner.GetWornItemId(4) != copyID
         Return
     EndIf
+    ; Reprice an ongoing channel only when the worn item changes.
+    If active && policy <= 0
+        PriceStream(body,policy)
+    EndIf
     If policy != 0
         ; A deliberate replacement takes priority over the saved outfit.
         removedBody = None
@@ -1269,7 +1282,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 87 || version != revision
+    If !options || options.Length != 88 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -1307,14 +1320,50 @@ Function Dress()
     EndIf
 EndFunction
 
+; Wind-up, ability to pay, and final release share this short-lived inspection.
+; A different enchanted copy must never inherit the last garment's policy.
+Int Function WindupPolicy(Armor body)
+    Int copyID = owner.GetWornItemId(4)
+    Float now = Utility.GetCurrentRealTime()
+    If checkedBody == body && checkedCopy == copyID && now >= checkedAt && now - checkedAt < 0.8
+        Return checkedReason
+    EndIf
+    Int policy = MMESprayWardrobe.Inspect(owner,body)
+    checkedAt = now
+    checkedCopy = copyID
+    checkedReason = policy
+    checkedBody = body
+    Return policy
+EndFunction
+
+; Consult the body slot early only if a discount could cover the shortfall.
+Bool Function HasCuirass()
+    Armor body = owner.GetWornForm(4) as Armor
+    Return body && WindupPolicy(body) == -1
+EndFunction
+
+Bool Function FreeCuirass()
+    Return options[87] == 100 && HasCuirass()
+EndFunction
+
+Function PriceStream(Armor body, Int policy)
+    efficientBody = None
+    If policy == -1
+        efficientBody = body
+    EndIf
+    milkPerInterval = MMESprayWardrobe.MilkPrice(milkCost,policy,options[87])
+EndFunction
+
 Bool Function PrepareBody()
+    efficientBody = None
     Armor body = owner.GetWornForm(4) as Armor
     If !body
         Return true
     EndIf
     Int copyID = owner.GetWornItemId(4)
     Int reasonCode
-    If checkedBody == body && checkedCopy == copyID && castStart >= checkedAt && castStart - checkedAt < 0.8
+    Float now = Utility.GetCurrentRealTime()
+    If checkedBody == body && checkedCopy == copyID && now >= checkedAt && now - checkedAt < 0.8
         reasonCode = checkedReason
         ; A lock can start on the same item between wind-up and release.
         If reasonCode <= 0 && MMESprayWardrobe.Locked(owner,body)
@@ -1327,6 +1376,9 @@ Bool Function PrepareBody()
     checkedBody = None
     If reasonCode <= 0 && owner.GetWornForm(4) == body && owner.GetWornItemId(4) == copyID
         If reasonCode < 0 || MMESprayWardrobe.Mode(owner) == 0
+            If reasonCode == -1
+                efficientBody = body
+            EndIf
             Return true
         EndIf
         If TakeOff(body,copyID)
@@ -1383,15 +1435,6 @@ Event OnControlDown(String control)
         Return
     EndIf
     blockedPress = false
-    If bolt && ((control == "Left Attack/Block" && owner.GetEquippedSpell(0) == bolt) || (control == "Right Attack/Block" && owner.GetEquippedSpell(1) == bolt))
-        ReadOptions()
-        If options[39] && !HasReserve() && MME_Storage.getMilkCurrent(owner) < options[39] * 0.1
-            blockedPress = true
-            StorageUtil.SetIntValue(None,"MME.Spray.Blocked",2)
-            owner.InterruptCast()
-            Return
-        EndIf
-    EndIf
     Armor body = owner.GetWornForm(4) as Armor
     ; Do not wait for a registry scan while a locked caster is winding up.
     If body && MMESprayWardrobe.Locked(owner,body)
@@ -1403,21 +1446,25 @@ Event OnControlDown(String control)
         Return
     EndIf
     StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
-    If !body
-        Return
+    Int reasonCode = 0
+    If body
+        reasonCode = WindupPolicy(body)
+        If changing || active || !moved || owner.GetWornForm(4) != body || owner.GetWornItemId(4) != checkedCopy
+            Return
+        EndIf
+        If reasonCode > 0
+            Block(body, reasonCode)
+            Return
+        EndIf
     EndIf
-    Float pressed = Utility.GetCurrentRealTime()
-    Int copyID = owner.GetWornItemId(4)
-    Int reasonCode = MMESprayWardrobe.Inspect(owner, body)
-    If changing || active || !moved || owner.GetWornForm(4) != body || owner.GetWornItemId(4) != copyID
-        Return
-    EndIf
-    checkedAt = pressed
-    checkedCopy = copyID
-    checkedReason = reasonCode
-    checkedBody = body
-    If reasonCode > 0
-        Block(body, reasonCode)
+    If bolt && ((control == "Left Attack/Block" && owner.GetEquippedSpell(0) == bolt) || (control == "Right Attack/Block" && owner.GetEquippedSpell(1) == bolt))
+        ReadOptions()
+        Float price = MMESprayWardrobe.MilkPrice(options[39],reasonCode,options[87])
+        If price > 0 && !HasReserve() && MME_Storage.getMilkCurrent(owner) < price
+            blockedPress = true
+            StorageUtil.SetIntValue(None,"MME.Spray.Blocked",2)
+            owner.InterruptCast()
+        EndIf
     EndIf
 EndEvent
 
@@ -1534,7 +1581,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     If !npc
         requiredMilk = options[33]
     EndIf
-    Bool empty = requiredMilk && !sillyFight && !HasReserve() && MME_Storage.getMilkCurrent(owner) <= 0
+    Bool empty = requiredMilk && !sillyFight && !HasReserve() && MME_Storage.getMilkCurrent(owner) <= 0 && !FreeCuirass()
     Bool waiveMilk = empty && npc && aidCast && voiceAid
     If empty && npc && !waiveMilk && !bottle
         bottle = ReserveBottle()
@@ -1655,6 +1702,10 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     If waiveMilk || sillyFight
         milkCost = 0
     EndIf
+    milkPerInterval = milkCost / 10.0
+    If efficientBody
+        milkPerInterval = MMESprayWardrobe.MilkPrice(milkCost,-1,options[87])
+    EndIf
     staminaCost = options[4]
     If sillyFight
         staminaCost = 0
@@ -1681,7 +1732,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         EndIf
     EndIf
     If logging
-        Debug.Trace("[Milk Spray] start actor=" + owner + " healing=" + aidCast + " power=" + power + " milk=" + milkCost + "/" + milkPeriod + " stamina=" + staminaCost + " waived=" + waiveMilk)
+        Debug.Trace("[Milk Spray] start actor=" + owner + " healing=" + aidCast + " power=" + power + " milk=" + milkPerInterval + "/" + milkPeriod + " cuirass=" + efficientBody + " stamina=" + staminaCost + " waived=" + waiveMilk)
     EndIf
 EndFunction
 
@@ -1944,14 +1995,14 @@ Function Spend(Float seconds, Bool finished = false)
         seconds = Min(seconds, stamina / staminaCost)
     EndIf
     Bool empty = false
-    If milkCost > 0 && milkPeriod > 0 && seconds > 0 && (!fueled || !HasReserve())
+    If milkPerInterval > 0 && milkPeriod > 0 && seconds > 0 && (!fueled || !HasReserve())
         Float available = MME_Storage.getMilkCurrent(owner)
         If available <= 0
             owner.InterruptCast()
             StopFlow()
             Return
         EndIf
-        Float charge = seconds * milkCost * 0.1 / milkPeriod
+        Float charge = seconds * milkPerInterval / milkPeriod
         If charge >= available
             empty = true
             seconds = seconds * available / charge
@@ -2367,7 +2418,7 @@ Bool Function TryKnock(Actor target, Int kind)
 EndFunction
 
 Function Hit(Actor target, Float delta)
-    If mending || !active || !target || (aim && aim != target) || target.IsDead() || target.IsChild()
+    If mending || !active || !target || target == owner || (aim && aim != target) || target.IsDead() || target.IsChild()
         Return
     EndIf
     If playful && (owner.IsInCombat() || target.IsInCombat() || owner.IsHostileToActor(target) || target.IsHostileToActor(owner) || target.IsBleedingOut())
@@ -2422,22 +2473,30 @@ Function Hit(Actor target, Float delta)
         If power <= 0
             Return
         EndIf
+        Bool impact = options[20] && (initial || now >= staggerAt[slot])
+        Bool showDamage = notify && now >= noticeAt
+        Bool firstRoll = !fearChecked && (options[59] || options[67])
+        ; Another stream may have finished the target since the ray check.
+        Float prior = target.GetActorValue("Health")
+        If prior <= 0
+            Return
+        EndIf
+        PO3_SKSEFunctions.DamageActorHealth(target, power * delta, owner)
         If logging
             dealt += power * delta
         EndIf
-        ; Measure health for confirmed results only when needed.
-        Bool impact = options[20] && (initial || now >= staggerAt[slot])
-        Bool showDamage = notify && now >= noticeAt
-        Float prior
-        Bool firstRoll = !fearChecked && (options[59] || options[67])
-        If firstRoll || impact || xpLeft > 0 || report || showDamage || (logging && initial)
-            prior = target.GetActorValue("Health")
-        EndIf
-        target.DamageActorValue("Health", power * delta)
-        If prior > 0
-            Float lost = prior - target.GetActorValue("Health")
-            If logging && initial
-                Debug.Trace("[Milk Spray] damage target=" + target + " health lost=" + lost)
+        If firstRoll || impact || xpLeft > 0 || ticket || showDamage || logging
+            Float remainingHP = target.GetActorValue("Health")
+            Float lost = prior - remainingHP
+            If logging && (initial || remainingHP <= 0)
+                Debug.Trace("[Milk Spray] damage caster=" + owner + " target=" + target + " requested=" + (power * delta) + " before=" + prior + " after=" + remainingHP + " health lost=" + lost)
+            EndIf
+            If lost > 0 && xpLeft > 0
+                Credit(false,now,delta)
+            EndIf
+            If remainingHP <= 0
+                FinishHit(target,false,prior,power * delta)
+                Return
             EndIf
             If lost > 0 && firstRoll && !fearChecked
                 fearChecked = true
@@ -2461,9 +2520,6 @@ Function Hit(Actor target, Float delta)
             EndIf
             If lost > 0 && impact && target != fleeing
                 staggerAt[slot] = now + MMEExtensionsNative.SprayImpact(owner,target,options[21],logging)
-            EndIf
-            If lost > 0 && xpLeft > 0
-                Credit(false,now,delta)
             EndIf
             If lost > 0 && target != fleeing
                 If showDamage
@@ -2538,6 +2594,27 @@ Function Hit(Actor target, Float delta)
         Return
     EndIf
     React(target,slot,now)
+EndFunction
+
+; Zero health can also mean bleedout. A fatal hit is passive context only.
+Function FinishHit(Actor target, Bool blast, Float prior, Float requested)
+    If !target.IsDead()
+        Return
+    EndIf
+    Actor killer = target.GetKiller()
+    ; Skyrim credits teammate kills to the player. A teammate's hit must
+    ; cover the victim's remaining health before we attribute that kill.
+    Bool teamKill = killer != owner && killer == Game.GetPlayer() && owner.IsPlayerTeammate() && requested >= prior
+    If logging
+        Debug.Trace("[Milk Magic] death caster=" + owner + " target=" + target + " killer=" + killer + " blast=" + blast + " teamKill=" + teamKill)
+    EndIf
+    If killer != owner && !teamKill
+        Return
+    EndIf
+    Notice(target,3,blast,Utility.GetCurrentRealTime())
+    If blast || turn
+        MMEAlertsSkyrimNet.SprayOutcome(owner,target,10,false,blast as Int)
+    EndIf
 EndFunction
 
 Function React(Actor target, Int slot, Float now)
@@ -2732,7 +2809,8 @@ Bool Function FireLance(Actor enemy = None)
     firing = true
     shotTarget = None
     ReadOptions()
-    Float cost = options[39] * 0.1
+    Int baseCost = options[39]
+    Float cost = baseCost / 10.0
     If playerCast
         If HasReserve()
             cost = 0
@@ -2746,7 +2824,8 @@ Bool Function FireLance(Actor enemy = None)
         If sillyFight || HasReserve()
             cost = 0
         Else
-            cost = options[49] * 0.1
+            baseCost = options[49]
+            cost = baseCost / 10.0
         EndIf
         ; OnSpellCast already launched its own projectile. Never fire a second one.
         shotTarget = enemy
@@ -2768,8 +2847,8 @@ Bool Function FireLance(Actor enemy = None)
     If cost > 0 || options[64]
         available = MME_Storage.getMilkCurrent(owner)
     EndIf
-    If cost > 0
-        If available < cost
+    If cost > 0 && available < cost
+        If !options[87] || available < MMESprayWardrobe.MilkPrice(baseCost,-1,options[87]) || !HasCuirass()
             ; Partial milk is still milk. A shortfall alone never opens a bottle.
             If !playerCast && available <= 0
                 bottle = ReserveBottle()
@@ -2805,6 +2884,20 @@ Bool Function FireLance(Actor enemy = None)
     If !active && !PrepareBody()
         firing = false
         Return false
+    EndIf
+    ; Use the actual garment at release. A swap during wind-up cannot buy
+    ; a cheaper shot, waste a reserve bottle or spend more than is available.
+    If cost > 0
+        If efficientBody
+            cost = MMESprayWardrobe.MilkPrice(baseCost,-1,options[87])
+        EndIf
+        If available >= cost
+            bottle = None
+        ElseIf !bottle
+            Dress()
+            firing = false
+            Return false
+        EndIf
     EndIf
     ; A directed burst checks the ray and launches the visual in one game frame.
     If enemy
@@ -2849,7 +2942,7 @@ Bool Function FireLance(Actor enemy = None)
         StorageUtil.UnsetIntValue(None,"MME.Spray.Blocked")
     EndIf
     If logging
-        Debug.Trace("[Milk Lance] fired caster=" + owner + " aim=" + shotTarget + " hit=" + struck + " cost=" + cost)
+        Debug.Trace("[Milk Blast] fired caster=" + owner + " aim=" + shotTarget + " hit=" + struck + " cost=" + cost + " cuirass=" + efficientBody)
     EndIf
     If struck
         LanceHit(struck,available)
@@ -2886,7 +2979,7 @@ Function LanceHit(Actor target, Float available = -1.0)
     Int level = owner.GetLevel()
     Int maid = MMEExtensionsAPI.GetMilkMaidLevel(owner)
     Int resultCode = 0
-    Float before = target.GetActorValue("Health")
+    Float before
     If foe
         Float damage
         If playerCast
@@ -2897,8 +2990,25 @@ Function LanceHit(Actor target, Float available = -1.0)
         If damage <= 0
             Return
         EndIf
-        target.DamageActorValue("Health",damage)
-        If target.GetActorValue("Health") < before
+        ; Two Blasts can resolve together. Check health after scaling, just
+        ; before applying damage, even if IsDead was false on entry.
+        before = target.GetActorValue("Health")
+        If before <= 0
+            If logging
+                Debug.Trace("[Milk Blast] late hit skipped caster=" + owner + " target=" + target)
+            EndIf
+            Return
+        EndIf
+        PO3_SKSEFunctions.DamageActorHealth(target,damage,owner)
+        Float remainingHP = target.GetActorValue("Health")
+        If logging
+            Debug.Trace("[Milk Blast] damage caster=" + owner + " target=" + target + " requested=" + damage + " before=" + before + " after=" + remainingHP + " health lost=" + (before - remainingHP))
+        EndIf
+        If remainingHP <= 0
+            FinishHit(target,true,before,damage)
+            Return
+        EndIf
+        If remainingHP < before
             resultCode = 3
             If options[64] && PressureReady(available,MMEState.Capacity(owner),options[65]) && TryKnock(target,9)
                 resultCode = 9
@@ -2910,6 +3020,7 @@ Function LanceHit(Actor target, Float available = -1.0)
         EndIf
     ElseIf playerCast
         Float amount = MMESpraySettings.Scale(level,maid,options[41],options[76],options[77])
+        before = target.GetActorValue("Health")
         target.RestoreActorValue("Health",amount)
         Bool battle = owner.IsInCombat() || target.IsInCombat()
         If target.GetActorValue("Health") > before && amount > 0
@@ -2932,8 +3043,11 @@ Function LanceHit(Actor target, Float available = -1.0)
     Else
         Return
     EndIf
+    If foe && resultCode == 0
+        Return
+    EndIf
     String reaction = Notice(target,resultCode,true,now)
-    MMELog.MasterDiagnostic("[Milk Lance] caster=" + owner + " target=" + target + " result=" + resultCode + " delay=" + (now - shotAt))
+    MMELog.MasterDiagnostic("[Milk Blast] caster=" + owner + " target=" + target + " result=" + resultCode + " delay=" + (now - shotAt))
     If target.HasKeyword(person) && Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1)
         Bool speak = resultCode && options[15] && target != Game.GetPlayer() && ClaimReply(resultCode,now)
         MMEAlertsSkyrimNet.SprayOutcome(owner,target,resultCode,speak,1,reaction)

@@ -76,16 +76,28 @@ Int Function Reason(Int kind, Int fitting, Bool locked, Bool protectedItem) Glob
     Return 0
 EndFunction
 
-; Negative means compatible gear, zero means ordinary, positive means blocked.
+; Negative means compatible gear. Only -1 earns the milking discount.
+; Zero means ordinary clothing and a positive code blocks the cast.
 Int Function Policy(Int kind, Int fitting, Bool locked, Bool protectedItem) Global
     Int blockCode = Reason(kind,fitting,locked,protectedItem)
     If blockCode
         Return blockCode
     EndIf
-    If kind == 1 || kind == 4 || fitting == 1 || fitting == 4
+    If kind == 1 || fitting == 1
         Return -1
+    ElseIf kind == 4 || fitting == 4
+        Return -2
     EndIf
     Return 0
+EndFunction
+
+; The sliders store tenths of a unit. Keep the full fraction down to the
+; final debit, even for a 0.1 cost with a 95% discount.
+Float Function MilkPrice(Int tenths, Int policy, Int efficiency) Global
+    If policy == -1 && efficiency > 0
+        Return tenths * (100 - efficiency) / 1000.0
+    EndIf
+    Return tenths / 10.0
 EndFunction
 
 Int Function Check(Actor who, Armor body) Global

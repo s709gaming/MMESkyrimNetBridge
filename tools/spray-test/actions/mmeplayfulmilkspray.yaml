@@ -1,6 +1,6 @@
 name: MMEPlayfulMilkSpray
 label: Playfully spray someone with breast milk
-description: "Use when a Milk Maid agrees to spray someone nearby with breast milk just for fun. Paid Milk Shows run automatically. Never repeat a show."
+description: "Use when a Milk Maid agrees to squeeze her breasts and spray someone nearby with milk just for fun. Paid Milk Shows run automatically. Never repeat a show."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMEPlayfulMilkSpray

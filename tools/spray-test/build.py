@@ -86,7 +86,7 @@ def spell(idx, name, effects):
     body += sub('DESC','' if ability else desc)
     body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else (1 if lance else 2),0 if ability else 2,0,0,6400 if lance else 0))
     for i in effects:
-        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',{4:16,40:50,42:25,5:0}.get(idx,8),0,0))
+        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',{4:8,33:4,40:25,42:13,5:0}.get(idx,8),0,0))
     return rec('SPEL',idx,body)
 
 from mage_package import packages
@@ -242,6 +242,9 @@ shutil.copyfile(Path(__file__).with_name('0790_mme_spray.prompt'), prompts/'0790
 
 # Keep the base bundle intact when players leave Milk Magic disabled.
 bundle = prompts.parents[2]
+events = bundle/'prompts/components/context/component_recent_events.prompt'
+events.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(Path(__file__).with_name(events.name), events)
 manifest = json.loads((Path(__file__).resolve().parents[2]/'SkyrimNet/manifest.json').read_text(encoding='utf-8'))
 invocation = manifest['invocation']
 invocation['purpose'] += ' A Milk Maid can also spray milk for fun, heal a friend, or attack an enemy.'

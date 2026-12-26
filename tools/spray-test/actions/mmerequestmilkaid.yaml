@@ -1,6 +1,6 @@
 name: MMERequestMilkAid
 label: Heal with Milk Aid
-description: "Use when a Milk Maid agrees to heal someone now with a burst of breast milk."
+description: "Use when a Milk Maid agrees to squeeze her breasts to heal someone with a quick burst of milk now."
 questEditorId: MMEAlertDebugQuest
 scriptName: MMEAlertsController
 executionFunctionName: MMERequestMilkAid
@@ -8,7 +8,7 @@ defaultPriority: 8
 parameterMapping:
   - type: speaker
     name: maid
-    description: "The Milk Maid casting the spell."
+    description: "The Milk Maid doing the healing."
   - type: dynamic
     name: targetName
     description: "Use 'player' for the player or the exact name of one wounded ally."

@@ -1,10 +1,19 @@
 ; Dispatch one targeted request or a short-lived scene fact, never both.
 Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak, Int kind = 0, String reaction = "") Global
-    If !caster || !recipient || recipient.IsDead() || recipient.IsChild() || !IsAvailable() || !IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
+    If !caster || !recipient || recipient.IsChild() || (resultCode != 10 && recipient.IsDead()) || !IsAvailable() || !IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         Return
     EndIf
     String who = caster.GetDisplayName()
     String whom = recipient.GetDisplayName()
+    ; Only FinishHit sends 10, after checking Skyrim's killer on the dead target.
+    If resultCode == 10
+        String cause = "jets of breast milk"
+        If kind == 1
+            cause = "a high-pressure blast of breast milk"
+        EndIf
+        MilkFact(caster,recipient,who + " squeezed her breasts and dealt the killing blow to " + whom + " with " + cause + ".",60000)
+        Return
+    EndIf
     ; Keep the event factual. Queued replies use these same phrases to
     ; identify the outcome after the active cast has ended.
     String fact
@@ -12,11 +21,11 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     String blast = " blasts "
     String heal = " heals "
     If kind == 1
-        fact = "A high-pressure burst of milk from " + who + "'s breasts"
+        fact = who + " squeezes her breasts. A high-pressure burst of milk"
     ElseIf kind == 3
-        fact = "A burst of breast milk from " + who
+        fact = who + " squeezes her breasts. A burst of breast milk"
     Else
-        fact = "Twin jets of milk from " + who + "'s breasts"
+        fact = who + " squeezes her breasts. Twin jets of milk"
         hit = " hit "
         blast = " blast "
         heal = " heal "
@@ -28,11 +37,7 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     ElseIf resultCode == 9
         fact = "A high-pressure jet of breast milk from " + who + " knocked " + whom + " backward."
     ElseIf resultCode == 7
-        String spellName = "Milk Spray"
-        If kind == 1
-            spellName = "Milk Blast"
-        EndIf
-        fact = who + " hit " + whom + " with " + spellName + ". Terrified by the breast milk, " + whom + " turned and fled."
+        fact += hit + whom + ". Terrified by the breast milk, " + whom + " turned and fled."
     ElseIf kind == 4
         fact += " playfully splash " + whom + " during the requested Milk Show. " + whom + " asked for this performance. Each splash is part of the same friendly act."
         lifetime = 15000

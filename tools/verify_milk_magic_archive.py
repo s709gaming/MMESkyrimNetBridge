@@ -114,6 +114,10 @@ def verify(archive):
             dictionary = data(f"SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/{locale}.json")
             strings = json.loads(dictionary)["strings"]
             require(bool(strings.get("Milk Magic")) == magic, (context, locale))
+        for prompt in ("submodules/user_final_instructions/0790_mme_spray.prompt",
+                       "components/context/component_recent_events.prompt"):
+            key = (BUNDLE + "prompts/" + prompt).casefold()
+            require((key in files) == magic, (context, prompt))
         manifest = json.loads(data(BUNDLE + "manifest.json"))
         declared = {x["file"] for x in manifest["invocation"]["actions"]}
         require(declared == (existing | ACTIONS if magic else existing), (context, "action manifest"))

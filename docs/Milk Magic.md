@@ -2,11 +2,18 @@
 
 Select **Milk Magic** in the installer and keep **MMESprayTest.esp** enabled. The original filename preserves spell records in existing saves. Replace old test installations instead of stacking them over this one.
 
-Milk Magic uses **powerofthree’s Papyrus Extender** for casting and **Open Animation Replacer** for the poses. Milk FX, Magelight and SkyrimNet are optional.
+Milk Magic uses **powerofthree’s Papyrus Extender 6.0 or newer** for casting and damage attribution and **Open Animation Replacer** for the poses. Milk FX, Magelight and SkyrimNet are optional.
 
 - In **MCM → Milk Magic**, turn on **Learn Milk Magic** to use both two-handed spells. Hold **Milk Spray** for a stream or fire **Milk Blast** for a long-range burst. Both hurt enemies and heal friends.
 - **NPCs Learn Milk Magic** sets the default for eligible Milk Maids. In Magelight, use the droplets to teach attacks and the green plus to teach **Milk Aid**. Peaceful followers can help without joining the fight.
 - **Ammo** is shared by NPC Milk Spray, Milk Blast and successful Milk Aid casts each fight. Under **Healing**, set when Milk Maids step in (50% health by default). They rescue downed allies first, then help the ally with the lowest health percentage. Milk Aid also has its own cooldown. **Silly Mode** lets an individual Milk Maid cast without spending milk.
+
+## Balance and compatibility
+
+- Base damage starts at 8 per second for Spray and 25 per Blast. NPCs start at 4 and 13. Existing saved values still apply. Healing and level bonuses are unchanged.
+- **Cuirass Efficiency** reduces milk use for Spray, Blast and Aid by 75% with a compatible cuirass or milking fitting. At the default cost, one unit of milk pays for four player Blasts. Set the discount from 0% to 100% in 5% steps. Stamina, Ammo and equipment restrictions still apply.
+- Hostile hits identify the caster. Skyrim still credits a teammate's kills to the player. The damage uses the game's health damage function and bypasses spell resistance.
+- With SkyrimNet, the optional Milk Magic files describe the action in recent events. A hit, heal or kill is reported separately when confirmed. If another add-on also replaces `prompts/components/context/component_recent_events.prompt`, only the winning copy applies. The SkyrimNet base files stay untouched.
 
 ## Credits
 
