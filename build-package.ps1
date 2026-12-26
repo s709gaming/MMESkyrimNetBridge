@@ -207,7 +207,7 @@ if ($LASTEXITCODE) { throw 'Internal authoring metadata contracts failed' }
 & python -B (Join-Path $projectRoot 'tools\test_flavor_notifications.py')
 if ($LASTEXITCODE) { throw 'Flavor notification contracts failed' }
 $mmeCompatibilityOverrideSource = Join-Path $projectRoot "Source\MMECompatibilityOverrides"
-$mmeCompatibilityOverrideNames = @("MilkQUEST", "MilkECON", "MME_Storage", "MilkMCM", "MilkLactacidScr", "MilkPlayerLoadGame", "MME_CheckForSpriggan", "MilkAMMEScr", "MilkAMBLAScr", "MilkAMPLAScr")
+$mmeCompatibilityOverrideNames = @("MilkQUEST", "MilkECON", "MME_Storage", "MilkMCM", "MilkLactacidScr", "MilkPlayerLoadGame", "MME_CheckForSpriggan", "MilkAMMEScr", "MilkAMBLAScr", "MilkAMPLAScr", "MME_MilkSuccubus")
 $diagnosticSdk = Join-Path $projectRoot "tools\mme-diagnostic-sdk"
 $scriptNames += "MMEMilkingDiagnostics"
 $scriptNames += "MMEMilkCurse"
@@ -658,6 +658,7 @@ foreach ($section in 'compatibility', 'developer') {
     $destination = Join-Path $packageDocs $section
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
     Get-ChildItem -LiteralPath (Join-Path $projectRoot "docs/$section") -File -Filter '*.md' |
+        Where-Object { $_.Name -notlike '*.local.md' -and $_.Name -notlike '*-Draft.md' } |
         Copy-Item -Destination $destination
 }
 New-Item -ItemType Directory -Force (Join-Path $packageDocs 'licenses') | Out-Null

@@ -208,5 +208,90 @@
     "{caster} попила. Молоко даёт молоко!",
     "{caster}补足了储备。原来喝奶真的能产奶！",
     "{caster}, 충전 완료. 우유로 젖이 나온다더니!"
+  ],
+  "{target} got a very wet welcome to the Milk Show!": [
+    "{target} получает мокрое приветствие на молочном шоу!",
+    "{target}刚到牛奶秀，就迎来了湿漉漉的欢迎仪式！",
+    "{target}, 우유 공연의 환영 인사부터 흠뻑 젖었다!"
+  ],
+  "{target} found out why the front row comes with a towel!": [
+    "{target} теперь знает, зачем в первом ряду полотенца!",
+    "{target}终于明白前排为何要发毛巾！",
+    "{target}, 앞줄에 수건이 있는 이유를 알았다!"
+  ],
+  "{target} applauded the Milk Show with two very wet hands!": [
+    "{target} хлопает мокрыми ладошками на молочном шоу!",
+    "{target}用湿漉漉的双手为牛奶秀鼓掌！",
+    "{target}, 흠뻑 젖은 두 손으로 우유 공연에 박수!"
+  ],
+  "{target} asked for a show and got the splash seats!": [
+    "{target} заказывает шоу и получает место в зоне брызг!",
+    "{target}点了场表演，坐到了溅奶区！",
+    "{target}, 공연을 신청하더니 물벼락 명당에 앉았다!"
+  ],
+  "{target} ordered a Milk Show and got the opening splash!": [
+    "{target} заказывает молочное шоу и сразу попадает под первые брызги!",
+    "{target}点了场牛奶秀，开场就被溅了一身！",
+    "{target}, 우유 공연을 주문하자마자 첫 줄기를 맞았다!"
+  ],
+  "{target} fled in terror at the sight of those fearsome breasts!": [
+    "{target} в ужасе бежит от этих грозных грудей!",
+    "{target}一看到那对可怕的胸器就吓跑了！",
+    "{target}, 무시무시한 가슴을 보고 겁에 질려 달아났다!"
+  ],
+  "{target} fled in terror! Those breasts are armed and lactating!": [
+    "{target} в панике! Эти груди вооружены и полны молока!",
+    "{target}吓跑了！那对胸器已上膛，正在泌乳！",
+    "{target}, 겁에 질려 달아났다! 무장하고 젖까지 나오는 가슴이라니!"
+  ],
+  "{target} fled in terror! Those jugs mean business!": [
+    "{target} в ужасе бежит! С этими бидонами шутки плохи!",
+    "{target}吓跑了！这对奶罐可不是闹着玩的！",
+    "{target}, 겁에 질려 달아났다! 저 젖통은 진심이다!"
+  ],
+  "{target} has seen what those breasts can do and wants no part of it!": [
+    "{target} видит, на что способны эти груди, и даёт дёру!",
+    "{target}见识了那对胸器的威力，溜之大吉！",
+    "{target}, 저 가슴의 위력을 보고 줄행랑쳤다!"
+  ],
+  "{target} discovered a crippling fear of dairy products!": [
+    "{target} обнаруживает у себя паническую боязнь молочных продуктов!",
+    "{target}发现自己患有严重的乳制品恐惧症！",
+    "{target}, 유제품 공포증이 생겼다!"
+  ],
+  "The girls are officially out of milk!": [
+    "Всё, девочки остались без молока!",
+    "姑娘们正式断奶了！",
+    "얘들아, 이제 젖이 다 떨어졌다!"
+  ],
+  "All squeeze and no milk!": [
+    "Сколько ни жми, молока нет!",
+    "挤了个寂寞，一滴奶也没了！",
+    "아무리 짜도 젖이 안 나와!"
+  ],
+  "Your milk supply has officially dried up!": [
+    "Запасы молока окончательно иссякли!",
+    "你的奶水彻底干涸了！",
+    "젖이 완전히 말라 버렸다!"
+  ],
+  "The twins have fired their last drop of milk!": [
+    "Близняшки выпустили последнюю каплю молока!",
+    "双胞胎射出了最后一滴奶！",
+    "쌍둥이가 마지막 젖 한 방울까지 발사했다!"
+  ],
+  "Out of milk! Please reload both jugs.": [
+    "Молоко кончилось! Перезарядите оба бидона.",
+    "奶用完了！请给两个奶罐重新装填。",
+    "우유 소진! 양쪽 젖통을 재장전하세요."
+  ],
+  "Milk Show in the splash zone!": [
+    "Молочное шоу в зоне брызг!",
+    "牛奶秀，前排小心！",
+    "우유 공연, 앞줄은 조심!"
+  ],
+  "Fleeing in fear of milk!": [
+    "В панике от молока!",
+    "被牛奶吓跑了！",
+    "우유가 무서워 도망쳤다!"
   ]
 }

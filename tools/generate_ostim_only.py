@@ -237,6 +237,7 @@ EndEvent
     variants['MMEChestArmorTrap'] = read('MMEChestArmorTrap')
     variants['MMEChestMilkTrap'] = read('MMEChestMilkTrap')
     variants['MMEDungeonChestConversion'] = read('MMEDungeonChestConversion')
+    variants['MME_MilkSuccubus'] = (ROOT / 'Source/MMECompatibilityOverrides/MME_MilkSuccubus.psc').read_text()
     for path in (ROOT / 'Source/OStimOnly').glob('*.psc'):
         variants[path.stem] = path.read_text()
     for name, source in variants.items():

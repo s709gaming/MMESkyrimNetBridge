@@ -101,6 +101,11 @@ Function Reach(Int percent) Global
     MagicEffect other = Game.GetFormFromFile(0x820,"MMESprayTest.esp") as MagicEffect
     If jet && hit
         hit.SetProjectile(jet)
+        MagicEffect performance = Game.GetFormFromFile(0x845,"MMESprayTest.esp") as MagicEffect
+        Projectile visual = Game.GetFormFromFile(0x846 + (percent - 50) / 25,"MMESprayTest.esp") as Projectile
+        If performance && visual
+            performance.SetProjectile(visual)
+        EndIf
         MagicEffect aid = Game.GetFormFromFile(0x823,"MMESprayTest.esp") as MagicEffect
         If aid
             aid.SetProjectile(jet)
@@ -165,7 +170,7 @@ String Function Setting(String name = "", Int amount = -1) Global
             String scope = "Shared"
             If i == 0 || (i >= 2 && i <= 7) || i == 17 || i == 20 || (i >= 33 && i <= 46)
                 scope = "Player"
-            ElseIf i == 18 || i == 19 || i >= 22
+            ElseIf i == 18 || i == 19 || (i >= 22 && i <= 58)
                 scope = "NPC"
             EndIf
             If i == 33 || i == 39 || i == 49
@@ -244,7 +249,7 @@ Function Sync() Global
         If StorageUtil.HasIntValue(p,"MMESpray.healDelay") && !StorageUtil.HasIntValue(p,"MMESpray.healVariation")
             StorageUtil.SetIntValue(p,"MMESpray.healVariation",0)
         EndIf
-        Int oldDelay = StorageUtil.GetIntValue(p,"MMESpray.cooldown",15)
+        Int oldDelay = StorageUtil.GetIntValue(p,"MMESpray.cooldown",10)
         If oldDelay < 5
             StorageUtil.SetIntValue(p,"MMESpray.cooldown",5)
         ElseIf oldDelay % 5 != 0

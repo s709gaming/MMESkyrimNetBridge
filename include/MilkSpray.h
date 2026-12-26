@@ -20,5 +20,6 @@ namespace MME::Spray
     float TakeSeconds(RE::StaticFunctionTag*);
     int Hands(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*);
     float Impact(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, bool);
+    int Fear(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool);
     bool Origin(RE::Actor*, RE::NiPoint3&);
 }

@@ -117,7 +117,7 @@ compatibility limitation. CBBE 3BA's MusSOSManagerSL binding failure likewise
 belongs to its SexLab-specific physics adapter, separate from its OStim adapter.
 Do not remove the whole ZaZ or physics plugin to hide those failures.
 
-The isolated MME_MilkSuccubus override caches the original player-cell reference
+Both installers use the same MME_MilkSuccubus fix. It caches the player-cell reference
 count, uses index < count and rejects missing references before HasLOS. Target,
 required quest and optional arousal prerequisites are checked. Original
 transformation events, actor selection and +25 arousal semantics are retained.

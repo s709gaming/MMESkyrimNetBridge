@@ -37,12 +37,12 @@ class Localization(unittest.TestCase):
   for label in ('Drink','Give Milk','Self Milk','Find a Patron'):
    self.assertIn(self.tr[label],self.tr[label+' unavailable'])
  def test_patron_offers_and_dialogue(self):
-  for label in ('Patrons Approach Me','Player Solicitation','Patron Approaches First','Playful Milk Show Chance',
+  for label in ('Approach Range','How far away patrons can notice and approach you. Set to 0 to stop approaches.','Patrons Approach Me','Player Solicitation','Patron Approaches First','Playful Milk Show Chance',
                 'Patrons Approach Me is on. Sheathe weapons and spells to receive offers. Click to stop.',
                 'Patrons Approach Me is off. Click to allow offers with weapons and spells sheathed.'):
    self.assertNotEqual(label,self.tr[label])
   script=(ROOT/'tools/patron-encounter-builder/PatronLines.cs').read_text(encoding='utf-8')
-  for pool in ('ManualLead','FeedAsk','FeedConfirm','ShowAsk','ShowConfirm','SexAsk','SexConfirm','Decline','DeclineReply','SplashAfter'):
+  for pool in re.findall(r'public static readonly string\[\] (\w+) = \[',script):
    lines=re.findall(r'"([^"]+)"',script.split('string[] '+pool+' = [',1)[1].split('];',1)[0])
    self.assertEqual(len(lines),5,pool)
    for line in lines:

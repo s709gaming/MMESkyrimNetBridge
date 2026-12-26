@@ -2,10 +2,11 @@
 import json
 import shutil
 import sys
+import zlib
 from pathlib import Path
-from struct import pack, pack_into
+from struct import pack, pack_into, unpack_from
 
-assets, out, motion = map(Path, sys.argv[1:])
+assets, out, motion, master = map(Path, sys.argv[1:])
 base = 0x1000800
 
 def sub(tag, data):
@@ -21,6 +22,29 @@ def rec(tag, idx, body):
 def group(tag, body):
     return pack('<4sI4sIII', b'GRUP', len(body)+24, tag.encode(), 0, 0, 0) + body
 
+def boss_bases():
+    # A spawned chief can lack the dungeon's Boss marker. Skyrim discards many
+    # editor IDs at load, so resolve the vanilla NPC IDs only at build time.
+    with master.open('rb') as file:
+        while header := file.read(24):
+            tag, size, label = unpack_from('<4sI4s',header)
+            if tag == b'GRUP' and label == b'NPC_':
+                group_end = file.tell() + size - 24
+                while file.tell() < group_end:
+                    tag, length, flags, form = unpack_from('<4sIII',file.read(24))
+                    if tag != b'NPC_':
+                        raise ValueError('Unexpected Skyrim NPC group')
+                    body = file.read(length)
+                    if flags & 0x40000:
+                        body = zlib.decompress(body[4:])
+                    if body.startswith(b'EDID'):
+                        name = body[6:].split(b'\0',1)[0].lower()
+                        if b'boss' in name or b'chief' in name:
+                            yield form
+                return
+            file.seek(size - 24 if tag == b'GRUP' else size, 1)
+    raise ValueError('Missing Skyrim NPC group')
+
 def effect(idx, name, flags):
     data = bytearray(152)
     ability = idx == 3
@@ -34,6 +58,8 @@ def effect(idx, name, flags):
     pack_into('<f', data, 60, 1)
     pack_into('<7I', data, 64, 1, 0xffffffff,
               0 if ability else base, 0, 0 if ability else 2, 0 if ability else 2, 0xffffffff)
+    if idx == 69:
+        pack_into('<I',data,72,base+72)
     if idx in (39,41):
         pack_into('<I',data,72,base+43)
         pack_into('<I',data,80,1)
@@ -64,7 +90,7 @@ from mage_package import packages
 from mage_alias import aliases
 orders = packages()
 mage_quest, mage_list = aliases([key for key, _ in orders])
-header = sub('HEDR',pack('<fII',1.7,58+len(orders),0x842))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,69+len(orders),0x84d))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -79,6 +105,19 @@ effects += rec('MGEF',37,sub('EDID','MMESprayStagger')+sub('DATA',stun)+sub('DNA
 impact = rec('SPEL',38,sub('EDID','MMESprayImpact')+sub('OBND',bytes(12))+
              sub('SPIT',pack('<9I',0,1,0,0,1,3,0,0,0))+
              sub('EFID',base+37)+sub('EFIT',pack('<fII',0.5,0,0)))
+# Direct, five-second Demoralize. Keep the two vanilla influence keywords
+# and Confidence actor value, with no second hit event or visual projectile.
+fear = bytearray(152)
+pack_into('<IfIII',fear,0,0x28913,0,0,21,0xffffffff)
+pack_into('<f',fear,28,1)
+pack_into('<f',fear,112,1)
+pack_into('<7I',fear,64,7,1,0,0,1,3,0xffffffff)
+effects += rec('MGEF',66,sub('EDID','MMESprayFear')+sub('FULL','Milk Panic')+
+               sub('KSIZ',2)+sub('KWDA',pack('<II',0x78098,0x424e0))+
+               sub('DATA',fear)+sub('DNAM',''))
+impact += rec('SPEL',67,sub('EDID','MMESprayPanic')+sub('OBND',bytes(12))+
+              sub('SPIT',pack('<9I',0,1,0,0,1,3,0,0,0))+
+              sub('EFID',base+66)+sub('EFIT',pack('<fII',100,0,5)))
 model = Path('MaMi/MaMi_MilkStreamProjectile_01.nif')
 from dual import twin_stream
 (out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)
@@ -91,17 +130,22 @@ for i, percent in enumerate(range(50,201,25)):
     proj = sub('EDID','MMESprayJet'+(str(percent) if idx else ''))+sub('OBND',bytes(12))+sub('MODL',str(path))
     proj += sub('DATA',pack('<Ifff8Iff4Iff fII',0x80200,0,1000,768*percent/100,*([0]*8),2,5,0,0,0,0,10,0,.3,0,0))
     jets += rec('PROJ',idx,proj+sub('NAM1','')+sub('VNAM',1))
+    # Keep the visible stream. The show already checks contact by ray, so
+    # confine the engine's hit volume to the emitter to avoid combat chatter.
+    visual = sub('EDID',f'MMEShowJet{percent}')+sub('OBND',bytes(12))+sub('MODL',str(path))
+    visual += sub('DATA',pack('<Ifff8Iff4IfffII',0x80200,0,1000,1,*([0]*8),.05,0,0,0,0,0,10,0,.3,0,0))
+    jets += rec('PROJ',70+i,visual+sub('NAM1','')+sub('VNAM',1))
 effects += effect(39,'Lance',0x1C10) + effect(41,'LanceAttack',0x1C10)
 lances = spell(40,'Milk Blast',[39]) + spell(42,'Milk Blast',[41])
-bolt = model.with_name('MMELance.nif')
-(out/'Meshes'/bolt).write_bytes(twin_stream(source,left=-3,spacing=6,burst=True))
-proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(bolt))
-# Skyrim.esm FireboltProjectile01 (00012E84) travels at 2500. Only the
-# gameplay ray is instant. The shared visual missile needs time to fly.
-proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,2*2500,6400,*([0]*8),.15,0,0,0,0,0,4,0,.25,0,0))
+blast = model.with_name('MMELance.nif')
+# Keep the paired Spray strips. Scale their speed to Blast range, then add 25%.
+(out/'Meshes'/blast).write_bytes(twin_stream(source,reach=6400/768*1.25))
+proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(blast))
+# A single one-second stream. The controller resolves one hitscan at release.
+proj += sub('DATA',pack('<HHfff8Iff4IfffII',0x200,8,0,1000,6400,*([0]*8),.05,0,0,0,0,0,10,1,1,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
-# Reuse the visual effect, with a distinct name so observers don't report a heal.
-show = spell(54,'Milk Show',[35])
+effects += effect(69,'Performance',0x1C10)
+show = spell(54,'Milk Show',[69])
 plugin = rec('TES4',-1,header)+group('KYWD',b''.join(rec('KYWD',i,sub('EDID','MMEMage'+name)) for i,name in enumerate(('Enemy','Close','Far'),51)))+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+show+impact+lances)+group('PROJ',jets)
 # Keep the eight user-supplied loops in the local test package only.
 # Skyrim's sound manager repeats the loop points until StopInstance.
@@ -126,7 +170,8 @@ style += sub('CSLR',pack('<f',.5)) + sub('CSFL',pack('<8f',*([.5]*8))) + sub('DA
 plugin += group('QUST',rec('QUST',64,mage_quest))
 plugin += group('PACK',b''.join(rec('PACK',key-base,body) for key, body in orders))
 plugin += group('CSTY',rec('CSTY',44,style))
-plugin += group('FLST',rec('FLST',65,mage_list))
+immune = sub('EDID','MMESprayBosses')+b''.join(sub('LNAM',form) for form in boss_bases())
+plugin += group('FLST',rec('FLST',65,mage_list)+rec('FLST',68,immune))
 (out/'MMESprayTest.esp').write_bytes(plugin)
 shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
 # Milk FX animates its skinned meshes in its DLL. Use only its installed
@@ -143,6 +188,8 @@ floor.mkdir(parents=True,exist_ok=True)
 (floor/'SprayFX.nif').write_bytes(patch)
 from squeeze import build_poses
 build_poses(out, motion)
+from elsie_poses import import_poses
+import_poses(master.parent, out)
 
 # Optional SkyrimNet context travels only with the local spray prototype.
 prompts = out/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions'

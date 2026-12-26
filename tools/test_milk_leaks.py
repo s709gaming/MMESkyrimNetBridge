@@ -451,8 +451,51 @@ Function Orgasm(Actor akActor, String _args)
         self.assertEqual(source.count('Confirmed(target, cause)'),1)
         self.assertIn('If choice != 3 && choice == Provider()',source)
         self.assertEqual(len(re.findall(r'MMELocalization.Text\("[^"]*\{actor\}',source)),5)
-        self.assertNotIn('IsInCombat(',source)
+        # Only SkyrimNet context depends on combat. Leak triggers and notices still work outside it.
+        before, fact = source.split('Function CombatFact(',1)
+        fact, after = fact.split('EndFunction',1)
+        self.assertNotIn('IsInCombat(', before + after)
+        self.assertIn('!target.IsInCombat()',fact)
+        self.assertNotIn('DirectNarration',fact)
+        self.assertIn('If cause == "stagger" || cause == "knockback"\n        CombatFact(target,cause)',after)
         self.assertNotIn('MilkSelf',source.split('Function BlockReason(')[1].split('EndFunction')[0])
+
+    def test_confirmed_combat_fact_cooldown(self):
+        source = read('Source/Scripts/MMEMilkLeakAPI.psc')
+        state, events = {}, []
+        config = NS(combat=False, now=10, session=1, result=0)
+        target = NS(IsInCombat=lambda:config.combat,GetDisplayName=lambda:'Lydia')
+        def register(*args):
+            events.append(args)
+            return config.result
+        def put(_, key, value): state[key]=value
+        def get(_, key, default=0): return state.get(key,default)
+        storage = NS(GetFloatValue=get,GetIntValue=get,SetFloatValue=put,SetIntValue=put,
+                     IntListAdd=lambda *_:0,IntListRemove=lambda *_:None)
+        ns = dict(false=False,StorageUtil=storage,MMEAlertsSkyrimNet=NS(IsAvailable=lambda:True),
+                  SkyrimNetApi=NS(RegisterShortLivedEvent=register),
+                  MMEExtensionsNative=NS(GetMovementSlapSession=lambda:config.session,MilkLeakTime=lambda:config.now),
+                  JsonUtil=NS(GetIntValue=lambda *_:1), MMELog=NS(MasterDiagnostic=lambda *_:None,Alarm=lambda *_:None))
+        exec(translate('CombatFact','target,cause',source).replace('+ target +','+ str(target) +').replace('+ result','+ str(result)'),ns)
+        send=ns['CombatFact']
+        send(target,'stagger')
+        self.assertEqual(events,[])
+        config.combat=True
+        send(target,'knockback')
+        self.assertIn('knocked back',events[0][2])
+        self.assertEqual(events[0][4:],(30000,target,None))
+        config.now=309.9
+        send(NS(IsInCombat=lambda:True),'stagger')
+        self.assertEqual(len(events),1)
+        config.now=310
+        send(target,'stagger')
+        self.assertIn('staggered',events[1][2])
+        config.session=2
+        config.result=-1
+        send(target,'stagger')
+        config.result=0
+        send(target,'stagger')
+        self.assertEqual(len(events),4)
 
     def test_cleanup_reclaims_only_owned_effects(self):
         service=read('Source/Scripts/MMEMilkLeakAPI.psc')

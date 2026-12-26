@@ -320,7 +320,7 @@ String Function Request(String settingKey, String operation, String value, Strin
         If StorageUtil.GetIntValue(None, failedSave, 0) != 0
             StorageUtil.UnsetIntValue(None, failedSave)
         EndIf
-        If field == "playerPatrons" || field == "playerPatronMinutes" || field == "enablePatronEncounters"
+        If field == "playerPatrons" || field == "playerPatronMinutes" || field == "playerPatronRange" || field == "enablePatronEncounters"
             menu.SendModEvent("MMEExt_PlayerPatronsChanged")
         ElseIf field == "workIncome"
             MMEActorManager workers = MMEActorManagerAPI.Get()
@@ -427,6 +427,8 @@ String Function SliderChoices(String field) Global
         Return "range|0|5|1|%"
     ElseIf field == "playerPatronMinutes"
         Return "range|1|15|1|min"
+    ElseIf field == "playerPatronRange"
+        Return "range|0|5000|200|units"
     ElseIf field == "workCooldown"
         Return "range|1|24|1|h"
     ElseIf field == "workEncounters"
@@ -521,8 +523,8 @@ String Function Page(String section) Global
         String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronDemandBonus~int_slider~50~High Demand Bonus|patronCrazeBonus~int_slider~50~Milk Craze Bonus"
         entries += "|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronMaleChance~int_slider~75~Male Patron Chance|patronInitiates~int_slider~50~Patron Approaches First|patronFeed~int_slider~50~Breastfeeding"
         entries += "|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex|patronSplash~int_slider~50~Playful Milk Show Chance|randomPatronPoses~switch~1~Random Patron Poses|playerPatrons~switch~0~Patrons Approach Me"
-        entries += "|playerPatronChance~int_slider~50~Approach Chance|playerPatronMinutes~int_slider~5~Approach Cooldown|playerPatronTowns~switch~1~Towns Only|workIncome~switch~1~Daily Milk Maid Earnings|workCooldown~int_slider~4~Encounter Cooldown"
-        entries += "|workEncounters~int_slider~2~Simultaneous Encounters"
+        entries += "|playerPatronChance~int_slider~50~Approach Chance|playerPatronMinutes~int_slider~5~Approach Cooldown|playerPatronRange~int_slider~2000~Approach Range|playerPatronTowns~switch~1~Towns Only|workIncome~switch~1~Daily Milk Maid Earnings"
+        entries += "|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
         Return entries
     EndIf
     Return "unknown_key"

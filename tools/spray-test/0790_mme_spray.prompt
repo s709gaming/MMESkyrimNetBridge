@@ -5,6 +5,8 @@
 {% set aid = false %}
 {% set is_cast = false %}
 {% set is_hit = false %}
+{% set show = false %}
+{% set fear = false %}
 {% set directed = false %}
 {% set outcome = 0 %}
 {% if triggeringEvent.type == "spell_cast" and existsIn(triggeringEvent, "data") %}
@@ -17,14 +19,18 @@
 {% set event_text = format_event(triggeringEvent, "recent_events") %}
 {% set lance = contains(event_text, " with Milk Blast (") %}
 {% set aid = contains(event_text, " with Milk Spray Aid (") %}
-{% set is_hit = isValidActor(triggeringEvent.targetActor) and (lance or contains(event_text, " with Milk Spray (") or aid) %}
+{% set show = contains(event_text, " with Milk Show (") %}
+{% set is_hit = isValidActor(triggeringEvent.targetActor) and (show or lance or contains(event_text, " with Milk Spray (") or aid) %}
 {% else if triggeringEvent.type == "direct_narration" and existsIn(triggeringEvent, "targetActor") and isValidActor(triggeringEvent.targetActor) %}
 {% set fact = format_event(triggeringEvent, "verbose") %}
 {% set lance = contains(fact, "A high-pressure burst of milk from ") and contains(fact, "'s breasts ") %}
 {% set aid = contains(fact, "A burst of breast milk from ") and (contains(fact, " heals ") or contains(fact, " brings ")) %}
+{% set fear = contains(fact, "Terrified by the breast milk, ") and contains(fact, " turned and fled.") %}
 {% set directed = lance or aid or (contains(fact, "Twin jets of milk from ") and contains(fact, "'s breasts ")) %}
 {% endif %}
-{% if (is_cast or is_hit or directed) and existsIn(triggeringEvent, "originatingActor") and isValidActor(triggeringEvent.originatingActor) %}
+{% if fear and existsIn(triggeringEvent, "originatingActor") and npc.UUID == triggeringEvent.originatingActor %}
+You’re running for your life from a squirt of breast milk. Shout one short, panicked line as you flee. Find a fresh way to express your terror each time. Make it funny, stay in character, and mention the milk.
+{% else if (is_cast or is_hit or directed) and existsIn(triggeringEvent, "originatingActor") and isValidActor(triggeringEvent.originatingActor) %}
 {% set source_id = triggeringEvent.originatingActor %}
 {% if directed or is_hit %}
 {% set subject = triggeringEvent.targetActor %}
@@ -32,7 +38,7 @@
 {% set subject = triggeringEvent.originatingActor %}
 {% set source_id = triggeringEvent.targetActor %}
 {# A queued reply can outlive the cast. Read its original outcome. #}
-{% if contains(fact, "during the paid Milk Show.") %}
+{% if contains(fact, "during the requested Milk Show.") %}
 {% set outcome = 6 %}
 {% else if contains(fact, "back from the brink of death.") %}
 {% set outcome = 5 %}
@@ -45,6 +51,11 @@
 {% else if contains(fact, "in a playful splash.") %}
 {% set outcome = 1 %}
 {% endif %}
+{% else if show %}
+{% set booking = papyrus_util("GetIntValue", source_id, "MMESpray.ShowTicket", 0) %}
+{% if booking > 0 and papyrus_util("GetIntValue", subject, "MMESpray.ShowAudience", 0) == booking %}
+{% set outcome = 6 %}
+{% endif %}
 {% else if not lance %}
 {% set spray = papyrus_util("GetIntValue", source_id, "MME.Spray.Active", 0) %}
 {% if spray > 0 and papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0) == spray %}
@@ -54,7 +65,7 @@
 {% endif %}
 {% set caster = get_name(source_id) %}
 {% set casting = npc.UUID == source_id %}
-{% set blocked = not directed and source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) > 0 %}
+{% set blocked = not directed and not show and source_id == player.UUID and papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0) > 0 %}
 {% if blocked %}
 {{ caster }} couldn't fire the milk spell. Nobody was hit.
 {% else if is_cast %}
@@ -69,7 +80,13 @@ A high-pressure burst of milk shoots from {{ caster }}'s breasts.
 {% set recipient = get_name(subject) %}
 {# Direct narration already supplied the fact. Ordinary hits need it here. #}
 {% if not directed %}
-{% if lance %}
+{% if outcome == 6 %}
+{{ recipient }} asked {{ caster }} for a Milk Show. {{ caster }} is playfully spraying {{ recipient }} with breast milk. These splashes are one friendly performance.
+{% else if show and booking > 0 %}
+A stray splash from {{ caster }}'s Milk Show reached {{ recipient }}.
+{% else if show %}
+{{ recipient }} caught a splash of breast milk during {{ caster }}'s playful Milk Show.
+{% else if lance %}
 A high-pressure burst of milk from {{ caster }}'s breasts hits {{ recipient }}.
 {% else if aid %}
 {% if outcome == 5 %}
@@ -106,7 +123,7 @@ Enjoy the absurdity of your own unconventional magic.
 React with amusement to the spectacle unfolding before you.
 {% else if npc.UUID == subject %}
 {% if outcome == 6 %}
-Give {{ caster }} a cheeky review of the Milk Show you paid to see.
+Give {{ caster }} a cheeky review of the Milk Show you asked for.
 {% else if outcome == 5 %}
 React to the delicious irony of what just saved your life.
 {% else if outcome == 3 and lance %}
@@ -122,6 +139,8 @@ Respond to {{ caster }} with good humor and a little mischief.
 {% else %}
 React to the surprise of getting sprayed by {{ caster }}.
 {% endif %}
+{% else if outcome == 6 %}
+Enjoy the absurd amount of audience participation in this Milk Show.
 {% else %}
 React with amusement to the spectacle unfolding before you.
 {% endif %}

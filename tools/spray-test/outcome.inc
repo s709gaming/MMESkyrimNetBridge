@@ -1,5 +1,5 @@
 ; Dispatch one targeted request or a short-lived scene fact, never both.
-Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak, Int kind = 0) Global
+Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak, Int kind = 0, String reaction = "") Global
     If !caster || !recipient || recipient.IsDead() || recipient.IsChild() || !IsAvailable() || !IsExtensionsEnabled() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) != 1
         Return
     EndIf
@@ -21,8 +21,16 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
         blast = " blast "
         heal = " heal "
     EndIf
-    If kind == 4
-        fact += " playfully splash " + whom + " during the paid Milk Show."
+    Int lifetime = 5000
+    If resultCode == 7
+        String spellName = "Milk Spray"
+        If kind == 1
+            spellName = "Milk Blast"
+        EndIf
+        fact = who + " hit " + whom + " with " + spellName + ". Terrified by the breast milk, " + whom + " turned and fled."
+    ElseIf kind == 4
+        fact += " playfully splash " + whom + " during the requested Milk Show. " + whom + " asked for this performance. Each splash is part of the same friendly act."
+        lifetime = 15000
     ElseIf resultCode == 5
         fact += " brings " + whom + " back from the brink of death."
     ElseIf resultCode == 2
@@ -36,12 +44,15 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     Else
         fact += hit + whom + "."
     EndIf
+    If reaction != ""
+        fact += " " + reaction
+    EndIf
     Int result
     ; SkyrimNet remembers narration as fact. Keep acting directions in the prompt.
-    If speak && resultCode >= 1 && resultCode <= 5 && recipient != Game.GetPlayer()
+    If speak && resultCode >= 1 && resultCode <= 7 && recipient != Game.GetPlayer()
         result = SkyrimNetApi.DirectNarration(fact, recipient, caster)
     Else
-        result = SkyrimNetApi.RegisterShortLivedEvent("mme_spray_" + recipient.GetFormID(), "mme_spray", fact, fact, 5000, caster, recipient)
+        result = SkyrimNetApi.RegisterShortLivedEvent("mme_spray_" + recipient.GetFormID(), "mme_spray", fact, fact, lifetime, caster, recipient)
     EndIf
-    MMELog.MasterDiagnostic("[Milk Spray] context actor=" + recipient + " kind=" + kind + " outcome=" + resultCode + " force=" + speak + " result=" + result)
+    MMELog.MasterDiagnostic("[Milk Spray] context actor=" + recipient + " kind=" + kind + " outcome=" + resultCode + " force=" + speak + " matched=" + (reaction != "") + " result=" + result)
 EndFunction

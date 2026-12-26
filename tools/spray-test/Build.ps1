@@ -20,7 +20,7 @@ foreach ($script in 'MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','M
     & "$game/Papyrus Compiler/PapyrusCompiler.exe" "$script.psc" "-f=$game/Data/Source/Scripts/TESV_Papyrus_Flags.flg" "-i=$paths" "-o=$out/Scripts"
     if ($LASTEXITCODE) { throw "Could not compile $script" }
 }
-& $python "$PSScriptRoot/build.py" $Assets $out $motion
+& $python "$PSScriptRoot/build.py" $Assets $out $motion "$game/Data/Skyrim.esm"
 if ($LASTEXITCODE) { throw 'Could not build test plugin' }
 
 # Include the same templates used to generate the compiled fallback.

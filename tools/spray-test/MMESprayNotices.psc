@@ -24,26 +24,37 @@ Int Function Pool(Int resultCode, Bool lance) Global
     ElseIf resultCode == 1 || resultCode == 3 || resultCode == 5
         Return resultCode
     EndIf
+    If resultCode == 6 || resultCode == 7
+        Return resultCode + 3
+    EndIf
     Return 0
 EndFunction
 
-Float Function Show(Actor caster, Actor recipient, Int resultCode, Bool lance, Int cooldown, Bool logging) Global
+Function Empty() Global
+    Int pick = StorageUtil.AdjustIntValue(None,"MME.Spray.EmptyNotice",Utility.RandomInt(1,4)) % 5
+    Debug.Notification(Template(11,pick))
+    MMELog.MasterDiagnostic("[Milk Magic] player empty HUD line=" + pick)
+EndFunction
+
+; Return only a displayed reaction so a suppressed notice never colors dialogue.
+String Function Show(Actor caster, Actor recipient, Int resultCode, Bool lance, Int cooldown, Bool logging, Int matchChance) Global
     Float now = Utility.GetCurrentRealTime()
     Float ready = StorageUtil.GetFloatValue(None,"MME.Spray.NextNotice")
-    If now < ready || !caster || !recipient
-        Return ready
+    If (now < ready && resultCode != 7) || !caster || !recipient
+        Return ""
     EndIf
     Int group = Pool(resultCode,lance)
     If !group
-        Return ready
+        Return ""
     EndIf
     ; Simultaneous hits compete for one message. Never queue a late one.
     Int session = MMEExtensionsNative.GetMovementSlapSession()
     If StorageUtil.IntListAdd(None,"MME.Spray.NoticeClaim",session,false) < 0
-        Return now + 0.5
+        Return ""
     EndIf
     ready = StorageUtil.GetFloatValue(None,"MME.Spray.NextNotice")
-    If now >= ready
+    String reaction
+    If now >= ready || resultCode == 7
         Int pick = Utility.RandomInt(0,4)
         If StorageUtil.GetIntValue(None,"MME.Spray.LastNotice",-1) == group * 5 + pick
             pick = (pick + Utility.RandomInt(1,4)) % 5
@@ -55,13 +66,16 @@ Float Function Show(Actor caster, Actor recipient, Int resultCode, Bool lance, I
             StorageUtil.SetFloatValue(None,"MME.Spray.NextNotice",ready)
             StorageUtil.SetIntValue(None,"MME.Spray.LastNotice",group * 5 + pick)
             Debug.Notification(notice)
+            If (group == 1 || group == 9 || group == 10) && matchChance > 0 && Utility.RandomInt(1,100) <= matchChance
+                reaction = Line(group,pick,caster.GetDisplayName(),recipient.GetDisplayName())
+            EndIf
             If logging
                 Debug.Trace("[Milk Magic] HUD pool=" + group + " line=" + pick + " caster=" + caster + " target=" + recipient + " next=" + ready)
             EndIf
         EndIf
     EndIf
     StorageUtil.IntListRemove(None,"MME.Spray.NoticeClaim",session)
-    Return ready
+    Return reaction
 EndFunction
 
 String Function Line(Int group, Int variant, String actorName, String otherName, Bool playerCaster = false, Bool playerRecipient = false) Global
@@ -81,6 +95,10 @@ String Function Line(Int group, Int variant, String actorName, String otherName,
     ; A long custom name should never cut off the result.
     If group == 8
         Return MMELocalization.Text("One bottle down. Both barrels reloaded!")
+    ElseIf group == 9
+        Return MMELocalization.Text("Milk Show in the splash zone!")
+    ElseIf group == 10
+        Return MMELocalization.Text("Fleeing in fear of milk!")
     ElseIf group == 5
         Return MMELocalization.Text("Milk Aid saved a life! What a pair of heroes!")
     ElseIf group == 2 || group == 6
@@ -158,6 +176,39 @@ String Function Template(Int group, Int variant) Global
             Return MMELocalization.Text("{caster} scored a direct hit! The Greybeards would be speechless.")
         EndIf
         Return MMELocalization.Text("{target} underestimated the range. And the cup size!")
+    ElseIf group == 9
+        If variant == 0
+            Return MMELocalization.Text("{target} got a very wet welcome to the Milk Show!")
+        ElseIf variant == 1
+            Return MMELocalization.Text("{target} found out why the front row comes with a towel!")
+        ElseIf variant == 2
+            Return MMELocalization.Text("{target} applauded the Milk Show with two very wet hands!")
+        ElseIf variant == 3
+            Return MMELocalization.Text("{target} asked for a show and got the splash seats!")
+        EndIf
+        Return MMELocalization.Text("{target} ordered a Milk Show and got the opening splash!")
+    ElseIf group == 10
+        If variant == 0
+            Return MMELocalization.Text("{target} fled in terror at the sight of those fearsome breasts!")
+        ElseIf variant == 1
+            Return MMELocalization.Text("{target} fled in terror! Those breasts are armed and lactating!")
+        ElseIf variant == 2
+            Return MMELocalization.Text("{target} fled in terror! Those jugs mean business!")
+        ElseIf variant == 3
+            Return MMELocalization.Text("{target} has seen what those breasts can do and wants no part of it!")
+        EndIf
+        Return MMELocalization.Text("{target} discovered a crippling fear of dairy products!")
+    ElseIf group == 11
+        If variant == 0
+            Return MMELocalization.Text("The girls are officially out of milk!")
+        ElseIf variant == 1
+            Return MMELocalization.Text("All squeeze and no milk!")
+        ElseIf variant == 2
+            Return MMELocalization.Text("Your milk supply has officially dried up!")
+        ElseIf variant == 3
+            Return MMELocalization.Text("The twins have fired their last drop of milk!")
+        EndIf
+        Return MMELocalization.Text("Out of milk! Please reload both jugs.")
     ElseIf group == 8
         If variant == 0
             Return MMELocalization.Text("{caster} downs a bottle. Both barrels are back in business!")

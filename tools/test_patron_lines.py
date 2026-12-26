@@ -52,7 +52,7 @@ requests = [
     ['FeedAsk', 'FeedReply', 'FeedConfirm'],
     ['ShowAsk', 'ShowReply', 'ShowConfirm'],
     ['SexAsk', 'SexReply', 'SexConfirm'],
-    ['SexAsk', 'FreeSexReply', 'SexConfirm'],
+    ['FreeSexAsk', 'FreeSexReply', 'SexConfirm'],
 ]
 
 def check_requests(path, pools):
@@ -82,11 +82,14 @@ def check_requests(path, pools):
     assert values(package, b'PKCU') == [pack('<III', 20, 0x3C1C4, 18)]
     assert values(package, b'PTDA') == [pack('<III', 0, 0x14, 0)]
     assert values(package, b'QNAM') == [local(0x800)]
+    assert values(package, b'PLDT') == [pack('<III', *loc) for loc in (
+        (0, 0x14, 500), (0, 0x14, 5000), (12, 0, 5000), (0, 0x14, 160)
+    )]
     assert values(package, b'PDTO')[0] == bytes(4) + local(0x901)
     assert values(local(0x900), b'DNAM') == [pack('<I', 2)]  # blocking
     assert values(local(0x900), b'SNAM') == [local(0x901)]
     topics = {group[0][1][b'TPIC']: group for group in groups(path, b'MMEPatronChoiceLine')}
-    assert len(topics) == 6 and sum(map(len, topics.values())) == 145
+    assert len(topics) == 7 and sum(map(len, topics.values())) == 175
     for key in topics:
         assert values(key, b'BNAM') == [local(0x900)]
         assert values(key, b'QNAM') == [local(0x800)]
@@ -101,28 +104,31 @@ def check_requests(path, pools):
             assert bool(info[b'ENAM'][0] & 1) == (decision != 0)
             assert bool(info[b'ENAM'][0] & 128) == (decision == 0)
     for service, (ask, reply, confirm) in enumerate(requests):
-        for yes in range(6):
-            for no in range(6):
-                state = {0xE01:yes, 0xE02:no, 0xF90:service}
-                valid = bool(yes and no)
-                assert matches(values(package, b'CTDA'), state, 2) == valid
-                assert not matches(values(package, b'CTDA'), state, 1)
-                assert not selected(local(0x901), state, 1)
-                greeting = selected(local(0x901), state)
-                if not valid:
-                    assert not greeting
-                    continue
-                lines(greeting, 0, ask)
-                links, = {tuple(values(form, b'TCLT')) for form, _ in greeting}
-                accept, decline = links
-                assert all(i[b'TWAT'] == decline for _, i in greeting)
-                for decision, topic, prompts, variant, responses in (
-                    (1, accept, reply, yes, confirm), (2, decline, 'Decline', no, 'DeclineReply')
-                ):
-                    chosen = selected(topic, state)
-                    lines(chosen, decision, responses)
-                    assert {i[b'RNAM'] for _, i in chosen} == {pools[prompts][variant-1]}
-                    assert not selected(topic, state, 1)
+        for price in (0,1,2):
+            if service == 1:
+                ask, reply, confirm = requests[service] if price else ('FreeShowAsk', 'FreeShowReply', 'FreeShowConfirm')
+            for yes in range(6):
+                for no in range(6):
+                    state = {0xE01:yes, 0xE02:no, 0xF90:service, 0xF80:price}
+                    valid = bool(yes and no)
+                    assert matches(values(package, b'CTDA'), state, 2) == valid
+                    assert not matches(values(package, b'CTDA'), state, 1)
+                    assert not selected(local(0x901), state, 1)
+                    greeting = selected(local(0x901), state)
+                    if not valid:
+                        assert not greeting
+                        continue
+                    lines(greeting, 0, ask)
+                    links, = {tuple(values(form, b'TCLT')) for form, _ in greeting}
+                    accept, decline = links
+                    assert all(i[b'TWAT'] == decline for _, i in greeting)
+                    for decision, topic, prompts, variant, responses in (
+                        (1, accept, reply, yes, confirm), (2, decline, 'Decline', no, 'DeclineReply')
+                    ):
+                        chosen = selected(topic, state)
+                        lines(chosen, decision, responses)
+                        assert {i[b'RNAM'] for _, i in chosen} == {pools[prompts][variant-1]}
+                        assert not selected(topic, state, 1)
 
 def check(root):
     # Compare the shipped lines to their authored pools independently of the builder's routing.
@@ -133,8 +139,12 @@ def check(root):
         ['Opening', 'FeedRequest', 'FeedReply', 'FeedAfter', 'FeedClose'],
         ['Opening', 'ShowRequest', 'ShowReply', 'ShowAfter', 'ShowClose'],
         ['Opening', 'SexRequest', 'SexReply', 'SexAfter', 'SexClose'],
-        ['Opening', 'SexRequest', 'FreeSexReply', 'SexAfter', 'FreeSexClose'],
+        ['Opening', 'FreeSexRequest', 'FreeSexReply', 'SexAfter', 'FreeSexClose'],
     ]
+    for pool, lines in pools.items():
+        if pool.startswith('Free'):
+            assert not any(re.search(rb'\b(?:septims?|coin|paid|purchase|pay|tips?|charge|purse|cost extra)\b', line, re.I) for line in lines), pool
+        assert not any(re.search(rb'\b(?:agricultural|academic|research|arts|endurance)\b', line, re.I) for line in lines), pool
     manual, = groups(root/'MMEAlert.esp', b'Fragment_OfferEnd')
     assert len(manual) == 10
     for price in (1, 2):
@@ -148,7 +158,7 @@ def check(root):
     path = root/'MME Extensions - Patron Encounters.esp'
     check_requests(path, pools)
     topics = groups(path, b'SpokenLine')
-    assert len(topics) == 32 and sum(map(len, topics)) == 660
+    assert len(topics) == 32 and sum(map(len, topics)) == 820
     seen = set()
     for topic in topics:
         slot = int.from_bytes(topic[0][2][0][12:15], 'little') % 16
@@ -169,9 +179,14 @@ def check(root):
                 chosen = [i[b'NAM1'] for _, i, rules in topic if matches(rules, values)]
                 assert len(chosen) == len(set(chosen)) == 5, (slot, turn, kind, price, chosen)
                 if patron_first:
-                    assert chosen == pools[requests[kind][turn]]
+                    expected = requests[kind][turn]
+                    if kind == 1 and price == 0:
+                        expected = 'Free' + expected
+                    assert chosen == pools[expected]
                     continue
                 expected = routes[kind][turn] if kind < 4 else ['SplashAfter', 'ShowClose'][turn-3]
+                if price == 0 and kind in (1,4) and turn >= 2:
+                    expected = 'Free' + expected
                 if turn == 0 and price == 1:
                     expected = 'PaidOpening'
                 if turn == 4 and kind == 0 and price:
@@ -185,7 +200,7 @@ def check(root):
                     assert all(b'cost extra' not in line and b'charge' not in line for line in chosen)
     assert seen == {(slot, turn, reverse) for slot in range(4) for reverse in (False, True)
                     for turn in range(3 if reverse else 5)}
-    print('PASS: 100 ForceGreet choice combinations, 44 inactive combinations, four pairs, 408 scene selections, 660 subtitle bindings')
+    print('PASS: 300 ForceGreet choice combinations, 132 inactive combinations, four pairs, 408 scene selections, 820 subtitle bindings')
 
 if __name__ == '__main__':
     check(Path(sys.argv[1]) if len(sys.argv)>1 else ROOT)

@@ -44,7 +44,7 @@ def render(speaker, kind, source, target, data, mode=None, template=cue):
     body = preview('render-template-preview',
                    dict(actorUUID=speaker['uuid'], content=prefix + template))['renderedContent'].strip()
     assert not any(w in body for w in ('Milk Lance', 'Milk Blast', 'scald', 'burn', 'hot milk', "'s breast hits")), body
-    if body:
+    if body and 'one short, panicked line' not in body:
         assert body.count(tone) == 1, body
     rendered += 1
     return body
@@ -130,13 +130,27 @@ for actor, expected in [(player, 'failed cast'), (second, watch_line)]:
     text = render(actor, 'spell_cast', player, second, dict(spell_editor_id='MMESpraySpell4'), template=blocked)
     assert expected in text and 'Nobody was hit.' in text and second['name'] not in text, text
 # A paid show uses a harmless channel. Only its confirmed splash gets a reply.
-paid = dict(narration=f"Twin jets of milk from {first['name']}'s breasts playfully splash {second['name']} during the paid Milk Show.")
+paid = dict(narration=f"Twin jets of milk from {first['name']}'s breasts playfully splash {second['name']} during the requested Milk Show.")
 for actor, role in [(first,'Tease your freshly splashed customer'),
-                    (second,f"Give {first['name']} a cheeky review"), (player,watch_line)]:
+                    (second,f"Give {first['name']} a cheeky review"), (player,'audience participation')]:
     text = render(actor, 'direct_narration', second, first, paid)
     check_role(text,role)
     assert 'medicine' not in text and 'heals' not in text
 assert not render(second,'spell_cast',first,second,dict(spell_editor_id='MMESpraySpell54'))
+show_hit = dict(hit, weapon_id=weapon+50)
+booked = cue.replace('papyrus_util("GetIntValue", source_id, "MMESpray.ShowTicket", 0)', '12').replace('papyrus_util("GetIntValue", subject, "MMESpray.ShowAudience", 0)', '12')
+for actor, role in [(first,'Tease your freshly splashed customer'), (second,'cheeky review'), (player,'audience participation')]:
+    text = render(actor,'hit',first,second,show_hit,template=booked)
+    assert 'one friendly performance' in text and role in text, text
+miss = render(player,'hit',first,second,show_hit,template=booked.replace('12 == booking', '13 == booking'))
+assert 'stray splash' in miss and 'asked' not in miss, miss
+late = render(second,'hit',first,second,show_hit,template=booked.replace('set booking = 12', 'set booking = 0'))
+assert 'playful Milk Show' in late and 'stray' not in late and 'asked' not in late, late
+for spell in ['Milk Spray','Milk Blast']:
+    panic = dict(narration=f"{first['name']} hit {second['name']} with {spell}. Terrified by the breast milk, {second['name']} turned and fled.")
+    for actor in (first,second,player):
+        text=render(actor,'direct_narration',second,first,panic)
+        assert bool(text) == (actor == second) and (not text or 'one short, panicked line' in text), text
 # A new blocked press cannot cancel an older queued reply.
 queued = dict(narration=f"Twin jets of milk from {player['name']}'s breasts blast {first['name']}.")
 text = render(first, 'direct_narration', first, player, queued, template=blocked)

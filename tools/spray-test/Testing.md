@@ -12,6 +12,23 @@ clip. Check permissions for all borrowed assets before public packaging.
 The fullness installer option and the old XPMSSE animation archive are unnecessary.
 Install only the output folder under build/spray. Do not distribute borrowed assets.
 
+## Private Elsie poses
+
+The local build includes the animation set from Chajapa’s Elsie LaVache 3.4 SE
+when its FNIS list is present in the game Data folder. For MO2-only files set
+`MME_ELSIE_ROOT` to the source mod folder containing Meshes. Set it to `off`
+and use a clean output to leave the poses out. The release build excludes these
+assets. Redistribution permission has not been verified.
+
+The import keeps the FNIS list, behavior, 19 solo loops and two redress clips
+referenced by that list. Patron scenes use 14 of those loops. The preview also
+uses the other five. No Elsie plugin, scripts, quests or textures are included.
+Use an existing matching behavior output or run the normal behavior generator
+after installation. Verify the pose preview and a patron greeting with Elsie's
+plugin disabled and the private test mod winning the animation files.
+
+## Installation
+
 Use a clean output and replace the test mod in MO2 when upgrading. Merging
 leaves old overrides under DynamicAnimationReplacer. The new set belongs under
 OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
@@ -123,9 +140,10 @@ MMESprayTests.Regression after setting different costs for each column.
 - With diagnostics on, compare `[Milk Magic] room seconds` at the same
   actor count. Separate roster refreshes from ordinary scans.
 - Check Papyrus for `[Milk Magic] combat cast` and `combat ended`. With master
-  logging on, check MMEExtensions.log for `[Silly]` and `[Milk Lance] flight`.
-  Aim down a long corridor. The paired visual travels at twice Firebolt speed
-  and the original aim check resolves the hit once.
+  logging on, check MMEExtensions.log for `[Silly]` and `[Milk Blast]`.
+  Aim down a long corridor. Both streams should follow the caster for one
+  second, with the first obstacle resolving the hit once. Check both a player
+  hand cast and a directed NPC cast. Repeat with diagnostic logging off.
 
 ## NPC casting
 

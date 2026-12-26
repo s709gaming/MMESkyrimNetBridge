@@ -53,6 +53,8 @@ Float[] reactAt
 Float[] staggerAt
 Int[] casts
 Int generation
+Bool fearChecked
+Actor fleeing
 Keyword person
 Bool logging
 Int turn
@@ -680,9 +682,21 @@ Bool Function StartStream(Actor target, Bool heal, Bool asked, Bool splash = fal
     Float now = MMEExtensionsNative.MilkLeakTime()
     Float reach = options[1] * 7.68
     If performance
-        If showTicket != performance || !ReadyForShow(target)
-            MMELog.MasterDiagnostic("[Milk Show] pair no longer ready actor=" + owner + " patron=" + target)
+        If showTicket != performance
             Return false
+        EndIf
+        ; A pose can still be releasing when the last line finishes. Retry before taking the hands.
+        If !ReadyForShow(target)
+            If Game.GetPlayer().IsInCombat() || MMEPatronOptions.SplashState(owner,target,performance) != 0
+                Return false
+            EndIf
+            Utility.Wait(0.2)
+            If showTicket != performance || !ReadyForShow(target) || MMEPatronOptions.SplashState(owner,target,performance) != 0
+                If MMELog.IsDiagnosticEnabled()
+                    Debug.Trace("[Milk Show] handoff stopped ticket=" + performance + " pair=" + MMEExtensionsNative.PatronPairFacts(owner,target) + " distance=" + owner.GetDistance(target) + " talking=" + (owner.IsInDialogueWithPlayer() || target.IsInDialogueWithPlayer()) + " locks=" + MMEAnimationSafety.GetOwner(owner) + "/" + MMEAnimationSafety.GetOwner(target))
+                EndIf
+                Return false
+            EndIf
         EndIf
     ElseIf heal
         If (!sillyFight && (now < nextHeal || !MMESprayRoster.CanHeal(owner))) || (support && !MMESprayRoster.CanHeal(owner)) || !MMESprayAssist.Wounded(owner,target,reach)
@@ -1194,7 +1208,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 59 || version != revision
+    If !options || options.Length != 61 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -1540,6 +1554,8 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         xpLeft = options[17] * 0.01
     EndIf
     generation += 1
+    fearChecked = false
+    fleeing = None
     If Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet", "enabled", 1) == 1
         turn = StorageUtil.AdjustIntValue(None, "MME.Spray.Serial", 1)
         StorageUtil.SetIntValue(owner, "MME.Spray.Active", turn)
@@ -1698,6 +1714,8 @@ Function BeginShow(Int ticket)
         changing = false
         Return
     EndIf
+    ; Hit prompts can precede the first ray check. Identify only the reserved customer.
+    StorageUtil.SetIntValue(aim,"MMESpray.ShowAudience",ticket)
     If !LaunchDirected(castSession,false) || !PO3_SKSEFunctions.IsCasting(owner,channel)
         If MMELog.IsDiagnosticEnabled()
             Debug.Trace("[Milk Show] cast failed actor=" + owner + " pose=IdleStaticPoseBStart hold=" + DirectedHold() + " ready=" + ReadyForShow(aim))
@@ -1751,6 +1769,14 @@ Function UpdateShow()
     EndIf
     If !confirmedSplash
         confirmedSplash = MMESprayAssist.Probe(owner,patron,options[1]*7.68,logging) == patron
+        If confirmedSplash && active && showTicket == ticket
+            Float now = Utility.GetCurrentRealTime()
+            String reaction = Notice(patron,6,false,now)
+            If Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) == 1
+                Bool speak = options[15] && now >= narrateAt && ClaimVoice(now)
+                MMEAlertsSkyrimNet.SprayOutcome(owner,patron,6,speak,4,reaction)
+            EndIf
+        EndIf
     EndIf
     If !active || showTicket != ticket
         Return
@@ -1790,11 +1816,7 @@ Function FinishShow(Bool complete, Float stoppedAt)
     If complete && confirmedSplash && MMEExtensionsAPI.IsMilkMaid(owner) && MME_Storage.getMilkCurrent(owner) >= 1.0
         MME_Storage.changeMilkCurrent(owner,-1.0,false)
         result = 2
-        If Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) == 1
-            Float now = Utility.GetCurrentRealTime()
-            Bool speak = options[15] && now >= narrateAt && ClaimVoice(now)
-            MMEAlertsSkyrimNet.SprayOutcome(owner,patron,1,speak,4)
-        EndIf
+        CheckEmpty()
     EndIf
     MMELog.MasterDiagnostic("[Milk Show] end actor=" + owner + " patron=" + patron + " ticket=" + ticket + " result=" + result + " seconds=" + duration + " cleanup=" + (MMEExtensionsNative.MilkLeakTime() - stoppedAt))
     If MMEPatronOptions.SplashState(owner,patron,ticket) == 1
@@ -1868,6 +1890,9 @@ Function Spend(Float seconds, Bool finished = false)
             EndIf
             If charge > 0
                 MME_Storage.changeMilkCurrent(owner,-charge,false)
+                If empty
+                    CheckEmpty()
+                EndIf
             EndIf
         EndIf
     ElseIf milkCost > 0
@@ -2214,6 +2239,33 @@ Function StopFlow(Bool allowAid = false, Bool showDone = false)
 EndFunction
 
 ; Keep cooldowns across bursts, but never bill a target for time between casts.
+Function CheckEmpty()
+    If options[12] && owner == Game.GetPlayer() && MME_Storage.getMilkCurrent(owner) <= 0
+        MMESprayNotices.Empty()
+    EndIf
+EndFunction
+
+; One native roll on the first damaging hit. Only a queued effect needs confirmation.
+Bool Function TryFear(Actor target)
+    Int serial = StorageUtil.AdjustIntValue(owner,"MME.Spray.FearSerial",1)
+    Int session = castSession
+    Int chance = options[59]
+    Int result = MMEExtensionsNative.SprayFear(owner,target,serial,chance,logging)
+    Int attempts = 0
+    While result == -1 && attempts < 10
+        Utility.Wait(0.05)
+        If session != MMEExtensionsNative.GetMovementSlapSession()
+            Return false
+        EndIf
+        result = MMEExtensionsNative.SprayFear(owner,target,serial,chance,logging)
+        attempts += 1
+    EndWhile
+    If logging
+        Debug.Trace("[Milk Magic] fear actor=" + owner + " target=" + target + " serial=" + serial + " chance=" + chance + " result=" + result + " waits=" + attempts)
+    EndIf
+    Return result == 1
+EndFunction
+
 Function Hit(Actor target, Float delta)
     If mending || !active || !target || (aim && aim != target) || target.IsDead() || target.IsChild()
         Return
@@ -2256,8 +2308,9 @@ Function Hit(Actor target, Float delta)
         retryAt[slot] = now + 2.0
     EndIf
     If playful
-        If report
-            Publish(target,ticket,1,now)
+        String splashLine = Notice(target,1,false,now)
+        If report || (ticket && splashLine != "")
+            Publish(target,ticket,1,now,splashLine)
         EndIf
         React(target,slot,now)
         Return
@@ -2273,7 +2326,7 @@ Function Hit(Actor target, Float delta)
         Bool impact = options[20] && (initial || now >= staggerAt[slot])
         Bool showDamage = notify && now >= noticeAt
         Float prior
-        If impact || xpLeft > 0 || report || showDamage || (logging && initial)
+        If (!fearChecked && options[59]) || impact || xpLeft > 0 || report || showDamage || (logging && initial)
             prior = target.GetActorValue("Health")
         EndIf
         target.DamageActorValue("Health", power * delta)
@@ -2282,13 +2335,23 @@ Function Hit(Actor target, Float delta)
             If logging && initial
                 Debug.Trace("[Milk Spray] damage target=" + target + " health lost=" + lost)
             EndIf
-            If lost > 0 && impact
+            If lost > 0 && !fearChecked && options[59]
+                fearChecked = true
+                If TryFear(target)
+                    fleeing = target
+                    String panic = Notice(target,7,false,now)
+                    If ticket
+                        Publish(target,ticket,7,now,panic)
+                    EndIf
+                EndIf
+            EndIf
+            If lost > 0 && impact && target != fleeing
                 staggerAt[slot] = now + MMEExtensionsNative.SprayImpact(owner,target,options[21],logging)
             EndIf
             If lost > 0 && xpLeft > 0
                 Credit(false,now,delta)
             EndIf
-            If lost > 0
+            If lost > 0 && target != fleeing
                 If showDamage
                     Notice(target,3,false,now)
                 EndIf
@@ -2339,13 +2402,17 @@ Function Hit(Actor target, Float delta)
             Credit(true,now,delta)
         EndIf
     EndIf
-    If report
+    String friendlyLine
+    If !combat && change <= regen && notify && now >= noticeAt && !assisting && now >= retryAt[slot] && (report || (!owner.IsInCombat() && !target.IsInCombat() && target.HasKeyword(person)))
+        friendlyLine = Notice(target,1,false,now)
+    EndIf
+    If report || (ticket && friendlyLine != "")
         Int outcome = MMESpraySettings.Outcome(change, regen, combat)
         If !combat && change > regen && healPower > 0
             outcome = 4
         EndIf
         If outcome || initial
-            Publish(target, ticket, outcome, now)
+            Publish(target, ticket, outcome, now, friendlyLine)
         Else
             retryAt[slot] = now + 0.5
         EndIf
@@ -2362,7 +2429,6 @@ Function Hit(Actor target, Float delta)
 EndFunction
 
 Function React(Actor target, Int slot, Float now)
-    Notice(target,1,false,now)
     If now >= reactAt[slot]
         reactAt[slot] = now + reactionPeriod
         If flinch && target.GetSitState() == 0 && target.GetSleepState() == 0 && !target.IsInKillMove()
@@ -2382,10 +2448,13 @@ Function React(Actor target, Int slot, Float now)
     EndIf
 EndFunction
 
-Function Notice(Actor target, Int resultCode, Bool lance, Float now)
-    If resultCode && options[12] && now >= noticeAt
-        noticeAt = MMESprayNotices.Show(owner,target,resultCode,lance,options[13],logging)
+String Function Notice(Actor target, Int resultCode, Bool lance, Float now)
+    If resultCode && options[12] && (now >= noticeAt || resultCode == 7)
+        String reaction = MMESprayNotices.Show(owner,target,resultCode,lance,options[13],logging,options[60])
+        noticeAt = StorageUtil.GetFloatValue(None,"MME.Spray.NextNotice")
+        Return reaction
     EndIf
+    Return ""
 EndFunction
 
 Bool Function ClaimVoice(Float now)
@@ -2405,7 +2474,7 @@ Bool Function ClaimVoice(Float now)
     Return claimed
 EndFunction
 
-Function Publish(Actor target, Int ticket, Int resultCode, Float now)
+Function Publish(Actor target, Int ticket, Int resultCode, Float now, String reaction = "")
     If !active || !ticket || ticket != turn || target.IsDead()
         Return
     EndIf
@@ -2425,7 +2494,7 @@ Function Publish(Actor target, Int ticket, Int resultCode, Float now)
     If mending
         kind = 3
     EndIf
-    MMEAlertsSkyrimNet.SprayOutcome(owner, target, resultCode, speak, kind)
+    MMEAlertsSkyrimNet.SprayOutcome(owner, target, resultCode, speak, kind, reaction)
     If trace
         Float returned = Utility.GetCurrentRealTime()
         Debug.Trace("[Milk Spray] outcome=" + resultCode + " cast=" + ticket + " force=" + speak + " at=" + now + " ready=" + (ready - started) + " contact=" + (now - started) + " submit=" + (submitted - started) + " bridge=" + (returned - submitted))
@@ -2594,6 +2663,9 @@ Bool Function FireLance(Actor enemy = None)
     EndIf
     If cost > 0
         MME_Storage.changeMilkCurrent(owner,-cost,false)
+        If playerCast
+            CheckEmpty()
+        EndIf
     EndIf
     If playerCast
         StorageUtil.UnsetIntValue(None,"MME.Spray.Blocked")
@@ -2655,7 +2727,9 @@ Function LanceHit(Actor target)
         target.DamageActorValue("Health",damage)
         If target.GetActorValue("Health") < before
             resultCode = 3
-            If options[20]
+            If options[59] && TryFear(target)
+                resultCode = 7
+            ElseIf options[20]
                 MMEExtensionsNative.SprayImpact(owner,target,options[21],logging)
             EndIf
         EndIf
@@ -2683,11 +2757,11 @@ Function LanceHit(Actor target)
     Else
         Return
     EndIf
-    Notice(target,resultCode,true,now)
+    String reaction = Notice(target,resultCode,true,now)
     MMELog.MasterDiagnostic("[Milk Lance] caster=" + owner + " target=" + target + " result=" + resultCode + " delay=" + (now - shotAt))
     If target.HasKeyword(person) && Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1)
         Bool speak = resultCode && options[15] && target != Game.GetPlayer() && ClaimVoice(now)
-        MMEAlertsSkyrimNet.SprayOutcome(owner,target,resultCode,speak,1)
+        MMEAlertsSkyrimNet.SprayOutcome(owner,target,resultCode,speak,1,reaction)
     EndIf
 EndFunction
 

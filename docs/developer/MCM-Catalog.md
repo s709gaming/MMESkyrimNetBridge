@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 354 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 355 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -354,6 +354,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Patrons Approach Me<br>`prostitution.playerPatrons` | Accept or decline offers as a Milk Maid. Sheathe weapons and spells first. Meet Minimum Milk Fullness and enable Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask. | Off | Off / On | Shared |
 | Approach Chance<br>`prostitution.playerPatronChance` | Chance a nearby patron approaches you each time the cooldown ends. | 50 | 0–100 %, step 5 | Shared |
 | Approach Cooldown<br>`prostitution.playerPatronMinutes` | Minutes of play between attempts. Waiting and fast travel won't hurry things along. | 5 | 1–15 min, step 1 | Shared |
+| Approach Range<br>`prostitution.playerPatronRange` | How far away patrons can notice and approach you. Set to 0 to stop approaches. | 2000 | 0–5000 units, step 200 | Shared |
 | Towns Only<br>`prostitution.playerPatronTowns` | Only allow approaches in towns and cities, including shops, inns and palaces. | On | Off / On | Shared |
 | Daily Milk Maid Earnings<br>`prostitution.workIncome` | At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold. | On | Off / On | Shared |
 | Encounter Cooldown<br>`prostitution.workCooldown` | Game hours between groups of encounters. All working Milk Maids share this cooldown. | 4 | 1–24 h, step 1 | Shared |

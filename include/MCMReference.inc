@@ -294,6 +294,7 @@
 {"prostitution", "prostitution.playerPatrons", "Patrons Approach Me", "Accept or decline offers as a Milk Maid. Sheathe weapons and spells first. Meet Minimum Milk Fullness and enable Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask.", ""},
 {"prostitution", "prostitution.playerPatronChance", "Approach Chance", "Chance a nearby patron approaches you each time the cooldown ends.", ""},
 {"prostitution", "prostitution.playerPatronMinutes", "Approach Cooldown", "Minutes of play between attempts. Waiting and fast travel won't hurry things along.", ""},
+{"prostitution", "prostitution.playerPatronRange", "Approach Range", "How far away patrons can notice and approach you. Set to 0 to stop approaches.", ""},
 {"prostitution", "prostitution.playerPatronTowns", "Towns Only", "Only allow approaches in towns and cities, including shops, inns and palaces.", ""},
 {"prostitution", "prostitution.workIncome", "Daily Milk Maid Earnings", "At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold.", ""},
 {"prostitution", "prostitution.workCooldown", "Encounter Cooldown", "Game hours between groups of encounters. All working Milk Maids share this cooldown.", ""},

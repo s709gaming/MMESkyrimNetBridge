@@ -12,8 +12,10 @@ static class PatronApproaches
         [FeedAsk, FeedReply, FeedConfirm],
         [ShowAsk, ShowReply, ShowConfirm],
         [SexAsk, SexReply, SexConfirm],
-        [SexAsk, FreeSexReply, SexConfirm],
+        [FreeSexAsk, FreeSexReply, SexConfirm],
     ];
+
+    static readonly string[][] FreeShow = [FreeShowAsk, FreeShowReply, FreeShowConfirm];
 
     public static void AddPair(SkyrimMod mod, int slot, string suffix)
     {
@@ -58,6 +60,14 @@ static class PatronApproaches
                 info.Responses.Single().SpeakerIdleAnimation.Clear();
                 info.Responses.Single().Flags |= DialogResponse.Flag.UseEmotionAnimation;
                 Require(info, Key(0xF90), service);
+                if (service == 1)
+                {
+                    uint free = (uint)(0xAE0 + slot * 0x100 + turn * 5);
+                    var alternate = info.Duplicate(new FormKey(mod.ModKey, free++));
+                    Require(alternate, Key(0xF80), 0);
+                    Expand(mod, topic, alternate, FreeShow[turn], ref free, true);
+                    Require(info, Key(0xF80), 1, CompareOperator.GreaterThanOrEqualTo);
+                }
                 Expand(mod, topic, info, Requests[service][turn], ref next, true);
             }
         }
@@ -139,19 +149,24 @@ static class PatronApproaches
         branch.StartingTopic.SetTo(greeting.FormKey);
         mod.DialogBranches.Add(branch);
         var decline = Choice("Decline", false, Decline, DeclineReply);
-        for (int service = 0; service < Requests.Length; service++)
+        void Offer(int service, string[][] lines)
         {
-            var lines = Requests[service];
-            var accept = Choice("Accept" + service, true, lines[1], lines[2]);
+            bool free = lines == FreeShow;
+            var accept = Choice(free ? "AcceptFreeShow" : "Accept" + service, true, lines[1], lines[2]);
             var info = Reply(0);
             info.Conditions.Add(Enabled(yes));
             info.Conditions.Add(Enabled(no));
             Require(info, Key(0xF90), service);
+            if (service == 1)
+                Require(info, Key(0xF80), free ? 0 : 1, free ? CompareOperator.EqualTo : CompareOperator.GreaterThanOrEqualTo);
             info.LinkTo.Add(accept.FormKey);
             info.LinkTo.Add(decline.FormKey);
             info.WalkAwayTopic.SetTo(decline.FormKey);
             Expand(mod, greeting, info, lines[0], ref next, false);
         }
+        for (int service = 0; service < Requests.Length; service++)
+            Offer(service, Requests[service]);
+        Offer(1, FreeShow);
         AddForceGreet(mod, Key(0xE00), greeting, yes, no);
     }
 
@@ -184,7 +199,7 @@ static class PatronApproaches
         }
         package.Data[8] = AtPlayer(500);
         package.Data[62] = new PackageDataLocation { Location = new LocationTargetRadius {
-            Target = new LocationFallback { Type = LocationTargetRadius.LocationType.NearSelf }, Radius = 2000
+            Target = new LocationFallback { Type = LocationTargetRadius.LocationType.NearSelf }, Radius = 5000
         } };
         package.Data[75] = AtPlayer(160);
         package.Data[79] = new PackageDataBool();

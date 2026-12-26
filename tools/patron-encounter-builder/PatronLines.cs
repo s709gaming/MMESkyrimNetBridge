@@ -22,40 +22,40 @@ static class PatronLines
     ];
 
     public static readonly string[] FeedConfirm = [
-        "Splendid! I'll try to come up for air before the room goes dark!",
-        "Lovely! I've been practicing holding my breath for just such an occasion!",
-        "By the Nine! I knew I was right to skip breakfast!",
-        "Excellent! If I start to drown, give me another minute!",
-        "What a relief! I've been licking my lips since I saw you!",
+        "Splendid! I've been looking forward to drinking straight from the source!",
+        "Lovely! Two jugs of fresh milk and nowhere else I'd rather be!",
+        "By the Nine! I've never been so happy to be thirsty!",
+        "Excellent! If I start drowning in milk, give me another minute!",
+        "What a relief! I've been eyeing those milk jugs since you walked in!",
     ];
 
     public static readonly string[] ShowAsk = [
-        "Could I watch you milk those beauties? I'm a very visual learner!",
+        "Could I watch you milk those magnificent jugs? I'll pay for a front-row seat!",
         "Do those two put on a milking show? Or must I buy separate tickets?",
-        "Could you show me how you milk yourself? Purely academic, of course!",
-        "I'd love to watch you squeeze out a little milk. I'm a patron of the arts!",
-        "May I see those lovely hands milk those lovely jugs? I've got a thing for pairs!",
+        "Could you milk yourself for me? I've always wanted to see those two working girls in action!",
+        "How about a private milking performance? I promise to applaud both ladies equally!",
+        "Could I watch you milk those beauties? I've brought enough coin for an encore!",
     ];
 
     public static readonly string[] ShowConfirm = [
         "Splendid! I'll try to hold my applause until both girls have finished!",
-        "Excellent! I've been meaning to broaden my agricultural education!",
-        "You've got yourself an audience! I do hope there's an encore!",
-        "Lovely! I'll keep my hands where you can see them!",
+        "Wonderful! Milk those beauties for me, darling. I'll try to remember to blink!",
+        "A private milking show! Suddenly, every septim I've earned feels worthwhile!",
+        "Lovely! You handle the milking, and I'll handle the applause!",
         "Wonderful! I'll take the closest seat in the splash zone!",
     ];
 
     public static readonly string[] SexAsk = [
         "I hear you offer milk. Any chance of a roll in the hay with the milkmaid?",
-        "Fancy a little exercise together? The sort we ought to take our clothes off for?",
-        "How about a little more than milk? I'd like to get to know you in the Dibellan sense!",
+        "How much for a little private company? Preferably with considerably less clothing!",
+        "Could I purchase a little quality time with the milkmaid herself? Dibella would approve!",
         "Could we skip the milk and get straight to the part where we both get undressed?",
-        "How about a little tumble together? I promise I won't just lie there admiring the view!",
+        "Fancy a paid tumble together? My purse is considerably fuller than my social calendar!",
     ];
 
     public static readonly string[] SexConfirm = [
-        "Deal! I've been saving my stamina for this!",
-        "Wonderful! If anyone asks, I'm receiving a blessing from Dibella!",
+        "Deal! I've been saving my stamina for a tumble like this!",
+        "Wonderful! If anyone asks, we're celebrating Dibella's teachings!",
         "Excellent! I knew those stamina potions would come in handy!",
         "You've got yourself a deal! I'll apologize to my knees later!",
         "Gladly! I haven't been this eager to get out of my trousers in years!",
@@ -127,25 +127,25 @@ static class PatronLines
 
     public static readonly string[] ShowRequest = [
         "Actually, could I watch you milk those beauties instead? I do love a good show!",
-        "Could you demonstrate your milking technique? Purely for research, of course!",
-        "I'd rather watch those lovely hands of yours earn their keep!",
-        "How about a little milking performance? I'm a great admirer of the fine arts!",
-        "I'd love to see how the milk is made. I'm something of a dairy enthusiast!",
+        "How about a milking show instead? I've already picked out my favorite pair of performers!",
+        "I'd rather watch you milk yourself. I've always preferred live entertainment!",
+        "How about a little milking performance? I hear those two are quite the double act!",
+        "Could I watch you milk those magnificent melons instead? I'll supply the applause!",
     ];
 
     public static readonly string[] ShowReply = [
-        "Keep your hands on your purse, darling. I'll handle the girls!",
+        "Keep your hands on your purse, darling. I'll handle the milking!",
         "Certainly! Although I must warn you, the front row gets wet!",
-        "Watch closely, darling. It's all in the wrist!",
-        "Of course! The girls have been rehearsing their little number all morning!",
-        "Find yourself a good spot, darling. I'll give you something to clap about!",
+        "Watch closely, darling. Milking these beauties is all in the wrist!",
+        "Of course! The girls have been rehearsing their milking routine all morning!",
+        "Find yourself a good spot, darling. These two are about to earn their keep!",
     ];
 
     public static readonly string[] ShowAfter = [
         "Bravo! Do the girls take tips?",
         "Magnificent! Where do I leave a little something for the performers?",
-        "That deserves a standing ovation! And perhaps a little extra coin?",
-        "I'd like to make a small contribution to the arts. Where shall I put it?",
+        "That milking show deserves a standing ovation! And perhaps a little extra coin?",
+        "Those two have certainly earned a bonus! Where shall I deposit it?",
         "Spectacular! Is there a collection box for these two talented ladies?",
     ];
 
@@ -159,16 +159,16 @@ static class PatronLines
 
     public static readonly string[] SexRequest = [
         "Tempting, but how about a full-course meal? You look absolutely delicious!",
-        "Actually, I'm rather more interested in the Milk Maid than the milk!",
+        "Actually, I'd rather spend my septims on a little private time with the Milk Maid!",
         "Could I have a little something more intimate? Preferably with considerably less clothing!",
-        "I'm afraid it's more than my thirst that needs satisfying!",
-        "How about a little roll in the hay? I've been told I need more exercise!",
+        "How much for a tumble with the Milk Maid herself? I've already had breakfast!",
+        "How about a little roll in the hay instead? I'll happily pay for the privilege!",
     ];
 
     public static readonly string[] SexReply = [
         "For a few septims, my whole body's on the menu, darling! These girls are just the appetizers!",
         "Certainly, darling! It'll cost you a few septims and whatever remains of your stamina!",
-        "For a few septims, I'm all yours! I hope you've been putting points into endurance!",
+        "For a few septims, I'm all yours! I hope you've been putting points into Stamina!",
         "A few septims and you've got yourself a deal! I'll even throw in the heavy breathing for free!",
         "For a few septims, gladly! Let's give Dibella something to smile about!",
     ];
@@ -208,7 +208,7 @@ static class PatronLines
     public static readonly string[] FreeSexReply = [
         "My whole body's on the menu, darling! These girls are just the appetizers!",
         "Certainly, darling! It'll only cost you whatever remains of your stamina!",
-        "I'm all yours! I hope you've been putting points into endurance!",
+        "I'm all yours! I hope you've been putting points into Stamina!",
         "You've got yourself a deal! I'll even throw in the heavy breathing!",
         "Gladly, darling! Let's give Dibella something to smile about!",
     ];
@@ -221,10 +221,74 @@ static class PatronLines
         "Do come again, darling. In every sense of the word!",
     ];
 
+    public static readonly string[] FreeSexAsk = [
+        "I hear you offer milk. Any chance of a roll in the hay with the milkmaid?",
+        "Fancy a little exercise together? The sort we ought to take our clothes off for?",
+        "How about a little more than milk? I'd like to get to know you in the Dibellan sense!",
+        "Could we skip the milk and get straight to the part where we both get undressed?",
+        "How about a little tumble together? I promise I won't just lie there admiring the view!",
+    ];
+
+    public static readonly string[] FreeSexRequest = [
+        "Tempting, but how about a full-course meal? You look absolutely delicious!",
+        "Actually, I'm rather more interested in the Milk Maid than the milk!",
+        "Could I have a little something more intimate? Preferably with considerably less clothing!",
+        "I'm afraid it's more than my thirst that needs satisfying!",
+        "How about a little roll in the hay? I've been told I need more exercise!",
+    ];
+
+    public static readonly string[] FreeShowAsk = [
+        "Could I watch you milk those magnificent jugs? I'd love a front-row seat!",
+        "Do those two put on a milking show? I'd hate to miss the opening act!",
+        "Could you milk yourself for me? I've always wanted to see those two working girls in action!",
+        "How about a private milking performance? I promise to applaud both ladies equally!",
+        "Could I watch you milk those beauties? I've saved my applause for the encore!",
+    ];
+
+    public static readonly string[] FreeShowReply = [
+        "Hands in your lap, darling. I'll handle the milking!",
+        "Certainly! Although I must warn you, the front row gets wet!",
+        "Watch closely, darling. Milking these beauties is all in the wrist!",
+        "Of course! The girls have been rehearsing their milking routine all morning!",
+        "Find yourself a good spot, darling. I'll give you something to clap about!",
+    ];
+
+    public static readonly string[] FreeShowConfirm = [
+        "Splendid! I'll try to hold my applause until both girls have finished!",
+        "Wonderful! Milk those beauties for me, darling. I'll try to remember to blink!",
+        "A private milking show! Suddenly, my day's looking up!",
+        "Lovely! You handle the milking, and I'll handle the applause!",
+        "Wonderful! I'll take the closest seat in the splash zone!",
+    ];
+
+    public static readonly string[] FreeShowAfter = [
+        "Bravo! Both girls deserve a bow!",
+        "I clapped so hard I nearly dropped my drink!",
+        "Two leading ladies and not a single understudy!",
+        "I came for the milk. I stayed for the view!",
+        "Best double act in Skyrim!",
+    ];
+
+    public static readonly string[] FreeSplashAfter = [
+        "Bravo! Any chance of a towel?",
+        "That hit the spot! And the rest of me!",
+        "I had a bath last night. I liked this one better!",
+        "By Dibella! I'm drenched!",
+        "I'd give you a standing ovation if the floor weren't so slippery!",
+    ];
+
+    public static readonly string[] FreeShowClose = [
+        "Come back soon, darling. The girls love an audience!",
+        "Thank you, darling! Both girls heard the applause!",
+        "Our next performance starts as soon as the girls refill!",
+        "I'll save you a spot in the front row, darling!",
+        "Tell your friends, love. The girls are going on tour!",
+    ];
+
     public static readonly string[][] Feed = [Opening, FeedRequest, FeedReply, FeedAfter, FeedClose];
     public static readonly string[][] Show = [Opening, ShowRequest, ShowReply, ShowAfter, ShowClose];
     public static readonly string[][] Sex = [Opening, SexRequest, SexReply, SexAfter, SexClose];
-    public static readonly string[][] FreeSex = [Opening, SexRequest, FreeSexReply, SexAfter, FreeSexClose];
+    public static readonly string[][] FreeSex = [Opening, FreeSexRequest, FreeSexReply, SexAfter, FreeSexClose];
     public static readonly string[][] Splash = [Opening, ShowRequest, ShowReply, SplashAfter, ShowClose];
 
     public static void Scene(SkyrimMod mod, DialogTopic topic, int slot, int turn)
@@ -234,6 +298,7 @@ static class PatronLines
         // The original last INFO was an unconditional fallback. Random groups must be exclusive.
         // Reserve a separate block per slot and turn to keep added FormIDs stable.
         uint next = (uint)(0xA00 + slot * 0x100 + turn * 0x20);
+        uint free = (uint)(0xAA0 + slot * 0x100 + turn * 10);
         foreach (var info in Drain(topic))
         {
             var conditions = info.Conditions.OfType<ConditionFloat>().ToArray();
@@ -250,6 +315,16 @@ static class PatronLines
                 0 => paid ? (turn == 0 ? PaidOpening : PaidFeedClose) : Feed[turn],
                 _ => throw new InvalidDataException("Unknown patron service")
             };
+            // Add the free group in its own ID block to preserve the old paid lines.
+            string[]? freePool = pool == ShowReply ? FreeShowReply : pool == ShowAfter ? FreeShowAfter :
+                pool == SplashAfter ? FreeSplashAfter : pool == ShowClose ? FreeShowClose : null;
+            if (freePool != null)
+            {
+                var alternate = info.Duplicate(new FormKey(mod.ModKey, free++));
+                Require(alternate, price, 0);
+                Expand(mod, topic, alternate, freePool, ref free, true);
+                Require(info, price, 1, CompareOperator.GreaterThanOrEqualTo);
+            }
             Expand(mod, topic, info, pool, ref next, true);
         }
     }

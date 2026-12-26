@@ -48,9 +48,16 @@ def verify_guides(archive):
     assert version and status.rstrip('\\ ') == f'Release status: {version}', 'README and installer versions differ'
     names = set(archive.namelist())
     assert 'fomod/choices/maid-roster-ui/Docs/MME-Milk-Maid-Roster.txt' not in names
+    # Both backends must guard missing actors in the original line-of-sight scan.
+    common = archive.read('Source/Scripts/MME_MilkSuccubus.psc').decode('utf-8-sig').rstrip().splitlines()
+    variant = archive.read('fomod/choices/ostim-only/Source/Scripts/MME_MilkSuccubus.psc').decode('utf-8-sig').rstrip().splitlines()
+    assert common == variant[1:] and 'Scripts/MME_MilkSuccubus.pex' in names
+    assert any('While index < count' in line for line in common)
+    assert any('candidate != None && candidate.HasLOS(akTarget)' in line for line in common)
     documents = {'docs/Milk-Fullness-API.md', 'docs/licenses/nlohmann-json.txt', 'docs/licenses/MinHook.txt'}
     for section in ('developer', 'compatibility'):
-        documents.update(p.relative_to(ROOT).as_posix() for p in (ROOT / 'docs' / section).glob('*.md'))
+        documents.update(p.relative_to(ROOT).as_posix() for p in (ROOT / 'docs' / section).glob('*.md')
+                         if not p.name.lower().endswith(('.local.md', '-draft.md')))
     for name in documents:
         assert archive.read(name) == (ROOT / name).read_bytes(), name
     for name in names:

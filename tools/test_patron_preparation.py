@@ -215,7 +215,7 @@ class PatronInvitation(unittest.TestCase):
   def finish(ok,reason):
    self.calls.append(('finish',ok,reason))
    self.ns['Phase']='cancelled'
-  self.ns=dict(Maid=self.player,Patron=self.customer,Phase='idle',VisitorOffer=True,ServiceKind='show',
+  self.ns=dict(Maid=self.player,Patron=self.customer,Phase='idle',VisitorOffer=True,ServiceKind='show',InvitationLimit=1500,
    Epoch=1,Current=7,Settings='settings',CancelRequested=False,RequestBusy=False,Cleaning=False,PairTicket=0,
    Enabled=lambda:True,SlotNumber=lambda:0,Safe=lambda who:True,Finish=finish,
    UI=NS(IsMenuOpen=lambda menu:self.menu),
@@ -223,7 +223,7 @@ class PatronInvitation(unittest.TestCase):
    Game=NS(GetPlayer=lambda:self.player,GetDialogueTarget=lambda:self.listener,
            IsMovementControlsEnabled=lambda:True,IsFightingControlsEnabled=lambda:True),
    JsonUtil=NS(GetIntValue=lambda path,key,default:self.settings.get(key,default)),
-   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1,PatronPairFacts=lambda *_:1,PatronTown=lambda who:self.town,FollowerFacts=lambda *_:0),
+   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1,PatronPairFacts=lambda *_:1,PatronVisitorFacts=lambda visitor,radius:1 if self.player.GetDistance(visitor)<=radius else 4,PatronTown=lambda who:self.town,FollowerFacts=lambda *_:0),
    MMEExtensionsAPI=NS(IsMilkMaid=lambda who:getattr(who,'maid',False)),
    StorageUtil=NS(GetIntValue=lambda who,key:getattr(who,'slot',0)),
    MMEFollowerCompatibility=NS(Owner=lambda who,facts:getattr(who,'owner','mme')),
@@ -239,14 +239,14 @@ class PatronInvitation(unittest.TestCase):
   visitor=(scripts/'MMEPatronInvitation.psc').read_text()
   helper=self.ns.copy()
   helper['MMEAlertsController']=NS(IsExtensionsEnabled=lambda:self.settings.get("enableMMEExtensions",1))
-  for name,args in [('Enabled',''),('Available','player'),('Visitor','who')]:
+  for name,args in [('CheckedRange','units'),('ApproachRange',''),('Enabled',''),('Available','player'),('Visitor','who')]:
    exec(translate(name,args,visitor),helper)
-  self.ns['MMEPatronInvitation']=NS(**{key:helper[key] for key in ('Enabled','Available','Visitor')},
+  self.ns['MMEPatronInvitation']=NS(**{key:helper[key] for key in ('ApproachRange','Enabled','Available','Visitor')},
     Prepare=lambda who:self.calls.append(('greet',who)) or 'package',
     Release=lambda *args:self.calls.append(('release',*args)))
   for name,args,fields in [
     ('Busy','',''),('CanQueueDialogue','',''),('TryVisitor','',''),
-    ('BeginInvitation','customer','Patron, DirectDialogue, Phase, Decision, ActiveTurn, FeedRequest, Deadline, Greet'),
+    ('BeginInvitation','customer','Patron, DirectDialogue, Phase, Decision, ActiveTurn, FeedRequest, Deadline, Greet, InvitationLimit'),
     ('PlayerChoice','speaker,choice','Decision, Deadline'),
     ('CheckInvitation','','Greet, ExpectedTurn, LastLineAt, Phase')]:
    code=translate(name,args,SOURCE)
@@ -274,6 +274,22 @@ class PatronInvitation(unittest.TestCase):
   self.calls.clear();self.settings.clear()
   self.ns['Schedule']();self.ns['OnUpdate']()
   self.assertEqual(['reset'],self.calls)
+ def test_range_zero_suspends_timer_and_long_range_visitors_have_time_to_reach_player(self):
+  limit=self.ns['MMEPatronInvitation'].ApproachRange
+  self.assertEqual(2000,limit())
+  self.settings['playerPatronRange']=0
+  self.assertFalse(self.ns['MMEPatronInvitation'].Enabled())
+  self.assertEqual(0,self.ns['TryVisitor']())
+  self.settings['playerPatronRange']=5000
+  self.player.GetDistance=lambda _:4900
+  self.ns['MMEExtensionsNative'].PatronPairFacts=lambda *_:4
+  self.assertEqual(7,self.ns['BeginInvitation'](self.customer))
+  self.assertGreater(self.ns['Deadline'],25)
+  self.ns['CheckInvitation']()
+  self.assertEqual('inviting',self.ns['Phase'])
+  self.player.GetDistance=lambda _:5001
+  self.ns['CheckInvitation']()
+  self.assertEqual('cancelled',self.ns['Phase'])
  def test_visitor_roll_town_and_player_gates(self):
   visit=self.ns['TryVisitor']
   self.roll=51
@@ -296,18 +312,19 @@ class PatronInvitation(unittest.TestCase):
  def test_visitor_search_skips_maids_and_followers_then_rechecks_before_greeting(self):
   maid,follower,other=Actor(),Actor(),Actor()
   maid.maid=True;follower.slot=1;other.owner='nff'
-  def candidates(player,excluded,faction,prefer_named):
+  def candidates(player,excluded,faction,prefer_named,limit):
+   self.assertEqual(5000,limit)
    self.assertEqual((self.player,None,'maid faction',self.roll<=75),(player,excluded,faction,prefer_named))
    return [maid,follower,other,self.customer]
-  self.ns['MMEExtensionsNative'].PlayerPatrons=candidates
+  self.ns['MMEExtensionsNative'].PlayerPatronsInRange=candidates
   self.ns.update(PreferredSex=-1,SearchResult=lambda chosen,*_:chosen,
-                 CandidateInSearchForOffer=lambda *args:not args[-1],
+                 CandidateInSearchForOffer=lambda *args:not args[-2] and args[-1]==5000,
                  MMEPatronService=NS(AllowMaidCustomers=lambda:True))
   source=SOURCE.replace('Faction excludedMaids','Actor excludedMaids').replace('    Actor chosen\n','    Actor chosen = None\n')
-  exec(translate('BestPatron','nearby,source,excluded,milk,elsieRoles,allowMaids,lookupAt,visitor=False',source),self.ns)
-  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles,visitor=False',source.replace('Actor[] nearby','Actor nearby = None')),self.ns)
+  exec(translate('BestPatron','nearby,source,excluded,milk,elsieRoles,allowMaids,lookupAt,visitor=False,limit=1500',source),self.ns)
+  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles,visitor=False,limit=1500',source.replace('Actor[] nearby','Actor nearby = None')),self.ns)
   for self.roll in (75,76):
-   result=self.ns['SearchPatrons'](self.player,None,NS(MilkMaidFaction='maid faction'),[],True)
+   result=self.ns['SearchPatrons'](self.player,None,NS(MilkMaidFaction='maid faction'),[],True,5000)
    self.assertIs(self.customer,result)
   self.customer.maid=True
   self.assertEqual(0,self.ns['BeginInvitation'](self.customer))
@@ -427,7 +444,7 @@ class PatronPreparation(unittest.TestCase):
   self.ns.update(PreferredSex=1,StrictSex=False,MMEPatronService=NS(AllowMaidCustomers=lambda:False),
                  SearchResult=lambda *args:self.result.append(args))
   code=SOURCE.replace('Faction excludedMaids','Actor excludedMaids')
-  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles,visitor=False',code.replace('Actor[] nearby','Actor nearby = None')),self.ns)
+  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles,visitor=False,limit=1500',code.replace('Actor[] nearby','Actor nearby = None')),self.ns)
   self.assertIsNone(self.ns['SearchPatrons'](Actor(),None,None,[]))
   self.assertEqual([(None,self.now,0,0)],self.result)
  def test_closing_subtitle_and_voice_work_without_diagnostic_hud_reads(self):
@@ -454,7 +471,8 @@ class PatronPreparation(unittest.TestCase):
   nearby[0].sit=3
   source=NS(GetDistance=lambda who:who.distance)
   roles=object();checked=[]
-  def check(who,other,distance,milk,exclusions,allow):
+  def check(who,other,distance,milk,exclusions,allow,limit):
+   self.assertEqual(1500,limit)
    self.assertIs(exclusions,roles)
    checked.append(who)
    return True
@@ -462,8 +480,8 @@ class PatronPreparation(unittest.TestCase):
   self.ns['MMEExtensionsNative'].GetPatronCandidates=lambda maid,excluded,excludedMaids:nearby
   code=SOURCE.replace('Faction excludedMaids', 'Actor excludedMaids').replace('    Actor chosen\n','    Actor chosen = None\n')
   self.ns.update(PreferredSex=-1,StrictSex=False)
-  exec(translate('BestPatron','nearby,source,excluded,milk,elsieRoles,allowMaids,lookupAt,visitor=False',code),self.ns)
-  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles,visitor=False',code.replace('Actor[] nearby','Actor nearby = None')),self.ns)
+  exec(translate('BestPatron','nearby,source,excluded,milk,elsieRoles,allowMaids,lookupAt,visitor=False,limit=1500',code),self.ns)
+  exec(translate('SearchPatrons','source,excluded,milk,elsieRoles,visitor=False,limit=1500',code.replace('Actor[] nearby','Actor nearby = None')),self.ns)
   self.assertIs(nearby[1],self.ns['SearchPatrons'](source,nearby[2],None,roles))
   self.assertEqual(nearby[:2],checked)
   # The preferred group gets first pick, preserving distance order and all existing checks.
@@ -482,12 +500,37 @@ class PatronPreparation(unittest.TestCase):
   target.IsInDialogueWithPlayer=lambda:False
   self.ns.update(MilkRoleForOffer=lambda *a:False)
   self.ns["MMEExtensionsNative"].PatronReserved=lambda actor,own:actor in taken
-  exec(translate('PatronAvailable','target,source,distance,milk,elsieRoles,allowInvitedMaid',SOURCE),self.ns)
+  exec(translate('PatronAvailable','target,source,distance,milk,elsieRoles,allowInvitedMaid,limit=1500',SOURCE),self.ns)
   available=lambda d:self.ns['PatronAvailable'](target,Actor(),d,None,[],False)
   self.assertTrue(available(100))
   self.assertFalse(available(1501))
+  player=Actor()
+  self.ns['Game']=NS(GetPlayer=lambda:player)
+  self.ns['Safe']=lambda who:distance <= 2000
+  self.ns['MMEExtensionsNative'].PatronVisitorFacts=lambda visitor,radius:1 if distance<=radius else 4
+  for distance,limit,expected in [(0,0,False),(200,200,True),(201,200,False),(2000,2000,True),(2001,2200,True),(5000,5000,True),(5001,5000,False)]:
+   self.assertEqual(expected,self.ns['PatronAvailable'](target,player,distance,None,[],False,limit))
+  distance=4000
+  for facts in (0,1,2,4,9,17,33,65,129):
+   self.ns['MMEExtensionsNative'].PatronVisitorFacts=lambda visitor,radius:facts
+   self.assertEqual(facts in (1,33),self.ns['PatronAvailable'](target,player,distance,None,[],False,5000))
+   self.assertFalse(self.ns['PatronAvailable'](target,Actor(),distance,None,[],False,5000))
+  distance=100
   taken.add(target)
   self.assertFalse(available(100))
+ def test_only_visitor_checks_extend_native_player_radius(self):
+  root=Path(__file__).resolve().parents[1]
+  native=(root/'src/PatronEncounters.cpp').read_text()
+  self.assertIn('float radius = 2000.f',native)
+  self.assertIn('float secondRadius = 2000.f',native)
+  self.assertIn('SqrLength() <= radius * radius',native)
+  self.assertIn('!available(second, player, false, secondRadius)',native)
+  self.assertIn('pairFacts(RE::PlayerCharacter::GetSingleton(), visitor, false, static_cast<float>(radius))',native)
+  self.assertIn('!visitor || radius <= 0 || radius > 5000',native)
+  self.assertIn('pairFacts(first, second, false)',native)
+  self.assertIn('!available(actor, player) || actor == player',native)
+  self.assertIn('RegisterFunction("PatronVisitorFacts", "MMEExtensionsNative", VisitorFacts)',native)
+  self.assertIn('Int Function PatronVisitorFacts(Actor visitor, Int radius) Global Native',(root/'Source/Scripts/MMEExtensionsNative.psc').read_text())
  def test_installed_menu_signatures(self):
   for name,count in [('MilkRole',3),('Candidate',2),('CandidateInSearch',5)]:
    params=re.search(r'Bool Function '+name+r'\(([^)]*)\)', SOURCE).group(1)
@@ -834,7 +877,7 @@ class PatronPreparation(unittest.TestCase):
   patron=self.ns['Patron']
   self.ns.update(PatronAvailable=lambda *args:True)
   self.ns['MMEExtensionsNative'].SelectPatron=lambda *a:calls.append(a) or len(calls)>1
-  exec(translate('ClaimCustomer','ticket,session,chosen,source,milk,roles,allowMaids',SOURCE),self.ns)
+  exec(translate('ClaimCustomer','ticket,session,chosen,source,milk,roles,allowMaids,limit=1500',SOURCE),self.ns)
   claim=lambda t,a:self.ns['ClaimCustomer'](t,1,a,maid,None,[],False)
   self.assertFalse(claim(12,None))
   self.assertFalse(claim(11,patron))

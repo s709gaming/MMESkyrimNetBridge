@@ -80,6 +80,7 @@ Int[] Function BalancePatronServices(Int feed, Int show, Int sex, Int field, Int
 Int Function DrawPatronService(Int feed, Int show, Int sex, Int enabled) Global Native
 Int Function PatronShowFacts(Actor maid, Actor observer, Spell active) Global Native
 Int Function PatronPairFacts(Actor firstActor, Actor secondActor = None) Global Native
+Int Function PatronVisitorFacts(Actor visitor, Int radius) Global Native
 ; Distance and visibility within talking range. Empty if either actor left.
 Float[] Function PatronTravelFacts(Actor maid, Actor customer, Bool customerViewOnly = False) Global Native
 ; Positive ticket, zero for a busy actor, -1 for a busy slot, -2 for invalid input.
@@ -93,6 +94,7 @@ Bool Function SetFollowerCover(Int slot, Actor who) Global Native
 Actor[] Function PatronPool(Actor[] candidates, Int sex) Global Native
 Bool Function PatronTown(Actor who) Global Native
 Actor[] Function PlayerPatrons(Actor player, Actor excluded, Faction maids, Bool preferNamed) Global Native
+Actor[] Function PlayerPatronsInRange(Actor player, Actor excluded, Faction maids, Bool preferNamed, Int radius) Global Native
 Actor[] Function GetPatronCandidates(Actor maid, Actor excluded, Faction excludedMaids) Global Native
 ; Artisan services also reach nearby actors across outdoor cell boundaries.
 Actor[] Function GetNearbyServiceActors(Float radius) Global Native
@@ -234,6 +236,8 @@ Bool Function MilkHitReady(Int ticket) Global Native
 Actor Function TakeMilkHit(Int ticket) Global Native
 Int Function SprayHands(Actor caster, Spell channel) Global Native
 Float Function SprayImpact(Actor caster, Actor target, Int cooldown, Bool trace) Global Native
+; Reuse one serial per cast. Only -1 needs another check. 1 confirms fear, 0 skips.
+Int Function SprayFear(Actor caster, Actor target, Int serial, Int chance, Bool trace) Global Native
 Function WatchMilkImpacts(Actor[] maids) Global Native
 ; Zero range places a spray hit at the target. Positive range follows the caster's aim.
 Function PlaceSprayPuddle(Actor target, Float reach, Float lifetime, Bool fx, Bool trace) Global Native

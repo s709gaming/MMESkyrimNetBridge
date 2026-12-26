@@ -747,10 +747,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 284)
+        self.assertEqual(sum(map(len, rows.values())), 285)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 296)
+        self.assertEqual(len(entries), 297)
         self.assertIn(("enableSmartNarration", "switch", "1", "Smart Narration"), groups["skyrimnet"])
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
@@ -774,6 +774,8 @@ class Menu(unittest.TestCase):
         self.assertIn(("playerPatrons", "switch", "0", "Patrons Approach Me"), groups["prostitution"])
         self.assertIn(("playerPatronTowns", "switch", "1", "Towns Only"), groups["prostitution"])
         self.assertIn(("playerPatronMinutes", "int_slider", "5", "Approach Cooldown"), groups["prostitution"])
+        self.assertIn(("playerPatronRange", "int_slider", "2000", "Approach Range"), groups["prostitution"])
+        self.assertIn("playerPatronRange", limits["range|0|5000|200|units"])
         self.assertIn("playerPatronMinutes", limits["range|1|15|1|min"])
         for bonus in ("patronDemandBonus", "patronCrazeBonus", "patronInitiates", "patronSplash", "playerPatronChance"):
             self.assertIn(bonus, limits["range|0|100|5|%"])

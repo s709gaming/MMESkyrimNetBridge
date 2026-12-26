@@ -71,7 +71,7 @@ milkLeakThroughClothing
 # New controls start read-only. Review their save and refresh handlers before adding a name.
 REVIEWED = set("""
 patronPlayerPay patronNPCPay patronLevelBonus patronDemandBonus patronCrazeBonus patronExcludeMaids patronMinFullness patronMaleChance patronInitiates patronFeed patronShow patronSex patronSplash randomPatronPoses
-playerPatrons playerPatronChance playerPatronMinutes playerPatronTowns workIncome workCooldown workEncounters
+playerPatrons playerPatronChance playerPatronMinutes playerPatronRange playerPatronTowns workIncome workCooldown workEncounters
 enableOStimBreastfeeding enableMCPNotifications enablePatronEncounters maidRosterUiEnabled enableReactionSounds
 reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
 enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance
@@ -154,7 +154,7 @@ def slider(menu, line, field, number, default):
         handler, accept = branch("Open"), branch("Accept")
     setter = f'JsonUtil.Set{number}Value(SettingsFile, "{field}", value'
     if field in ("patronMaleChance", "patronInitiates", "patronFeed", "patronShow", "patronSex", "patronSplash",
-                 "playerPatronChance", "playerPatronMinutes", "workCooldown", "workEncounters"):
+                 "playerPatronChance", "playerPatronMinutes", "playerPatronRange", "workCooldown", "workEncounters"):
         assert f'MMEMenuCatalog.Request("prostitution.{field}", "set"' in accept
     elif field in ("landingVolume", "milkLeakThreshold", "milkImpactCooldown", "milkLeakDuration", "milkPuddleLifetime"):
         assert f'MMEMenuCatalog.Request("body.{field}", "set"' in accept

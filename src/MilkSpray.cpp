@@ -2,12 +2,15 @@
 #include <SKSE/SKSE.h>
 #include <RE/C/CombatController.h>
 #include <RE/C/CombatInventory.h>
+#include <RE/E/ExtraLeveledCreature.h>
+#include <RE/E/ExtraLocationRefType.h>
 #include <RE/B/bhkPickData.h>
 #include <RE/B/bhkWorld.h>
 #include <RE/T/TESHavokUtilities.h>
 #include <algorithm>
 #include <cmath>
 #include <mutex>
+#include <random>
 #include <ranges>
 #include <unordered_map>
 
@@ -30,6 +33,8 @@ namespace MME::Spray
         std::atomic<float> streamSeconds{};
         std::atomic_bool busy{}, queued{};
         RE::SpellItem* impactSpell{};
+        RE::SpellItem* fearSpell{};
+        RE::BGSListForm* bosses{};
         RE::SpellItem* npcLance{};
         RE::SpellItem* playerLance{};
         RE::BGSEquipSlot* rightHand{};
@@ -41,6 +46,13 @@ namespace MME::Spray
         std::atomic_bool* logging{};
         std::mutex gate;
         std::unordered_map<unsigned,float> ready;
+        struct FearRoll
+        {
+            int serial{};
+            RE::ActorHandle victim{};
+            int result{};
+        };
+        std::unordered_map<unsigned,FearRoll> fearRolls;
         std::mutex aimGate;
         std::unordered_map<int,int> shots;
         int nextShot{};
@@ -335,36 +347,21 @@ namespace MME::Spray
         struct Check { RE::ActorHandle victim; float until; };
         std::vector<Check> checks;
 
-        // A launch handle alone does not tell us whether the moving model loaded.
-        // Sample up to three frames with diagnostics on. Never launch or apply a hit here.
-        struct Flight
-        {
-            RE::ActorHandle actor;
-            RE::SpellItem* spell;
-            RE::ProjectileHandle shot;
-            unsigned frames{};
+        // Fire-and-forget casts leave IsCasting immediately. Follow the emitters
+        // separately so they neither spend Spray time nor repeat the original hit.
+        std::unordered_map<RE::FormID,Stream> blasts;
 
-            bool Observed()
-            {
-                auto a = actor.get();
-                if (!a || !logging->load()) return true;
-                auto p = shot.get();
-                if (!shot.native_handle()) {
-                    Stream lookup{};
-                    lookup.channel = spell;
-                    p = lookup.Shot(a.get());
-                    shot = lookup.shot;
-                }
-                auto* model = p ? p->Get3D() : nullptr;
-                const float moved = p ? p->GetProjectileRuntimeData().distanceMoved : 0.f;
-                if (++frames < 3 && (!model || moved <= 0.f)) return false;
-                const bool pair = Find(model,"pMilkStream-Emitter") && Find(model,"pFluidDrops-Emitter");
-                SKSE::log::info("[Milk Lance] flight actor={:08X} shot={:08X} paired={} speed={:.0f} moved={:.1f}",
-                    a->GetFormID(),shot.native_handle(),pair,p ? p->GetSpeed() : 0.f,moved);
-                return true;
-            }
-        };
-        std::vector<Flight> flights;
+        void TrackBlast(RE::Actor* caster, RE::SpellItem* spell, RE::ProjectileHandle shot = {})
+        {
+            if (!caster || caster->IsDead() || !caster->Is3DLoaded()) return;
+            auto& burst = blasts.insert_or_assign(caster->GetFormID(), Stream{}).first->second;
+            burst.actor = caster->GetHandle();
+            burst.channel = spell;
+            burst.shot = shot;
+            burst.start = Now();
+            burst.trace = logging->load();
+            busy = true;
+        }
 
         // Papyrus saves and returns both hands. Only watch the named combat follower.
         // Borrow the current controller only. Never edit NPC bases, shared styles or inventory.
@@ -561,16 +558,12 @@ namespace MME::Spray
                             return RE::BSEventNotifyControl::kContinue;
                         }
                     }
-                    if (logging->load()) {
-                        for (auto* spell : { playerLance,npcLance }) {
-                            if (!spell || spell->GetFormID() != e->spell) continue;
-                            auto* caster = e->object->As<RE::Actor>();
-                            if (caster) SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),spell,generation=epoch.load()] {
-                                if (generation != epoch) return;
-                                flights.push_back({actor,spell,{}});
-                                busy = true;
-                            });
-                        }
+                    for (auto* spell : { playerLance,npcLance }) {
+                        if (!spell || spell->GetFormID() != e->spell) continue;
+                        auto* caster = e->object->As<RE::Actor>();
+                        if (caster) SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),spell,generation=epoch.load()] {
+                            if (generation == epoch) TrackBlast(actor.get().get(),spell);
+                        });
                     }
                     if (evidence.active && logging->load()) evidence.Record(e->object->GetFormID(),e->spell,true);
                 }
@@ -612,8 +605,21 @@ namespace MME::Spray
                                 ReleaseGuard(item.first,item.second);
                                 return true;
                             });
-                            std::erase_if(flights,[](Flight& f) { return f.Observed(); });
-                            busy = !streams.empty() || !checks.empty() || !guards.empty() || !flights.empty();
+                            std::erase_if(blasts,[now](auto& item) {
+                                auto& s = item.second;
+                                auto a = s.actor.get();
+                                const auto elapsed = now - s.start;
+                                if (a && !a->IsDead() && a->Is3DLoaded() && elapsed < 1.f &&
+                                    (!s.hits || s.shot.get())) {
+                                    s.Align(a.get(),now);
+                                    return false;
+                                }
+                                if (s.trace && logging->load())
+                                    SKSE::log::info("[Milk Blast] actor={:08X} paired frames={}/{} seconds={:.3f}",
+                                        item.first,s.hits,s.frames,elapsed);
+                                return true;
+                            });
+                            busy = !streams.empty() || !checks.empty() || !guards.empty() || !blasts.empty();
                         }
                         queued = false;
                     });
@@ -628,6 +634,13 @@ namespace MME::Spray
         auto* files = RE::TESDataHandler::GetSingleton();
         if (!files || !files->LookupModByName("MMESprayTest.esp")) return;
         impactSpell = files->LookupForm<RE::SpellItem>(0x826,"MMESprayTest.esp");
+        fearSpell = files->LookupForm<RE::SpellItem>(0x843,"MMESprayTest.esp");
+        bosses = files->LookupForm<RE::BGSListForm>(0x844,"MMESprayTest.esp");
+        if (!fearSpell || fearSpell->effects.size()!=1 || !fearSpell->effects[0] ||
+            !fearSpell->effects[0]->baseEffect || !bosses || bosses->forms.empty()) {
+            fearSpell = nullptr;
+            SKSE::log::warn("[Spray] Missing fear effect or boss list. Check the Milk Magic installation.");
+        }
         if (!impactSpell || impactSpell->effects.empty() || !impactSpell->effects[0]) {
             impactSpell = nullptr;
             SKSE::log::warn("[Spray] missing impact spell. Reinstall the matching overlay.");
@@ -662,12 +675,13 @@ namespace MME::Spray
         checks.clear();
         for (auto& entry : guards) ReleaseOrders(entry.second);
         guards.clear();
-        flights.clear();
+        blasts.clear();
         std::scoped_lock lock(gate,aimGate,evidence.lock);
         evidence.active = false;
         evidence.counts.clear();
         evidence.shields.clear();
         ready.clear();
+        fearRolls.clear();
         shots.clear();
         shotAlarm = false;
         probes.clear();
@@ -832,14 +846,15 @@ namespace MME::Spray
         data.autoAim = false;
         RE::ProjectileHandle shot{};
         RE::Projectile::Launch(&shot,data);
-        if (trace && logging && logging->load()) {
-            SKSE::log::info("[Milk Lance] {:08X} -> {:08X} range={:.1f} shot={:08X}",a->GetFormID(),b->GetFormID(),range,shot.native_handle());
-            if (shot.native_handle()) {
-                flights.push_back({a->GetHandle(),spell,shot});
-                busy = true;
-            }
+        if (!shot.native_handle()) return false;
+        TrackBlast(a,spell,shot);
+        if (auto burst = blasts.find(a->GetFormID()); burst != blasts.end()) {
+            burst->second.aim = end;
+            burst->second.aimUntil = burst->second.start + 1.f;
         }
-        return shot.native_handle() != 0;
+        if (trace && logging && logging->load())
+            SKSE::log::info("[Milk Blast] {:08X} -> {:08X} range={:.1f} shot={:08X}",a->GetFormID(),b->GetFormID(),range,shot.native_handle());
+        return true;
     }
 
     void Lance(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, bool trace)
@@ -964,6 +979,13 @@ namespace MME::Spray
         if (actor && ((intended && actor != intended) || actor == caster || actor->IsDead() ||
                       actor->IsChild() || !actor->Is3DLoaded() || actor->IsDisabled())) actor = nullptr;
         const auto id = actor ? actor->GetFormID() : 0u;
+        // Later target searches must not steer a burst already in progress.
+        if (reach == 6400.f) {
+            if (auto burst = blasts.find(caster->GetFormID()); burst != blasts.end() && !burst->second.aimUntil) {
+                burst->second.aim = contact.point;
+                burst->second.aimUntil = burst->second.start + 1.f;
+            }
+        }
         const auto it = streams.find(caster->GetFormID());
         if (it != streams.end()) {
             auto& stream = it->second;
@@ -1053,6 +1075,104 @@ namespace MME::Spray
                 mask |= source == Source::kLeftHand ? 1 : 2;
         }
         return mask;
+    }
+
+    // Placed bosses have a location marker. Spawned bosses can instead inherit
+    // their identity from a leveled base or template.
+    static bool Boss(RE::Actor* actor)
+    {
+        if (auto* marker = actor->extraList.GetByType<RE::ExtraLocationRefType>();
+            marker && marker->locRefType && marker->locRefType->GetFormID() == 0x130F7) return true;
+        const auto excluded = [](RE::TESActorBase* base) {
+            return base && (base->IsUnique() || bosses->HasForm(base));
+        };
+        if (excluded(actor->GetActorBase())) return true;
+        auto* level = actor->extraList.GetByType<RE::ExtraLeveledCreature>();
+        return level && (excluded(level->originalBase) || excluded(level->templateBase));
+    }
+
+    static bool CanFear(RE::Actor* caster, RE::Actor* target)
+    {
+        if (!caster || !target || caster->IsDead() || !target->Is3DLoaded() || target->IsPlayerRef() ||
+            target->IsChild() || target->IsDead() || target->IsProtected() || target->IsEssential() ||
+            target->IsPlayerTeammate() || target->IsGhost() || target->IsSummoned() || target->IsCommandedActor() ||
+            target->IsInKillMove() || target->GetCurrentScene() || !target->IsHostileToActor(caster)) return false;
+        auto* state = target->AsActorState();
+        auto* base = target->GetActorBase();
+        auto* race = target->GetRace();
+        if (!state || state->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive || state->IsUnconscious() ||
+            !base || base->IsInvulnerable() || base->IsProtected() || !race || !race->GetPlayable() ||
+            race->data.raceSize != RE::RACE_SIZE::kMedium || !race->HasKeywordString("ActorTypeNPC") ||
+            target->GetScale() > 1.25f || Boss(target)) return false;
+        for (const char* keyword : {"ActorTypeUndead","ActorTypeDaedra","ActorTypeDwarven","ActorTypeCreature",
+            "ActorTypeGiant","ActorTypeDragon","ActorTypeGhost","Vampire","ImmuneFear","ImmuneToFear","ActorTypeBoss"})
+            if (target->HasKeywordString(keyword)) return false;
+        auto* combat = target->GetActorRuntimeData().combatController;
+        return !combat || !combat->state || !combat->IsFleeing();
+    }
+
+    static bool ApplyFear(RE::Actor* caster, RE::Actor* target)
+    {
+        auto* magic = target->AsMagicTarget();
+        auto* effect = fearSpell->effects[0];
+        if (!magic || magic->HasMagicEffect(effect->baseEffect)) return false;
+        auto* fear = RE::TESForm::LookupByID<RE::BGSKeyword>(0x424E0);  // MagicInfluenceFear
+        if (fear && target->HasMagicEffectWithKeyword(fear)) return false;
+        RE::MagicTarget::AddTargetData hit{};
+        hit.caster = caster;
+        hit.magicItem = fearSpell;
+        hit.effect = effect;
+        hit.magnitude = effect->effectItem.magnitude;
+        hit.power = 1.f;
+        hit.castingSource = Source::kInstant;
+        hit.explosionPoint = caster->GetPosition();
+        return magic->AddTarget(hit) && magic->HasMagicEffect(effect->baseEffect);
+    }
+
+    // Record misses too, so hitting a second actor cannot reroll a held spell.
+    // Only a winning roll needs a game-thread task. Confirmation is consumed once.
+    int Fear(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, int serial, int chance, bool trace)
+    {
+        if (!caster || !target || caster == target || serial <= 0 || chance < 0 || chance > 100 || !fearSpell) return 0;
+        const auto source = caster->GetHandle(), victim = target->GetHandle();
+        const auto id = source.native_handle();
+        if (!source || !victim) return 0;
+        trace = trace && logging && logging->load();
+        const auto generation = epoch.load();
+        {
+            std::scoped_lock lock(gate);
+            auto& roll = fearRolls[id];
+            if (roll.serial > serial || generation != epoch) return 0;
+            if (roll.serial == serial) {
+                if (roll.victim != victim) return 0;
+                return roll.result == 1 ? std::exchange(roll.result,0) : roll.result;
+            }
+            roll = {serial,victim,0};
+            static std::mt19937 rng(std::random_device{}());
+            if (!chance || (chance < 100 && std::uniform_int_distribution<int>(1,100)(rng) > chance)) {
+                if (trace) SKSE::log::info("[Spray] fear miss caster={:08X} cast={} chance={}",caster->GetFormID(),serial,chance);
+                return 0;
+            }
+            roll.result = -1;
+        }
+        SKSE::GetTaskInterface()->AddTask([source,victim,serial,generation,trace] {
+            const auto key = source.native_handle();
+            {
+                std::scoped_lock lock(gate);
+                auto found = fearRolls.find(key);
+                if (generation != epoch || found == fearRolls.end() || found->second.serial != serial) return;
+            }
+            const auto a = source.get(), b = victim.get();
+            const bool eligible = CanFear(a.get(),b.get());
+            const bool applied = eligible && ApplyFear(a.get(),b.get());
+            if (trace) SKSE::log::info("[Spray] fear caster={:08X} target={:08X} cast={} eligible={} applied={}",
+                a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,applied);
+            std::scoped_lock lock(gate);
+            auto found = fearRolls.find(key);
+            if (generation == epoch && found != fearRolls.end() && found->second.serial == serial)
+                found->second.result = applied ? 1 : 0;
+        });
+        return -1;
     }
 
     // One reservation per victim, even when multiple Maids hit at once.

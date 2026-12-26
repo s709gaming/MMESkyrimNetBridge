@@ -403,7 +403,50 @@ String Function Notice(Int pick) Global
     Return MMELocalization.Text("{actor} has sprung a milk leak. How udderly indiscreet!")
 EndFunction
 
+; The hit may only stagger. Publish after the selected provider confirms a leak.
+Function CombatFact(Actor target, String cause) Global
+    If !target.IsInCombat() || !MMEAlertsSkyrimNet.IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) != 1
+        Return
+    EndIf
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Float now = MMEExtensionsNative.MilkLeakTime()
+    If StorageUtil.GetIntValue(None,"MMELeaks.FactSession",-1) == session && now < StorageUtil.GetFloatValue(None,"MMELeaks.NextFact")
+        Return
+    EndIf
+    If StorageUtil.IntListAdd(None,"MMELeaks.FactClaim",session,false) < 0
+        Return
+    EndIf
+    If StorageUtil.GetIntValue(None,"MMELeaks.FactSession",-1) != session || now >= StorageUtil.GetFloatValue(None,"MMELeaks.NextFact")
+        String impactText = " staggered"
+        If cause == "knockback"
+            impactText = " was knocked back"
+        EndIf
+        String fact = target.GetDisplayName() + impactText + " in combat. The impact made milk spill from their breasts."
+        Int result = SkyrimNetApi.RegisterShortLivedEvent("mme_combat_leak", "mme_combat_leak", fact, fact, 30000, target, None)
+        If result == 0
+            StorageUtil.SetIntValue(None,"MMELeaks.FactSession",session)
+            StorageUtil.SetFloatValue(None,"MMELeaks.NextFact",now + 300.0)
+            MMELog.MasterDiagnostic("[MME Leaks] combat fact | actor=" + target + " | cause=" + cause)
+        Else
+            If StorageUtil.GetIntValue(None,"MMELeaks.FactError",-1) != session
+                StorageUtil.SetIntValue(None,"MMELeaks.FactError",session)
+                MMELog.Alarm("[MME Leaks] SkyrimNet rejected combat leak for " + target + " result=" + result)
+            EndIf
+        EndIf
+    EndIf
+    StorageUtil.IntListRemove(None,"MMELeaks.FactClaim",session)
+EndFunction
+
 Function Confirmed(Actor target, String cause, Bool providerPuddle = False) Global
+    If providerPuddle && StorageUtil.GetIntValue(target, "MMELeaks.FXSession", -1) == MMEExtensionsNative.GetMovementSlapSession()
+        If MMEExtensionsNative.MilkLeakTime() <= StorageUtil.GetFloatValue(target, "MMELeaks.FXUntil")
+            cause = StorageUtil.GetStringValue(target, "MMELeaks.FXCause", cause)
+        EndIf
+        StorageUtil.UnsetIntValue(target, "MMELeaks.FXSession")
+    EndIf
+    If cause == "stagger" || cause == "knockback"
+        CombatFact(target,cause)
+    EndIf
     String config = "/MMEAlerts/Settings"
     If JsonUtil.GetIntValue(config, "milkLeakNotices", 1) == 1
         Debug.Notification(MMENarrationText.Render(Notice(Utility.RandomInt(0, 4)), "actor", MMEThoughts.ResolveActorName(target)))
@@ -502,6 +545,14 @@ String Function Dispatch(Actor target, String cause, Int intensity, Float durati
             Return "Oninus unavailable or interrupted"
         EndIf
     ElseIf choice == 3
+        ; Milk FX confirms asynchronously. Match its two-second observation window.
+        If impact
+            StorageUtil.SetStringValue(target,"MMELeaks.FXCause",cause)
+            StorageUtil.SetFloatValue(target,"MMELeaks.FXUntil",MMEExtensionsNative.MilkLeakTime() + 2.5)
+            StorageUtil.SetIntValue(target,"MMELeaks.FXSession",session)
+        Else
+            StorageUtil.UnsetIntValue(target,"MMELeaks.FXSession")
+        EndIf
         MMEMilkFX.Play(target, intensity, duration)
     Else
         Return "unavailable"

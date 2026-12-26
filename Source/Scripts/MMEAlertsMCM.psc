@@ -760,6 +760,7 @@ Function DrawProstitution()
     AddToggleOptionST("SetPlayerPatrons", MMELocalization.Text("Patrons Approach Me"), JsonUtil.GetIntValue(SettingsFile, "playerPatrons", 0) == 1)
     AddSliderOptionST("SetPlayerPatronChance", MMELocalization.Text("Approach Chance"), JsonUtil.GetIntValue(SettingsFile, "playerPatronChance", 50), "{0}%")
     AddSliderOptionST("SetPlayerPatronMinutes", MMELocalization.Text("Approach Cooldown"), JsonUtil.GetIntValue(SettingsFile, "playerPatronMinutes", 5), "{0} min")
+    AddSliderOptionST("SetPlayerPatronRange", MMELocalization.Text("Approach Range"), JsonUtil.GetIntValue(SettingsFile, "playerPatronRange", 2000), "{0} units")
     AddToggleOptionST("SetPlayerPatronTowns", MMELocalization.Text("Towns Only"), JsonUtil.GetIntValue(SettingsFile, "playerPatronTowns", 1) == 1)
     If MMEActorManagerAPI.Get()
         SetCursorPosition(1)
@@ -862,6 +863,26 @@ State SetPlayerPatronMinutes
     EndEvent
     Event OnHighlightST()
         SetInfoText(MMELocalization.Text("Minutes of play between attempts. Waiting and fast travel won't hurry things along."))
+    EndEvent
+EndState
+
+State SetPlayerPatronRange
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "playerPatronRange", 2000))
+        SetSliderDialogDefaultValue(2000)
+        SetSliderDialogRange(0.0, 5000.0)
+        SetSliderDialogInterval(200.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.playerPatronRange", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.playerPatronRange", "set", "2000", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("How far away patrons can notice and approach you. Set to 0 to stop approaches."))
     EndEvent
 EndState
 

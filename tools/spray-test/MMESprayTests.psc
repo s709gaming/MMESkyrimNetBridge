@@ -209,7 +209,7 @@ String Function Regression() Global
     If MMESprayAssist.Delay(24,0) != 24 || MMESprayAssist.Delay(5,30) != 5 || MMESprayAssist.Delay(0,10) != 5
         Return "Fixed or minimum delay failed"
     EndIf
-    If MMESpraySettings.Initial(13) != 15 || MMESpraySettings.Low(13) != 5 || MMESpraySettings.High(13) != 300 || MMESpraySettings.StepSize(13) != 5
+    If MMESpraySettings.Initial(13) != 10 || MMESpraySettings.Low(13) != 5 || MMESpraySettings.High(13) != 300 || MMESpraySettings.StepSize(13) != 5
         Return "HUD timing failed"
     EndIf
     i = 0
@@ -218,8 +218,8 @@ String Function Regression() Global
         If roll < 18 || roll > 30
             Return "Cooldown out of range"
         EndIf
-        Int pool = 2
-        While pool <= 8
+        Int pool = 1
+        While pool <= 11
             If pool != 4
                 String line = MMESprayNotices.Line(pool,i,"Lydia","Erik")
                 If line == "" || StringUtil.GetLength(line) >= 89
@@ -258,7 +258,7 @@ String Function Regression() Global
     If MMESprayRoster.Reserve(Game.GetPlayer()) || MMESprayRoster.Reserve(None) || MMESprayReserve.SelectBottle(None)
         Return "Emergency Milk Reserves NPC boundaries failed"
     EndIf
-    If MMESpraySettings.Count() != 59 || MMESpraySettings.Write(59,1) || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Count() != 61 || MMESpraySettings.Write(61,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1
@@ -267,6 +267,12 @@ String Function Regression() Global
     Actor playerRef = Game.GetPlayer()
     Int[] mine = MMESpraySettings.Snapshot(playerRef,false)
     Int[] theirs = MMESpraySettings.Snapshot(playerRef,true)
+    If mine[59] != MMESpraySettings.Read(59) || mine[60] != MMESpraySettings.Read(60) || mine[59] != theirs[59] || mine[60] != theirs[60]
+        Return "Shared fear or reaction settings differ"
+    EndIf
+    If MMESprayNotices.Pool(6,false) != 9 || MMESprayNotices.Pool(7,true) != 10 || MMESprayNotices.Pool(7,false) != 10
+        Return "Show or fear notice routing failed"
+    EndIf
     If mine[33] != MMESpraySettings.Read(33) || mine[39] != MMESpraySettings.Read(39) || theirs[49] != MMESpraySettings.Read(49)
         Return "Milk cost routing failed"
     EndIf

@@ -1,7 +1,18 @@
 Scriptname MMEPatronInvitation Hidden
 
+Int Function CheckedRange(Int units) Global
+    If units < 0 || units > 5000 || units % 200 != 0
+        Return 2000
+    EndIf
+    Return units
+EndFunction
+
+Int Function ApproachRange() Global
+    Return CheckedRange(JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatronRange", 2000))
+EndFunction
+
 Bool Function Enabled() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatrons", 0) == 1 && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePatronEncounters", 1) == 1 && MMEAlertsController.IsExtensionsEnabled()
+    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatrons", 0) == 1 && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePatronEncounters", 1) == 1 && MMEAlertsController.IsExtensionsEnabled() && ApproachRange() > 0
 EndFunction
 
 Bool Function Available(Actor player) Global

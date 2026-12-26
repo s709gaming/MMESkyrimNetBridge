@@ -20,7 +20,7 @@ rows = [
 ('interval','Reaction Interval',2,1,15,1,' s','Seconds between sounds and arousal gains for each person.'),
 ('arousal','Arousal per Reaction',20,0,100,1,'','Arousal gained per reaction with a supported mod. Zero disables it.'),
 ('notify','Milk Spell Notifications',1,0,1,1,'','Show playful messages for milk spell hits, healing, rescues and reserve drinks.'),
-('cooldown','Notification Cooldown',15,5,300,5,' s','Seconds between messages across all milk spells and casters. Reserve drinks show immediately.'),
+('cooldown','Notification Cooldown',10,5,300,5,' s','Seconds between messages across all milk spells and casters. Reserve drinks show immediately.'),
 ('volume','Spray Volume',100,0,100,5,'%','Volume of the stream from the next cast. Zero mutes it independently of voices.'),
 ('narrate','Request Milk Magic Reactions',0,0,1,1,'','Ask a target to respond through SkyrimNet. Uses AI requests.'),
 ('narrationDelay','Narration Cooldown',15,5,60,5,' s','Seconds between forced replies across all targets, including new casts.'),
@@ -75,6 +75,8 @@ rows.extend([
     ('combatLimit','Casts per Fight',3,1,10,1,'','Milk spells per Maid per fight, including Milk Aid. Emergency Milk Reserves and Silly Mode lift this limit.'),
     ('silly','Silly Mode',0,0,1,1,'','Free, unlimited milk spells in battle. Combat followers attack and heal. Peaceful followers only heal with Milk Aid enabled.'),
     ('reserve','Emergency Milk Reserves',1,0,1,1,'','When dry, a Maid drinks one bottle to remove milk costs and the cast limit for this fight. Combat can pause for up to 5 seconds. Hearthfire first, then Dilute, then Weak. Magelight overrides this default.'),
+    ('fearChance','Fear Chance',1,0,100,1,'%','Chance to scare an enemy for 5 seconds on the first damaging hit per cast. Bosses and large creatures are immune.'),
+    ('reactionMatch','SkyrimNet Reaction Match',25,0,100,5,'%','Chance to share the displayed splash, show or fear reaction with SkyrimNet. Characters choose their own words.'),
 ])
 # Keep the prototype translations with the prototype. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
@@ -145,7 +147,7 @@ player += '\n' + Path(__file__).with_name('voice.inc').read_text(encoding='utf-8
 m=replace(m,'Event OnConfigInit()', 'Event OnConfigInit()\n    MMESpraySettings.Sync()')
 draw = ['Function DrawSpray()', '    sprayPage = true', f'    If !sprayIDs || sprayIDs.Length != {len(rows)}', f'        sprayIDs = new Int[{len(rows)}]', '    EndIf', '    SetCursorFillMode(TOP_TO_BOTTOM)', '    SetCursorPosition(0)']
 # Line up the common options, then keep shared effects together below them.
-order = [0,33,3,4,34,35,36,37,5,6,7,38,20,17,39,40,41,42,43,44,45,46,1,21,14,15,16,
+order = [0,33,3,4,34,35,36,37,5,6,7,38,20,17,39,40,41,42,43,44,45,46,1,21,59,14,15,16,60,
          18,29,30,56,58,57,26,27,28,22,23,24,25,55,50,51,47,48,49,52,53,31,32,19,54,2,8,9,10,11,12,13]
 assert sorted(order) == list(range(len(rows)))
 for i in order:
@@ -167,6 +169,8 @@ for i in order:
     method=f'AddToggleOption({text}, {get} == 1)' if hi==1 else f'AddSliderOption({text}, {get}, "{{0}}{unit}")'
     if i in (33,39,49):
         method=f'AddSliderOption({text}, {get} * 0.1, "{{1}}")'
+    if i==60:
+        method=method[:-1]+', ((!MMEAlertsSkyrimNet.IsAvailable() || JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1) != 1) as Int) * OPTION_FLAG_DISABLED)'
     if i in (51,53,54):
         method=f'AddSliderOption({text} + MMESpraySettings.DelayRange({i}), {get}, "+/-{{0}} s", ((MMESpraySettings.High({i}) == 0) as Int) * OPTION_FLAG_DISABLED)'
     draw.append(f'    sprayIDs[{i}] = {method}')
@@ -221,13 +225,13 @@ settings += f'\nInt[] Function Snapshot(Actor p, Bool npc = false) Global\n    I
 def load(slot,index,pad='    '):
     key,_,default,*_ = rows[index]
     return f'{pad}values[{slot}] = StorageUtil.GetIntValue(p, "MMESpray.{key}", {default})\n'
-for i in range(22):
+for i in [*range(22),59,60]:
     if i not in split:
         settings += load(i,i)
 settings += '    If npc\n'
 for i,j in split.items():
     settings += load(i,j,'        ')
-for i in [*range(29,33), *range(47,len(rows))]:
+for i in [*range(29,33), *range(47,59)]:
     settings += load(i,i,'        ')
 settings += '    Else\n'
 for i in [*split, *range(33,47)]:
@@ -239,7 +243,7 @@ settings += '    Return values\nEndFunction\n'
 bridge = (source/'MMEAlertsSkyrimNet.psc').read_text(encoding='utf-8-sig')
 # Only the test plugin includes milk spells. Keep each Maid's existing lore and custom edits.
 maid_lore = 'Return MMENarrationText.Text("Lore", "milkmaid_lore", "actor", ResolveActorName(participant, "The Milk Maid"))'
-bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- Milk Maids can squeeze their breasts and spray milk to heal allies, blast enemies with a high-pressure burst, or simply cause mischief."')
+bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- In Skyrim, a Milk Maid’s playful spray is a friendly gesture. It can heal allies or blast enemies in battle."')
 (out/'MMEAlertsSkyrimNet.psc').write_text(bridge+'\n'+Path(__file__).with_name('outcome.inc').read_text(), encoding='utf-8')
 
 # The base mod works without Milk Magic. Override only the three show hooks.

@@ -28,9 +28,9 @@ for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','DemandBonus','
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
 for state in ('SetWorkIncome', 'SetWorkCooldown', 'SetWorkEncounters'):
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
-assert service.count('AddSliderOptionST(') == 16 and service.count('AddToggleOptionST(') == 5 and 'SetRandomPatronPoses' in service
+assert service.count('AddSliderOptionST(') == 17 and service.count('AddToggleOptionST(') == 5 and 'SetRandomPatronPoses' in service
 assert 'If Game.GetModByName("MMESprayTest.esp") != 255\n        AddSliderOptionST("SetPatronSplash"' in service
-assert service.index('"Player Solicitation"') < service.index('"SetPlayerPatrons"') < service.index('If MMEActorManagerAPI.Get()')
+assert service.index('"Player Solicitation"') < service.index('"SetPlayerPatrons"') < service.index('"SetPlayerPatronRange"') < service.index('If MMEActorManagerAPI.Get()')
 pages = function(MCM, 'SetPageNames')
 assert 'Pages[1] = "Prostitution "' in pages and 'Pages[11] = "Troubleshoot "' in pages
 assert '"Sex "' in service and '"Recovery "' in MCM

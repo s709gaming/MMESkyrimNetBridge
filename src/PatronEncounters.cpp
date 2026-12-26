@@ -11,7 +11,7 @@ namespace MME::Patrons {
     namespace {
         Reservations pairs;
 
-        bool available(RE::Actor* actor, RE::PlayerCharacter* player, bool performing = false) {
+        bool available(RE::Actor* actor, RE::PlayerCharacter* player, bool performing = false, float radius = 2000.f) {
             if (!actor || actor->IsDeleted() || actor->IsDisabled() || actor->IsDead() ||
                 actor->IsChild() || !actor->Is3DLoaded() || actor->IsInCombat() || actor->IsOnMount()) return false;
             auto* state = actor->AsActorState();
@@ -20,16 +20,16 @@ namespace MME::Patrons {
             if (actor == player) return true;
             auto* npc = RE::TESForm::LookupByID<RE::BGSKeyword>(0x13794);
             return npc && actor->HasKeyword(npc) &&
-                (actor->GetPosition() - player->GetPosition()).SqrLength() <= 2000.f * 2000.f;
+                (actor->GetPosition() - player->GetPosition()).SqrLength() <= radius * radius;
         }
 
         // A single game-thread read. Papyrus decides which conditions matter at this stage.
-        int pairFacts(RE::Actor* first, RE::Actor* second, bool performing) {
+        int pairFacts(RE::Actor* first, RE::Actor* second, bool performing, float secondRadius = 2000.f) {
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (!player || !first) return 0;
             if (!available(first, player, performing)) return 2;
             if (!second) return 1;
-            if (first == second || !available(second, player)) return 4;
+            if (first == second || !available(second, player, false, secondRadius)) return 4;
             int result = 1;
             if (first->IsHostileToActor(second) || second->IsHostileToActor(first)) result |= 8;
             if (first->AsActorState()->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal) result |= 16;
@@ -54,6 +54,12 @@ namespace MME::Patrons {
 
         int Facts(RE::StaticFunctionTag*, RE::Actor* first, RE::Actor* second) {
             return pairFacts(first, second, false);
+        }
+
+        // Only a visitor on the way to the player may exceed the normal 2,000-unit limit.
+        int VisitorFacts(RE::StaticFunctionTag*, RE::Actor* visitor, int radius) {
+            if (!visitor || radius <= 0 || radius > 5000) return 0;
+            return pairFacts(RE::PlayerCharacter::GetSingleton(), visitor, false, static_cast<float>(radius));
         }
 
         // MilkQUEST sets the performing NPC unconscious during its own standing animation.
@@ -111,6 +117,7 @@ namespace MME::Patrons {
         vm->RegisterFunction("DrawPatronService", "MMEExtensionsNative", Draw, true);
         vm->RegisterFunction("PatronShowFacts", "MMEExtensionsNative", ShowFacts);
         vm->RegisterFunction("PatronPairFacts", "MMEExtensionsNative", Facts);
+        vm->RegisterFunction("PatronVisitorFacts", "MMEExtensionsNative", VisitorFacts);
         vm->RegisterFunction("PatronTravelFacts", "MMEExtensionsNative", Travel);
         vm->RegisterFunction("ReservePatronPair", "MMEExtensionsNative", Reserve);
         vm->RegisterFunction("SelectPatron", "MMEExtensionsNative", Select);

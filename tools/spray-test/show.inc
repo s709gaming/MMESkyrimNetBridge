@@ -76,6 +76,10 @@ Function StopSplash(Actor maid, Int ticket) Global
     If !maid || ticket <= 0 || StorageUtil.GetIntValue(maid,"MMESpray.ShowTicket") != ticket
         Return
     EndIf
+    Actor viewer = StorageUtil.GetFormValue(maid,"MMESpray.Patron") as Actor
+    If viewer && StorageUtil.GetIntValue(viewer,"MMESpray.ShowAudience") == ticket
+        StorageUtil.UnsetIntValue(viewer,"MMESpray.ShowAudience")
+    EndIf
     StorageUtil.UnsetIntValue(maid,"MMESpray.ShowTicket")
     MMESprayControl stream = MMESprayRoster.Control(maid)
     If stream

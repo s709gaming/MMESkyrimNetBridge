@@ -58,6 +58,15 @@ assert records.pop(0x1000820) == b'MGEF'
 assert records.pop(0x1000821) == b'SPEL'
 assert records.pop(0x1000825) == b'MGEF'
 assert records.pop(0x1000826) == b'SPEL'
+assert records.pop(0x1000842) == b'MGEF' and records.pop(0x1000843) == b'SPEL'
+assert records.pop(0x1000844) == b'FLST'
+fear = data.index(b'DATA',data.index(b'MMESprayFear\0'))+6
+assert unpack_from('<7I',data,fear+64)==(7,1,0,0,1,3,0xffffffff)
+assert unpack_from('<I',data,fear)[0] & 0x13 == 0x13  # hostile, recover, no hit event
+assert data.count(b'EFID\x04\x00'+pack('<I',0x1000842)+b'EFIT\x0c\x00'+pack('<fII',100,0,5))==1
+bosses = data.split(b'MMESprayBosses\0',1)[1]
+assert b'LNAM\x04\x00'+pack('<I',0x3df09) in bosses  # Bandit Chief
+assert b'LNAM\x04\x00'+pack('<I',0x1bcd8) not in bosses  # ordinary bandit
 stun = data.index(b'DATA',data.index(b'MMESprayStagger\0'))+6
 assert unpack_from('<7I',data,stun+64)==(33,0xffffffff,0,0,1,3,0xffffffff)
 assert data.count(b'EFID\x04\x00'+pack('<I',0x1000825))==1
@@ -66,9 +75,14 @@ assert records.pop(0x1000822) == b'SPEL'
 assert records.pop(0x1000836) == b'SPEL'
 assert records.pop(0x1000823) == b'MGEF'
 assert b'VMAD' not in data.split(b'MMESprayAid\0')[1].split(b'DATA')[0]
-assert data.count(b'EFID\x04\x00'+pack('<I',0x1000823)) == 2
+assert data.count(b'EFID\x04\x00'+pack('<I',0x1000823)) == 1
 show = data.split(b'MMESpraySpell54\0')[1].split(b'EFIT')[0]
-assert b'Milk Show\0' in show and b'ETYP' not in show and b'EFID\x04\x00'+pack('<I',0x1000823) in show
+assert b'Milk Show\0' in show and b'ETYP' not in show and b'EFID\x04\x00'+pack('<I',0x1000845) in show
+assert records.pop(0x1000845) == b'MGEF'
+for index,percent in enumerate(range(50,201,25)):
+    assert records.pop(0x1000846+index) == b'PROJ'
+    off = data.index(b'DATA',data.index(f'MMEShowJet{percent}\0'.encode()))+6
+    assert unpack_from('<f',data,off+12)[0] == 1
 npc_hit=data.index(b'DATA',data.index(b'MMESprayCompanion\0'))+6
 assert unpack_from('<I',data,npc_hit+12)[0] == 20
 assert data.count(b'EFID\x04\x00'+pack('<I',0x1000820))==1
@@ -80,14 +94,17 @@ for name,school in [(b'MMESprayLance',22),(b'MMESprayLanceAttack',20)]:
     assert unpack_from('<I',data,offset+72)[0]==0x100082b
     assert unpack_from('<II',data,offset+80)==(1,2)
 offset=data.index(b'DATA',data.index(b'MMELanceJet\0'))+6
-# A visible missile at twice vanilla Firebolt speed. Never use instant flight.
-assert unpack_from('<HHfff',data,offset)==(0,1,0,5000,6400)
+assert unpack_from('<HHfff',data,offset)==(0x200,8,0,1000,6400)
+assert unpack_from('<ff',data,offset+76)==(1,1)  # lifetime and relaunch interval
 assert unpack_from('<f',data,offset+52)[0]==0  # no impact force
 assert data.count(b'MMELance.nif\0') == 1
 burst = (root/'Meshes/MaMi/MMELance.nif').read_bytes()
 assert burst.count(rb'textures\effects\BloodStreams01.dds') == 2 and b'pStringyVomit' not in burst
-assert burst.count(pack('<ff',1100,140)) == burst.count(pack('<ff',.11,.015)) == 2
-assert burst.count(pack('<ff',1.28,180)) == 2 and burst.count(pack('<ff',0,180)) == 2
+regular = (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').read_bytes()
+normalSpeed = pack('<ff',2000,1404)
+ratio = 6400/768*1.25
+assert regular.count(normalSpeed) == 2
+assert burst == regular.replace(normalSpeed,pack('<ff',2000*ratio,1404*ratio))
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
 assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEPatronOptions','MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices','MMESprayReserve'}
@@ -186,6 +203,10 @@ for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
         frames = TRANSITIONS.get(name, int(seconds * 30))
         assert abs(unpack_from('<f', clip, anim+20)[0] - frames/30) < 0.00001
         assert unpack_from('<II', clip, anim+56) == (frames+1, 1)
+from elsie_poses import MANIFEST, animation_files
+if (root/MANIFEST).is_file():
+    expected.update(root/file for file in animation_files(root))
+    assert not (root/'CP_Elsie.esp').exists() and b'CP_Elsie.esp' not in data
 assert set(clips) == expected, "Extra animations found. Rebuild into a clean test output."
 print('Verified drawn spell, both poses, transitions and walking arm tracks')
 mesh = (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').read_bytes()
@@ -212,7 +233,7 @@ assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Stagger")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(59):
+for i in range(61):
     if i==2: continue
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
@@ -230,7 +251,7 @@ assert 'SetMenuDialogOptions(MilkArmorLabels())' in page and 'SetMenuDialogStart
 assert 'MMESpraySettings.SetArmorMode(index)' in page and 'MMESpraySettings.SetArmorMode(1)' in page
 assert 'StorageUtil.SetIntValue(None,"MMESpray.Strip",mode)' in settings and 'MMESprayWardrobe.Refresh()' in settings
 assert 'If name == "armor"' in settings and 'Return keys + "armor"' in settings
-print('Verified seven paired range variants, 59 settings, Body Armor menu and page routing')
+print('Verified seven paired range variants, 61 settings, Body Armor menu and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -256,9 +277,9 @@ for code, detail in [(1,'playful splash'), (2,'wounds mid-battle.'), (3,' blast 
     assert f'outcome == {code}' in hit and f'resultCode == {code}' in bridge
     assert detail in hit and detail in bridge
 assert bridge.count('DirectNarration(')==1 and bridge.count('RegisterShortLivedEvent(')==1
-assert 'If speak && resultCode >= 1 && resultCode <= 5' in bridge
+assert 'If speak && resultCode >= 1 && resultCode <= 7' in bridge
 assert all('A high-pressure burst of milk from ' in s and 'fired Milk Blast at' not in s for s in (bridge,context))
-assert 'DirectNarration(fact, recipient, caster)' in bridge and 'fact, fact, 5000, caster, recipient' in bridge
+assert 'DirectNarration(fact, recipient, caster)' in bridge and 'fact, fact, lifetime, caster, recipient' in bridge
 assert 'subject = triggeringEvent.originatingActor' in hit and 'source_id = triggeringEvent.targetActor' in hit
 assert 'Twin jets of milk from ' in bridge and 'Twin jets of milk from ' in context
 assert ' blasts ' in hit and ' blasts ' in bridge
@@ -309,13 +330,14 @@ assert 'MMEAnimationSafety.GetResetBlockReason(owner,' in control
 assert b'MMESpray.Shows' in (root/'Scripts/MMEPatronOptions.pex').read_bytes()
 native = (Path(__file__).resolve().parents[2]/'src/MilkSpray.cpp').read_text()
 assert 'LookupForm<RE::SpellItem>(0x836,"MMESprayTest.esp")' in native
-assert 'during the paid Milk Show.' in context and 'during the paid Milk Show.' in bridge
+assert 'during the requested Milk Show.' in context and 'during the requested Milk Show.' in bridge
 assert 'outcome == 6' in context and 'cheeky review' in context
 show = control.split('Function BeginShow(')[1].split('Bool Function ReadyToCast(')[0]
 assert 'deadline = firstJet + 10.0' in show and 'MMESprayAssist.Probe(owner,patron' in show
 assert 'complete && confirmedSplash' in show and 'AbortShow' in control
 assert show.count('MME_Storage.changeMilkCurrent(owner,-1.0,false)') == 1
-assert show.count('SprayOutcome(owner,patron,1,speak,4)') == 1
+assert show.count('SprayOutcome(owner,patron,6,speak,4,reaction)') == 1
+assert show.index('confirmedSplash = MMESprayAssist.Probe') < show.index('SprayOutcome(') < show.index('Function FinishShow(')
 assert all(effect not in show for effect in ('Hit(', 'Burst(', 'Spend(', 'Stamina', 'Recharge(', 'CountCast(', 'React('))
 tick = show.split('Function UpdateShow()')[1].split('EndFunction')[0]
 finish = show.split('Function FinishShow(')[1].split('EndFunction')[0]
@@ -346,6 +368,9 @@ assert 'caster.HasLOS(ally)' in aiming and 'caster.HasLOS(p)' in aiming
 assert control.index('owner.SetAngle(') < control.index('MMESprayAssist.Probe(owner,aim,') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'If intended && struck != intended' in aiming
 retry = control.split('Bool Function StartStream(')[1].split('EndFunction')[0]
+handoff = retry.split('If performance',1)[1].split('ElseIf heal',1)[0]
+assert handoff.count('Utility.Wait(0.2)') == 1 and handoff.count('ReadyForShow(target)') == 2
+assert handoff.count('MMEPatronOptions.SplashState(owner,target,performance)') == 2
 assert retry.index('If checkCover') < retry.index('MMESprayAssist.Probe(owner,target,reach,false) != target') < retry.index('checkCover = false') < retry.index('assisting = true')
 assert control.index('MMESprayAssist.Probe(owner,aim,') < control.index('checkCover = true') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'nextHeal = now + delay' in control and 'MMESprayAssist.Delay(options[19],options[54])' in control
@@ -355,7 +380,7 @@ assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 assert stop.index('Dress()') < stop.index('RequestLeak(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 59' in control and 'now + options[16]' in control
+assert 'options.Length != 61' in control and 'now + options[16]' in control
 assert 'StartLoop()' in control and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
@@ -383,7 +408,7 @@ assert 'Spend(0.0,true)' in control and '== previousHit' in spend
 assert 'Min(now - last, 0.5)' not in control
 assert control.count('Hit(struck,seconds)') == 1 and 'MMESprayAssist.Probe(owner,intended' in control
 assert 'If playful && (owner.IsInCombat()' in hit and 'MMESprayAssist.Playmate(owner,target' in control
-assert hit.index('Publish(target,ticket,1,now)') < hit.index('React(target,slot,now)\n        Return') < hit.index('DamageActorValue')
+assert hit.index('Publish(target,ticket,1,now,splashLine)') < hit.index('React(target,slot,now)\n        Return') < hit.index('DamageActorValue')
 assert 'now >= reportAt[slot]' in hit and '!reportAt ||' in control
 assert hit.index('reportAt[slot] = now') < hit.index('PlacePatch(') < hit.index('Publish(')
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
@@ -493,9 +518,9 @@ print('Verified reserve bottle priority, launch guards, shared fight credit and 
 import json
 import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
-assert len(set(keys)) == len(keys) == 59
+assert len(set(keys)) == len(keys) == 61
 assert keys[39:50] == 'lanceCost lanceDamage lanceHeal lanceMax lanceMaxHeal lanceCap lanceBonus lanceLimit npcLance npcLancePeak npcLanceCost'.split()
-assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly reserve'.split()
+assert keys[50:] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly reserve fearChance reactionMatch'.split()
 assert keys[:22] == 'enabled range milk period stamina level bonus cap flinch sound interval arousal notify cooldown volume narrate narrationDelay xp teach healDelay stagger staggerDelay'.split()
 assert keys[22:33] == 'npcMilk npcPeriod npcStamina npcLevel npcBonus npcCap npcStagger npcAttack npcHeal npcBurst npcBurstBonus'.split()
 assert 'If amount != -1 && !Write(i, amount)' in settings
@@ -543,7 +568,7 @@ for kind in ['Aid','Spray','Burst','Playful']:
 assert 'stream.RequestCast(target, kindCode)' in controller and 'empty && npc && aidCast && voiceAid' in control
 generated = (gen/'MMEAlertsSkyrimNet.psc').read_text()
 assert generated.endswith(bridge)
-assert generated.count('Milk Maids can squeeze their breasts and spray milk to heal allies, blast enemies') == 1
+assert generated.count('In Skyrim, a Milk Maid’s playful spray is a friendly gesture.') == 1
 attack = (bundle/'actions/mmerequestmilkspray.yaml').read_text()
 assert 'blast a nearby enemy' in attack
 for text in (context, bridge, attack):

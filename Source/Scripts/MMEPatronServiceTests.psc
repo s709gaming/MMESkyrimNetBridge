@@ -3,6 +3,8 @@ Scriptname MMEPatronServiceTests Hidden
 ; Check both sides of each limit without changing inventory or settings.
 Int[] Function Run() Global
     Int[] checks = new Int[2]
+    Check(checks, MMEPatronInvitation.CheckedRange(0) == 0 && MMEPatronInvitation.CheckedRange(5000) == 5000, "visitor range limits")
+    Check(checks, MMEPatronInvitation.CheckedRange(201) == 2000 && MMEPatronInvitation.CheckedRange(5200) == 2000, "visitor range fallback")
     Check(checks, MMEState.WellMilked(2.0, 5.0) && !MMEState.WellMilked(2.1, 5.0), "Well Milked cutoff after refilling")
     Check(checks, MMEState.WellMilked(1.0, 0.0) && !MMEState.WellMilked(4.0, 4.0), "unknown capacity and stale Well Milked effect")
     Check(checks, MMEPatronOptions.CanChoose(True, 5, 0) && MMEPatronOptions.CanChoose(True, 6, 0), "player offers")

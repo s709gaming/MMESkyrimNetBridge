@@ -29,6 +29,7 @@ Bool Settled
 Int SlotIndex
 Bool PatronFirst
 Bool VisitorOffer
+Int InvitationLimit = 1500
 Bool Splash
 Package Greet
 Int Decision
@@ -247,7 +248,14 @@ Int Function BeginInvitation(Actor customer)
     RegisterPairVoices(Maid, Patron)
     MaidAlias.ForceRefTo(Maid)
     PatronAlias.ForceRefTo(Patron)
+    InvitationLimit = 1500
     Deadline = Utility.GetCurrentRealTime() + 25.0
+    If VisitorOffer
+        InvitationLimit = MMEPatronInvitation.ApproachRange()
+        If InvitationLimit > 1500
+            Deadline += (InvitationLimit - 1500) / 150.0
+        EndIf
+    EndIf
     Greet = MMEPatronInvitation.Prepare(Patron)
     If !Greet
         Finish(False, "greeting unavailable")
@@ -279,7 +287,12 @@ EndFunction
 
 Function CheckInvitation()
     Bool talking = Patron.IsInDialogueWithPlayer()
-    Int pair = MMEExtensionsNative.PatronPairFacts(Maid, Patron)
+    Int pair
+    If VisitorOffer
+        pair = MMEExtensionsNative.PatronVisitorFacts(Patron, InvitationLimit)
+    Else
+        pair = MMEExtensionsNative.PatronPairFacts(Maid, Patron)
+    EndIf
     ; A seated visitor may stand up on the way to the player.
     If CancelRequested || (pair != 1 && pair != 33) || (VisitorOffer && !MMEPatronInvitation.Enabled()) || (!VisitorOffer && !Enabled())
         Finish(False, "invitation interrupted")
@@ -291,7 +304,7 @@ Function CheckInvitation()
         EndIf
     ElseIf Decision == 2 || (Decision == 0 && !talking)
         Finish(False, "offer declined")
-    ElseIf Utility.GetCurrentRealTime() > Deadline || Maid.GetDistance(Patron) > 1500.0
+    ElseIf Utility.GetCurrentRealTime() > Deadline || (!VisitorOffer && Maid.GetDistance(Patron) > InvitationLimit)
         Finish(False, "greeting expired")
     ElseIf Decision == 1 && !talking
         If ClickReleaseBlock(Maid, Patron, Epoch) != "" || (ServiceKind == "sex" && !MMEPatronOptions.Ready(Maid, "feed", False))
@@ -453,12 +466,23 @@ Bool Function CandidateInSearch(Actor target, Actor source, Float distance, Milk
     Return CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, MMEPatronService.AllowMaidCustomers())
 EndFunction
 
-Bool Function CandidateInSearchForOffer(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles, Bool allowInvitedMaid)
-    Return PatronAvailable(target, source, distance, milk, elsieRoles, allowInvitedMaid) && MMEActorPreparation.SocialBlockReason(target) == ""
+Bool Function CandidateInSearchForOffer(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles, Bool allowInvitedMaid, Int limit = 1500)
+    Return PatronAvailable(target, source, distance, milk, elsieRoles, allowInvitedMaid, limit) && MMEActorPreparation.SocialBlockReason(target) == ""
 EndFunction
 
-Bool Function PatronAvailable(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles, Bool allowInvitedMaid)
-    If distance > 1500.0 || !Safe(target) || target.IsHostileToActor(source) || source.IsHostileToActor(target) || target.IsInDialogueWithPlayer() || target.GetCurrentScene() != None || MilkRoleForOffer(target, milk, elsieRoles, allowInvitedMaid)
+Bool Function PatronAvailable(Actor target, Actor source, Float distance, MilkQUEST milk, Form[] elsieRoles, Bool allowInvitedMaid, Int limit = 1500)
+    If limit <= 0 || distance > limit
+        Return False
+    EndIf
+    If limit > 2000
+        Int pair = MMEExtensionsNative.PatronVisitorFacts(target, limit)
+        If source != Game.GetPlayer() || (pair != 1 && pair != 33)
+            Return False
+        EndIf
+    ElseIf !Safe(target) || target.IsHostileToActor(source) || source.IsHostileToActor(target) || target.GetCurrentScene() != None
+        Return False
+    EndIf
+    If target.IsInDialogueWithPlayer() || MilkRoleForOffer(target, milk, elsieRoles, allowInvitedMaid)
         Return False
     EndIf
     Return !MMEExtensionsNative.PatronReserved(target, PairTicket)
@@ -760,13 +784,18 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
     Bool accepted = False
     If chosen == None
         Form[] roles = GetElsiePatronExclusions()
-        chosen = SearchPatrons(source, None, milk, roles, mode == 6)
-        accepted = ClaimCustomer(ticket, session, chosen, source, milk, roles, invitedMaidAllowed)
+        Int rangeLimit = 1500
+        If mode == 6
+            rangeLimit = MMEPatronInvitation.ApproachRange()
+            Trace("visitor search | range=" + rangeLimit)
+        EndIf
+        chosen = SearchPatrons(source, None, milk, roles, mode == 6, rangeLimit)
+        accepted = ClaimCustomer(ticket, session, chosen, source, milk, roles, invitedMaidAllowed, rangeLimit)
         ; A second search may have reached the same customer first. Retry just once.
         If !accepted && chosen && ticket == PairTicket && MMEExtensionsNative.PatronReserved(chosen, ticket)
             Trace("customer claimed elsewhere | searching once more")
-            chosen = SearchPatrons(source, chosen, milk, roles, mode == 6)
-            accepted = ClaimCustomer(ticket, session, chosen, source, milk, roles, invitedMaidAllowed)
+            chosen = SearchPatrons(source, chosen, milk, roles, mode == 6, rangeLimit)
+            accepted = ClaimCustomer(ticket, session, chosen, source, milk, roles, invitedMaidAllowed, rangeLimit)
         EndIf
     ElseIf playerReceive
         accepted = Safe(chosen) && !MilkRoleForOffer(chosen, milk, GetElsiePatronExclusions(), invitedMaidAllowed) && MMEActorPreparation.SocialContextBlock(chosen) == ""
@@ -971,14 +1000,14 @@ Actor Function FindNearestPatron(Actor source, Actor excluded = None)
     Return SearchPatrons(source, excluded, Quest.GetQuest("MME_MilkQUEST") as MilkQUEST, GetElsiePatronExclusions())
 EndFunction
 
-Bool Function ClaimCustomer(Int ticket, Int session, Actor chosen, Actor source, MilkQUEST milk, Form[] roles, Bool allowMaids)
-    If !chosen || ticket != PairTicket || !PatronAvailable(chosen, source, source.GetDistance(chosen), milk, roles, allowMaids)
+Bool Function ClaimCustomer(Int ticket, Int session, Actor chosen, Actor source, MilkQUEST milk, Form[] roles, Bool allowMaids, Int limit = 1500)
+    If !chosen || ticket != PairTicket || !PatronAvailable(chosen, source, source.GetDistance(chosen), milk, roles, allowMaids, limit)
         Return False
     EndIf
     Return MMEExtensionsNative.SelectPatron(ticket, source, chosen, session)
 EndFunction
 
-Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool visitor = False)
+Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool visitor = False, Int limit = 1500)
     Float lookupAt = Utility.GetCurrentRealTime()
     Bool allowMaids = !visitor && MMEPatronService.AllowMaidCustomers()
     Faction excludedMaids = None
@@ -987,7 +1016,7 @@ Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[
     EndIf
     Actor[] nearby
     If visitor
-        nearby = MMEExtensionsNative.PlayerPatrons(source, excluded, excludedMaids, Utility.RandomInt(1, 100) <= 75)
+        nearby = MMEExtensionsNative.PlayerPatronsInRange(source, excluded, excludedMaids, Utility.RandomInt(1, 100) <= 75, limit)
     Else
         nearby = MMEExtensionsNative.GetPatronCandidates(source, excluded, excludedMaids)
     EndIf
@@ -996,16 +1025,16 @@ Actor Function SearchPatrons(Actor source, Actor excluded, MilkQUEST milk, Form[
     EndIf
     If PreferredSex >= 0
         Actor[] pool = MMEExtensionsNative.PatronPool(nearby, PreferredSex)
-        Actor pick = BestPatron(pool, source, excluded, milk, elsieRoles, allowMaids, lookupAt, visitor)
+        Actor pick = BestPatron(pool, source, excluded, milk, elsieRoles, allowMaids, lookupAt, visitor, limit)
         If pick || StrictSex
             Return pick
         EndIf
         nearby = MMEExtensionsNative.PatronPool(nearby, 1 - PreferredSex)
     EndIf
-    Return BestPatron(nearby, source, excluded, milk, elsieRoles, allowMaids, lookupAt, visitor)
+    Return BestPatron(nearby, source, excluded, milk, elsieRoles, allowMaids, lookupAt, visitor, limit)
 EndFunction
 
-Actor Function BestPatron(Actor[] nearby, Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool allowMaids, Float lookupAt, Bool visitor = False)
+Actor Function BestPatron(Actor[] nearby, Actor source, Actor excluded, MilkQUEST milk, Form[] elsieRoles, Bool allowMaids, Float lookupAt, Bool visitor = False, Int limit = 1500)
     Actor chosen
     ; Closest first. Only a standing customer in sight can beat a closer seated one.
     Int i = 0
@@ -1017,7 +1046,7 @@ Actor Function BestPatron(Actor[] nearby, Actor source, Actor excluded, MilkQUES
                 Return SearchResult(chosen, lookupAt, nearby.Length, i)
             EndIf
             Bool ready = distance <= 200.0 && target.GetSitState() == 0 && target.HasLOS(source)
-            If (!chosen || ready) && CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, allowMaids) && (!visitor || MMEPatronInvitation.Visitor(target))
+            If (!chosen || ready) && CandidateInSearchForOffer(target, source, distance, milk, elsieRoles, allowMaids, limit) && (!visitor || MMEPatronInvitation.Visitor(target))
                 chosen = target
                 If visitor || ready || distance > 200.0
                     Return SearchResult(chosen, lookupAt, nearby.Length, i + 1)

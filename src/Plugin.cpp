@@ -861,15 +861,16 @@ namespace
         return actors;
     }
 
-    std::vector<RE::Actor*> GetPatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded, RE::TESFaction* excludedMaids)
+    std::vector<RE::Actor*> PatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded,
+                                              RE::TESFaction* excludedMaids, float playerRadius, float maidRadius)
     {
         if (!maid) return {};
-        auto nearby = GetNearbyActors(tag, 2000.0f);
+        auto nearby = GetNearbyActors(tag, playerRadius);
         const auto origin = maid->GetPosition();
         auto* player = RE::PlayerCharacter::GetSingleton();
         std::erase_if(nearby, [&](RE::Actor* actor) {
             if (actor == maid || actor == excluded || actor == player || MME::Patrons::Claimed(actor->GetFormID()) ||
-                (actor->GetPosition() - origin).SqrLength() > 1500.0f * 1500.0f) return true;
+                (actor->GetPosition() - origin).SqrLength() > maidRadius * maidRadius) return true;
             const auto* state = actor->AsActorState();
             return !state || actor->IsDisabled() || actor->IsDeleted() || actor->IsChild() ||
                 actor->IsInCombat() || actor->IsOnMount() || actor->GetCurrentScene() ||
@@ -883,10 +884,17 @@ namespace
         return nearby;
     }
 
-    std::vector<RE::Actor*> PlayerPatrons(RE::StaticFunctionTag* tag, RE::Actor* player, RE::Actor* excluded,
-                                          RE::TESFaction* maids, bool preferNamed)
+    std::vector<RE::Actor*> GetPatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded, RE::TESFaction* excludedMaids)
     {
-        auto actors = GetPatronCandidates(tag, player, excluded, maids);
+        return PatronCandidates(tag, maid, excluded, excludedMaids, 2000.0f, 1500.0f);
+    }
+
+    std::vector<RE::Actor*> PlayerPatronsInRange(RE::StaticFunctionTag* tag, RE::Actor* player, RE::Actor* excluded,
+                                                 RE::TESFaction* maids, bool preferNamed, int radius)
+    {
+        if (radius <= 0 || radius > 5000) return {};
+        const auto distance = static_cast<float>(radius);
+        auto actors = PatronCandidates(tag, player, excluded, maids, distance, distance);
         std::erase_if(actors, [player](RE::Actor* actor) {
             return actor->IsPlayerTeammate() || actor->GetParentCell() != player->GetParentCell();
         });
@@ -897,6 +905,12 @@ namespace
             });
         }
         return actors;
+    }
+
+    std::vector<RE::Actor*> PlayerPatrons(RE::StaticFunctionTag* tag, RE::Actor* player, RE::Actor* excluded,
+                                          RE::TESFaction* maids, bool preferNamed)
+    {
+        return PlayerPatronsInRange(tag, player, excluded, maids, preferNamed, 1500);
     }
 
     std::vector<RE::Actor*> GetShoutActors(RE::StaticFunctionTag* tag, float radius, float halfAngle)
@@ -1474,6 +1488,7 @@ namespace
         // Renaming either side is an API break for existing compiled scripts.
         vm->RegisterFunction("PatronTown", "MMEExtensionsNative", PatronTown);
         vm->RegisterFunction("PlayerPatrons", "MMEExtensionsNative", PlayerPatrons);
+        vm->RegisterFunction("PlayerPatronsInRange", "MMEExtensionsNative", PlayerPatronsInRange);
         vm->RegisterFunction("PatronPool", "MMEExtensionsNative", PatronPool);
         vm->RegisterFunction("GetPatronCandidates", "MMEExtensionsNative", GetPatronCandidates);
         vm->RegisterFunction("NearbyServiceActor", "MMEExtensionsNative", NearbyServiceActor);
@@ -1517,6 +1532,7 @@ namespace
         vm->RegisterFunction("TakeMilkHit", "MMEExtensionsNative", MME::Spray::TakeHit);
         vm->RegisterFunction("SprayHands", "MMEExtensionsNative", MME::Spray::Hands);
         vm->RegisterFunction("SprayImpact", "MMEExtensionsNative", MME::Spray::Impact);
+        vm->RegisterFunction("SprayFear", "MMEExtensionsNative", MME::Spray::Fear);
         vm->RegisterFunction("PlaceSprayPuddle", "MMEExtensionsNative", MME::MovementPlayback::SprayPuddle);
         vm->RegisterFunction("PlaceMilkPuddle", "MMEExtensionsNative", MME::MovementPlayback::Puddle);
         vm->RegisterFunction("ConfigureMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Configure);
