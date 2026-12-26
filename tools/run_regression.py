@@ -52,7 +52,7 @@ def suites(out, archive, mcp_python, shell):
         yield "developer_files", python + [TOOLS / "stage_developer_files.py", "--verify", archive]
         for check in ("test_sse_compat", "verify_vendor_rescue_archive", "verify_movement_catalog_archive",
                       "verify_trap_chance_archive", "check_mme_startup", "verify_fomod_sources",
-                      "verify_patron_encounter_archive"):
+                      "verify_patron_encounter_archive", "verify_arousal_archive"):
             options = ["--compare-published"] if check in (
                 "verify_trap_chance_archive", "verify_patron_encounter_archive") else []
             yield check, python + [TOOLS / (check + ".py"), archive, *options]

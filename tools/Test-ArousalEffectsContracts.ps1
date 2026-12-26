@@ -54,4 +54,6 @@ foreach ($poolName in $poolNames) {
 }
 
 Assert-Contract ($build -match '"MMEArousalAnimations"' -and $build -match 'FNIS_MMEExtensionsArousal_List\.txt' -and $build -match 'femaleArousedLevel3\.hkx' -and $build -match 'Test-ArousalEffectsContracts\.ps1') "release build compiles and packages the behavior-driven arousal animations"
+$graph = Join-Path $projectRoot 'assets\animations\FNIS_MMEExtensionsArousal_Behavior.hkx'
+Assert-Contract ((Test-Path -LiteralPath $graph -PathType Leaf) -and $build.Contains('FNIS_MMEExtensionsArousal_Behavior.hkx') -and $build.Contains('verify_arousal_archive.py')) "base install requires the compiled FNIS behavior and checks the finished archive"
 Assert-Contract ($fomod -match '<folder source="meshes" destination="meshes"' -and $fomod -match '<folder source="Docs" destination="Docs"') "FOMOD deploys animation assets and documentation"

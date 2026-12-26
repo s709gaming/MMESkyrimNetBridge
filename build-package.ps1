@@ -571,6 +571,8 @@ if ($LASTEXITCODE -ne 0) { throw "Milk and armor service checks failed." }
 if ($LASTEXITCODE) { throw 'Character or settings recovery regression failed' }
 & python -B (Join-Path $projectRoot 'tools/test_scan_performance.py')
 if ($LASTEXITCODE) { throw 'Nearby scan regressions failed' }
+& python -B (Join-Path $projectRoot 'tools/test_arousal_archive.py')
+if ($LASTEXITCODE) { throw 'Arousal archive regression failed' }
 & python -B (Join-Path $projectRoot 'tools/test_regression_runner.py')
 if ($LASTEXITCODE) { throw 'test_regression_runner failed' }
 
@@ -896,9 +898,15 @@ if (Test-Path -LiteralPath $testSoundRoot) {
     }
 }
 
-# Standalone arousal clips are dispatched through generated behavior events,
-# not OAR or ESP IDLE records. FNIS, Nemesis, or Pandora must consume this list.
+# Pandora needs both the FNIS list and its compiled graph, even on a base install.
 $arousalAnimationRoot = Join-Path $projectRoot "assets\animations"
+$arousalGraph = Join-Path $arousalAnimationRoot "FNIS_MMEExtensionsArousal_Behavior.hkx"
+if (!(Test-Path -LiteralPath $arousalGraph -PathType Leaf)) {
+    throw "Missing arousal graph. Run FNIS for Modders as described in docs/maintenance/AROUSAL-ANIMATIONS.md."
+}
+$packageBehaviors = Join-Path $stageDir "meshes\actors\character\behaviors"
+New-Item -ItemType Directory -Force -Path $packageBehaviors | Out-Null
+Copy-Item -LiteralPath $arousalGraph -Destination $packageBehaviors
 $arousalAnimationFiles = @(
     "female aroused\femaleArousedLevel1.hkx",
     "female aroused\femaleArousedLevel2.hkx",
@@ -1086,6 +1094,8 @@ try {
     Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
     & python -B $developerFiles --verify $zipPath
     if ($LASTEXITCODE) { throw 'Developer file isolation check failed' }
+    & python -B (Join-Path $projectRoot 'tools/verify_arousal_archive.py') $zipPath
+    if ($LASTEXITCODE) { throw 'Arousal behavior archive verification failed' }
     & python -B (Join-Path $projectRoot 'tools/test_tentacle_package.py') $zipPath
     if ($LASTEXITCODE) { throw 'Tentacle package regression failed' }
     & python -B (Join-Path $projectRoot 'tools/verify_vendor_rescue_archive.py') $zipPath
