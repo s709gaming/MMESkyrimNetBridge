@@ -549,10 +549,10 @@
     "每场战斗施法次数",
     "전투당 시전 횟수"
   ],
-  "Maximum milk spells each Maid can cast per fight, including Milk Aid.": [
-    "Сколько молочных заклинаний может применить каждая доярка за бой, включая молочную помощь.",
-    "每位奶娘在一场战斗中最多可施放的乳汁法术次数，包括乳汁救援。",
-    "메이드 한 명이 전투마다 쓸 수 있는 최대 모유 주문 횟수입니다. 모유 응급처치도 포함됩니다."
+  "Milk spells per Maid per fight, including Milk Aid. Emergency Milk Reserves and Silly Mode lift this limit.": [
+    "Лимит молочных заклинаний на доярку за бой, включая молочную помощь. Аварийный запас и дурашливый режим снимают лимит.",
+    "每位奶娘每场战斗的乳汁法术次数上限，包括乳汁救援。应急储备和搞笑模式可解除限制。",
+    "모유 응급처치를 포함한 전투당 메이드의 주문 횟수입니다. 비상 우유와 장난 모드는 이 제한을 해제합니다."
   ],
   "Body Armor": [
     "Доспех",
@@ -609,15 +609,15 @@
     "应急牛奶储备",
     "비상용 우유"
   ],
-  "When dry, a Maid drinks one bottle to cover milk costs for the rest of the fight. She tries Hearthfire milk first, then Dilute, then Weak. Magelight choices override this default.": [
-    "Когда молоко заканчивается, доярка выпивает одну бутылку и до конца боя не тратит молоко на заклинания. Сначала ищет молоко из Hearthfire, затем разбавленное, затем слабое. Настройки Magelight имеют приоритет.",
-    "奶量耗尽时，奶娘喝一瓶奶，本场战斗中施法不再消耗乳汁。优先选择 Hearthfire 牛奶，其次是稀释乳汁，最后是淡乳汁。Magelight 中的个人选择优先。",
-    "모유가 바닥나면 한 병을 마시고 전투가 끝날 때까지 모유 소모 없이 주문을 시전합니다. Hearthfire 우유, 희석한 모유, 묽은 모유 순으로 선택합니다. Magelight의 개인 설정이 우선합니다."
+  "When dry, a Maid drinks one bottle to remove milk costs and the cast limit for this fight. Combat can pause for up to 5 seconds. Hearthfire first, then Dilute, then Weak. Magelight overrides this default.": [
+    "Когда молоко кончается, одна бутылка снимает расход молока и лимит заклинаний на бой. Перерыв до 5 секунд сохраняет эффект. Сначала Hearthfire, затем разбавленное и слабое молоко. Magelight имеет приоритет.",
+    "奶量耗尽时，奶娘喝一瓶奶即可免除本场战斗的乳汁消耗和施法次数限制。战斗中断不足5秒可保留效果。依次使用 Hearthfire 牛奶、稀释乳汁、淡乳汁。Magelight 的个人设置优先。",
+    "모유가 바닥나면 한 병을 마셔 전투 중 모유 소모와 시전 횟수 제한을 없앱니다. 전투가 5초 미만 끊겨도 유지됩니다. Hearthfire 우유, 희석한 모유, 묽은 모유 순입니다. Magelight 설정이 우선합니다."
   ],
-  "When dry, one bottle of ordinary milk fuels spells for the rest of the fight.": [
-    "Когда молоко закончится, одной бутылки обычного молока хватит для заклинаний до конца боя.",
-    "奶量耗尽时，喝一瓶普通牛奶即可供施法使用至战斗结束。",
-    "모유가 바닥나면 일반 우유 한 병으로 전투가 끝날 때까지 주문을 시전합니다."
+  "When dry, one bottle of ordinary milk removes milk costs and the cast limit for this fight.": [
+    "Когда молоко кончается, одна бутылка обычного молока снимает расход молока и лимит заклинаний на этот бой.",
+    "奶量耗尽时，喝一瓶普通牛奶可免除本场战斗的乳汁消耗和施法次数限制。",
+    "모유가 바닥나면 일반 우유 한 병으로 전투 중 모유 소모와 시전 횟수 제한을 없앱니다."
   ],
   "Silly Mode": [
     "Режим дурачеств",

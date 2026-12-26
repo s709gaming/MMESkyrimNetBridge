@@ -72,9 +72,9 @@ rows.extend([
     ('npcLanceVariation','Variation',6,0,55,1,' s',variation),
     ('healVariation','Variation',5,0,55,1,' s',variation),
     ('npcSprayDamage','NPC Spray Damage',100,0,200,5,'%','Adjust NPC stream damage. Healing and player spells stay the same.'),
-    ('combatLimit','Casts per Fight',2,1,10,1,'','Maximum milk spells each Maid can cast per fight, including Milk Aid.'),
+    ('combatLimit','Casts per Fight',3,1,10,1,'','Milk spells per Maid per fight, including Milk Aid. Emergency Milk Reserves and Silly Mode lift this limit.'),
     ('silly','Silly Mode',0,0,1,1,'','Free, unlimited milk spells in battle. Combat followers attack and heal. Peaceful followers only heal with Milk Aid enabled.'),
-    ('reserve','Emergency Milk Reserves',1,0,1,1,'','When dry, a Maid drinks one bottle to cover milk costs for the rest of the fight. She tries Hearthfire milk first, then Dilute, then Weak. Magelight choices override this default.'),
+    ('reserve','Emergency Milk Reserves',1,0,1,1,'','When dry, a Maid drinks one bottle to remove milk costs and the cast limit for this fight. Combat can pause for up to 5 seconds. Hearthfire first, then Dilute, then Weak. Magelight overrides this default.'),
 ])
 # Keep the prototype translations with the prototype. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
@@ -84,7 +84,7 @@ headers = {39:'Milk Lance',0:'Player',18:'NPC Milk Maids',1:'Shared Settings',8:
 buttons = ['Milk Magic','Milk Spray','Milk Aid','On','Off','Learn Milk Spray and Milk Lance.','Forget Milk Spray and Milk Lance.',
            'Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.',
            'Silly Mode','MCM default','Preference','Combat followers only.','Right-click to restore the MCM default.',
-           'Emergency Milk Reserves','When dry, one bottle of ordinary milk fuels spells for the rest of the fight.',
+           'Emergency Milk Reserves','When dry, one bottle of ordinary milk removes milk costs and the cast limit for this fight.',
            'Body Armor','Keep On','Off While Casting','Off While Equipped',
            'Keep ordinary armor on when casting milk spells.',
            'Remove ordinary armor only during a cast.',
@@ -390,7 +390,7 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
    }
    magicButton('spray',player?'Milk Magic':'Milk Spray','Learn Milk Spray and Milk Lance.','Forget Milk Spray and Milk Lance.');
    if(!player)magicButton('aid','Milk Aid','Learn Milk Aid to heal and rescue allies.','Forget Milk Aid.');
-   if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, one bottle of ordinary milk fuels spells for the rest of the fight.');
+   if(!player)magicButton('reserve','Emergency Milk Reserves','When dry, one bottle of ordinary milk removes milk costs and the cast limit for this fight.');
    if(!player)magicButton('silly','Silly Mode','Unleash the dairy!','Give the dairy a rest.');
    if([0,1,2].includes(maid.strip)){
     const [icon,label,description,next]=[

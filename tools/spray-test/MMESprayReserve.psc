@@ -1,6 +1,14 @@
 Scriptname MMESprayReserve Hidden
 {Supply one ordinary drink from the caster's own inventory. The controller owns the fight limit.}
 
+; A second battle signal within five unpaused seconds continues the same budget.
+Float Function GraceLeft(Float untilTime, Float now, Int savedSession, Int session) Global
+    If savedSession == session && untilTime > now
+        Return untilTime - now
+    EndIf
+    Return 0.0
+EndFunction
+
 Form Function SelectBottle(Actor who) Global
     If !who || who == Game.GetPlayer() || who.IsDead()
         Return None

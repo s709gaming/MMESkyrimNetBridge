@@ -307,7 +307,7 @@ assert 'stream.Recover()' in settings and 'MMESprayRoster.Control(p)' in setting
 assist = control.split('Function Assist()')[1].split('EndFunction')[0]
 assert assist.index('pendingSession != MMEExtensionsNative.GetMovementSlapSession()') < assist.index('MMESprayAssist.Pick')
 assert 'UnregisterForUpdate()' in control.split('Function CancelSpray()')[1].split('EndFunction')[0]
-assert control.index('Utility.Wait(0.38)') < control.index('!ReadyToCast()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel')
+assert control.index('Utility.Wait(0.38)') < control.index('!ReadyToCast(buying)') < control.index('PO3_SKSEFunctions.CastEx(owner,channel')
 assert 'MMESprayAssist.Wounded(owner,patient,' in control
 claim = control.split('Function ClaimVoice(')[1].split('EndFunction')[0]
 assert claim.index('IntListAdd') < claim.index('GetFloatValue') < claim.index('SetFloatValue') < claim.index('IntListRemove')
@@ -362,7 +362,7 @@ assert 'MMESprayRoster.Choose' in ui and 'Teach Milk Maids' in page
 assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
 assert 'StartAttackDelay(false)' in control
 lance = control.split('Function FireLance(')[1].split('EndFunction')[0]
-assert lance.index('If !playerCast') < lance.index('If options[47] <= 0 || !Allowed()') < lance.index('!PrepareBody()') < lance.index('CountCast("Lance")')
+assert lance.index('If !playerCast') < lance.index('If options[47] <= 0') < lance.index('If !playerCast && !Allowed(bottle != None,true)') < lance.index('!PrepareBody()') < lance.index('CountCast("Lance")')
 assert assist.index('If options[47] <= 0') < assist.index('RearmMilkMage(owner,enemy)')
 assert lance.index('AimAttack(owner,enemy,false') < lance.index('!PrepareBody()') < lance.index('AimAttack(owner,enemy,true')
 assert lance.index('AimAttack(owner,enemy,true') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
@@ -385,7 +385,7 @@ assert assist.index('MMESprayAssist.Pick(') < assist.index('If mageOrders') < as
 assert control.index('MMEMageAliases.Stop(owner)') < control.index('MMESprayAssist.ReturnItem(owner,savedRight')
 assert 'inFight && duty == 2 && playerFighting' in control and 'If !helper && !fighting && !sharedFight' in control
 assert 'If resuming && sillyFight && !support' in control
-assert 'If healthyRoom && !inFight && !sillyFight && owner.GetCombatState() == 0' in control
+assert 'If healthyRoom && !inFight && !sillyFight && graceUntil <= 0 && owner.GetCombatState() == 0' in control
 assert 'If updateOrders && mageOrders && sillyFight && !switching' in control
 assert assist.index('owner.GetLinkedRef(orderKey) != enemy') < assist.index('RearmMilkMage(owner,enemy)') < assist.index('StartStream(enemy,false,false)')
 assert 'If retriedEnemy != enemy' in assist and 'rapid != sillyFight' in assist
@@ -414,7 +414,19 @@ assert lance.index('available <= 0') < lance.index('AimAttack(owner,enemy,true')
 assert 'Reserve' not in control.split('Function Spend(')[1].split('EndFunction')[0]
 purchase = control.split('Function Recharge(')[1].split('EndFunction')[0]
 assert purchase.index('reserveBlocked = true') < purchase.index('MMESprayReserve.Consume(') < purchase.index('fueled = true') < purchase.index('MMESprayNotices.Reserve(')
-assert control.count('StorageUtil.UnsetIntValue(owner,"MMESpray.Fueled")') == 2
+assert control.count('StorageUtil.UnsetIntValue(owner,"MMESpray.Fueled")') == 1
+assert 'Return !inFight || fueled || used < options[56] || buying' in control
+assert 'MMESpray.combatLimit",3) && !CanTryReserve()' in control
+assert 'If !Allowed() && (kindCode == 1 || !CanTryReserve())' in control
+assert flow.index('Bool buying = empty && !waiveMilk && bottle != None') < flow.index('If npc && !Allowed(buying,!aidCast && !playful)') < flow.index('!PrepareBody()')
+assert lance.index('bottle = ReserveBottle()') < lance.index('!Allowed(bottle != None,true)') < lance.index('!PrepareBody()')
+fight = control.split('Function CheckFight()')[1].split('EndFunction')[0]
+assert fight.index('RemainingGrace()') < fight.index('If !helper && !fighting && !sharedFight') < fight.index('inFight = false') < fight.index('fueled = false') < fight.index('graceUntil = MMEExtensionsNative.MilkLeakTime() + 5.0')
+assert 'If hostile && !inFight && graceUntil > 0' in control
+assert 'ElseIf inFight || (graceUntil > 0 && (kind == "Lance" || (kind == "Spray" && !playful)))' in control
+assert fight.index('ElseIf !inFight') < fight.index('fueled = credit == 1') < fight.index('ClearGrace()')
+assert 'If savedSession == session && untilTime > now' in reserve
+assert 'RegisterFor' not in fight and 'Utility.Wait' not in fight
 assert 'fightAlly = target' in retry and 'fightEnemy = shotTarget' in lance
 assert 'If inFight && used && !support && !fighting && !playerFighting && PartyStillFighting()' in control
 assert 'MMESprayRoster.ChooseReserve(student,reserveChoice)' in ui

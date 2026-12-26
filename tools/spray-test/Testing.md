@@ -76,17 +76,24 @@ MMESprayTests.Regression after setting different costs for each column.
 
 ## Group combat
 
-- `combatLimit` defaults to two spells per NPC per fight (1–10). Mix Spray,
+- `combatLimit` defaults to three spells per NPC per fight (1–10). Mix Spray,
   Lance and Aid. A stream counts once. Failed wind-ups cost no turn. Change
-  targets, exhaust the limit, then end combat and check for a fresh count.
+  targets, exhaust the limit, then leave combat for five seconds and check for a fresh count.
   Set NPC Lance damage to zero with its peak above zero. A rejected Lance
   should spend neither milk nor a combat turn. Restore the damage and repeat.
 - `reserve` defaults on. When completely dry, a Maid uses one Hearthfire jug,
   Dilute or Weak milk (in that order) on her next paid combat cast. Right-click
-  the Magelight bottle to restore the MCM default. A consumed bottle replaces
-  only milk costs until the fight ends. It does not trigger ordinary food effects.
+  the Magelight bottle to restore the MCM default. A consumed bottle removes
+  the milk cost and cast limit for that fight, including a dry cast at the cap.
+  Keep stamina, normal spell cooldowns, target protections and role checks.
+  A free spell cannot open a bottle or independently bypass the cap.
 - In QASmoke, call `MMESprayLab.Team(24, slot)` to check inventory, next bottle,
-  credit and cast count. Modes 25, 26 and 27 inherit, disable or enable reserves.
+  credit, exemption, grace remaining and cast count. End combat and verify
+  the exemption stops immediately. Resume after 2 or 4 unpaused seconds with
+  the same credit and count. At 5 seconds or later, both reset. Repeat with
+  an unfueled Maid at the cap. Repeated combat-end events cannot extend grace.
+  Reload during active combat and verify the same bottle still covers the fight.
+  Modes 25, 26 and 27 inherit, disable or enable reserves.
   Use mode 8 to empty two trained Maids, give them different stacks and start a
   fight. Check one decrease each across multiple casts, then end combat and
   check for fresh credit next fight. Try only Regular and Strong milk, Silly Mode,

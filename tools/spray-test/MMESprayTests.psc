@@ -243,7 +243,10 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x826,"MMESprayTest.esp") || MMESpraySettings.Write(21,0)
         Return "Stagger protection failed"
     EndIf
-    If MMESpraySettings.Initial(56) != 2 || MMESpraySettings.Low(56) != 1 || MMESpraySettings.High(56) != 10 || MMESpraySettings.StepSize(56) != 1 || MMESpraySettings.Initial(57) != 0
+    If MMESprayReserve.GraceLeft(105,102,1,1) != 3 || MMESprayReserve.GraceLeft(105,104,1,1) != 1 || MMESprayReserve.GraceLeft(105,105,1,1) || MMESprayReserve.GraceLeft(105,106,1,1) || MMESprayReserve.GraceLeft(105,101,1,2)
+        Return "Reserve combat grace boundaries failed"
+    EndIf
+    If MMESpraySettings.Initial(56) != 3 || MMESpraySettings.Low(56) != 1 || MMESpraySettings.High(56) != 10 || MMESpraySettings.StepSize(56) != 1 || MMESpraySettings.Initial(57) != 0
         Return "Combat defaults failed"
     EndIf
     If MMESprayRoster.Silly(Game.GetPlayer()) || MMESprayRoster.Duty(Game.GetPlayer()) || MMESpraySettings.Low(57) != 0 || MMESpraySettings.High(57) != 1
