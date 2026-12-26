@@ -27,6 +27,10 @@ Int Function CalculateBaseTrade(Potion finalPotion, Int finalQty)
 EndFunction
 Function SellMilkDialogue(Int marketIndex, Int baseTrade, Int milkTax, Int upkeep, Actor akActor)
 EndFunction
+Bool Function SettleBottleOffer(Actor buyer)
+EndFunction
+Function UpdateEconomy(Int marketIndex, Int basePayout)
+EndFunction
 
 Int Function GetRaceIndexFromRace(Race maidRace)
 EndFunction

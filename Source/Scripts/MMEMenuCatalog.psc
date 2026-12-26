@@ -320,7 +320,7 @@ String Function Request(String settingKey, String operation, String value, Strin
         If StorageUtil.GetIntValue(None, failedSave, 0) != 0
             StorageUtil.UnsetIntValue(None, failedSave)
         EndIf
-        If field == "playerPatrons" || field == "playerPatronMinutes" || field == "playerPatronRange" || field == "enablePatronEncounters"
+        If field == "playerPatrons" || field == "playerPatronMinutes" || field == "playerPatronRange" || field == "enablePatronEncounters" || field == "bottleIndividual" || field == "bottleWholesale"
             menu.SendModEvent("MMEExt_PlayerPatronsChanged")
         ElseIf field == "workIncome"
             MMEActorManager workers = MMEActorManagerAPI.Get()
@@ -349,7 +349,7 @@ EndFunction
 String Function SliderChoices(String field) Global
     If field == "reactionSoundVolume" || field == "milkSpeedMediumPenalty" || field == "milkSpeedHighPenalty" || field == "armorStripHeavyPercent" || field == "armorStripLightPercent" || field == "armorStripClothingPercent" || field == "postMilkingNarrationChance" || field == "milkFullNarrationChance" || field == "patronFeed" || field == "patronShow" || field == "patronSex"
         Return "range|0|100|1|%"
-    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronDemandBonus" || field == "patronCrazeBonus" || field == "patronMinFullness" || field == "patronMaleChance" || field == "patronInitiates" || field == "patronSplash" || field == "playerPatronChance"
+    ElseIf field == "townMilkDrinkChance" || field == "townUniqueNPCPreferenceChance" || field == "milkCravingTriggerChance" || field == "autoSelfMilkingPatronChance" || field == "playerMilkMaidConversionChance" || field == "sorenessOpacity2" || field == "sorenessOpacity3" || field == "sorenessOpacity4" || field == "armorStripNarrationChance" || field == "armorInjectionChance" || field == "armorInjectionNarrationChance" || field == "dwemerEffectChance" || field == "dwemerEffectNarrationChance" || field == "boundMilkMaidThoughtsChance" || field == "boundMilkMaidThoughtNarrationChance" || field == "boundMilkDrinkReactionChance" || field == "trapMilkFullnessBonusPercent" || field == "mimicShoutChance" || field == "externalMimicShare" || field == "dungeonMimicChance" || field == "playerDrinkNarrationChance" || field == "patronDemandBonus" || field == "patronCrazeBonus" || field == "patronMinFullness" || field == "patronMaleChance" || field == "patronInitiates" || field == "patronSplash" || field == "playerPatronChance" || field == "bottleDemandChance" || field == "bottleIndividualChance" || field == "bottleWholesaleChance"
         Return "range|0|100|5|%"
     ElseIf field == "innPalaceDrinkDelaySeconds"
         Return "range|1|60|1|seconds"
@@ -433,6 +433,12 @@ String Function SliderChoices(String field) Global
         Return "range|1|24|1|h"
     ElseIf field == "workEncounters"
         Return "range|1|4|1|points"
+    ElseIf field == "bottleIndividualHours" || field == "bottleWholesaleHours"
+        Return "range|1|168|1|h"
+    ElseIf field == "bottleIndividualVariation" || field == "bottleWholesaleVariation"
+        Return "range|0|48|1|h"
+    ElseIf field == "bottleMinimum"
+        Return "range|5|20|1|bottles"
     EndIf
     Return "read_only"
 EndFunction
@@ -523,8 +529,10 @@ String Function Page(String section) Global
         String entries = "patronPlayerPay~int_slider~50~Player Pay|patronNPCPay~int_slider~50~NPC Pay|patronLevelBonus~int_slider~1~Milk Maid Level Bonus|patronDemandBonus~int_slider~50~High Demand Bonus|patronCrazeBonus~int_slider~50~Milk Craze Bonus"
         entries += "|patronExcludeMaids~switch~1~Exclude Milk Maid Patrons|patronMinFullness~int_slider~50~Minimum Milk Fullness|patronMaleChance~int_slider~75~Male Patron Chance|patronInitiates~int_slider~50~Patron Approaches First|patronFeed~int_slider~50~Breastfeeding"
         entries += "|patronShow~int_slider~25~Milk Show|patronSex~int_slider~25~Sex|patronSplash~int_slider~50~Playful Milk Show Chance|randomPatronPoses~switch~1~Random Patron Poses|playerPatrons~switch~0~Patrons Approach Me"
-        entries += "|playerPatronChance~int_slider~50~Approach Chance|playerPatronMinutes~int_slider~5~Approach Cooldown|playerPatronRange~int_slider~2000~Approach Range|playerPatronTowns~switch~1~Towns Only|workIncome~switch~1~Daily Milk Maid Earnings"
-        entries += "|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters"
+        entries += "|playerPatronChance~int_slider~50~Approach Chance|playerPatronMinutes~int_slider~5~Approach Cooldown|playerPatronRange~int_slider~2000~Approach Range|playerPatronTowns~switch~1~Towns Only|bottleDemandChance~int_slider~50~Demand Chance Bonus"
+        entries += "|workIncome~switch~1~Daily Milk Maid Earnings|workCooldown~int_slider~4~Encounter Cooldown|workEncounters~int_slider~2~Simultaneous Encounters|bottleIndividual~switch~1~Individual Buyers - Enable Offers|bottleIndividualChance~int_slider~50~Individual Buyers - Approach Chance"
+        entries += "|bottleIndividualHours~int_slider~72~Individual Buyers - Base Cooldown|bottleIndividualVariation~int_slider~24~Individual Buyers - Cooldown Variation|bottleWholesale~switch~1~Wholesale Buyers - Enable Offers|bottleWholesaleChance~int_slider~50~Wholesale Buyers - Approach Chance|bottleWholesaleHours~int_slider~72~Wholesale Buyers - Base Cooldown"
+        entries += "|bottleWholesaleVariation~int_slider~24~Wholesale Buyers - Cooldown Variation|bottleMinimum~int_slider~5~Minimum Bottles"
         Return entries
     EndIf
     Return "unknown_key"

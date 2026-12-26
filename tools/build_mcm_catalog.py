@@ -44,6 +44,11 @@ def inventory(menu):
                     if token in field:
                         label = family + " - " + label
                         break
+            elif page == "prostitution":
+                if field.startswith("bottleIndividual"):
+                    label = "Individual Buyers - " + label
+                elif field.startswith("bottleWholesale"):
+                    label = "Wholesale Buyers - " + label
             kind = "toggle" if widget == "Toggle" else number.lower()
             groups[page].append((field, kind, default, label.rstrip()))
     # Keep the original MCP listing order when rows move between SkyUI pages.
@@ -72,6 +77,7 @@ milkLeakThroughClothing
 REVIEWED = set("""
 patronPlayerPay patronNPCPay patronLevelBonus patronDemandBonus patronCrazeBonus patronExcludeMaids patronMinFullness patronMaleChance patronInitiates patronFeed patronShow patronSex patronSplash randomPatronPoses
 playerPatrons playerPatronChance playerPatronMinutes playerPatronRange playerPatronTowns workIncome workCooldown workEncounters
+bottleDemandChance bottleIndividual bottleIndividualChance bottleIndividualHours bottleIndividualVariation bottleWholesale bottleWholesaleChance bottleWholesaleHours bottleWholesaleVariation bottleMinimum
 enableOStimBreastfeeding enableMCPNotifications enablePatronEncounters maidRosterUiEnabled enableReactionSounds
 reactionSoundVolume enableInnPalaceMilkDrinking enableGuildTavernMilkDrinking
 enableJarlResidenceMilkDrinking enableTownMilkDrink townMilkDrinkChance
@@ -154,7 +160,9 @@ def slider(menu, line, field, number, default):
         handler, accept = branch("Open"), branch("Accept")
     setter = f'JsonUtil.Set{number}Value(SettingsFile, "{field}", value'
     if field in ("patronMaleChance", "patronInitiates", "patronFeed", "patronShow", "patronSex", "patronSplash",
-                 "playerPatronChance", "playerPatronMinutes", "playerPatronRange", "workCooldown", "workEncounters"):
+                 "playerPatronChance", "playerPatronMinutes", "playerPatronRange", "workCooldown", "workEncounters",
+                 "bottleDemandChance", "bottleIndividualChance", "bottleIndividualHours", "bottleIndividualVariation",
+                 "bottleWholesaleChance", "bottleWholesaleHours", "bottleWholesaleVariation", "bottleMinimum"):
         assert f'MMEMenuCatalog.Request("prostitution.{field}", "set"' in accept
     elif field in ("landingVolume", "milkLeakThreshold", "milkImpactCooldown", "milkLeakDuration", "milkPuddleLifetime"):
         assert f'MMEMenuCatalog.Request("body.{field}", "set"' in accept
@@ -171,6 +179,8 @@ def slider(menu, line, field, number, default):
     low, high = re.search(r'SetSliderDialogRange\(([\d.]+), ([\d.]+)\)', handler).groups()
     fmt = re.search(r'"([^"]*\{\d\}[^"]*)"', line)[1]
     unit = re.sub(r'[+/\- ]*\{\d\}', '', fmt).strip() or "points"
+    if field == "bottleMinimum":
+        unit = "bottles"
     # This API has always reported the stored seconds. SkyUI shows whole minutes.
     scale = 1
     if field == "armorStripNarrationCooldown":

@@ -20,7 +20,8 @@ class Localization(unittest.TestCase):
   source=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text(encoding='utf-8-sig')
   hints=re.findall(r'SetInfoText\(MMELocalization.Text\("([^"]+)"',source)
   for prefix,labels in [('Full NPC Milk Maids can seek', ['Allow Milk Maids to Find Patrons']),
-                        ('Accept or decline offers as a Milk Maid.', ['Allow Milk Maids to Find Patrons','Minimum Milk Fullness']),
+                        ('Let someone approach you to buy one bottle', ['Patrons Approach Me']),
+                        ('Let merchants in town buildings', ['Patrons Approach Me']),
                         ('Set slap volume while moving', ['Sound Volume']),
                         ('Turn on Papyrus Logging', ['Papyrus Logging','Create Bug Report'])]:
    active=[k for k in hints if k.startswith(prefix)]
@@ -38,8 +39,16 @@ class Localization(unittest.TestCase):
    self.assertIn(self.tr[label],self.tr[label+' unavailable'])
  def test_patron_offers_and_dialogue(self):
   for label in ('Approach Range','How far away patrons can notice and approach you. Set to 0 to stop approaches.','Patrons Approach Me','Player Solicitation','Patron Approaches First','Playful Milk Show Chance',
-                'Patrons Approach Me is on. Sheathe weapons and spells to receive offers. Click to stop.',
-                'Patrons Approach Me is off. Click to allow offers with weapons and spells sheathed.'):
+                'Game hours between offers for one bottle. The wait starts when you receive an offer.',
+                'Game hours between wholesale offers. The wait starts when you receive an offer.',
+                'Sheathe weapons and spells to receive offers for bottled milk and personal services. Click to stop.',
+                'You need more milk for personal services. You can still sell bottles. Sheathe weapons and spells. Click to stop.',
+                'Click to allow offers for bottled milk and personal services. Keep weapons and spells sheathed.'):
+   self.assertNotEqual(label,self.tr[label])
+  lines=(ROOT/'Source/Scripts/MMEBottleDialogue.psc').read_text(encoding='utf-8')
+  dialogue=re.findall(r'Return MMELocalization.Text\("([^"]+)"\)',lines.split('EndFunction',1)[0])
+  self.assertEqual(len(dialogue),50)
+  for label in dialogue+['May I buy a bottle of milk?', 'May I buy all your bottled milk?', 'Let me count out the gold.']:
    self.assertNotEqual(label,self.tr[label])
   script=(ROOT/'tools/patron-encounter-builder/PatronLines.cs').read_text(encoding='utf-8')
   for pool in re.findall(r'public static readonly string\[\] (\w+) = \[',script):

@@ -27,6 +27,35 @@ namespace MME::FittingReply
         std::atomic_bool installed{};
         std::mutex mutex;
 
+        // Only the ten bottled-offer greetings in the patron plugin may use this
+        // one reserved quote. Change the temporary response, never the INFO.
+        std::array<Info*, 10> bottleGreetings{};
+        Info* activeGreeting{};
+        std::string bottleQuote;
+        int quoteOwner{};
+        bool quoteRead{};
+
+        bool BottleLine(RE::StaticFunctionTag*, int ticket, int index, std::string line)
+        {
+            if (!installed || ticket <= 0) return false;
+            std::scoped_lock lock(mutex);
+            if (index <= 0) {
+                if (ticket != quoteOwner) return false;
+                if (index == 0) return quoteRead;
+                activeGreeting = nullptr;
+                quoteOwner = 0;
+                bottleQuote.clear();
+                return true;
+            }
+            if (index > 10 || !bottleGreetings[index-1] || line.empty() ||
+                line.size() > 900 || line.find_first_of("<>{}\r\n") != std::string::npos) return false;
+            activeGreeting = bottleGreetings[index-1];
+            quoteOwner = ticket;
+            quoteRead = false;
+            bottleQuote = std::move(line);
+            return true;
+        }
+
         struct Reply
         {
             Info* info{};
@@ -85,6 +114,14 @@ namespace MME::FittingReply
             if (!info || !result || !result->head) return result;
             // Reject unrelated dialogue before taking a lock. Local IDs alone are not unique.
             const auto id = info->GetFormID() & 0xFFF;
+            if (id >= 0xF9A && id <= 0xFA3 && info == bottleGreetings[id-0xF9A]) {
+                std::scoped_lock lock(mutex);
+                if (info == activeGreeting) {
+                    result->head->responseText = bottleQuote.c_str();
+                    quoteRead = true;
+                }
+                return result;
+            }
             if (id < 0xF79 || id > 0xFD6) return result;
             unsigned index;
             if (id >= 0xFB4) index = (id - 0xFB4) / 2;
@@ -149,6 +186,7 @@ namespace MME::FittingReply
 
     void Register(RE::BSScript::IVirtualMachine* vm)
     {
+        vm->RegisterFunction("BottleLine", "MMEExtensionsNative", BottleLine);
         vm->RegisterFunction("NearbyWearers", "MMEExtensionsNative", Wearers);
         vm->RegisterFunction("FittingWindow", "MMEExtensionsNative", Window);
         vm->RegisterFunction("PrepareFittingReply", "MMEExtensionsNative", Prepare);
@@ -159,6 +197,9 @@ namespace MME::FittingReply
     {
         std::scoped_lock lock(mutex);
         quietUntil = {};
+        activeGreeting = nullptr;
+        quoteOwner = 0;
+        bottleQuote.clear();
         for (auto& reply : replies) {
             // The hook reads info without locking. Keep it immutable after installation.
             reply.name.clear();
@@ -181,6 +222,15 @@ namespace MME::FittingReply
                 return;
             }
             replies[i].info = info;
+        }
+
+        constexpr auto plugin = "MME Extensions - Patron Encounters.esp";
+        const auto topic = data->LookupForm<RE::TESTopic>(0xF99, plugin);
+        if (topic && topic->formEditorID == "MMEExt_BottleGreeting") {
+            for (unsigned i = 0; i < bottleGreetings.size(); ++i) {
+                auto* info = data->LookupForm<Info>(0xF9A + i, plugin);
+                if (info && info->parentTopic == topic) bottleGreetings[i] = info;
+            }
         }
 
         // CommonLib TESTopicInfo::GetResponseList. Leave the original localized line on failure.

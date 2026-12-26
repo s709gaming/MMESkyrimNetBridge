@@ -106,6 +106,7 @@ Function MilkEcoRestore() Native
 Function MilkEcoSaturationEvent() Native
 Function MilkEcoDemandEvent() Native
 
+Bool Function SettleBottleOffer(Actor buyer) Native
 Int Function CurrentDemand(Int market) Native
 Int Function LocalMarket(Location marketLocation) Native
 Int Function CrazeDays(Int market) Native

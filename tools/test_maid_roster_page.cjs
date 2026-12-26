@@ -203,7 +203,8 @@ for(const enabled of [0,1]){
  assert.equal(toggle['aria-pressed'],String(Boolean(enabled)));assert(!toggle.disabled);
  assert(toggle.className.includes(enabled?'mode-auto':'mode-manual'));
  toggle.listeners.focus();assert(elements.tooltip.textContent.includes(enabled?'Click to stop':'Click to allow offers'));
- assert(/weapons and spells/i.test(elements.tooltip.textContent) && /sheathe/i.test(elements.tooltip.textContent));toggle.listeners.blur();
+ assert(/weapons and spells/i.test(elements.tooltip.textContent) && /sheathe/i.test(elements.tooltip.textContent));
+ assert(elements.tooltip.textContent.includes('bottled milk'));toggle.listeners.blur();
  toggle.listeners.click();assert.deepEqual(calls.pop(),['action','91|91:0|offers_'+(enabled?'off':'on')]);
  toggle.listeners.click();assert(!calls.some(x=>x[0]==='action'));
 }
@@ -217,6 +218,7 @@ for(const row of elements.rows.children){
 window.setRoster({session:'93',patronsEnabled:1,rows:[{player:1,name:'Player',token:'93:0',playerPatrons:1,canOfferMilk:0}]});
 const dryPlayerToggle=elements.rows.children[0].children[2].firstChild.children[3].firstChild;
 assert(!dryPlayerToggle.disabled);dryPlayerToggle.listeners.focus();
-assert(elements.tooltip.textContent.includes('need more milk'));dryPlayerToggle.listeners.blur();
+assert(elements.tooltip.textContent.includes('need more milk for personal services'));
+assert(elements.tooltip.textContent.includes('still sell bottles'));dryPlayerToggle.listeners.blur();
 dryPlayerToggle.listeners.click();assert.deepEqual(calls.pop(),['action','93|93:0|offers_off']);
 console.log('PASS: NPC patron search, player offer toggle, selected-Maid tokens and duplicate-click guard');

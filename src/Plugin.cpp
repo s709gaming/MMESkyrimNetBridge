@@ -5,6 +5,7 @@
 #include <RE/T/TESObjectMISC.h>
 #include "../include/FittingReply.h"
 #include "../include/FollowerTrade.h"
+#include "../include/BottleTrade.h"
 #include "../include/MilkFXTriggers.h"
 #include "../include/MilkFXObserver.h"
 #include "../include/MilkSpray.h"
@@ -27,8 +28,10 @@
 #include <RE/P/ProcessLists.h>
 #include <RE/P/PackUnpackImpl.h>
 #include <RE/A/ActiveEffect.h>
+#include <RE/B/BGSActorCellEvent.h>
 #include <RE/B/BGSKeyword.h>
 #include <RE/B/BGSLocation.h>
+#include <RE/C/Calendar.h>
 #include <RE/C/ContainerMenu.h>
 #include <RE/E/EffectSetting.h>
 #include <RE/M/MenuOpenCloseEvent.h>
@@ -57,6 +60,10 @@ namespace MME::Feeding
 #include <RE/T/TESFile.h>
 #include <RE/T/TESForm.h>
 #include <RE/T/TESDataHandler.h>
+#include <RE/T/TESFaction.h>
+#include <RE/T/TESCondition.h>
+#include <RE/P/PackageLocation.h>
+#include <RE/T/TESGlobal.h>
 #include <RE/T/TESObjectARMO.h>
 #include <RE/T/TESActorLocationChangeEvent.h>
 #include <RE/T/TESActivateEvent.h>
@@ -798,6 +805,40 @@ namespace
         return { total, mismatch ? 2 : 0 };
     }
 
+    // Return [total, form ID, count, ...] in stable order. A single inventory
+    // pass deduplicates overlapping milk lists and protects quest stacks.
+    std::vector<std::int32_t> BottleStock(RE::StaticFunctionTag*,
+        std::vector<RE::BGSListForm*> lists, RE::TESForm* lactacid, RE::TESForm* jug)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !lactacid || !jug || lists.size() != 5 || std::ranges::find(lists, nullptr) != lists.end()) return {};
+        auto stock = player->GetInventory([&](RE::TESBoundObject& item) {
+            return &item != lactacid && &item != jug && item.Is(RE::FormType::AlchemyItem) &&
+                   std::ranges::any_of(lists, [&](auto* list) { return list->HasForm(&item); });
+        }, true);
+        std::vector<std::pair<RE::FormID, std::int32_t>> held;
+        std::int64_t total = 0;
+        for (const auto& [item, data] : stock) {
+            if (data.first <= 0 || !data.second || data.second->IsQuestObject()) continue;
+            held.emplace_back(item->GetFormID(), data.first);
+            total += data.first;
+        }
+        if (total > INT32_MAX) return {};
+        std::ranges::sort(held);
+        std::vector<std::int32_t> snapshot{ static_cast<std::int32_t>(total) };
+        for (const auto& [id, count] : held) {
+            snapshot.push_back(static_cast<std::int32_t>(id));
+            snapshot.push_back(count);
+        }
+        return snapshot;
+    }
+
+    std::vector<std::int32_t> BottleTradeTotals(RE::StaticFunctionTag*, std::vector<std::int32_t> bases,
+        std::vector<std::int32_t> bonuses, std::int32_t priceMod, std::int32_t multiplier)
+    {
+        return MME::BottleTrade::Totals(bases, bonuses, priceMod, multiplier);
+    }
+
     bool PlayCollectionSound(RE::StaticFunctionTag*)
     {
         auto* coin = RE::TESForm::LookupByID<RE::TESObjectMISC>(0xF);
@@ -827,7 +868,7 @@ namespace
             if (!actor || actor == player || !actor->Is3DLoaded()) {
                 return RE::BSContainer::ForEachResult::kContinue;
             }
-            // Only artisan services cross outdoor cell seams. Keep other scans local.
+            // Traders and bottle buyers can see across an outdoor cell boundary.
             const auto* cell = actor->GetParentCell();
             if (cell != playerCell && (!service || !cell || !playerCell ||
                 cell->IsInteriorCell() || playerCell->IsInteriorCell() ||
@@ -848,6 +889,112 @@ namespace
         // and feature-level state remain visible through gated Papyrus traces.
         SKSE::log::debug("Native nearby scan returned {} actors within {:.0f} units", result.size(), radius);
         return result;
+    }
+
+    // The broad caravan merchant faction also contains fences. Each
+    // caravan has one trading leader and a separate global for its current camp.
+    int BottleRole(RE::Actor* actor)
+    {
+        static const auto merchant = RE::TESForm::LookupByID<RE::TESFaction>(0x051596);
+        if (!merchant || !actor->IsInFaction(merchant)) return 0;
+        if (!actor->GetParentCell()->IsInteriorCell()) {
+            struct Camp { RE::TESFaction* leader; RE::TESGlobal* camped; };
+            static const Camp camps[] = {
+                { RE::TESForm::LookupByID<RE::TESFaction>(0x074351), RE::TESForm::LookupByID<RE::TESGlobal>(0x073006) },
+                { RE::TESForm::LookupByID<RE::TESFaction>(0x074352), RE::TESForm::LookupByID<RE::TESGlobal>(0x073C96) },
+                { RE::TESForm::LookupByID<RE::TESFaction>(0x074354), RE::TESForm::LookupByID<RE::TESGlobal>(0x073C97) }
+            };
+            for (int i = 0; i < 3; ++i) {
+                const auto& camp = camps[i];
+                if (camp.leader && actor->IsInFaction(camp.leader))
+                    return camp.camped && camp.camped->value > 0.0F ? 2 + i : -1;
+            }
+            return 0;
+        }
+
+        // Skyrim changes job ranks when a replacement shopkeeper takes over.
+        // JobMisc alone would also select street food sellers and jewelers.
+        static const auto inn = RE::TESForm::LookupByID<RE::TESFaction>(0x05091B);
+        static const auto alchemist = RE::TESForm::LookupByID<RE::TESFaction>(0x05091C);
+        static const auto wizard = RE::TESForm::LookupByID<RE::TESFaction>(0x05091E);
+        static const auto misc = RE::TESForm::LookupByID<RE::TESFaction>(0x051599);
+        const bool specialist = (inn && actor->IsInFaction(inn)) ||
+            (alchemist && actor->IsInFaction(alchemist)) || (wizard && actor->IsInFaction(wizard));
+        if (!specialist && (!misc || !actor->IsInFaction(misc))) return 0;
+        const auto* calendar = RE::Calendar::GetSingleton();
+        if (!calendar) return 0;
+        const auto hour = calendar->GetHour();
+        // The barter cache can be empty even with an active shopkeeper. Visit
+        // both base and runtime memberships, checking the current rank so a
+        // removed service or an off-duty replacement never wins on base data.
+        return actor->VisitFactions([&](RE::TESFaction* vendor, std::int8_t rank) {
+            if (!vendor || rank < 0 || !vendor->IsVendor() || vendor->GetFormID() == 0x05C84E ||
+                actor->GetFactionRank(vendor, false) < 0) return false;
+            const auto& data = vendor->vendorData;
+            const auto* list = data.vendorSellBuyList;
+            if (!list || !data.merchantContainer) return false;
+            if (!specialist && list->GetFormID() != 0x06CB48 && list->GetFormID() != 0x0B9C1F) return false;
+            const auto start = data.vendorValues.startHour, end = data.vendorValues.endHour;
+            if (start <= end ? (hour < start || hour >= end) : (hour < start && hour >= end)) return false;
+            const auto* where = data.vendorLocation;
+            if (where && where->locType == RE::PackageLocation::Type::kInCell) {
+                if (where->data.object != actor->GetParentCell()) return false;
+            } else if (where && where->locType != RE::PackageLocation::Type::kNearSelf) {
+                // Keep Skyrim's own check for services tied to a marker or alias.
+                if (actor->GetVendorFaction() != vendor && actor->GetActorRuntimeData().vendorFaction != vendor) return false;
+            }
+            return !data.vendorConditions || data.vendorConditions->IsTrue(actor, RE::PlayerCharacter::GetSingleton());
+        });
+    }
+
+    // The snapshot already checked that these actors are loaded and share
+    // a room or outdoor world. Avoid repeating those checks for each buyer.
+    int BottleCandidate(RE::Actor* player, RE::Actor* actor, bool wholesale)
+    {
+        if (actor == player || actor->IsDeleted() || actor->IsDisabled() || actor->IsChild() ||
+            actor->IsPlayerTeammate() || actor->IsInCombat() || actor->IsOnMount() ||
+            actor->GetCurrentScene()) return -1;
+        const auto* state = actor->AsActorState();
+        if (!state || state->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive ||
+            state->IsSwimming() || state->IsWeaponDrawn() ||
+            state->GetSitSleepState() >= RE::SIT_SLEEP_STATE::kWantToSleep) return -1;
+        const int kind = BottleRole(actor);
+        if (kind < 0 || (wholesale && kind == 0)) return -1;
+        static const auto npc = RE::TESForm::LookupByID<RE::BGSKeyword>(0x013794);
+        if (!npc || !actor->HasKeyword(npc) || !actor->CanTalkToPlayer() ||
+            actor->IsHostileToActor(player) || player->IsHostileToActor(actor)) return -1;
+        return kind;
+    }
+
+    int BottleBuyerKind(RE::StaticFunctionTag*, RE::Actor* actor)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !actor || !actor->Is3DLoaded() || actor->IsDead()) return -1;
+        const auto* here = player->GetParentCell();
+        const auto* there = actor->GetParentCell();
+        if (!here || !there || (here != there && (here->IsInteriorCell() || there->IsInteriorCell() ||
+            !player->GetWorldspace() || player->GetWorldspace() != actor->GetWorldspace()))) return -1;
+        return BottleCandidate(player, actor, false);
+    }
+
+    std::vector<RE::Actor*> BottleBuyers(RE::StaticFunctionTag* tag, RE::Actor* player, float radius, bool wholesale)
+    {
+        if (!player || player != RE::PlayerCharacter::GetSingleton() || !player->GetParentCell() ||
+            !(radius > 0.0F && radius <= 5000.0F)) return {};
+        auto buyers = GetNearbyActors<true>(tag, radius);
+        std::erase_if(buyers, [&](RE::Actor* actor) {
+            return BottleCandidate(player, actor, wholesale) < 0 || MME::Patrons::Claimed(actor->GetFormID());
+        });
+        const auto origin = player->GetPosition();
+        std::stable_sort(buyers.begin(), buyers.end(), [&](const auto* a, const auto* b) {
+            return (a->GetPosition() - origin).SqrLength() < (b->GetPosition() - origin).SqrLength();
+        });
+        if (buyers.size() > 128) buyers.resize(128);
+        if (gMasterTraceEnabled.load()) {
+            SKSE::log::info("Bottle buyers: cell {:08X}, wholesale {}, radius {:.0f}, candidates {}",
+                player->GetParentCell()->GetFormID(), wholesale, radius, buyers.size());
+        }
+        return buyers;
     }
 
     // Rank unclaimed actors once. Selection rechecks ownership before committing.
@@ -1487,6 +1634,8 @@ namespace
         // Keep registration names synchronized with MMEExtensionsNative.psc.
         // Renaming either side is an API break for existing compiled scripts.
         vm->RegisterFunction("PatronTown", "MMEExtensionsNative", PatronTown);
+        vm->RegisterFunction("BottleBuyers", "MMEExtensionsNative", BottleBuyers);
+        vm->RegisterFunction("BottleBuyerKind", "MMEExtensionsNative", BottleBuyerKind);
         vm->RegisterFunction("PlayerPatrons", "MMEExtensionsNative", PlayerPatrons);
         vm->RegisterFunction("PlayerPatronsInRange", "MMEExtensionsNative", PlayerPatronsInRange);
         vm->RegisterFunction("PatronPool", "MMEExtensionsNative", PatronPool);
@@ -1494,6 +1643,8 @@ namespace
         vm->RegisterFunction("NearbyServiceActor", "MMEExtensionsNative", NearbyServiceActor);
         vm->RegisterFunction("RoomMaidFacts", "MMEExtensionsNative", RoomMaidFacts);
         vm->RegisterFunction("CollectMilk", "MMEExtensionsNative", CollectMilk);
+        vm->RegisterFunction("BottleStock", "MMEExtensionsNative", BottleStock);
+        vm->RegisterFunction("BottleTradeTotals", "MMEExtensionsNative", BottleTradeTotals, true);
         vm->RegisterFunction("PlayCollectionSound", "MMEExtensionsNative", PlayCollectionSound);
         vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors<false>);
         vm->RegisterFunction("GetNearbyServiceActors", "MMEExtensionsNative", GetNearbyActors<true>);
@@ -1698,6 +1849,7 @@ namespace
     }
 
     class LifecycleEventSink final :
+        public RE::BSTEventSink<RE::BGSActorCellEvent>,
         public RE::BSTEventSink<RE::TESCombatEvent>,
         public RE::BSTEventSink<RE::TESWaitStopEvent>,
         public RE::BSTEventSink<RE::TESSleepStopEvent>,
@@ -1721,6 +1873,9 @@ namespace
             // One singleton observes all engine sources. The sink never performs
             // gameplay or calls Papyrus directly; it only emits ModCallbackEvents.
             auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
+            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                player->AsBGSActorCellEventSource()->AddEventSink(this);
+            }
             holder->AddEventSink<RE::TESCellFullyLoadedEvent>(MME::MimicSafety::CellSink::Get());
             holder->AddEventSink<RE::TESCombatEvent>(this);
             holder->AddEventSink<RE::TESWaitStopEvent>(this);
@@ -1733,6 +1888,23 @@ namespace
             holder->AddEventSink<RE::TESActivateEvent>(this);
             RE::UI::GetSingleton()->AddEventSink<RE::MenuOpenCloseEvent>(this);
             SKSE::log::info("Lifecycle event sinks registered");
+        }
+
+        // A shop can share its parent location with the street. Only the player
+        // crossing into a cell matters, not the other cells loading around it.
+        RE::BSEventNotifyControl ProcessEvent(
+            const RE::BGSActorCellEvent* event, RE::BSTEventSource<RE::BGSActorCellEvent>*) override
+        {
+            if (event && event->flags.get() == RE::BGSActorCellEvent::CellFlag::kEnter &&
+                event->actor.get().get() == RE::PlayerCharacter::GetSingleton()) {
+                auto* source = SKSE::GetModCallbackEventSource();
+                auto* cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(event->cellID);
+                if (source && cell) {
+                    SKSE::ModCallbackEvent wake{ RE::BSFixedString("MMEExt_BottleCellEntered"), {}, 0.0F, cell };
+                    source->SendEvent(&wake);
+                }
+            }
+            return RE::BSEventNotifyControl::kContinue;
         }
 
         // Player aliases can miss combat start. An enemy targeting the player wakes the roster too.

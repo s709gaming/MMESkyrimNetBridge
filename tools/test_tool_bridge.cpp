@@ -271,7 +271,11 @@ int main(int argc, char** argv) {
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
     assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
-    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 355);
+    assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 365);
+    auto minimum = run("mme_mcm",{{"action","get"},{"key","prostitution.bottleMinimum"}},
+        {"int_slider|5|5|Minimum Bottles|range|5|20|1|bottles"},"describe");
+    assert(minimum["minimum"] == 5 && minimum["maximum"] == 20 && minimum["step"] == 1 && minimum["unit"] == "bottles");
+    run("mme_mcm",{{"action","set"},{"key","prostitution.bottleWholesale"},{"value","Off"},{"confirm",true}},{"Off","Off"},"set");
     auto jump = run("mme_mcm",{{"search","jump volume"}},{"float_slider|200|200|Volume|range|0|300|5|%"},"describe");
     assert(jump["settings"][0]["key"] == "body.landingVolume" && jump["settings"][0]["maximum"] == 300);
     auto cooldown = run("mme_mcm",{{"action","get"},{"key","prostitution.playerPatronMinutes"}},

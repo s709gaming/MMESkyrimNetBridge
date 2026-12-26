@@ -1,6 +1,6 @@
 # MME menu settings
 
-Search 355 settings with `mme_mcm`. Use `get` for the current value and live limits.
+Search 365 settings with `mme_mcm`. Use `get` for the current value and live limits.
 Shared settings can affect other saves. Save the game to keep changes marked **This save**.
 Defaults are starting values. Add-ons and other settings can change availability.
 
@@ -340,8 +340,8 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Player Pay<br>`prostitution.patronPlayerPay` | Gold you earn after serving a patron. Set to zero to offer milk for free. | 50 | 0–1000 gold, step 50 | Shared |
 | NPC Pay<br>`prostitution.patronNPCPay` | Gold each Milk Maid keeps after serving a patron. Set to zero for free visits. | 50 | 0–1000 gold, step 50 | Shared |
 | Milk Maid Level Bonus<br>`prostitution.patronLevelBonus` | Extra pay per Milk Maid level. At 1%, level 100 earns double. | 1 | 0–5 %, step 1 | Shared |
-| High Demand Bonus<br>`prostitution.patronDemandBonus` | Extra pay for all Milk Maids when local demand is High. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
-| Milk Craze Bonus<br>`prostitution.patronCrazeBonus` | Extra pay when the market favors her milk type. Stacks with High Demand. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
+| High Demand Bonus<br>`prostitution.patronDemandBonus` | Extra pay for personal services and bottled milk offers during High Demand. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
+| Milk Craze Bonus<br>`prostitution.patronCrazeBonus` | Extra pay for matching milk types in personal services and bottle offers. Stacks with High Demand. Set to 0% to turn it off. | 50 | 0–100 %, step 5 | Shared |
 | Exclude Milk Maid Patrons<br>`prostitution.patronExcludeMaids` | Only customers who are not Milk Maids can ask for a drink. This includes you. | On | Off / On | Shared |
 | Minimum Milk Fullness<br>`prostitution.patronMinFullness` | At 0% or during Work Here, any milk is enough for breastfeeding. Milk Shows always need at least 1 unit. | 50 | 0–100 %, step 5 | Shared |
 | Male Patron Chance<br>`prostitution.patronMaleChance` | Chance to prefer a man when picking patrons automatically. Other patrons can fill in, except at 0% (women only) or 100% (men only). | 75 | 0–100 %, step 5 | Shared |
@@ -351,14 +351,24 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
 | Playful Milk Show Chance<br>`prostitution.patronSplash` | Chance you or another Milk Maid gives an NPC patron a 10-second Milk Spray during a Milk Show. At 100%, a failed spray cancels the show. Requires Milk Spray. | 50 | 0–100 %, step 5 | Shared |
 | Random Patron Poses<br>`prostitution.randomPatronPoses` | Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations. | On | Off / On | Shared |
-| Patrons Approach Me<br>`prostitution.playerPatrons` | Accept or decline offers as a Milk Maid. Sheathe weapons and spells first. Meet Minimum Milk Fullness and enable Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask. | Off | Off / On | Shared |
-| Approach Chance<br>`prostitution.playerPatronChance` | Chance a nearby patron approaches you each time the cooldown ends. | 50 | 0–100 %, step 5 | Shared |
-| Approach Cooldown<br>`prostitution.playerPatronMinutes` | Minutes of play between attempts. Waiting and fast travel won't hurry things along. | 5 | 1–15 min, step 1 | Shared |
+| Patrons Approach Me<br>`prostitution.playerPatrons` | Sheathe weapons and spells to receive offers. Bottle buyers check your inventory. Personal services use your milk fullness. | Off | Off / On | Shared |
+| Approach Chance<br>`prostitution.playerPatronChance` | Chance a nearby patron asks for personal services when the cooldown ends. Bottle buyers have separate chances. | 50 | 0–100 %, step 5 | Shared |
+| Approach Cooldown<br>`prostitution.playerPatronMinutes` | Minutes of play between personal service checks. Waiting and fast travel advance bottle cooldowns only. | 5 | 1–15 min, step 1 | Shared |
 | Approach Range<br>`prostitution.playerPatronRange` | How far away patrons can notice and approach you. Set to 0 to stop approaches. | 2000 | 0–5000 units, step 200 | Shared |
-| Towns Only<br>`prostitution.playerPatronTowns` | Only allow approaches in towns and cities, including shops, inns and palaces. | On | Off / On | Shared |
+| Towns Only<br>`prostitution.playerPatronTowns` | Limit personal service offers to towns and cities, including shops, inns and palaces. Bottle buyers have separate rules. | On | Off / On | Shared |
+| Demand Chance Bonus<br>`prostitution.bottleDemandChance` | High Demand or a matching Milk Craze increases the chance of an offer. The bonus applies once, up to a total chance of 100%. | 50 | 0–100 %, step 5 | Shared |
 | Daily Milk Maid Earnings<br>`prostitution.workIncome` | At midnight, each Milk Maid assigned to work earns one customer's pay, even while away. Nearby encounters pay no extra gold. | On | Off / On | Shared |
 | Encounter Cooldown<br>`prostitution.workCooldown` | Game hours between groups of encounters. All working Milk Maids share this cooldown. | 4 | 1–24 h, step 1 | Shared |
 | Simultaneous Encounters<br>`prostitution.workEncounters` | How many nearby working Milk Maids can approach different patrons at once. | 2 | 1–4 points, step 1 | Shared |
+| Individual Buyers - Enable Offers<br>`prostitution.bottleIndividual` | Let someone approach you to buy one bottle of milk, even outside town. Requires Patrons Approach Me. | On | Off / On | Shared |
+| Individual Buyers - Approach Chance<br>`prostitution.bottleIndividualChance` | Chance of an offer for one bottle when a buyer is available. Local demand can raise this chance. | 50 | 0–100 %, step 5 | Shared |
+| Individual Buyers - Base Cooldown<br>`prostitution.bottleIndividualHours` | Game hours between offers for one bottle. The wait starts when you receive an offer. | 72 | 1–168 h, step 1 | Shared |
+| Individual Buyers - Cooldown Variation<br>`prostitution.bottleIndividualVariation` | Game hours added to or subtracted from each wait for a single buyer. The wait is always at least one hour. | 24 | 0–48 h, step 1 | Shared |
+| Wholesale Buyers - Enable Offers<br>`prostitution.bottleWholesale` | Let merchants in town buildings and at Khajiit camps offer to buy all your bottled milk. Requires Patrons Approach Me. | On | Off / On | Shared |
+| Wholesale Buyers - Approach Chance<br>`prostitution.bottleWholesaleChance` | Chance of a wholesale offer when a merchant is available. Local demand can raise this chance. | 50 | 0–100 %, step 5 | Shared |
+| Wholesale Buyers - Base Cooldown<br>`prostitution.bottleWholesaleHours` | Game hours between wholesale offers. The wait starts when you receive an offer. | 72 | 1–168 h, step 1 | Shared |
+| Wholesale Buyers - Cooldown Variation<br>`prostitution.bottleWholesaleVariation` | Game hours added to or subtracted from each wait for a wholesale buyer. The wait is always at least one hour. | 24 | 0–48 h, step 1 | Shared |
+| Minimum Bottles<br>`prostitution.bottleMinimum` | How many bottles of milk you need before a merchant offers to buy the lot. All milk types count together. | 5 | 5–20 bottles, step 1 | Shared |
 
 ## Original MME
 

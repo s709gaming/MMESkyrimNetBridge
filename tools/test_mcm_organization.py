@@ -28,7 +28,7 @@ for setting in ('PlayerPay','NPCPay','LevelBonus','ExcludeMaids','DemandBonus','
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
 for state in ('SetWorkIncome', 'SetWorkCooldown', 'SetWorkEncounters'):
     assert service.count('"' + state + '"') == 1 and 'State ' + state in MCM
-assert service.count('AddSliderOptionST(') == 17 and service.count('AddToggleOptionST(') == 5 and 'SetRandomPatronPoses' in service
+assert service.count('AddSliderOptionST(') == 25 and service.count('AddToggleOptionST(') == 7 and 'SetRandomPatronPoses' in service
 assert 'If Game.GetModByName("MMESprayTest.esp") != 255\n        AddSliderOptionST("SetPatronSplash"' in service
 assert service.index('"Player Solicitation"') < service.index('"SetPlayerPatrons"') < service.index('"SetPlayerPatronRange"') < service.index('If MMEActorManagerAPI.Get()')
 pages = function(MCM, 'SetPageNames')
@@ -181,6 +181,30 @@ def draw(text, cursor, occupied, variables=None):
         i += 1
     return cursor
 
+
+# Match SkyUI's two-column cursor for every follower count, with and without Milk Magic.
+left, rest = service.split('If MMEActorManagerAPI.Get()')
+right, offers = rest.split('SetCursorPosition(buyerRow * 2)')
+assert 'Int rightRows = DrawFollowers() + 4' in right and 'If rightRows > buyerRow' in right
+assert 'buyerRow = rightRows' in right and 'buyerRow += 1' in left
+assert left.index('Player Solicitation') < left.index('Bottled Milk Offers') < left.index('"Demand Chance Bonus"')
+for spray in (False, True):
+    rows = int(re.search(r'Int buyerRow = (\d+)', left)[1]) + int(spray)
+    for follower_count in range(-1, 20):  # -1 means no follower add-on
+        slots = {}
+        controls = '\n'.join(line for line in left.splitlines() if spray or 'SetPatronSplash' not in line)
+        assert draw(controls, 0, slots) == rows * 2
+        right_rows = 0
+        if follower_count >= 0:
+            follower = '\n'.join(['AddTextOption("Follower")'] * (5 + follower_count))
+            end = draw(right.replace('DrawFollowers()', '\n' + follower + '\n'), 1, slots)
+            right_rows = (end - 1) // 2
+            assert right_rows == 9 + follower_count
+        top = max(rows, right_rows)
+        draw(offers, top * 2, slots, {"buyerRow": top})
+        assert 'Individual Buyers' in slots[top * 2] and 'Wholesale Buyers' in slots[top * 2 + 1]
+        assert 'Minimum Bottles' in slots[top * 2 + 11]
+print('PASS: Bottled Milk Offers, both columns aligned in all 40 follower and spell configurations')
 
 for page, text in builders.items():
     occupied = {}

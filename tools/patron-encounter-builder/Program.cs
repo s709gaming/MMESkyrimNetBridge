@@ -241,7 +241,7 @@ for(int slot=0;slot<suffixes.Length;slot++)
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[0]))!);mod.WriteToBinary(args[0]);
 var check=SkyrimMod.CreateFromBinary(args[0],SkyrimRelease.SkyrimSE);
 var masters=check.ModHeader.MasterReferences.Select(x=>x.Master.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);
-if(!masters.SetEquals(new[]{"Skyrim.esm","MMEAlert.esp"})||check.Scenes.Count!=32||check.DialogTopics.Count!=43||check.Quests.Count!=7||check.EnumerateMajorRecords().Any(x=>x.FormKey.ID>0xFFF))throw new InvalidDataException("Encounter structure/master validation failed");
+if(!masters.SetEquals(new[]{"Skyrim.esm","MMEAlert.esp"})||check.Scenes.Count!=32||check.DialogTopics.Count!=50||check.Quests.Count!=7||check.EnumerateMajorRecords().Any(x=>x.FormKey.ID>0xFFF))throw new InvalidDataException("Encounter structure/master validation failed");
 var seq=Path.Combine(Path.GetDirectoryName(args[0])!,"SEQ",Path.GetFileNameWithoutExtension(args[0])+".seq");Directory.CreateDirectory(Path.GetDirectoryName(seq)!);File.WriteAllBytes(seq,check.Quests.SelectMany(quest=>BitConverter.GetBytes(((uint)check.ModHeader.MasterReferences.Count << 24) | quest.FormKey.ID)).ToArray());
 if(check.Scenes.Any(scene=>scene.Phases.Any(phase=>phase.Unused2==null)||scene.Actors.Any(actor=>actor.Flags==null)))throw new InvalidDataException("Missing CK phase delimiter or actor flags");
 var playerOffer=check.Scenes.Single(scene=>scene.EditorID=="MMEExt_PlayerPatronOffer");

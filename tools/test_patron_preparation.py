@@ -239,7 +239,7 @@ class PatronInvitation(unittest.TestCase):
   visitor=(scripts/'MMEPatronInvitation.psc').read_text()
   helper=self.ns.copy()
   helper['MMEAlertsController']=NS(IsExtensionsEnabled=lambda:self.settings.get("enableMMEExtensions",1))
-  for name,args in [('CheckedRange','units'),('ApproachRange',''),('Enabled',''),('Available','player'),('Visitor','who')]:
+  for name,args in [('CheckedRange','units'),('ApproachRange',''),('Enabled',''),('SafePlayer','player'),('Available','player'),('Visitor','who')]:
    exec(translate(name,args,visitor),helper)
   self.ns['MMEPatronInvitation']=NS(**{key:helper[key] for key in ('ApproachRange','Enabled','Available','Visitor')},
     Prepare=lambda who:self.calls.append(('greet',who)) or 'package',
@@ -257,11 +257,17 @@ class PatronInvitation(unittest.TestCase):
   alias=alias.replace('Event OnUpdate()', 'Function OnUpdate()').replace('EndEvent','EndFunction')
   alias=alias.replace('MMEPatronEncounterController service =','Actor service =').replace(' as MMEPatronEncounterController','')
   self.ns.update(UnregisterForUpdate=lambda:self.calls.append('reset'),RegisterForSingleUpdate=self.calls.append,
+                 buyer=None,searching=False,CheckBottles=lambda entering:False,
                  GetOwningQuest=lambda:NS(TryVisitor=self.ns['TryVisitor']))
   exec(translate('Schedule','',alias),self.ns)
   exec(translate('OnUpdate','',alias),self.ns)
   self.ns['OnUpdate']()
   self.assertEqual(['reset',300,('request',self.player,None,6)],self.calls)
+  self.calls.clear()
+  self.ns['CheckBottles']=lambda entering:True
+  self.ns['OnUpdate']()
+  self.assertEqual(['reset',300],self.calls)
+  self.ns['CheckBottles']=lambda entering:False
   for minutes,seconds in [(1,60),(15,900),(0,300),(16,300)]:
    self.calls.clear();self.settings['playerPatronMinutes']=minutes
    self.ns['Schedule']()

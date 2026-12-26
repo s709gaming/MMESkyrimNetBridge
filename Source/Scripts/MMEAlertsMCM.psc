@@ -738,6 +738,8 @@ Int followerRevision
 Int[] followerRows
 
 Function DrawProstitution()
+    ; Two columns. The left side has 23 rows through Demand Chance Bonus, plus the optional spray setting.
+    Int buyerRow = 23
     AddHeaderOption(MMELocalization.Text("Patron Encounters"))
     AddSliderOptionST("SetPatronPlayerPay", MMELocalization.Text("Player Pay"), JsonUtil.GetIntValue(SettingsFile, "patronPlayerPay", 50), "{0} gold")
     AddSliderOptionST("SetPatronNPCPay", MMELocalization.Text("NPC Pay"), JsonUtil.GetIntValue(SettingsFile, "patronNPCPay", 50), "{0} gold")
@@ -754,6 +756,7 @@ Function DrawProstitution()
     AddSliderOptionST("SetPatronSex", MMELocalization.Text("Sex "), JsonUtil.GetIntValue(SettingsFile, "patronSex", 25), "{0}%")
     If Game.GetModByName("MMESprayTest.esp") != 255
         AddSliderOptionST("SetPatronSplash", MMELocalization.Text("Playful Milk Show Chance"), JsonUtil.GetIntValue(SettingsFile, "patronSplash", 50), "{0}%")
+        buyerRow += 1
     EndIf
     AddToggleOptionST("SetRandomPatronPoses", MMELocalization.Text("Random Patron Poses"), JsonUtil.GetIntValue(SettingsFile, "randomPatronPoses", 1) == 1)
     AddHeaderOption(MMELocalization.Text("Player Solicitation"))
@@ -762,15 +765,222 @@ Function DrawProstitution()
     AddSliderOptionST("SetPlayerPatronMinutes", MMELocalization.Text("Approach Cooldown"), JsonUtil.GetIntValue(SettingsFile, "playerPatronMinutes", 5), "{0} min")
     AddSliderOptionST("SetPlayerPatronRange", MMELocalization.Text("Approach Range"), JsonUtil.GetIntValue(SettingsFile, "playerPatronRange", 2000), "{0} units")
     AddToggleOptionST("SetPlayerPatronTowns", MMELocalization.Text("Towns Only"), JsonUtil.GetIntValue(SettingsFile, "playerPatronTowns", 1) == 1)
+    AddHeaderOption(MMELocalization.Text("Bottled Milk Offers"))
+    AddSliderOptionST("SetBottleDemandChance", MMELocalization.Text("Demand Chance Bonus"), JsonUtil.GetIntValue(SettingsFile, "bottleDemandChance", 50), "+{0}%")
     If MMEActorManagerAPI.Get()
         SetCursorPosition(1)
-        DrawFollowers()
+        ; Leave space for all visible followers and the four Work Here rows.
+        Int rightRows = DrawFollowers() + 4
+        If rightRows > buyerRow
+            buyerRow = rightRows
+        EndIf
         AddHeaderOption(MMELocalization.Text("Work Here"))
         AddToggleOptionST("SetWorkIncome", MMELocalization.Text("Daily Milk Maid Earnings"), JsonUtil.GetIntValue(SettingsFile, "workIncome", 1) == 1)
         AddSliderOptionST("SetWorkCooldown", MMELocalization.Text("Encounter Cooldown"), JsonUtil.GetIntValue(SettingsFile, "workCooldown", 4), "{0} h")
         AddSliderOptionST("SetWorkEncounters", MMELocalization.Text("Simultaneous Encounters"), JsonUtil.GetIntValue(SettingsFile, "workEncounters", 2), "{0}")
     EndIf
+    SetCursorPosition(buyerRow * 2)
+    AddHeaderOption(MMELocalization.Text("Individual Buyers"))
+    AddToggleOptionST("SetBottleIndividual", MMELocalization.Text("Enable Offers"), JsonUtil.GetIntValue(SettingsFile, "bottleIndividual", 1) == 1)
+    AddSliderOptionST("SetBottleIndividualChance", MMELocalization.Text("Approach Chance"), JsonUtil.GetIntValue(SettingsFile, "bottleIndividualChance", 50), "{0}%")
+    AddSliderOptionST("SetBottleIndividualHours", MMELocalization.Text("Base Cooldown"), JsonUtil.GetIntValue(SettingsFile, "bottleIndividualHours", 72), "{0} h")
+    AddSliderOptionST("SetBottleIndividualVariation", MMELocalization.Text("Cooldown Variation"), JsonUtil.GetIntValue(SettingsFile, "bottleIndividualVariation", 24), "+/-{0} h")
+    SetCursorPosition(buyerRow * 2 + 1)
+    AddHeaderOption(MMELocalization.Text("Wholesale Buyers"))
+    AddToggleOptionST("SetBottleWholesale", MMELocalization.Text("Enable Offers"), JsonUtil.GetIntValue(SettingsFile, "bottleWholesale", 1) == 1)
+    AddSliderOptionST("SetBottleWholesaleChance", MMELocalization.Text("Approach Chance"), JsonUtil.GetIntValue(SettingsFile, "bottleWholesaleChance", 50), "{0}%")
+    AddSliderOptionST("SetBottleWholesaleHours", MMELocalization.Text("Base Cooldown"), JsonUtil.GetIntValue(SettingsFile, "bottleWholesaleHours", 72), "{0} h")
+    AddSliderOptionST("SetBottleWholesaleVariation", MMELocalization.Text("Cooldown Variation"), JsonUtil.GetIntValue(SettingsFile, "bottleWholesaleVariation", 24), "+/-{0} h")
+    AddSliderOptionST("SetBottleMinimum", MMELocalization.Text("Minimum Bottles"), JsonUtil.GetIntValue(SettingsFile, "bottleMinimum", 5), "{0}")
 EndFunction
+
+State SetBottleDemandChance
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleDemandChance", 50))
+        SetSliderDialogDefaultValue(50)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleDemandChance", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleDemandChance", "set", "50", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("High Demand or a matching Milk Craze increases the chance of an offer. The bonus applies once, up to a total chance of 100%."))
+    EndEvent
+EndState
+
+State SetBottleIndividual
+    Event OnSelectST()
+        MMEMenuCatalog.Request("prostitution.bottleIndividual", "flip", "", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleIndividual", "set", "On", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Let someone approach you to buy one bottle of milk, even outside town. Requires Patrons Approach Me."))
+    EndEvent
+EndState
+
+State SetBottleIndividualChance
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleIndividualChance", 50))
+        SetSliderDialogDefaultValue(50)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleIndividualChance", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleIndividualChance", "set", "50", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance of an offer for one bottle when a buyer is available. Local demand can raise this chance."))
+    EndEvent
+EndState
+
+State SetBottleIndividualHours
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleIndividualHours", 72))
+        SetSliderDialogDefaultValue(72)
+        SetSliderDialogRange(1.0, 168.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleIndividualHours", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleIndividualHours", "set", "72", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Game hours between offers for one bottle. The wait starts when you receive an offer."))
+    EndEvent
+EndState
+
+State SetBottleIndividualVariation
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleIndividualVariation", 24))
+        SetSliderDialogDefaultValue(24)
+        SetSliderDialogRange(0.0, 48.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleIndividualVariation", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleIndividualVariation", "set", "24", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Game hours added to or subtracted from each wait for a single buyer. The wait is always at least one hour."))
+    EndEvent
+EndState
+
+State SetBottleWholesale
+    Event OnSelectST()
+        MMEMenuCatalog.Request("prostitution.bottleWholesale", "flip", "", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleWholesale", "set", "On", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Let merchants in town buildings and at Khajiit camps offer to buy all your bottled milk. Requires Patrons Approach Me."))
+    EndEvent
+EndState
+
+State SetBottleWholesaleChance
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleWholesaleChance", 50))
+        SetSliderDialogDefaultValue(50)
+        SetSliderDialogRange(0.0, 100.0)
+        SetSliderDialogInterval(5.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleWholesaleChance", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleWholesaleChance", "set", "50", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Chance of a wholesale offer when a merchant is available. Local demand can raise this chance."))
+    EndEvent
+EndState
+
+State SetBottleWholesaleHours
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleWholesaleHours", 72))
+        SetSliderDialogDefaultValue(72)
+        SetSliderDialogRange(1.0, 168.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleWholesaleHours", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleWholesaleHours", "set", "72", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Game hours between wholesale offers. The wait starts when you receive an offer."))
+    EndEvent
+EndState
+
+State SetBottleWholesaleVariation
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleWholesaleVariation", 24))
+        SetSliderDialogDefaultValue(24)
+        SetSliderDialogRange(0.0, 48.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleWholesaleVariation", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleWholesaleVariation", "set", "24", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("Game hours added to or subtracted from each wait for a wholesale buyer. The wait is always at least one hour."))
+    EndEvent
+EndState
+
+State SetBottleMinimum
+    Event OnSliderOpenST()
+        SetSliderDialogStartValue(JsonUtil.GetIntValue(SettingsFile, "bottleMinimum", 5))
+        SetSliderDialogDefaultValue(5)
+        SetSliderDialogRange(5.0, 20.0)
+        SetSliderDialogInterval(1.0)
+    EndEvent
+    Event OnSliderAcceptST(Float value)
+        MMEMenuCatalog.Request("prostitution.bottleMinimum", "set", (value as Int) as String, "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnDefaultST()
+        MMEMenuCatalog.Request("prostitution.bottleMinimum", "set", "5", "MCM")
+        ForcePageReset()
+    EndEvent
+    Event OnHighlightST()
+        SetInfoText(MMELocalization.Text("How many bottles of milk you need before a merchant offers to buy the lot. All milk types count together."))
+    EndEvent
+EndState
 
 State SetPatronInitiates
     Event OnSliderOpenST()
@@ -822,7 +1032,7 @@ State SetPlayerPatrons
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Accept or decline offers as a Milk Maid. Sheathe weapons and spells first. Meet Minimum Milk Fullness and enable Allow Milk Maids to Find Patrons in General. Other Milk Maids won't ask."))
+        SetInfoText(MMELocalization.Text("Sheathe weapons and spells to receive offers. Bottle buyers check your inventory. Personal services use your milk fullness."))
     EndEvent
 EndState
 
@@ -842,7 +1052,7 @@ State SetPlayerPatronChance
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Chance a nearby patron approaches you each time the cooldown ends."))
+        SetInfoText(MMELocalization.Text("Chance a nearby patron asks for personal services when the cooldown ends. Bottle buyers have separate chances."))
     EndEvent
 EndState
 
@@ -862,7 +1072,7 @@ State SetPlayerPatronMinutes
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Minutes of play between attempts. Waiting and fast travel won't hurry things along."))
+        SetInfoText(MMELocalization.Text("Minutes of play between personal service checks. Waiting and fast travel advance bottle cooldowns only."))
     EndEvent
 EndState
 
@@ -896,7 +1106,7 @@ State SetPlayerPatronTowns
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Only allow approaches in towns and cities, including shops, inns and palaces."))
+        SetInfoText(MMELocalization.Text("Limit personal service offers to towns and cities, including shops, inns and palaces. Bottle buyers have separate rules."))
     EndEvent
 EndState
 
@@ -1148,7 +1358,7 @@ State SetPatronDemandBonus
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Extra pay for all Milk Maids when local demand is High. Set to 0% to turn it off."))
+        SetInfoText(MMELocalization.Text("Extra pay for personal services and bottled milk offers during High Demand. Set to 0% to turn it off."))
     EndEvent
 EndState
 
@@ -1170,7 +1380,7 @@ State SetPatronCrazeBonus
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Extra pay when the market favors her milk type. Stacks with High Demand. Set to 0% to turn it off."))
+        SetInfoText(MMELocalization.Text("Extra pay for matching milk types in personal services and bottle offers. Stacks with High Demand. Set to 0% to turn it off."))
     EndEvent
 EndState
 
@@ -1196,11 +1406,11 @@ State SetPatronMinFullness
     EndEvent
 EndState
 
-Function DrawFollowers()
+Int Function DrawFollowers()
     MMEActorManager manager = MMEActorManagerAPI.Get()
     If !manager || !manager.Ready
         AddHeaderOption(MMELocalization.Text("Milk Maid Followers Unavailable"))
-        Return
+        Return 1
     EndIf
     followerRevision = manager.Revision
     followerSwitch = AddToggleOption(MMELocalization.Text("Follower Controls"), manager.Controls)
@@ -1214,6 +1424,7 @@ Function DrawFollowers()
     followerDismiss = AddTextOption(MMELocalization.Text("Dismiss All Milk Maid Followers"), count + " / " + manager.Capacity(), flags)
     AddHeaderOption(MMELocalization.Text("Milk Maid Followers"))
     Int i = 1
+    Int rows = 5
     While i < followerRows.Length
         Actor member = manager.Occupant(i)
         If member
@@ -1223,9 +1434,11 @@ Function DrawFollowers()
                 flags = OPTION_FLAG_DISABLED
             EndIf
             followerRows[i] = AddTextOption(member.GetDisplayName(), label, flags)
+            rows += 1
         EndIf
         i += 1
     EndWhile
+    Return rows
 EndFunction
 
 Function SelectFollower(Int option)

@@ -747,10 +747,10 @@ class Menu(unittest.TestCase):
         self.assertTrue(CATALOG.endswith(generate(MENU)))
         rows = inventory(MENU)
         # The leak selector joins landing sound as an enum outside the JSON toggle/slider inventory.
-        self.assertEqual(sum(map(len, rows.values())), 285)
+        self.assertEqual(sum(map(len, rows.values())), 295)
         groups, limits = controls(MENU)
         entries = {field: kind for rows in groups.values() for field, kind, _, _ in rows}
-        self.assertEqual(len(entries), 297)
+        self.assertEqual(len(entries), 307)
         self.assertIn(("enableSmartNarration", "switch", "1", "Smart Narration"), groups["skyrimnet"])
         self.assertIn(("followDistance", "enum", "Normal", "Follow Distance"), groups["general"])
         self.assertIn(("essentialFollowers", "switch", "1", "Essential Followers"), groups["general"])
@@ -765,7 +765,7 @@ class Menu(unittest.TestCase):
         self.assertIn("choices = MMEMovementSounds.LandingOptions()", CATALOG)
         self.assertIn(("landingVolume", "float_slider", "200.0", "Landing Volume"), groups["body"])
         self.assertIn("landingVolume", limits["range|0|300|5|%"])
-        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 172)
+        self.assertEqual(sum(kind == "switch" for kind in entries.values()), 174)
         for family in ("livingEffect", "dwemerEffect"):
             self.assertEqual(entries[family + "Level"], "switch")
             for gain in ("Milk", "Arousal"):
@@ -775,6 +775,17 @@ class Menu(unittest.TestCase):
         self.assertIn(("playerPatronTowns", "switch", "1", "Towns Only"), groups["prostitution"])
         self.assertIn(("playerPatronMinutes", "int_slider", "5", "Approach Cooldown"), groups["prostitution"])
         self.assertIn(("playerPatronRange", "int_slider", "2000", "Approach Range"), groups["prostitution"])
+        bottle = {name: (kind, default) for name, kind, default, _ in groups["prostitution"] if name.startswith("bottle")}
+        self.assertEqual(len(bottle), 10)
+        self.assertEqual(bottle["bottleDemandChance"], ("int_slider", "50"))
+        self.assertIn("bottleDemandChance", limits["range|0|100|5|%"])
+        self.assertEqual(bottle["bottleMinimum"], ("int_slider", "5"))
+        self.assertIn("bottleMinimum", limits["range|5|20|1|bottles"])
+        for role in ("bottleIndividual", "bottleWholesale"):
+            self.assertEqual(bottle[role], ("switch", "1"))
+            for suffix, default, spec in (("Chance", "50", "0|100|5|%"), ("Hours", "72", "1|168|1|h"), ("Variation", "24", "0|48|1|h")):
+                self.assertEqual(bottle[role + suffix], ("int_slider", default))
+                self.assertIn(role + suffix, limits["range|" + spec])
         self.assertIn("playerPatronRange", limits["range|0|5000|200|units"])
         self.assertIn("playerPatronMinutes", limits["range|1|15|1|min"])
         for bonus in ("patronDemandBonus", "patronCrazeBonus", "patronInitiates", "patronSplash", "playerPatronChance"):

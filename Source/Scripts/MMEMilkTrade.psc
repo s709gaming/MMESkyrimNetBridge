@@ -61,6 +61,20 @@ String Function Transfer(Actor player, Actor receiver, Form bottle, Float token,
     Return "stage=checked|verified=" + ok + "|itemId=" + bottle.GetFormID() + "|recipientId=" + receiver.GetFormID()
 EndFunction
 
+; Manual sales and accepted walk-up offers share one writer.
+Bool Function BeginSale() Global
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    If StorageUtil.GetIntValue(None, "MME.Trade.Session", -1) != session
+        StorageUtil.SetIntValue(None, "MME.Trade.Session", session)
+        StorageUtil.UnsetIntValue(None, "MME.Trade.Busy")
+    EndIf
+    Return StorageUtil.AdjustIntValue(None, "MME.Trade.Busy", 1) == 1
+EndFunction
+
+Function EndSale() Global
+    StorageUtil.UnsetIntValue(None, "MME.Trade.Busy")
+EndFunction
+
 String Function Trade(Bool sell, Actor buyer = None) Global
     MilkQUEST milk = MMEState.Milk()
     Actor player = Game.GetPlayer()
@@ -70,17 +84,12 @@ String Function Trade(Bool sell, Actor buyer = None) Global
     If !sell
         Return Offer(player, milk, milk.MilkE, False, None)
     EndIf
-    Int session = MMEExtensionsNative.GetMovementSlapSession()
-    If StorageUtil.GetIntValue(None, "MME.Trade.Session", -1) != session
-        StorageUtil.SetIntValue(None, "MME.Trade.Session", session)
-        StorageUtil.UnsetIntValue(None, "MME.Trade.Busy")
-    EndIf
-    If StorageUtil.AdjustIntValue(None, "MME.Trade.Busy", 1) != 1
+    If !BeginSale()
         Return "stage=blocked|reason=Another sale is in progress"
     EndIf
     MMELog.MasterDiagnostic("[MME Trade] offer | buyer=" + buyer)
     String result = Offer(player, milk, milk.MilkE, True, buyer)
-    StorageUtil.UnsetIntValue(None, "MME.Trade.Busy")
+    EndSale()
     MMELog.MasterDiagnostic("[MME Trade] result " + result)
     MMEOriginalSettings.Failure("trade", StringUtil.Find(result, "stage=partial") == 0, "Sell All", player, result)
     Return result

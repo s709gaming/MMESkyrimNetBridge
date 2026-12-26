@@ -109,7 +109,7 @@ static class PatronApproaches
             mod.DialogTopics.Add(topic);
             return topic;
         }
-        DialogResponses Reply(int decision)
+        DialogResponses Reply(int decision, string callback = Script)
         {
             var info = new DialogResponses(Key(next++), Release) {
                 Flags = new DialogResponseFlags { Flags = DialogResponses.Flag.ForceSubtitle |
@@ -117,13 +117,13 @@ static class PatronApproaches
                 VirtualMachineAdapter = new DialogResponsesAdapter {
                     Version = 5, ObjectFormat = 2,
                     ScriptFragments = new ScriptFragments {
-                        FileName = Script, ExtraBindDataVersion = 2, OnBegin = new ScriptFragment {
-                            ScriptName = Script, FragmentName = "Fragment_0", ExtraBindDataVersion = 1
+                        FileName = callback, ExtraBindDataVersion = 2, OnBegin = new ScriptFragment {
+                            ScriptName = callback, FragmentName = "Fragment_0", ExtraBindDataVersion = 1
                         }
                     }
                 }
             };
-            var script = new ScriptEntry { Name = Script };
+            var script = new ScriptEntry { Name = callback };
             script.Properties.Add(new ScriptIntProperty { Name = "Decision", Data = decision, Flags = ScriptProperty.Flag.Edited });
             info.VirtualMachineAdapter.Scripts.Add(script);
             info.Responses.Add(new DialogResponse { ResponseNumber = 1, Emotion = Emotion.Happy, EmotionValue = 25 });
@@ -168,13 +168,78 @@ static class PatronApproaches
             Offer(service, Requests[service]);
         Offer(1, FreeShow);
         AddForceGreet(mod, Key(0xE00), greeting, yes, no);
+
+        // Keep all original IDs and aliases stable. Bottle quotes use their own gates.
+        using var reader = new StreamReader(typeof(PatronApproaches).Assembly.GetManifestResourceStream("BottleDialogue")!);
+        var lines = System.Text.RegularExpressions.Regex.Matches(reader.ReadToEnd().Split("String Function Fill")[0],
+            """Return MMELocalization.Text\("([^"]+)"\)""").Select(m => m.Groups[1].Value).Chunk(5).ToArray();
+        if (lines.Length != 10 || lines.Any(g => g.Length != 5)) throw new InvalidDataException("Expected ten bottle dialogue groups");
+        const string bottle = "MMEBottleChoiceLine";
+        yes = Key(0xF95);
+        no = Key(0xF96);
+        var pick = Key(0xF97);
+        mod.Globals.Add(new GlobalShort(yes, Release) { EditorID = "MMEExt_BottleYes", Data = 0 });
+        mod.Globals.Add(new GlobalShort(no, Release) { EditorID = "MMEExt_BottleNo", Data = 0 });
+        mod.Globals.Add(new GlobalShort(pick, Release) { EditorID = "MMEExt_BottlePick", Data = 0 });
+        branch = new DialogBranch(Key(0xF98), Release) {
+            EditorID = "MMEExt_BottleBranch", Quest = new FormLink<IQuestGetter>(quest),
+            Category = DialogBranch.CategoryType.Player, Flags = DialogBranch.Flag.Blocking
+        };
+        next = 0xF99;
+        greeting = Topic("Bottles", 50);
+        greeting.EditorID = "MMEExt_BottleGreeting";
+        branch.StartingTopic.SetTo(greeting.FormKey);
+        mod.DialogBranches.Add(branch);
+        AddForceGreet(mod, Key(0xF94), greeting, yes, no, "MMEExt_BottleForceGreet");
+        // INFO F9A..FA3 are the only records the native subtitle hook recognizes.
+        next = 0x9B8;
+        for (int type = 0; type < 2; type++) {
+            int start = type * 5;
+            var buy = Topic("Buy" + type, 55);
+            var pass = Topic("Pass" + type, 45);
+            buy.Name = lines[start+1][0];
+            pass.Name = lines[start+3][0];
+            for (int i = 0; i < 5; i++) {
+                var accepted = Reply(1, bottle);
+                accepted.Prompt = lines[start+1][i];
+                Require(accepted, yes, i+1);
+                Expand(mod, buy, accepted, ["Let me count out the gold."], ref next, false);
+                var declined = Reply(2, bottle);
+                declined.Prompt = lines[start+3][i];
+                Require(declined, no, i+1);
+                Expand(mod, pass, declined, lines[start+4], ref next, false);
+                uint resume = next;
+                next = (uint)(0xF9A + start + i);
+                var ask = Reply(0, bottle);
+                Require(ask, pick, start+i+1);
+                ask.LinkTo.Add(buy.FormKey);
+                ask.LinkTo.Add(pass.FormKey);
+                ask.WalkAwayTopic.SetTo(pass.FormKey);
+                Expand(mod, greeting, ask, [type == 0 ? "May I buy a bottle of milk?" : "May I buy all your bottled milk?"], ref next, false);
+                next = resume;
+            }
+            // Say the success line only after the inventory transfer succeeds.
+            next = (uint)(0xFB0 + type*8);
+            var paid = new DialogTopic(Key(next++), Release) {
+                EditorID = "MMEExt_BottlePaid" + type, Priority = 50,
+                Quest = new FormLinkNullable<IQuestGetter>(quest),
+                Category = DialogTopic.CategoryEnum.Scene, Subtype = DialogTopic.SubtypeEnum.Scene,
+                SubtypeName = new RecordType("SCEN")
+            };
+            var closing = Reply(1, bottle);
+            closing.Flags!.Flags = DialogResponses.Flag.ForceSubtitle;
+            Expand(mod, paid, closing, lines[start+2], ref next, false);
+            foreach (var info in paid.Responses) info.VirtualMachineAdapter = null;
+            mod.DialogTopics.Add(paid);
+            next = 0x9D8;
+        }
     }
 
-    static void AddForceGreet(SkyrimMod mod, FormKey key, DialogTopic greeting, FormKey yes, FormKey no)
+    static void AddForceGreet(SkyrimMod mod, FormKey key, DialogTopic greeting, FormKey yes, FormKey no, string id = "MMEExt_PlayerPatronForceGreet")
     {
         var player = FormKey.Factory("000014:Skyrim.esm");
         var package = new Package(key, Release) {
-            EditorID = "MMEExt_PlayerPatronForceGreet", Type = Package.Types.Package,
+            EditorID = id, Type = Package.Types.Package,
             OwnerQuest = new FormLinkNullable<IQuestGetter>(greeting.Quest.FormKey),
             Flags = Package.Flag.PreferredSpeed, PreferredSpeed = Package.Speed.Run,
             InteruptFlags = Package.InterruptFlag.ObserveCombatBehavior | Package.InterruptFlag.FriendlyFireComments,

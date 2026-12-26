@@ -34,7 +34,7 @@ class MenuSettings(unittest.TestCase):
         for path, data in outputs().items():
             self.assertEqual(path.read_text(encoding="utf8"), data, path.name)
         rows = settings()
-        self.assertEqual(len(rows), 355)
+        self.assertEqual(len(rows), 365)
         self.assertTrue(all(all(row) for row in rows))
         self.assertEqual([row[1] for row in rows if row[5] == "Read only"], ["general.enableMMEExtensions"])
         self.assertEqual(sum(row[-1] == "This save" for row in rows), 62)
@@ -53,7 +53,7 @@ class MenuSettings(unittest.TestCase):
         self.assertIn('SendModEvent("MMEExt_PlayerPatronsChanged")', master)
         self.assertLess(request.index("If current == value"), request.index("If !SavePreference("))
         self.assertLess(request.index('Return "save_failed"'), request.index(wake))
-        self.assertIn('If field == "playerPatrons" || field == "playerPatronMinutes" || field == "playerPatronRange" || field == "enablePatronEncounters"\n            ' + wake, request)
+        self.assertIn('If field == "playerPatrons" || field == "playerPatronMinutes" || field == "playerPatronRange" || field == "enablePatronEncounters" || field == "bottleIndividual" || field == "bottleWholesale"\n            ' + wake, request)
         self.assertIn('field == "patronSplash" && Game.GetModByName("MMESprayTest.esp") == 255', catalog)
 
     def test_both_routes_share_the_allowlist(self):

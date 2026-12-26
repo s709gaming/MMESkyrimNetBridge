@@ -15,11 +15,18 @@ Bool Function Enabled() Global
     Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatrons", 0) == 1 && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePatronEncounters", 1) == 1 && MMEAlertsController.IsExtensionsEnabled() && ApproachRange() > 0
 EndFunction
 
-Bool Function Available(Actor player) Global
+Bool Function SafePlayer(Actor player) Global
     If !Enabled() || Utility.IsInMenuMode() || UI.IsMenuOpen("Dialogue Menu") || !Game.IsMovementControlsEnabled() || !Game.IsFightingControlsEnabled()
         Return False
     EndIf
     If !player || player.GetCurrentScene() || player.IsInCombat() || player.IsSneaking() || player.IsWeaponDrawn() || player.GetSitState() != 0 || player.IsOnMount() || player.IsSwimming()
+        Return False
+    EndIf
+    Return True
+EndFunction
+
+Bool Function Available(Actor player) Global
+    If !SafePlayer(player)
         Return False
     EndIf
     Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatronTowns", 1) == 0 || MMEExtensionsNative.PatronTown(player)

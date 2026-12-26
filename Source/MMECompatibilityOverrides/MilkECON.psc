@@ -890,6 +890,18 @@ Int Function CurrentDemand(Int market)
     Return MilkDemands[market]
 EndFunction
 
+; Keep a newly accepted bottle sale out of the daily market refresh.
+; No dialogue or waiting while the market is reserved.
+Bool Function SettleBottleOffer(Actor buyer)
+    If MarketWriting
+        Return False
+    EndIf
+    MarketWriting = True
+    Bool sold = MMEBottleTrade.CommitOffer(Self, buyer)
+    MarketWriting = False
+    Return sold
+EndFunction
+
 ; Update the market after a sale.
 Function UpdateEconomy(int marketIndex, int basePayout)
     CloseMarketDay()

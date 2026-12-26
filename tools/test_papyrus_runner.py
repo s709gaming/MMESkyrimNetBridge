@@ -42,7 +42,7 @@ class PapyrusRunner(unittest.TestCase):
         self.assertEqual(run(), "Dev Quick Start is required.")
 
         # Use different totals to catch a missed or double-counted group.
-        groups = ("soreness", "mimic", "targets", "rescue", "drink", "sounds", "travel", "core", "milkfx", "followers", "earnings")
+        groups = ("soreness", "mimic", "targets", "rescue", "drink", "sounds", "travel", "core", "milkfx", "followers", "earnings", "bottles")
         singles = ("patron", "feeding", "menu", "state", "action", "prompt", "sweep")
         traces = []
 
@@ -68,6 +68,7 @@ class PapyrusRunner(unittest.TestCase):
             MMECoreTests=Service(Run=group("core")),
             MMEActorManagerTests=Service(Run=group("followers")),
             MMEPatronServiceTests=Service(Run=group("earnings")),
+            MMEBottleTests=Service(Run=group("bottles")),
             MMEMilkFXTests=Service(Run=group("milkfx")),
             MMEFastTravelProductionTests=Service(Run=group("travel")),
             MMEPatronEncounterAPI=Service(Get=lambda: None if "patron" in failures

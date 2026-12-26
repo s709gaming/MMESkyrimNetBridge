@@ -163,6 +163,7 @@ $quickStartSourceDir = Join-Path $projectRoot "fomod\choices\recommended-quickst
 $scriptNames += "MMEChestEventPool", "MMETrapChance", "MMEAutoRelief"
 $scriptNames += "MMEMimicAlerts", "MMEMimicAlertTests", "MMETrapTargetTests", "MMEMimicPlacement", "MMEDungeonSurprise", "MMEOSHITMimics", "MMETrapEscape"
 $scriptNames += "MMETrapMilking", "MMEExhaustion"
+$scriptNames += "MMEBottleTrade", "MMEBottleOffers", "MMEBottleChoiceLine", "MMEBottleDialogue", "MMEBottleTests"
 $scriptNames += "MMEMilkCraze", "MMEPatronOptions", "MMEPatronChoiceLine", "MMEPatronInvitation", "MMEPatronService", "MMEPatronServiceTests", "MMEPatronPoses", "MMEPatronPoseTests", "MMEPatronEncounterAPI", "MMEPatronEncounterController", "MMEPatronDialogue", "MMEPatronEncounterCoordinator", "MMEPatronFeedingSession", "MMEPatronEncounterLine", "MMEPatronEncounterPlayerAlias", "TIF_MMEExtPatronInvite"
 $scriptNames += "MMEDungeonTrapText", "MMEDungeonTrapReactions", "MMEDungeonTrapEquipment"
 
@@ -675,6 +676,8 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'SKSE/Plugins/StorageUtilData/MME
 $patronPlugin = Join-Path $stageDir 'MME Extensions - Patron Encounters.esp'
 & dotnet run --project (Join-Path $projectRoot 'tools/patron-encounter-builder') -- $patronPlugin
 if ($LASTEXITCODE) { throw 'Patron encounter record build failed' }
+& python -B (Join-Path $projectRoot 'tools/test_bottled_offers.py') $patronPlugin
+if ($LASTEXITCODE) { throw 'Bottled Milk Offers dialogue checks failed' }
 New-Item -ItemType Directory -Force -Path (Join-Path $stageDir 'SEQ') | Out-Null
 
 # Copy the active compiled scripts and matching sources.

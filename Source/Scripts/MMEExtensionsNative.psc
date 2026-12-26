@@ -93,6 +93,10 @@ Bool Function ReleasePatronPair(Int ticket, Int epoch) Global Native
 Bool Function SetFollowerCover(Int slot, Actor who) Global Native
 Actor[] Function PatronPool(Actor[] candidates, Int sex) Global Native
 Bool Function PatronTown(Actor who) Global Native
+; Ordered by distance. Bottles can be sold across adjacent outdoor cells.
+Actor[] Function BottleBuyers(Actor player, Float radius, Bool wholesale) Global Native
+; -1 unavailable, 0 individual, 1 shopkeeper, 2-4 camped caravan leaders.
+Int Function BottleBuyerKind(Actor who) Global Native
 Actor[] Function PlayerPatrons(Actor player, Actor excluded, Faction maids, Bool preferNamed) Global Native
 Actor[] Function PlayerPatronsInRange(Actor player, Actor excluded, Faction maids, Bool preferNamed, Int radius) Global Native
 Actor[] Function GetPatronCandidates(Actor maid, Actor excluded, Faction excludedMaids) Global Native
@@ -256,3 +260,9 @@ Actor[] Function LoadedPatronWorkers(Actor[] roster) Global Native
 
 ; Returns bottles delivered and status (0 done, 1 busy, 2 incomplete). Never retries.
 Int[] Function CollectMilk(Actor maid, FormList[] kinds, Form lactacid, Faction excluded, Bool sound) Global Native
+; Inventory snapshot and checked totals for bottled milk offers. Empty arrays signal an invalid request.
+Int[] Function BottleStock(FormList[] kinds, Form lactacid, Form jug) Global Native
+Int[] Function BottleTradeTotals(Int[] bases, Int[] bonuses, Int priceMod, Int multiplier) Global Native
+
+; Prepare a reserved buyer greeting, check its delivery (0), or release it (-1).
+Bool Function BottleLine(Int ticket, Int index, String line = "") Global Native

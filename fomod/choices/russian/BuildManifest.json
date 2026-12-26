@@ -3,7 +3,7 @@
   "runtimeValidated": false,
   "machineAssisted": true,
   "files": {
-    "core/MME Extensions - Patron Encounters.esp": "a260d90d84cbdf796b5c5031949629e32b5bb904ba7cb9950602e2df8845b7ca",
+    "core/MME Extensions - Patron Encounters.esp": "9af385d28a79be9f0f34071c5601d00ac583d4f858466797ced098cc6c10a888",
     "core/MMEAlert.esp": "ff41542f164e04cea5c72f87ca78c3f9e4d535ede85e60a0911e7fade076046a",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/ArmorCheckReminders.json": "453484627193cc64e7f91577773dc7edb0f3b3d80983bd7e1b857ef61cacdea0",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/ArmorIntroductionStories.json": "8073ccdf2ec7f3fe6c423e36df76490202d26893162c01cdce51a05da117fe36",
@@ -17,7 +17,7 @@
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Injection.json": "cccfb4165d2a20687441ce382a6c9b2dbc0ff7938f952c81953dd0a404f0714a",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/Active.json": "9d055f8583f68a9d8817c1fc7ddfeb3975b68eea3dfc4cfee0807476919b0aad",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/ru.catalog.json": "a04fced97f57f29a2044f618834d8468b95f20d8d822716e5fcda4585dcb2cc0",
-    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/ru.json": "003cf0e36533a352a2b435fead18983c8495f8873d2a9c686ae1fd1378f70811",
+    "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/ru.json": "9e661c341bcbb7e3da2a90f22431778f99957cc49ac293e16b3f0c7765a43c25",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/MilkCravings.json": "d875b6c92d1b1d96658edf093adbab940fcc8d3b51ae8148d8c4b51948b5d2c2",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/ActorStatus.json": "b666f0383f8e9bd843e339889b19c5b7829c361d458d259b2e90e588017ba181",
     "core/SKSE/Plugins/StorageUtilData/MMEAlerts/Narration/Armor.json": "7ce8b2e86ee3313e20b98bd93e9f5b36604e06ced2a505341070783b81594bdb",
@@ -42,7 +42,7 @@
     "elsie/MME Extensions - Elsie LaVache Fix.esp": "11e6b1880d6a70644c121ef25f2065d801c62c171cdfb11e8e2fe5c14e76e679",
     "followers/MME Extensions - Followers.esp": "c0126db1a95304a59f61ac9ff1c7f3fb501dad0c5eb53b70310c670d0addc5e0",
     "leaks/MME Extensions - Milk Leaks.esp": "a1ed0f896a5fd5d27e2eedb5b163b7226dd3a21b7a9df1cde303c4c8355aa12a",
-    "roster/Magelight/mmeextensions/views/roster/locale.js": "69a8ddee70b0e4578b80d9662069a03596ae2dc41622b2ee4be9543157bb9fb1",
+    "roster/Magelight/mmeextensions/views/roster/locale.js": "c5954982f10b589512749aca2b33fc246b6ff0eccc5885655b98ffdbe1d02e87",
     "roster/MME Extensions - Maid Roster.esp": "9711212f3b7ed55fb77369d73d522a870d0bc5d690deb98848000a8e9fc4bd65"
   }
 }
