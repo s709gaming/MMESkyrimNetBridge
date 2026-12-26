@@ -388,6 +388,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 - Kahvipannu84 - References on OAR breast cover animations
 - cotnoyounoyume - Estrus exhaustion animations
 - ShimuzuModding - Japanese voices
+- AberRational, Mephtitopheles, and Elpsycongroo - Milk Magic
 
 # 📜 License / Permissions
 

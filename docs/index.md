@@ -5,7 +5,7 @@ For installation, see [requirements](../REQUIREMENTS.md) and [gameplay](../READM
 | Target | Source and notes | Shared follower limit |
 | --- | --- | --- |
 | [Published 2.1.0 Beta](https://github.com/s709gaming/MMESkyrimNetBridge/releases/tag/v2.1.0-beta) | [Beta source](https://github.com/s709gaming/MMESkyrimNetBridge/tree/3d80ae084d9af5cac1a290e8b1659b5daa490e50) · [Release notes](releases/CHANGELOG-2.1.0-BETA-1.md) | 10 NPCs |
-| Development on `main` | [Changes since the beta](releases/WHATS-NEW-SINCE-BETA-1.md) · [Full working changelog](releases/CHANGELOG-2.1.0.md) | 19 NPCs |
+| Development on `main` | [Changes since the beta](releases/WHATS-NEW-SINCE-BETA-1.md) | 19 NPCs |
 
 The original beta tag points to earlier code. To compile against the installed mod, use the matching installer ZIP. Add `Developer/CompilerOnly` to the Papyrus compiler import path. Keep it outside Skyrim’s Data folder.
 
