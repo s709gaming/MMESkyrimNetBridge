@@ -111,10 +111,13 @@ Bool Function ProcessScan(Actor[] scannedActors, Bool background) Global
     String settings = GetSettingsFile()
     Bool maidEnabled = JsonUtil.GetIntValue(settings, "enableArousalMilkMaidRoute", 1) == 1
     Bool everyoneRoute = JsonUtil.GetIntValue(settings, "enableArousalEveryoneRoute", 0) == 1
-    MilkQUEST milk = MMEState.Milk()
+    MilkQUEST milk = None
     Faction maidFaction = None
-    If milk && maidEnabled
-        maidFaction = milk.MilkMaidFaction
+    If maidEnabled
+        milk = MMEState.Milk()
+        If milk
+            maidFaction = milk.MilkMaidFaction
+        EndIf
     EndIf
     Int[] facts = MMEExtensionsNative.RoomMaidFacts(scannedActors, maidFaction)
     If facts.Length != scannedActors.Length
@@ -122,7 +125,8 @@ Bool Function ProcessScan(Actor[] scannedActors, Bool background) Global
         Return False
     EndIf
     ClearAlarm("MMEExtensions.ArousalEffects.Alarm.Room")
-    Int[] thresholds = GetNormalizedThresholds()
+    ; Papyrus leaves the array unset until the first readable actor.
+    Int[] thresholds
     Int generation = StorageUtil.GetIntValue(None, "MMEExtensions.ArousalEffects.Generation", 1)
     Int crossingCount = 0
     Int baselineCount = 0
@@ -159,13 +163,19 @@ Bool Function ProcessScan(Actor[] scannedActors, Bool background) Global
             EndIf
             Int arousal = MMEArousalBridge.ReadArousal(candidate, provider)
             If arousal >= 0 && suppressed
-                ClearPendingReaction(candidate)
-                pendingTier = 0
+                If pendingTier > 0
+                    ClearPendingReaction(candidate)
+                    pendingTier = 0
+                EndIf
                 If StorageUtil.GetStringValue(candidate, "MMEExtensions.Tentacle.Owner", "") == ""
                     StorageUtil.UnsetIntValue(candidate, "MMEExtensions.Tentacle.SuppressCrossing")
                 EndIf
             EndIf
             If arousal >= 0
+                ; Most rooms have no eligible bystanders. Read the three settings once, on first use.
+                If readableCount == 0
+                    thresholds = GetNormalizedThresholds()
+                EndIf
                 readableCount += 1
                 Int currentTier = DetermineTier(arousal, thresholds)
                 Int actorGeneration = StorageUtil.GetIntValue(candidate, "MMEExtensions.ArousalEffects.Generation", 0)
@@ -193,7 +203,7 @@ Bool Function ProcessScan(Actor[] scannedActors, Bool background) Global
                     Float readyAt = StorageUtil.GetFloatValue(candidate, "MMEExtensions.ArousalEffects.PendingReady", now)
                     Float expiresAt = StorageUtil.GetFloatValue(candidate, "MMEExtensions.ArousalEffects.PendingExpires", readyAt + 30.0)
                     String pendingRoute = StorageUtil.GetStringValue(candidate, "MMEExtensions.ArousalEffects.PendingRoute", "")
-                    Bool routeEnabled = pendingRoute == "milk drink" && JsonUtil.GetIntValue(GetSettingsFile(), "enableArousalMilkDrinkRoute", 1) == 1
+                    Bool routeEnabled = pendingRoute == "milk drink" && JsonUtil.GetIntValue(settings, "enableArousalMilkDrinkRoute", 1) == 1
                     If pendingRoute == "Milk Maid"
                         routeEnabled = maidEnabled && MMEArmorScript.IsMMEMilkMaid(candidate, milk)
                     ElseIf pendingRoute == "everyone else"
@@ -247,7 +257,7 @@ Bool Function ProcessScan(Actor[] scannedActors, Bool background) Global
     EndIf
 
     Float now = Utility.GetCurrentRealTime()
-    Float cooldown = StorageUtil.GetFloatValue(None, "MMEExtensions.ArousalEffects.LastCooldown", JsonUtil.GetFloatValue(GetSettingsFile(), "arousalEffectCooldown", 5.0))
+    Float cooldown = StorageUtil.GetFloatValue(None, "MMEExtensions.ArousalEffects.LastCooldown", JsonUtil.GetFloatValue(settings, "arousalEffectCooldown", 5.0))
     If cooldown < 0.0
         cooldown = 0.0
     ElseIf cooldown > 600.0

@@ -1,4 +1,5 @@
 #include "../include/ArmorEventGate.h"
+#include "../include/CreationEffects.h"
 #include <atomic>
 #include <cassert>
 #include <thread>
@@ -13,8 +14,43 @@ struct TestArmor
     }
 };
 
+static void CheckCreationEffects()
+{
+    MME::CreationEffects filter;
+    assert(!filter.Matches(0));
+    assert(!filter.Matches(0x81065F13u));  // cold boot, no saved listeners
+    filter.PrepareLoad();
+    assert(filter.Matches(0x81065F13u));
+    assert(!filter.Matches(0));
+    assert(!filter.Select(0x81065F13u, 0));
+    assert(!filter.Matches(0x81065F13u));
+    // The same signed Papyrus IDs are unsigned full IDs in the native bridge.
+    for (std::uint32_t slot = 1; slot <= 0xFD; ++slot) {
+        const auto prefix = slot << 24;
+        assert(filter.Select(prefix | 0x065F13, prefix | 0x035EE1));
+        assert(filter.Matches(prefix | 0x065F13));
+        assert(filter.Matches(prefix | 0x035EE1));
+        assert(!filter.Matches(0x035EE1));
+        for (std::uint32_t id = 0x02FDC6; id <= 0x02FDCE; ++id) {
+            assert(!filter.Matches(prefix | id));
+        }
+    }
+    // A different variant may use a different pair, even IDs ignored above.
+    assert(filter.Select(0xFE001123u, 0xFE001124u));
+    assert(!filter.Matches(0xFD035EE1u));
+    assert(filter.Matches(0xFE001124u));
+    filter.PrepareLoad();
+    assert(filter.Matches(0x8702FDC6u));  // before the new save supplies its pair
+    assert(filter.Select(0x8702FDC6u, 0x8702FDC7u));
+    assert(filter.Matches(0x8702FDC6u));
+    assert(!filter.Matches(0xFE001124u));
+    assert(!filter.Select(0, 0));
+    assert(!filter.Matches(0x8702FDC6u));
+}
+
 int main()
 {
+    CheckCreationEffects();
     MME::ArmorEventGate gate;
     constexpr auto draugr = 0xFF000879u;
     constexpr auto helmet = 0x00012E4Du;

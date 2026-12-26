@@ -65,7 +65,11 @@ class Guards(unittest.TestCase):
             return self.maids is None or a in self.maids
         self.ns['MMEExtensionsNative'].RoomMaidFacts=lambda actors,faction:[
             -1 if a is None else int(in_faction(a)) for a in actors]
-        env=dict(self.ns, IsEnabled=lambda:True, ClearAlarm=lambda k:None, GetNormalizedThresholds=lambda:[20,50,80],
+        self.threshold_reads=0
+        def thresholds():
+            self.threshold_reads+=1
+            return [20,50,80]
+        env=dict(self.ns, IsEnabled=lambda:True, ClearAlarm=lambda k:None, GetNormalizedThresholds=thresholds,
                  IsValidCandidate=lambda a:a is not None, GetSettingsFile=lambda:'',
                  MMEState=NS(Milk=lambda:NS(MilkMaidFaction=object())),
                  MMEArmorScript=NS(IsMMEMilkMaid=lambda a,m:in_faction(a) or store.HasFloatValue(a,'MME.MilkMaid.Level')),
@@ -86,10 +90,12 @@ class Guards(unittest.TestCase):
         store.SetIntValue(1, 'MMEExtensions.KnownMilkmaid', 1)
         store.SetIntValue(1, key+'Tier', 1)
         self.scan([1,2,None])
+        self.assertEqual(self.threshold_reads, 0)
         self.assertEqual((self.lookups,self.reads), ([],[]))
         self.maids.add(1)
         store.SetFloatValue(2, 'MME.MilkMaid.Level', 0.)
         self.scan([1,2,3])
+        self.assertEqual(self.threshold_reads, 1)
         self.assertEqual(self.reads, [1,2])
         self.assertEqual(self.pending, [])
         self.framework.GetActorArousal = lambda a:85

@@ -3,6 +3,8 @@ Scriptname MMEExtensionsNative Hidden
 ; Use MMEExtensionsAPI.GetToolCatalog and RunTool from other mods.
 Bool Function SameToolValue(String left, String right) Global Native
 Bool Function ToolValueAllowed(String value, String choices) Global Native
+; Use the installed MME effects. False keeps the original event subscriptions.
+Bool Function SelectCreationEffects(MagicEffect makeMaid, MagicEffect lactacid) Global Native
 ; Observed Milk FX output. -1 unknown, 0 dry, 1 emitting, 2 awaiting output.
 Int Function MilkFXState(Actor target) Global Native
 Function ExpectMilkFX(Actor target, Bool spurt) Global Native

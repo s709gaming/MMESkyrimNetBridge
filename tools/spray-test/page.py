@@ -1,9 +1,10 @@
-"""Generate the local SkyUI overlay and MCP settings from the same table."""
+"""Generate the Milk Magic SkyUI layer and MCP settings from the same table."""
 from pathlib import Path
 import json
 import sys
 
 out = Path(sys.argv[1])
+layer = Path(sys.argv[2]) if len(sys.argv) > 2 else out.parent/'MME Milk Spray Test'
 source = Path(__file__).resolve().parents[2]/'Source/Scripts'
 # key, label, default, minimum, maximum, step, display suffix, help
 rows = [
@@ -126,7 +127,7 @@ previews = {'sprayPower':'Estimated Damage per Second','sprayHeal':'Estimated He
 preview_help = 'Estimated output based on your current levels and settings. Actual results may vary.'
 legacy = {2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55}
 assert len(rows)==86 and len({row[0] for row in rows})==len(rows)
-# Keep the prototype translations with the prototype. Preserve the active language.
+# Keep spell translations with Milk Magic. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
 translations = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))
 buttons = ['Milk Magic','Offensive Milk Magic','Milk Aid','On','Off','Learn Milk Spray and Milk Blast.','Forget Milk Spray and Milk Blast.',
@@ -156,7 +157,7 @@ for col,(language,folder) in enumerate([('ru','russian'),('zh-CN','chinese'),('k
     for key,values in translations.items():
         assert len(values)==3 and all(values),key
         pack['strings'].setdefault(key,values[col])
-    target=out.parent/'MME Milk Spray Test'/loc/base.name
+    target=layer/loc/base.name
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(pack,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 def replace(s, a, b):
@@ -308,10 +309,9 @@ for event,body in {
     line=next(x for x in m.splitlines() if x.startswith('Event OnOption'+event+'('))
     m=replace(m,line,line+'\n    Int si = -1\n    If sprayPage && option >= 0\n        si = sprayIDs.Find(option)\n    EndIf\n    If si >= 0\n        '+body.replace('\n','\n        ')+'\n        Return\n    EndIf')
 (out/'MMEAlertsMCM.psc').write_text(m+'\n'+'\n'.join(draw)+'\n',encoding='utf-8')
-# Compile against the actual MME scripts and both sets of RaceMenu declarations.
+# Use the same RaceMenu declarations for the regular and OStim-only builds.
 race = Path(__file__).parent.parent/'mme-sdk/NiOverride.psc'
-extra = Path(__file__).parent/'sdk/NiOverride.psc'
-(out/'NiOverride.psc').write_text(race.read_text()+'\n'+'\n'.join(extra.read_text().splitlines()[1:]))
+(out/'NiOverride.psc').write_bytes(race.read_bytes())
 settings=Path(__file__).with_name('settings.inc').read_text()
 timers = ' || '.join(f'i == {i}' for i,row in enumerate(rows) if row[6]==' seconds')
 settings += f'\nBool Function UsesSeconds(Int i) Global\n    Return {timers}\nEndFunction\n'
@@ -350,7 +350,7 @@ settings += '    Return values\nEndFunction\n'
 (out/'MMESpraySettings.psc').write_text(settings)
 
 bridge = (source/'MMEAlertsSkyrimNet.psc').read_text(encoding='utf-8-sig')
-# Only the test plugin includes milk spells. Keep each Maid's existing lore and custom edits.
+# Only this option includes milk spells. Keep each Maid's existing lore and custom edits.
 maid_lore = 'Return MMENarrationText.Text("Lore", "milkmaid_lore", "actor", ResolveActorName(participant, "The Milk Maid"))'
 bridge = replace(bridge, maid_lore, maid_lore + r' + "\n- In Skyrim, a Milk Maid’s playful spray is a friendly gesture. It can heal allies or blast enemies in battle."')
 (out/'MMEAlertsSkyrimNet.psc').write_text(bridge+'\n'+Path(__file__).with_name('outcome.inc').read_text(), encoding='utf-8')
@@ -542,6 +542,6 @@ html = replace(html, "   modeButton.className+=", """   group=document.createEle
     combatToggle.hidden=false;
    }
    modeButton.className+=""")
-target = out.parent/'MME Milk Spray Test'/view
+target = layer/view
 target.mkdir(parents=True,exist_ok=True)
 (target/'index.html').write_text(html,encoding='utf-8')

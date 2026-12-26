@@ -182,3 +182,12 @@ Function ReturnItem(Actor caster, Form item, Int itemID, Int hand) Global
         EndIf
     EndIf
 EndFunction
+
+; Wrist distance is only sampled when pose diagnostics are requested.
+Float Function Gap(Actor p, String anchor, String bone) global
+    Float[] delta = new Float[3]
+    If !NetImmerse.GetRelativeNodePosition(p, anchor, bone, delta, false)
+        Return -1.0
+    EndIf
+    Return Math.Sqrt(delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2])
+EndFunction

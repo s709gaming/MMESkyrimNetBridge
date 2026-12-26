@@ -131,6 +131,12 @@ Install **Oninus Lactis NG 2.1** and its requirements first, enable `OninusLacti
 
 Install Milk FX and its requirements first, then select **Milk FX compatibility** in the MME Extensions installer. In the MCM, choose **Milk FX** under **Milk Leak Effect**. **Oninus Lactis NG is optional.**
 
+### Milk Magic
+
+Select **Milk Magic** in the installer and enable **MMESprayTest.esp**. The original plugin name keeps existing saves compatible.
+
+Milk Magic requires **powerofthree’s Papyrus Extender** for casting and **Open Animation Replacer** for the casting poses. Use **MCM → Milk Magic** to learn the spells and control NPC training. The Magelight dashboard adds individual controls. Milk FX is optional.
+
 ### Magelight UI (Milk Maid Dashboard & Text Editor)
 
 [Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303) powers the optional Milk Maid dashboard, including milk, Lactacid and arousal meters, roster controls, and the reactions/lore/message editor with presets.

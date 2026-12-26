@@ -146,16 +146,12 @@ Int Function ClassifyFullness(Float current, Float maximum) Global
 EndFunction
 
 Function TraceSnapshot(Actor target, String result, Bool milkEnabled) Global
-    ; Keep the result argument for older saves. Only compare the milk values here.
-    ; Invalid milk values still need an alarm when tracing is off.
-    Int milkState = -1
-    If milkEnabled
-        milkState = GetFullnessState(target)
-    EndIf
-    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) != 1
+    If !milkEnabled
         Return
     EndIf
-    If !milkEnabled
+    ; Check for invalid stored milk even when tracing is off.
+    Int milkState = GetFullnessState(target)
+    If JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) != 1
         Return
     EndIf
     String signature = " | milk=" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0) + "/" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", -1.0) + " | milkState=" + milkState
@@ -283,6 +279,7 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
     ; invalidated snapshots never wait behind the rotation.
     Bool force = caller == "initialize" || caller == "direct"
     Int cursor = StorageUtil.GetIntValue(None, "MME.Prompt.Cursor", 0)
+    Int nextCursor = cursor
     Int routine = 0
     Int refreshed = 0
     Int visited = 0
@@ -302,7 +299,7 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
                 ElseIf routine * 4 < nearby.Length && SweepDue(started, last)
                     due = True
                     routine += 1
-                    StorageUtil.SetIntValue(None, "MME.Prompt.Cursor", index + 1)
+                    nextCursor = index + 1
                 EndIf
             EndIf
             If due
@@ -320,6 +317,9 @@ Function ObserveFrom(Actor[] nearby, String caller) Global
         EndIf
         visited += 1
     EndWhile
+    If nextCursor != cursor
+        StorageUtil.SetIntValue(None, "MME.Prompt.Cursor", nextCursor)
+    EndIf
     If measure
         Float elapsed = MMELog.Elapsed(started, activeStart, scanSession)
         If elapsed < 0.0

@@ -49,7 +49,8 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     Else
         fact += hit + whom + "."
     EndIf
-    If resultCode <= 7 && reaction != ""
+    ; The fear fact already describes the escape. Keep the HUD joke on screen only.
+    If resultCode < 7 && reaction != ""
         fact += " " + reaction
     EndIf
     If speak && resultCode >= 1 && resultCode <= 7 && recipient != Game.GetPlayer()

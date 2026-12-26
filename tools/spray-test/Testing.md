@@ -1,16 +1,37 @@
-# Milk Spray local prototype
+# Milk Magic builds
 
-Start a fresh `coc QASmoke` session at the main menu. This is a separate MO2 mod, excluded from the release.
-Build the native plugin first, then run Build.ps1 with the local Martial Milk texture fix.
-Set MME_MO2_ROOT to the active MO2 base if the SDK lacks the movement assets.
-The QA build reads three movement sources from MO2. Standing uses Dynamic
-Feminine Female Modesty Animations OAR 4.30 (Gunslicer, edited by Kahvipannu84).
-Crouched steps use the forward-facing abc0 set from Devious Devices 5.2.
-XP32 Maximum Skeleton Special Extended supplies charging, movement while
-casting, turns and sprinting. The squeeze comes from the standing fullness
-clip. Check permissions for all borrowed assets before public packaging.
-The fullness installer option and the old XPMSSE animation archive are unnecessary.
-Install only the output folder under build/spray. Do not distribute borrowed assets.
+## Optional installer files
+
+Run `tools/Build-MilkMagic.ps1` after the native core and language packs are built.
+Use `-OutputPath` for an isolated directory under the repository’s `build`
+folder. The default is `build/milk-magic/release`. The builder also accepts
+`-GameRoot`, `-MO2Root`, `-Python`, `-Jobs`, and `-Assets` for the extracted
+Martial Milk texture fix. Set `MME_MAGIC_ASSETS` to override the default asset path.
+
+The installer layer keeps `MMESprayTest.esp` and its existing record IDs for
+save compatibility. It includes 18 matched source and compiled scripts. The
+native DLL comes from the core. If the roster is disabled, omit the Magelight
+folder and both `MMEMaidRosterUI` files. The remaining 17 scripts work without
+the Magelight API. Private helpers `MMESprayLab` and `MMESprayTests` stay
+in the development build.
+
+The project owner confirmed permission for the following release assets.
+Martial Milk supplies the stream mesh, FluidA texture and eight loop sounds.
+Standing steps use Dynamic Feminine Female Modesty Animations OAR 4.30
+(Gunslicer, edited by Kahvipannu84). Crouched steps use the forward-facing
+abc0 set from Devious Devices 5.2. XP32 Maximum Skeleton Special Extended
+supplies charging, casting movement, turns and sprinting. The squeeze comes
+from the existing MME fullness clips. These movement sources are read from
+MO2 during assembly. Players do not need the source animation archives to
+install the generated clips.
+
+## Private development build
+
+Start a fresh `coc QASmoke` session at the main menu. This is a separate MO2
+mod. Build the native plugin first, then run `tools/spray-test/Build.ps1`
+with the local Martial Milk texture fix. Set `MME_MO2_ROOT` to the active MO2
+base if the SDK lacks the movement assets. Install only the output folder
+under `build/spray` for these tests. Keep this development layer private.
 
 ## Private Elsie poses
 

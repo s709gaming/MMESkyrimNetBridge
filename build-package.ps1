@@ -1087,6 +1087,12 @@ if (Test-Path -LiteralPath $seqPath) {
     Write-Warning "MMEAlert.seq is missing. Generate it in xEdit before testing the startup quest."
 }
 
+# Generate the optional spells from this build's sources, never from an MO2 overlay.
+$magicOutput = Join-Path $projectRoot 'build/milk-magic/release'
+& (Join-Path $projectRoot 'tools/Build-MilkMagic.ps1') -OutputPath $magicOutput
+& python -B -X utf8 (Join-Path $projectRoot 'tools/stage_milk_magic.py') $magicOutput $stageDir $gameRoot
+if ($LASTEXITCODE) { throw 'Milk Magic option staging failed' }
+
 # Keep developer files in the ZIP only. No installer option copies them into Data.
 $developerFiles = Join-Path $projectRoot 'tools/stage_developer_files.py'
 & python -B $developerFiles --stage $stageDir
@@ -1095,6 +1101,8 @@ New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $candidateReport = "$zipPath.json"
 try {
     Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+    & python -B -X utf8 (Join-Path $projectRoot 'tools/verify_milk_magic_archive.py') $zipPath
+    if ($LASTEXITCODE) { throw 'Milk Magic installer combinations failed' }
     & python -B $developerFiles --verify $zipPath
     if ($LASTEXITCODE) { throw 'Developer file isolation check failed' }
     & python -B (Join-Path $projectRoot 'tools/verify_arousal_archive.py') $zipPath

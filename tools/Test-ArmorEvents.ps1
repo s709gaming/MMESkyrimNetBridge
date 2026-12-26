@@ -12,6 +12,16 @@ try {
 } finally { Pop-Location }
 
 $source = Get-Content -Raw -LiteralPath "$root/src/Plugin.cpp"
+$effects = ($source -split 'void SendMMEEffectEvent\(')[1] -split 'std::uint64_t ActiveEffectKey' | Select-Object -First 1
+$main = Get-Content -Raw -LiteralPath "$root/Source/Scripts/MMEAlertsController.psc"
+if ($effects -notmatch '(?s)kMMEEffectEvent.*?kMMEEffectRemovedEvent.*?source->SendEvent.*?gCreationEffects.Matches.*?kCreationApplied.*?kCreationRemoved.*?source->SendEvent.*?gMasterTraceEnabled' -or
+    $source -notmatch '(?s)kPreLoadGame\) gCreationEffects.PrepareLoad\(\);\s+else gCreationEffects.Select\(0, 0\)' -or
+    $main -notmatch '(?s)Function UnregisterCreationEffects\(\).*?MMEExtensions_MMEEffectApplied.*?MMEExtensions_MMEEffectRemoved.*?MMEExtensions_CreationApplied.*?MMEExtensions_CreationRemoved' -or
+    $main -notmatch '(?s)Function RegisterCreationEffects\(\).*?SelectCreationEffects.*?UnregisterCreationEffects\(\).*?If filtered.*?MMEExtensions_CreationApplied.*?MMEExtensions_CreationRemoved.*?Else.*?MMEExtensions_MMEEffectApplied.*?MMEExtensions_MMEEffectRemoved' -or
+    $main -notmatch '(?s)Event OnNativeLifecycle\(.*?If reason == "load".*?RegisterCreationEffects\(\)' -or
+    $main -notmatch 'GetFormFromFile\(localEffectID, "MilkModNEW.esp"\)') {
+    throw 'Preserve the legacy events, restore filtered creation subscriptions on load and resolve high form IDs safely'
+}
 $dispatch = ($source -split 'void SendArmorEvent\(')[1] -split 'class LifecycleEventSink' | Select-Object -First 1
 if ($source -notmatch '(?s)bool IsDeadOrDying.*?actor->IsDead\(\).*?kDying' -or
     $source -notmatch '(?s)GetNearbyActors\(.*?result.push_back\(player\).*?IsDeadOrDying\(actor\).*?kContinue.*?result.push_back\(actor\)' -or

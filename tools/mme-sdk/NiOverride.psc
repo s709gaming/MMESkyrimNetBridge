@@ -15,3 +15,9 @@ Function SetBodyMorph(ObjectReference ref, String morphName, String morphKey, Fl
 Float Function GetBodyMorph(ObjectReference ref, String morphName, String morphKey) native global
 Function ClearBodyMorph(ObjectReference ref, String morphName, String morphKey) native global
 Function UpdateModelWeight(ObjectReference ref) native global
+
+; Spell origin tracking for the optional Milk Magic scripts.
+String Function GetNodeDestination(ObjectReference ref, bool first, bool female, string node) global native
+Function SetNodeDestination(ObjectReference ref, bool first, bool female, string node, string dest) global native
+Bool Function RemoveNodeDestination(ObjectReference ref, bool first, bool female, string node) global native
+Function UpdateNodeTransform(ObjectReference ref, bool first, bool female, string node) global native

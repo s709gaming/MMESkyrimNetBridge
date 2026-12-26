@@ -13,6 +13,7 @@
 #include "../include/PromptRefreshGate.h"
 #include "../include/SmartNarration.h"
 #include "../include/ArmorEventGate.h"
+#include "../include/CreationEffects.h"
 #include "../include/MimicSafety.h"
 #include "../include/ActorPreparation.h"
 #include "../include/PatronEncounters.h"
@@ -98,6 +99,9 @@ namespace
     constexpr auto kLifecycleEvent = "MMEExtensions_Lifecycle";
     constexpr auto kMMEEffectEvent = "MMEExtensions_MMEEffectApplied";
     constexpr auto kMMEEffectRemovedEvent = "MMEExtensions_MMEEffectRemoved";
+    constexpr auto kCreationApplied = "MMEExtensions_CreationApplied";
+    constexpr auto kCreationRemoved = "MMEExtensions_CreationRemoved";
+    MME::CreationEffects gCreationEffects;
     constexpr auto kPotionEvent = "MMEExtensions_PotionConsumed";
     constexpr auto kArmorEvent = "MMEExtensions_ArmorEquipped";
     constexpr auto kArmorUnequippedEvent = "MMEExtensions_ArmorUnequipped";
@@ -865,7 +869,9 @@ namespace
         std::unordered_set<RE::FormID> seen{ player->GetFormID() };
 
         processLists->ForAllActors([&](RE::Actor* actor) {
-            if (!actor || actor == player || !actor->Is3DLoaded()) {
+            // A disabled actor can keep its 3D while the cell unloads. Retire
+            // its last prompt once instead of re-adding it on every scan.
+            if (!actor || actor == player || actor->IsDeleted() || actor->IsDisabled() || !actor->Is3DLoaded()) {
                 return RE::BSContainer::ForEachResult::kContinue;
             }
             // Traders and bottle buyers can see across an outdoor cell boundary.
@@ -1605,8 +1611,20 @@ namespace
     {
         SKSE::log::info("boss chest settings: chest={} | MME master Papyrus logging={}", chest.c_str(), enabled ? "ON" : "OFF");
     }
+    bool SelectCreationEffects(RE::StaticFunctionTag*, RE::EffectSetting* spell, RE::EffectSetting* potion)
+    {
+        const auto first = spell ? spell->GetFormID() : 0;
+        const auto second = potion ? potion->GetFormID() : 0;
+        const bool ready = gCreationEffects.Select(first, second);
+        if (gMasterTraceEnabled.load()) {
+            SKSE::log::info("MME conversion filter active={} spell={:08X} lactacid={:08X}", ready, first, second);
+        }
+        return ready;
+    }
+
     bool RegisterPapyrus(RE::BSScript::IVirtualMachine* vm)
     {
+        vm->RegisterFunction("SelectCreationEffects", "MMEExtensionsNative", SelectCreationEffects);
         MME::ActorPreparation::Register(vm);
         MME::Patrons::Register(vm);
         MME::LockProtection::Register(vm);
@@ -1744,38 +1762,29 @@ namespace
         SKSE::log::info("Lifecycle event sent: {}", reason);
     }
 
-    void SendMMEEffectEvent(RE::TESObjectREFR* target, RE::TESForm* effect)
+    void SendMMEEffectEvent(RE::TESObjectREFR* target, RE::TESForm* effect, bool applied)
     {
         auto* source = SKSE::GetModCallbackEventSource();
         if (!source || !target || !effect) {
             return;
         }
 
+        // Preserve both public events for other mods and earlier saves. The
+        // controller listens only for conversion once it supplies its effects.
+        const auto local = effect->GetLocalFormID();
         SKSE::ModCallbackEvent event{
-            RE::BSFixedString(kMMEEffectEvent),
+            RE::BSFixedString(applied ? kMMEEffectEvent : kMMEEffectRemovedEvent),
             RE::BSFixedString("MilkModNEW.esp"),
-            static_cast<float>(effect->GetLocalFormID()),
+            static_cast<float>(local),
             target
         };
         source->SendEvent(&event);
-        SKSE::log::info("MME magic effect sent: target {:08X}, effect {:06X}", target->GetFormID(), effect->GetLocalFormID());
-    }
-
-    void SendMMEEffectRemovedEvent(RE::TESObjectREFR* target, RE::TESForm* effect)
-    {
-        auto* source = SKSE::GetModCallbackEventSource();
-        if (!source || !target || !effect) {
-            return;
+        if (!gCreationEffects.Matches(effect->GetFormID())) return;
+        event.eventName = RE::BSFixedString(applied ? kCreationApplied : kCreationRemoved);
+        source->SendEvent(&event);
+        if (gMasterTraceEnabled.load()) {
+            SKSE::log::info("MME conversion {}: target {:08X}, effect {:06X}", applied ? "applied" : "removed", target->GetFormID(), local);
         }
-
-        SKSE::ModCallbackEvent event{
-            RE::BSFixedString(kMMEEffectRemovedEvent),
-            RE::BSFixedString("MilkModNEW.esp"),
-            static_cast<float>(effect->GetLocalFormID()),
-            target
-        };
-        source->SendEvent(&event);
-        SKSE::log::info("MME magic effect removed: target {:08X}, effect {:06X}", target->GetFormID(), effect->GetLocalFormID());
     }
 
     std::uint64_t ActiveEffectKey(RE::TESObjectREFR* target, std::uint16_t uniqueID)
@@ -1806,7 +1815,9 @@ namespace
             actor
         };
         source->SendEvent(&event);
-        SKSE::log::info("potion equip sent: actor {:08X}, {}:{:06X}", actor->GetFormID(), sourceFile->GetFilename(), potion->GetLocalFormID());
+        if (gMasterTraceEnabled.load()) {
+            SKSE::log::info("potion equip sent: actor {:08X}, {}:{:06X}", actor->GetFormID(), sourceFile->GetFilename(), potion->GetLocalFormID());
+        }
     }
 
     void SendArmorEvent(RE::Actor* actor, RE::TESObjectARMO* armor, bool equipped)
@@ -1979,7 +1990,7 @@ namespace
             auto* sourceFile = effect ? effect->GetFile(0) : nullptr;
             if (sourceFile && _stricmp(sourceFile->GetFilename().data(), "MilkModNEW.esp") == 0) {
                 g_pendingMMEEffects[event->target->GetFormID()] = effect->GetFormID();
-                SendMMEEffectEvent(event->target.get(), effect);
+                SendMMEEffectEvent(event->target.get(), effect, true);
             } else if (sourceFile && _stricmp(sourceFile->GetFilename().data(), "DW.esp") == 0 &&
                        (effect->GetLocalFormID() == 0x8B5 || effect->GetLocalFormID() == 0x8B6)) {
                 if (auto* source = SKSE::GetModCallbackEventSource()) {
@@ -2034,16 +2045,11 @@ namespace
                 if (pending != g_pendingMMEEffects.end()) {
                     g_pendingMMEEffects.erase(pending);
                 }
-                if (REL::Module::IsVR() && !tracked) {
-                    SKSE::log::debug(
-                        "VR active-effect apply had no paired MME magic-effect event: target {:08X}, unique {}",
-                        event->target->GetFormID(), event->activeEffectUniqueID);
-                }
             } else {
                 const auto found = g_mmeActiveEffects.find(key);
                 if (found != g_mmeActiveEffects.end()) {
                     auto* effect = RE::TESForm::LookupByID(found->second);
-                    SendMMEEffectRemovedEvent(event->target.get(), effect);
+                    SendMMEEffectEvent(event->target.get(), effect, false);
                     g_mmeActiveEffects.erase(found);
                 }
             }
@@ -2171,6 +2177,8 @@ namespace
         if (message->type == SKSE::MessagingInterface::kPreLoadGame ||
             message->type == SKSE::MessagingInterface::kNewGame) {
             gArmorEvents.Reset();
+            if (message->type == SKSE::MessagingInterface::kPreLoadGame) gCreationEffects.PrepareLoad();
+            else gCreationEffects.Select(0, 0);
             gSkippedArmorEvents.store(0);
             gSkippedSkins.store(0);
             MME::ActorPreparation::Reset();

@@ -15,6 +15,14 @@ def source(name, folder=ROOT):
 
 
 class Performance(unittest.TestCase):
+    def test_room_drops_disabled_actors_before_rebuilding_prompt_state(self):
+        native = (ROOT/'src/Plugin.cpp').read_text(encoding='utf-8')
+        scan = native.split('std::vector<RE::Actor*> GetNearbyActors(', 1)[1].split('return result;\n    }', 1)[0]
+        reject = scan.split('processLists->ForAllActors', 1)[1].split('return RE::BSContainer::ForEachResult::kContinue;', 1)[0]
+        for check in ('actor->IsDeleted()', 'actor->IsDisabled()', '!actor->Is3DLoaded()'):
+            self.assertIn(check, reject)
+        self.assertEqual(scan.count('result.push_back(player)'), 1)
+
     def test_orders_yield_only_the_current_npc_pose(self):
         code = translate('YieldFullnessPose', 'target', source('SkyrimNetVoiceControls'))
         for owner, expected in (('',False),('FullnessAnimation.PLAYER.1',False),('Patron',False),
@@ -161,6 +169,34 @@ EndFunction'''
             env.update(CapacityRequested=True,NextCapacityUpdate=115)
             env['ScheduleNextUpdate']()
             self.assertEqual(delays,[1])
+
+    def test_thresholds_are_initialized_once_without_a_none_array_cast(self):
+        scan = source('ArousalEffects').split('Function ProcessScan(', 1)[1].split('EndFunction', 1)[0]
+        # The compiler accepts an explicit None array cast, but the VM logs
+        # an error for it on every scan, even with no eligible actors.
+        self.assertNotRegex(scan, r'(?i)int\[\]\s+thresholds\s*=\s*none')
+        self.assertEqual(scan.count('GetNormalizedThresholds()'), 1)
+        self.assertLess(scan.index('If readableCount == 0'), scan.index('thresholds = GetNormalizedThresholds()'))
+        self.assertLess(scan.index('thresholds = GetNormalizedThresholds()'), scan.index('readableCount += 1'))
+
+    def test_disabled_arousal_timer_does_not_scan_or_consume_capacity_work(self):
+        code = translate('RunNearbyScan','',source('AlertsController'))
+        code = code.replace('def RunNearbyScan():','def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate')
+        scans, releases, traces = [], [], []
+        env = dict(NextCapacityUpdate=115, NextArousalEffectUpdate=100, NextTentacleDiscovery=110,
+                   CapacityRequested=False, ScanNearbyMilkMaids=lambda *args:scans.append(args),
+                   MMEExtensionsNative=NS(BeginNearbyScan=lambda:9,EndNearbyScan=releases.append),
+                   MMELog=NS(IsDiagnosticEnabled=lambda:traces.append(True)), Utility=NS(GetCurrentRealTime=lambda:100),
+                   MMEArousalEffects=NS(IsEnabled=lambda:False))
+        exec(code,env)
+        env['RunNearbyScan']()
+        self.assertEqual(env['NextArousalEffectUpdate'],0)
+        self.assertEqual((scans,traces),([],[]))
+        env.update(NextArousalEffectUpdate=100,CapacityRequested=True)
+        env['RunNearbyScan']()
+        self.assertEqual(scans,[(False,True,False,False)])
+        self.assertEqual(releases,[9,9])
+        self.assertFalse(env['CapacityRequested'])
 
     def test_room_owner_reserves_due_checks_and_keeps_one_late_event(self):
         for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):

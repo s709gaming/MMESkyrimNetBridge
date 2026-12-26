@@ -2025,8 +2025,8 @@ Function Spend(Float seconds, Bool finished = false)
 EndFunction
 
 Function SamplePose()
-    Int left = MMESprayTests.Gap(owner,"BreastMagic L","NPC L Hand [LHnd]") as Int
-    Int right = MMESprayTests.Gap(owner,"BreastMagic R","NPC R Hand [RHnd]") as Int
+    Int left = MMESprayAssist.Gap(owner,"BreastMagic L","NPC L Hand [LHnd]") as Int
+    Int right = MMESprayAssist.Gap(owner,"BreastMagic R","NPC R Hand [RHnd]") as Int
     Debug.Trace("[Milk Spray] pose t=" + (MMEExtensionsNative.MilkLeakTime()-firstJet) + " hands=" + left + "/" + right + " drawn=" + owner.IsWeaponDrawn() + " state=" + PO3_SKSEFunctions.GetActorState(owner) + " equipped=" + (owner.GetEquippedSpell(1)==spray))
 EndFunction
 

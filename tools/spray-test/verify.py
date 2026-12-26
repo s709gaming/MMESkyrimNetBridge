@@ -1,9 +1,13 @@
-"""Inspect the resulting QA mod, including all record owners and animation paths."""
+"""Inspect the selected Milk Magic layer, including all record owners and animation paths."""
 from pathlib import Path
 from struct import unpack_from
 import sys
+import re
 
 root = Path(sys.argv[1])
+release = '--native' in sys.argv
+native = Path(sys.argv[sys.argv.index('--native')+1]) if release else root/'SKSE/Plugins/MMEExtensions.dll'
+native_bytes = native.read_bytes()
 data = (root/'MMESprayTest.esp').read_bytes()
 offset = 0
 records = {}
@@ -109,7 +113,26 @@ assert regular.count(normalSpeed) == 2
 assert burst == regular.replace(normalSpeed,pack('<ff',2000*ratio,1404*ratio))
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
-assert {p.stem for p in (root/'Scripts').glob('*.pex')} == {'MMEPatronOptions','MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices','MMESprayReserve'}
+scripts = {'MMEPatronOptions','MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices','MMESprayReserve'}
+if release:
+    scripts -= {'MMESprayLab', 'MMESprayTests'}
+    assert set(root.rglob('*.psc')) == {root/'Source/Scripts'/(n+'.psc') for n in scripts}
+    assert not list(root.rglob('*.dll'))
+    assert not any('CP_Elsie' in str(path) for path in root.rglob('*'))
+    assert b'MME Extensions\0' in data and b'MME local QA' not in data
+    # Magelight is optional. The MCM may query the installed plugin version
+    # and show help. Only the roster UI can call the external API.
+    for name in scripts - {'MMEMaidRosterUI'}:
+        text = (root/'Source/Scripts'/(name+'.psc')).read_text(encoding='utf-8-sig')
+        calls = '\n'.join(line.split(';', 1)[0] for line in text.splitlines())
+        assert not re.search(r'(?i)\bMagelight\s*\.\s*\w+\s*\(', calls), name
+        assert b'mmemaidrosterui' not in (root/'Scripts'/(name+'.pex')).read_bytes().lower(), name
+    assert sorted(f.name for f in (root/'Textures').rglob('*.dds')) == ['FluidA.dds']
+    for item in root.rglob('*'):
+        if item.is_file() and item.suffix.lower() in ('.psc', '.pex', '.esp', '.html', '.json', '.yaml', '.prompt'):
+            raw = item.read_bytes()
+            assert not any(word in raw for word in (b'MMESprayLab', b'MMESprayTests', b'MME local QA')), item
+assert set(root.rglob('*.pex')) == {root/'Scripts'/(n+'.pex') for n in scripts}
 assert (root/'Textures/MaMi/FluidA.dds').exists()
 assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
@@ -225,8 +248,8 @@ for percent in range(50,201,25):
     assert abs(unpack_from('<f', data, start+12)[0]-768*percent/100)<0.001
     from struct import pack
     assert path.read_bytes().count(pack('<ff',20*percent,14.04*percent))==2
-gen = root.parent/'source'
-if not (gen/'MMEAlertsMCM.psc').is_file():
+gen = root/'Source/Scripts' if release else root.parent/'source'
+if not release and not (gen/'MMEAlertsMCM.psc').is_file():
     gen = Path(__file__).resolve().parents[2]/'build/spray/source'
 page = (gen/'MMEAlertsMCM.psc').read_text()
 settings = (gen/'MMESpraySettings.psc').read_text()
@@ -243,11 +266,11 @@ assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
 for i in (33,39,49,73,82):
     assert f'MMESpraySettings.Read({i}) * 0.1' in page or (f'choice{i} = MMESpraySettings.Read({i})' in page and f'choice{i} * 0.1' in page)
 assert 'value *= 10.0' in page and 'SetSliderDialogInterval(0.1)' in page
-assert b'TakeSpraySeconds' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
-assert b'FireMilkLance' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
-assert b'SprayHands' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert b'TakeSpraySeconds' in native_bytes
+assert b'FireMilkLance' in native_bytes
+assert b'SprayHands' in native_bytes
 for export in (b'AimMilkAttack',b'MilkAttackResult',b'ProbeMilkHit',b'MilkHitReady',b'TakeMilkHit'):
-    assert export in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+    assert export in native_bytes
 assert 'sprayArmorMenu = AddMenuOption(' in page and page.count('option == sprayArmorMenu') == 4
 assert 'SetMenuDialogOptions(MilkArmorLabels())' in page and 'SetMenuDialogStartIndex(MMESpraySettings.ArmorMode())' in page
 assert 'MMESpraySettings.SetArmorMode(index)' in page and 'MMESpraySettings.SetArmorMode(1)' in page
@@ -280,6 +303,7 @@ for code, detail in [(1,'playful splash'), (2,'wounds mid-battle.'), (3,' blast 
     assert detail in hit and detail in bridge
 assert bridge.count('DirectNarration(')==1 and bridge.count('RegisterShortLivedEvent(')==1
 assert 'If speak && resultCode >= 1 && resultCode <= 7' in bridge
+assert 'If resultCode < 7 && reaction != ""' in bridge, 'Keep HUD jokes out of fear and fall narration'
 assert 'slipped on breast milk sprayed by ' in bridge and 'A high-pressure jet of breast milk from ' in bridge
 assert 'outcome != 8' in hit
 assert all('A high-pressure burst of milk from ' in s and 'fired Milk Blast at' not in s for s in (bridge,context))
@@ -293,11 +317,18 @@ assert (root/'Scripts/MMEAlertsSkyrimNet.pex').read_bytes().find(b'back from the
 print('Verified optional cast, outcome and witness prompt guards')
 
 # Guard the local overlay against an old DLL, a hard Milk FX dependency or extra timers.
-assert b'PlaceSprayPuddle' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert b'PlaceSprayPuddle' in native_bytes
 assert not (root/'SKSE/Plugins/MilkFX.dll').exists()
 assert not (root/'Textures/MilkFX').exists()
 mesh = (root/'Meshes/MMEExtensions/SprayFX.nif').read_bytes()
 assert rb'textures\milkfx\puddle.dds' in mesh.lower()
+# The four corners must span one complete Milk FX puddle, with no hard cut at the center.
+assert mesh.count(pack('<4f', 1, .95, .9, .35)) == 1
+for x in (-15, 15):
+    for y in (-15, 15):
+        vertex = mesh.index(pack('<3f', x, y, 0))
+        u, v = unpack_from('<ee', mesh, vertex + 16)
+        assert (u < .01 if x < 0 else u > .99) and (v < .01 if y > 0 else v > .99)
 assert b'decalpuddles.dds' not in mesh.lower()
 control = Path(__file__).with_name('MMESprayControl.psc').read_text()
 assert control.index('If !PrepareBody()') < control.index('Spend(0.1)')
@@ -414,7 +445,7 @@ assert 'MME.Spray.PendingReply' in settings and 'MME.Spray.PendingReply' in subm
 assert 'Utility.Wait(0.4)' in controller and 'MMEAlertsSkyrimNet.TryMilkReply(caster,recipient,fact,0,ticket)' in controller
 assert 'ApplyFearDuration(Read(84))' in settings and 'ApplyFearDuration(amount)' in settings and 'SetNthEffectDuration(0,' in settings
 assert 'Int delay = options[61]' in control and control.count('SprayFearTimed(owner,target,serial,chance,logging,delay)') == 2
-assert b'SprayFearTimed' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert b'SprayFearTimed' in native_bytes
 assert 'ticket && target != fleeing' in control and 'If lost > 0 && target != fleeing' in control
 publish = control.split('Function Publish(')[1].split('EndFunction')[0]
 assert publish.index('submitted = Utility.GetCurrentRealTime()') < publish.index('MMEAlertsSkyrimNet.SprayOutcome(') < publish.index('Float returned = Utility.GetCurrentRealTime()')
@@ -475,7 +506,7 @@ burst = control.split('Function LanceHit(',1)[1].split('EndFunction',1)[0]
 assert burst.index('PressureReady(') < burst.index('TryKnock(target,9)') < burst.index('TryFear(') < burst.index('SprayImpact(')
 jet_hit = control.split('Function Hit(',1)[1].split('EndFunction',1)[0]
 assert jet_hit.index('fearChecked = true') < jet_hit.index('TryFear(') < jet_hit.index('TryKnock(target,8)') < jet_hit.index('SprayImpact(')
-assert 'SprayKnock' in control and b'SprayKnock' in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+assert 'SprayKnock' in control and b'SprayKnock' in native_bytes
 assert reply.index('resultCode > 7') < reply.index('options[85]') and jet_hit.count('reportAt[slot] = 0.0') == 3
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert control.index('If target.IsHostileToActor(owner)') < control.index('If lost > 0 && impact') < control.index('MMEExtensionsNative.SprayImpact(')
@@ -484,7 +515,7 @@ assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
 assert 'MMESpray.staggerDelay", 60)' in settings and 'MMESpray.stagger", 1)' in settings
 for binding in (b'WatchMilkCombat', b'BeginMilkMage', b'BeginMilkMageOrders', b'RearmMilkMage'):
-    assert binding in (root/'SKSE/Plugins/MMEExtensions.dll').read_bytes()
+    assert binding in native_bytes
     assert binding in (root/'Scripts/MMEExtensionsNative.pex').read_bytes()
 assert control.count('WatchMage()') == 3 and 'BeginMilkMageOrders(owner,ordinaryShield,logging,reach,options[47] > 0)' in control
 assert control.index('ordinaryShield.GetSlotMask() != 512') < control.index('ClassifyArmorQuiet(milk,ordinaryShield,owner)') < control.index('        WatchMage()')
@@ -546,7 +577,6 @@ print('Verified reserve bottle priority, launch guards, shared fight credit and 
 
 # Check all three consumers against the same indices and legacy saves.
 import json
-import re
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
 assert len(set(keys)) == len(keys) == 86
 assert keys[69:] == 'knockCooldown reserveDuration rescueCooldown npcSprayBase npcAidCost sprayCharacterBonus sprayMaidBonus blastCharacterBonus blastMaidBonus npcSprayCharacterBonus npcSprayMaidBonus npcBlastCharacterBonus npcBlastMaidBonus npcSprayCost playerReserve fearDuration narrationChance'.split()

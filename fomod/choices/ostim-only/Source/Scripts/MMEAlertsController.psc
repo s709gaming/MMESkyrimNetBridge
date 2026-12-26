@@ -245,10 +245,7 @@ Function InitializeController(Bool reportStatus = False)
     RegisterForModEvent("MMEExtensions_Lifecycle", "OnNativeLifecycle")
     RegisterLeakEvents()
     MilkFXBelow = new Actor[128]
-    UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
-    RegisterForModEvent("MMEExtensions_MMEEffectApplied", "OnMMEEffectApplied")
-    UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
-    RegisterForModEvent("MMEExtensions_MMEEffectRemoved", "OnMMEEffectRemoved")
+    RegisterCreationEffects()
     ; The service reminder uses Papyrus's menu event instead of the native
     ; TESTopicInfoEvent observer. Refresh this registration after every load.
     ClearFittings()
@@ -594,8 +591,7 @@ Function DisableController()
     EndIf
     UnregisterForUpdate()
     UnregisterForModEvent("MMEExtensions_Lifecycle")
-    UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
-    UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
+    UnregisterCreationEffects()
     ClearFittings()
     UnregisterForMenu("Dialogue Menu")
     UnregisterForModEvent("MMEExtensions_FittingChoice")
@@ -1590,25 +1586,51 @@ Bool Function AreArmsRestrained(Actor candidate) Global
     Return IsFreeArmAnimationBlocked(candidate)
 EndFunction
 
-; Resolves MME's configured effects instead of relying on translated display names.
-Bool Function IsMilkmaidCreationEffect(Int localEffectID)
+; Read the effects from the installed MME variant. On a partially initialized
+; save either property may still be unavailable.
+MagicEffect[] Function CreationEffects()
+    MagicEffect[] effects = new MagicEffect[2]
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If milkController == None
-        Return False
+        Return effects
     EndIf
-    MagicEffect makeMaidEffect = None
-    If milkController.MME_MakeMilkmaid_Spell != None
-        makeMaidEffect = milkController.MME_MakeMilkmaid_Spell.GetNthEffectMagicEffect(0)
+    Spell makeMaid = milkController.MME_MakeMilkmaid_Spell
+    If makeMaid && makeMaid.GetNumEffects() > 0
+        effects[0] = makeMaid.GetNthEffectMagicEffect(0)
     EndIf
-    Potion lactacid = milkController.MME_Util_Potions.GetAt(0) as Potion
-    MagicEffect lactacidEffect = None
-    If lactacid != None
-        lactacidEffect = lactacid.GetNthEffectMagicEffect(0)
+    Potion lactacid = MMENPCDialog.GetLactacid(milkController) as Potion
+    If lactacid && lactacid.GetNumEffects() > 0
+        effects[1] = lactacid.GetNthEffectMagicEffect(0)
     EndIf
-    If makeMaidEffect != None && makeMaidEffect.GetFormID() % 16777216 == localEffectID
-        Return True
+    Return effects
+EndFunction
+
+Function UnregisterCreationEffects()
+    ; Existing saves can still have the older, general-purpose subscriptions.
+    UnregisterForModEvent("MMEExtensions_MMEEffectApplied")
+    UnregisterForModEvent("MMEExtensions_MMEEffectRemoved")
+    UnregisterForModEvent("MMEExtensions_CreationApplied")
+    UnregisterForModEvent("MMEExtensions_CreationRemoved")
+EndFunction
+
+Function RegisterCreationEffects()
+    MagicEffect[] effects = CreationEffects()
+    Bool filtered = MMEExtensionsNative.SelectCreationEffects(effects[0], effects[1])
+    UnregisterCreationEffects()
+    If filtered
+        RegisterForModEvent("MMEExtensions_CreationApplied", "OnMMEEffectApplied")
+        RegisterForModEvent("MMEExtensions_CreationRemoved", "OnMMEEffectRemoved")
+    Else
+        RegisterForModEvent("MMEExtensions_MMEEffectApplied", "OnMMEEffectApplied")
+        RegisterForModEvent("MMEExtensions_MMEEffectRemoved", "OnMMEEffectRemoved")
     EndIf
-    Return lactacidEffect != None && lactacidEffect.GetFormID() % 16777216 == localEffectID
+EndFunction
+
+Bool Function IsMilkmaidCreationEffect(Int localEffectID)
+    ; Form IDs are signed in Papyrus. Resolve the actual form so slots 80-FD
+    ; and light plugins work without signed remainder or baked load indices.
+    MagicEffect applied = Game.GetFormFromFile(localEffectID, "MilkModNEW.esp") as MagicEffect
+    Return applied && CreationEffects().Find(applied) >= 0
 EndFunction
 
 ; Receives filtered MME magic-effect applications from the CommonLib bridge.
@@ -1957,6 +1979,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         ; Existing saves do not reliably rerun quest/effect initialization.
         MMEMilkBoost.EnsureArmorDefaults()
         RegisterLeakEvents()
+        RegisterCreationEffects()
         MilkFXBelow = new Actor[128]
         RefreshFeedingAction(False)
         MMEAutoRelief.Recover()
@@ -2851,18 +2874,22 @@ Function RunNearbyScan()
         Return
     EndIf
     Float now = Utility.GetCurrentRealTime()
-    Bool measureScan = MMELog.IsDiagnosticEnabled()
-    Float activeStart
-    Int scanSession
-    If measureScan
-        activeStart = MMELog.ActiveTime()
-        scanSession = MMEExtensionsNative.GetMovementSlapSession()
-    EndIf
     Bool capacityDue = NextCapacityUpdate > 0.0 && now >= NextCapacityUpdate
     Bool arousalDue = NextArousalEffectUpdate > 0.0 && now >= NextArousalEffectUpdate
     Bool discoveryDue = NextTentacleDiscovery > 0.0 && now >= NextTentacleDiscovery
+    If arousalDue && !MMEArousalEffects.IsEnabled()
+        NextArousalEffectUpdate = 0.0
+        arousalDue = False
+    EndIf
     Bool reactions = capacityDue || CapacityRequested
     If reactions || arousalDue || discoveryDue
+        Bool measureScan = MMELog.IsDiagnosticEnabled()
+        Float activeStart
+        Int scanSession
+        If measureScan
+            activeStart = MMELog.ActiveTime()
+            scanSession = MMEExtensionsNative.GetMovementSlapSession()
+        EndIf
         If reactions
             CapacityRequested = False
         EndIf
@@ -2871,11 +2898,7 @@ Function RunNearbyScan()
             NextCapacityUpdate = now + JsonUtil.GetFloatValue(SettingsFile, "pollingInterval", 15.0)
         EndIf
         If arousalDue
-            If MMEArousalEffects.IsEnabled()
-                NextArousalEffectUpdate = now + MMEArousalEffects.GetScanInterval()
-            Else
-                NextArousalEffectUpdate = 0.0
-            EndIf
+            NextArousalEffectUpdate = now + MMEArousalEffects.GetScanInterval()
         EndIf
         ScanNearbyMilkMaids(False, reactions, False, arousalDue)
         If measureScan

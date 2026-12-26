@@ -29,11 +29,7 @@ EndFunction
 
 ; Sample on request only. Compare each wrist with its own chest anchor in motion.
 Float Function Gap(Actor p, String anchor, String bone) global
-    Float[] delta = new Float[3]
-    If !NetImmerse.GetRelativeNodePosition(p, anchor, bone, delta, false)
-        Return -1.0
-    EndIf
-    Return Math.Sqrt(delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2])
+    Return MMESprayAssist.Gap(p, anchor, bone)
 EndFunction
 
 String Function Motion() global

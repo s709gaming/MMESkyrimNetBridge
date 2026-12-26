@@ -1,4 +1,4 @@
-"""Build the local test plugin from the tester's own assets."""
+"""Build the Milk Magic plugin and assets for the installer or local development."""
 import json
 import shutil
 import sys
@@ -7,7 +7,8 @@ from pathlib import Path
 from struct import pack, pack_into, unpack_from
 from spell_audio import copy_spell_sound
 
-assets, out, motion, master = map(Path, sys.argv[1:])
+release = sys.argv[-1] == '--release'
+assets, out, motion, master = map(Path, sys.argv[1:-1] if release else sys.argv[1:])
 base = 0x1000800
 
 def sub(tag, data):
@@ -91,7 +92,7 @@ from mage_package import packages
 from mage_alias import aliases
 orders = packages()
 mage_quest, mage_list = aliases([key for key, _ in orders])
-header = sub('HEDR',pack('<fII',1.7,71+len(orders),0x84f))+sub('CNAM','MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,71+len(orders),0x84f))+sub('CNAM','MME Extensions' if release else 'MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -161,7 +162,7 @@ jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
 effects += effect(69,'Performance',0x1C10)
 show = spell(54,'Milk Show',[69])
 plugin = rec('TES4',-1,header)+group('KYWD',b''.join(rec('KYWD',i,sub('EDID','MMEMage'+name)) for i,name in enumerate(('Enemy','Close','Far'),51)))+group('FACT',rec('FACT',6,sub('EDID','MMESprayPose')+sub('DATA',0))+rec('FACT',36,sub('EDID','MMESprayHelping')+sub('DATA',0)))+group('MGEF',effects)+group('SPEL',spell(4,'Milk Spray',[1])+spell(5,'Milk Spray Training',[3])+spell(33,'Milk Spray',[32])+spell(34,'Milk Spray Aid',[35])+show+impact+lances)+group('PROJ',jets)
-# Keep the eight user-supplied loops in the local test package only.
+# Use the eight locally supplied loops. Check rights before distribution.
 # Skyrim's sound manager repeats the loop points until StopInstance.
 markers = descriptors = b''
 audio = Path('Sound/fx/MMESpray')
@@ -187,12 +188,29 @@ plugin += group('CSTY',rec('CSTY',44,style))
 immune = sub('EDID','MMESprayBosses')+b''.join(sub('LNAM',form) for form in boss_bases())
 plugin += group('FLST',rec('FLST',65,mage_list)+rec('FLST',68,immune))
 (out/'MMESprayTest.esp').write_bytes(plugin)
-shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
+if release:
+    # Only FluidA is referenced by the stream. Omit the unused decal textures.
+    (out/'Textures/MaMi').mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(assets/'Textures/MaMi/FluidA.dds', out/'Textures/MaMi/FluidA.dds')
+else:
+    shutil.copytree(assets/'Textures/MaMi',out/'Textures/MaMi',dirs_exist_ok=True)
 # Milk FX animates its skinned meshes in its DLL. Use only its installed
 # diffuse texture on our own floor patch, leaving the original NIF untouched.
 old = rb'textures\puddle\decalpuddles.dds'
 new = rb'textures\MilkFX\puddle.dds'
 patch = (Path(__file__).resolve().parents[2]/'meshes/MMEExtensions/MilkSpill.nif').read_bytes()
+# Skyrim puts four puddles on one sheet. Milk FX supplies one much lighter
+# puddle, so sample the whole image and reduce the water shader's glow.
+for u in (.002, .498):
+    for v in (.002, .498):
+        corner = pack('<ee', u, v)
+        if patch.count(corner) != 1:
+            raise ValueError('Unexpected MilkSpill texture coordinates')
+        patch = patch.replace(corner, pack('<ee', 2*u, 2*v))
+tint = pack('<4f', 1, .86, .76, 7.6)
+if patch.count(tint) != 1:
+    raise ValueError('Unexpected MilkSpill emissive color')
+patch = patch.replace(tint, pack('<4f', 1, .95, .9, .35))
 size = 4 + 9*4 + len(old) + len(rb'textures\puddle\decalpuddles_n.dds')
 assert patch.count(pack('<I',size)) == 1 and patch.count(old) == 1
 patch = patch.replace(pack('<I',size), pack('<I',size + len(new)-len(old)))
@@ -202,15 +220,16 @@ floor.mkdir(parents=True,exist_ok=True)
 (floor/'SprayFX.nif').write_bytes(patch)
 from squeeze import build_poses
 build_poses(out, motion)
-from elsie_poses import import_poses
-import_poses(master.parent, out)
+if not release:
+    from elsie_poses import import_poses
+    import_poses(master.parent, out)
 
-# Optional SkyrimNet context travels only with the local spray prototype.
+# Keep optional SkyrimNet context with Milk Magic.
 prompts = out/'SKSE/Plugins/SkyrimNet/external/s709gaming.mme-extensions/prompts/submodules/user_final_instructions'
 prompts.mkdir(exist_ok=True, parents=True)
 shutil.copyfile(Path(__file__).with_name('0790_mme_spray.prompt'), prompts/'0790_mme_spray.prompt')
 
-# Keep the base bundle intact when this optional test layer is disabled.
+# Keep the base bundle intact when players leave Milk Magic disabled.
 bundle = prompts.parents[2]
 manifest = json.loads((Path(__file__).resolve().parents[2]/'SkyrimNet/manifest.json').read_text(encoding='utf-8'))
 invocation = manifest['invocation']
