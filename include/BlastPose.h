@@ -11,7 +11,7 @@ namespace MME::Spray
     {
         constexpr float length = 446.48f;
         if (!(distance > 0.f && seconds >= 0.f)) return {};
-        const float travel = 5000.f * seconds;
+        const float travel = 3750.f * seconds;
         const float tip = (std::min)(distance,travel + 80.f);
         const float tail = (std::max)(0.f,travel + 80.f - length);
         return {tip,(std::max)(0.f,(tip - tail) / length)};

@@ -429,11 +429,11 @@ namespace MME::Spray
                     }
                     if (!nozzles && aimUntil <= 0.f) {
                         aim = p->GetPosition() + model->world.rotate.GetVectorY() * 6400.f;
-                        aimUntil = start + 1.5f;
+                        aimUntil = start + 2.f;
                     }
                     flightStart = now;
                     if (trace && logging->load())
-                        SKSE::log::info("[Milk Blast] visual actor={:08X} mask={} speed=5000",a->GetFormID(),nozzles);
+                        SKSE::log::info("[Milk Blast] visual actor={:08X} mask={} speed=3750",a->GetFormID(),nozzles);
                 }
                 ++hits;
                 bool visible = false;
@@ -995,7 +995,7 @@ namespace MME::Spray
                             if (trackingPlayer) UpdateJets(player,now,&origins);
                             if (!releases.pending.empty()) FindReleases(player,now);
                             std::erase_if(playerBursts,[player,now](Stream& s) {
-                                if (player && player->Is3DLoaded() && now - s.start < 1.5f && s.FlyBlast(player,now)) return false;
+                                if (player && player->Is3DLoaded() && now - s.start < 2.f && s.FlyBlast(player,now)) return false;
                                 s.HideBlast();
                                 return true;
                             });
@@ -1024,7 +1024,7 @@ namespace MME::Spray
                                 auto& s = item.second;
                                 auto a = s.actor.get();
                                 const auto elapsed = now - s.start;
-                                if (a && a->Is3DLoaded() && elapsed < 1.5f && s.FlyBlast(a.get(),now)) return false;
+                                if (a && a->Is3DLoaded() && elapsed < 2.f && s.FlyBlast(a.get(),now)) return false;
                                 s.HideBlast();
                                 if (s.trace && logging->load())
                                     SKSE::log::info("[Milk Blast] actor={:08X} paired frames={}/{} seconds={:.3f}",
