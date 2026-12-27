@@ -215,10 +215,10 @@ int main()
     using MME::Spray::BlastPose;
     assert(BlastPose(0.f,0.f).scale == 0.f);
     assert(BlastPose(0.f,50.f).tip == 50.f);
-    assert(BlastPose(.12f,50.f).scale == 0.f);
-    assert(BlastPose(.2f,6400.f).tip - BlastPose(.1f,6400.f).tip == 375.f);
-    assert(BlastPose(1.70f,6400.f).tip == 6400.f);
-    assert(BlastPose(1.81f,6400.f).scale == 0.f);
+    assert(BlastPose(.2f,50.f).scale == 0.f);
+    assert(BlastPose(.2f,6400.f).tip - BlastPose(.1f,6400.f).tip == 250.f);
+    assert(BlastPose(2.55f,6400.f).tip == 6400.f);
+    assert(BlastPose(2.75f,6400.f).scale == 0.f);
     for (float distance : {10.f,120.f,600.f,6400.f}) {
         for (int frame=0; frame<240; ++frame) {
             const auto pose = BlastPose(frame/120.f,distance);

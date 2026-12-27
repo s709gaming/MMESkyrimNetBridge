@@ -109,6 +109,7 @@ rows.extend([
     ('narrationChance','Narration Chance',50,0,100,5,'%','Chance to request a SkyrimNet reaction after the cooldown. Fear skips this roll but still needs narration enabled and both cooldowns clear.'),
     ('healThreshold','Healing Threshold',50,5,100,5,'%','Use Milk Aid at or below this health percentage. Rescue downed allies first, then help the most injured ally.'),
     ('cuirassEfficiency','Cuirass Efficiency',75,0,100,5,'%','Reduces milk costs for players and NPCs wearing a Milking Cuirass or milking fitting. Why waste a perfectly good plumbing system?'),
+    ('blastSpeed','Blast Speed',2500,100,5000,100,'','Projectile speed for you and NPCs in units per second. Firebolt travels at 2,500.'),
 ])
 # Left and right entries share a row. The menu always fits in SkyUI's 128 slots.
 sections = [
@@ -119,7 +120,7 @@ sections = [
         (35,50), ('sprayPower',51), ('sprayHeal',1), (67,68)]),
     ('Milk Blast - Player','Milk Blast - NPCs',[
         (40,47), (76,80), (77,81), (39,49), (41,52),
-        ('blastPower',53), ('blastHeal',None), (64,65), (66,69)]),
+        ('blastPower',53), ('blastHeal',88), (64,65), (66,69)]),
     ('Healing','Emergency Milk Reserves',[
         (86,83), (31,58), (32,70), (73,None), (19,None), (54,None), (71,None)]),
     ('Stagger','Fear',[(20,59), (28,84), (21,61), (8,62), (None,63)]),
@@ -129,7 +130,7 @@ previews = {'sprayPower':'Estimated Damage per Second','sprayHeal':'Estimated He
             'blastPower':'Estimated Damage per Shot','blastHeal':'Estimated Healing per Shot'}
 preview_help = 'Estimated output based on your current levels and settings. Shown for one hand.'
 legacy = {2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55}
-assert len(rows)==88 and len({row[0] for row in rows})==len(rows)
+assert len(rows)==89 and len({row[0] for row in rows})==len(rows)
 # Keep spell translations with Milk Magic. Preserve the active language.
 loc = Path('SKSE/Plugins/StorageUtilData/MMEAlerts/Localization')
 translations = json.loads(Path(__file__).with_name('translations.json').read_text(encoding='utf-8'))

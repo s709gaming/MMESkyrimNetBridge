@@ -65,6 +65,10 @@ Try each player spell on the left, right and both. Equip a shield, weapon or
 unrelated spell opposite it. Check the free hand while casting and after a
 block or empty tank. Try Spray and Blast together. Check one cost per Blast
 release, including misses. Spray bills only time actually cast on each side.
+Check Blast Speed at 100, 2,500 and 5,000. A shot at 100 should take roughly
+three seconds to hit an ally 350 units away. Move the ally aside during flight.
+Check that a wall impact spends milk without healing or awarding experience.
+Repeat with each hand on an existing save without relearning the spell.
 Tap Spray twice in quick succession, then hold it. Check each release in the
 native and Papyrus logs by serial. The short taps should each pay for their
 own time and target. Check that audio stops and the next cast starts promptly.

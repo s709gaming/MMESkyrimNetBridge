@@ -234,6 +234,9 @@ Bool Function Write(Int i, Int amount) Global
     If i < 0 || i >= Count() || amount < Low(i) || amount > High(i) || (amount - Low(i)) % StepSize(i) != 0
         Return false
     EndIf
+    If i == 88 && !MMEExtensionsNative.SetMilkBlastSpeed(amount)
+        Return false
+    EndIf
     If i == 84 && !ApplyFearDuration(amount)
         Return false
     EndIf
@@ -416,6 +419,7 @@ Function Sync() Global
     EndIf
     Reach(Read(1))
     ApplyFearDuration(Read(84))
+    MMEExtensionsNative.SetMilkBlastSpeed(Read(88))
     MMELog.MasterDiagnostic("[Milk Spray] sync training=" + p.HasSpell(training))
 EndFunction
 

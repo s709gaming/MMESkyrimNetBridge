@@ -1,4 +1,4 @@
-param([switch]$MilkMagic)
+param([switch]$MilkMagic, [string]$StageDir)
 $ErrorActionPreference = 'Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 $game=& "$root/tools/Get-BuildInput.ps1" game
@@ -34,3 +34,23 @@ Compress-Archive -Path "$out/*" -DestinationPath "$out.zip"
 & $python "$PSScriptRoot/verify.py" "$out.zip"
 if ($LASTEXITCODE) { throw 'Package validation failed' }
 Write-Host "Package: $out.zip"
+if ($StageDir) {
+    # Both menus hide the HUD settings until the optional quest is installed.
+    $menuRoot = $StageDir
+    if ($MilkMagic) {
+        $menuRoot = Join-Path $StageDir 'fomod/choices/milk-magic/core'
+    } else {
+        $hud = Join-Path $StageDir 'fomod/choices/player-milk-bar'
+        $menuRoot = $hud
+        New-Item -ItemType Directory -Force "$hud/Source/Scripts", "$hud/Scripts" | Out-Null
+        Copy-Item -LiteralPath "$out/MME Extensions - Player Milk Bar.esp" -Destination $hud
+        Copy-Item -LiteralPath "$out/Interface" -Destination $hud -Recurse
+        foreach ($name in 'MMEPlayerMilkBar','MMEPlayerMilkBarMath') {
+            Copy-Item -LiteralPath "$out/Scripts/$name.pex" -Destination "$hud/Scripts"
+        }
+    }
+    Copy-Item -LiteralPath "$out/Scripts/MMEAlertsMCM.pex" -Destination "$menuRoot/Scripts" -Force
+    if (Test-Path "$menuRoot/Source/Scripts") {
+        Copy-Item -LiteralPath "$source/MMEAlertsMCM.psc" -Destination "$menuRoot/Source/Scripts" -Force
+    }
+}

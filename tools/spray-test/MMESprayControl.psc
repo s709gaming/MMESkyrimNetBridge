@@ -1,6 +1,12 @@
 Scriptname MMESprayControl extends ActiveMagicEffect
 
 Actor owner
+Float[] boltExpiry
+Float[] boltSupply
+Int[] boltHands
+Int boltSession = -1
+Int boltHead
+Int boltTail
 Spell spray
 String node = "NPC L MagicNode [LMag]"
 String previous
@@ -1008,6 +1014,7 @@ Function ListenPlayer()
 EndFunction
 
 Function Recover()
+    ListenForBlast()
     RestoreReserve()
     checkCover = false
     regroupUntil = 0
@@ -1075,6 +1082,7 @@ EndEvent
 
 Event OnEffectStart(Actor target, Actor caster)
     owner = target
+    ListenForBlast()
     RestoreReserve()
     spray = MMESprayRoster.Jet(owner)
     bolt = MMESprayRoster.Lance(owner)
@@ -1251,6 +1259,7 @@ Event OnObjectUnequipped(Form item, ObjectReference ref)
 EndEvent
 
 Event OnLoad()
+    ListenForBlast()
     SyncWardrobe()
 EndEvent
 
@@ -1355,7 +1364,7 @@ EndFunction
 Function ReadOptions(Bool updateOrders = true)
     Actor playerRef = Game.GetPlayer()
     Int version = StorageUtil.GetIntValue(playerRef, "MMESpray.Revision")
-    If !options || options.Length != 88 || version != revision
+    If !options || options.Length != 89 || version != revision
         options = MMESpraySettings.Snapshot(playerRef,owner != playerRef)
         revision = version
         If updateOrders && mageOrders && sillyFight && !switching
@@ -1530,6 +1539,9 @@ EndFunction
 
 ; Block protected outfits during wind-up, before Skyrim reports the cast.
 Event OnControlDown(String control)
+    If bolt && !boltExpiry
+        ListenForBlast()
+    EndIf
     If showTicket || !moved || changing || active || Utility.IsInMenuMode() || !owner.IsWeaponDrawn() || (control == "Left Attack/Block" && !movedLeft) || (control == "Right Attack/Block" && !movedRight)
         Return
     EndIf
@@ -1582,6 +1594,9 @@ Event OnControlUp(String control, Float held)
 EndEvent
 
 Event OnSpellCast(Form item)
+    If item == bolt
+        ListenForBlast()
+    EndIf
     ; The player uses native hand transitions, including casts already released.
     If showTicket || switching || !owner || (item != spray && item != bolt) || owner == Game.GetPlayer()
         Return
@@ -1639,15 +1654,12 @@ Function RunPlayer()
             While ticket > 0
                 Int hand = MMEExtensionsNative.MilkBlastHand(ticket)
                 Int partner = MMEExtensionsNative.MilkBlastPartner(ticket)
-                Actor first = MMEExtensionsNative.TakeMilkHit(ticket)
-                Actor second
+                MMEExtensionsNative.TakeMilkHit(ticket)
                 If partner > 0
-                    second = MMEExtensionsNative.TakeMilkHit(partner)
-                Else
-                    second = None
+                    MMEExtensionsNative.TakeMilkHit(partner)
                 EndIf
                 If !showTicket && !switching && !ending && hand
-                    If FireLance(None,hand,first,partner > 0,second,releaseSession)
+                    If FireLance(None,hand,partner > 0,releaseSession)
                         fired = true
                     EndIf
                 EndIf
@@ -3229,7 +3241,7 @@ Function EndHealingFX(Bool current)
     healingFX = None
 EndFunction
 
-Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bool paired = false, Actor second = None, Int releaseSession = 0)
+Bool Function FireLance(Actor enemy = None, Int hand = 0, Bool paired = false, Int releaseSession = 0)
     If firing || (active && !hand) || changing || !owner || owner.IsDead() || owner.IsChild() || !MMESprayRoster.Wants(owner)
         Return false
     EndIf
@@ -3255,6 +3267,7 @@ Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bo
         Return false
     EndIf
     firing = true
+    ListenForBlast()
     shotTarget = None
     ReadOptions()
     Int baseCost = options[39]
@@ -3312,15 +3325,6 @@ Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bo
         Return false
     EndIf
     logging = JsonUtil.GetIntValue("/MMEAlerts/Settings","enablePapyrusTrace",0) == 1
-    ; A hand cast already launched. Resolve it once, before changing gear.
-    Actor struck
-    If !enemy && !playerCast
-        struck = MMESprayAssist.Probe(owner,shotTarget,6400,logging)
-        If struck != shotTarget
-            firing = false
-            Return false
-        EndIf
-    EndIf
     ; Check cover before stripping for a directed burst. Check again at
     ; release since a target can move while the body slot is being freed.
     If enemy && !active && owner.GetWornForm(4) && MMESprayWardrobe.Mode(owner) != 0
@@ -3363,10 +3367,6 @@ Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bo
             firing = false
             Return false
         EndIf
-        struck = enemy
-    ElseIf playerCast
-        ; Native snapshots both rays at release. None is a paid miss.
-        struck = first
     EndIf
     If bottle
         If !Recharge(bottle)
@@ -3410,23 +3410,17 @@ Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bo
         StorageUtil.UnsetIntValue(None,"MME.Spray.Blocked")
     EndIf
     If logging
-        Debug.Trace("[Milk Blast] fired caster=" + owner + " aim=" + shotTarget + " hit=" + struck + " cost=" + cost + " cuirass=" + efficientBody + " hand=" + hand + " paired=" + paired + " second=" + second)
+        Debug.Trace("[Milk Blast] fired caster=" + owner + " aim=" + shotTarget + " cost=" + cost + " cuirass=" + efficientBody + " hand=" + hand + " paired=" + paired)
     EndIf
-    If playerCast && (struck || (paired && second))
+    If playerCast
         Int maidLevel = StorageUtil.GetFloatValue(owner,"MME.MilkMaid.Level",0.0) as Int
         Float multiplier = MMESpraySettings.Scale(owner.GetLevel(),maidLevel,1,options[76],options[77])
         burstHarm = options[40] * multiplier
         burstAid = options[41] * multiplier
     EndIf
-    If paired && struck && struck == second
-        LanceHit(struck,available,3)
-    Else
-        If struck
-            LanceHit(struck,available,hand)
-        EndIf
-        If paired && second
-            LanceHit(second,available,3 - hand)
-        EndIf
+    QueueBlast(hand,available)
+    If paired
+        QueueBlast(3 - hand,available)
     EndIf
     firing = false
     If !playerCast
@@ -3464,8 +3458,58 @@ Function StopBlast(Int session, Float endSound, Int instance)
     EndIf
 EndFunction
 
+Function ListenForBlast()
+    Int current = MMEExtensionsNative.GetMovementSlapSession()
+    If !owner || boltSession == current
+        Return
+    EndIf
+    boltSession = current
+    If owner
+        RegisterForModEvent("MME_BlastImpact_" + owner.GetFormID(),"BlastImpact")
+    EndIf
+    boltHead = 0
+    boltTail = 0
+EndFunction
+
+; Only paid launches may resolve. A close impact can precede the release callback.
+Function QueueBlast(Int hand, Float supply)
+    If !boltExpiry
+        boltExpiry = new Float[128]
+        boltHands = new Int[128]
+        boltSupply = new Float[128]
+    EndIf
+    boltHands[boltTail] = hand
+    boltSupply[boltTail] = supply
+    boltExpiry[boltTail] = MMEExtensionsNative.MilkLeakTime() + 6400.0 / options[88] + 0.5
+    boltTail = (boltTail + 1) % 128
+    If boltTail == boltHead
+        boltHead = (boltHead + 1) % 128
+    EndIf
+EndFunction
+
+Event BlastImpact(Form victim)
+    Int retries = 0
+    While retries < 15 && !ending
+        Float stamp = MMEExtensionsNative.MilkLeakTime()
+        While boltHead != boltTail && boltExpiry[boltHead] < stamp
+            boltHead = (boltHead + 1) % 128
+        EndWhile
+        If boltHead != boltTail
+            Int slot = boltHead
+            boltHead = (boltHead + 1) % 128
+            If logging
+                Debug.Trace("[Milk Blast] impact caster=" + owner + " target=" + victim)
+            EndIf
+            LanceHit(victim as Actor,boltSupply[slot],boltHands[slot])
+            Return
+        EndIf
+        Utility.Wait(0.05)
+        retries += 1
+    EndWhile
+EndEvent
+
 Function LanceHit(Actor target, Float available = -1.0, Int hands = 0)
-    If !firing || shotSession != MMEExtensionsNative.GetMovementSlapSession() || !owner || !target || target == owner || (shotTarget && target != shotTarget)
+    If ending || shotSession != MMEExtensionsNative.GetMovementSlapSession() || !owner || !target || target == owner
         Return
     EndIf
     Bool playerCast = hands != 0
@@ -3574,7 +3618,7 @@ EndFunction
 
 Function BlastOutcome(Actor target, Int resultCode, Int hands, Float now)
     Bool connected = target.HasKeyword(person) && Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1)
-    If connected && hands && firing && !ending && (resultCode == 1 || resultCode == 2 || resultCode == 4)
+    If connected && hands && !ending && (resultCode == 1 || resultCode == 2 || resultCode == 4)
         If !blastTicket
             blastTicket = StorageUtil.AdjustIntValue(None,"MME.Spray.Serial",1)
             StorageUtil.SetIntValue(owner,"MME.Blast.Active",blastTicket)

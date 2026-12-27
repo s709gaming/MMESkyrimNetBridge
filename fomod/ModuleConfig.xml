@@ -169,6 +169,13 @@
         </group>
         <group name="Optional Milk Maid UI" type="SelectAny">
           <plugins order="Explicit">
+            <plugin name="Player Milk Bar">
+              <description>Show your milk supply above the compass. Enable the bar and adjust its size, position and percentage in the Body menu. Requires SkyUI.</description>
+              <files>
+                <folder source="fomod/choices/player-milk-bar" destination="" priority="65" />
+              </files>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
             <plugin name="Milk Maid Dashboard (Magelight UI)">
               <description>View each Milk Maid’s milk supply and manage her actions. Requires Magelight UI 1.5.0 or newer. Open the dashboard from General in the MCM or assign a hotkey.</description>
               <files>

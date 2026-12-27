@@ -8,7 +8,7 @@ CHOICE=ROOT/'fomod/choices/maid-roster-ui'
 class RosterContracts(unittest.TestCase):
  def test_isolated_optional_install(self):
   root=ET.parse(ROOT/'fomod/ModuleConfig.xml').getroot();group=next(g for g in root.findall('.//group') if g.get('name')=='Optional Milk Maid UI')
-  self.assertEqual(group.get('type'),'SelectAny');plugin=group.find('plugins/plugin');self.assertEqual(plugin.find('typeDescriptor/type').get('name'),'Optional');self.assertEqual(plugin.find('files/folder').get('source'),'fomod/choices/maid-roster-ui')
+  self.assertEqual(group.get('type'),'SelectAny');plugin=group.find("plugins/plugin[@name='Milk Maid Dashboard (Magelight UI)']");self.assertEqual(plugin.find('typeDescriptor/type').get('name'),'Optional');self.assertEqual(plugin.find('files/folder').get('source'),'fomod/choices/maid-roster-ui')
   mcm=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text(encoding='utf-8-sig');self.assertFalse(re.search(r'\bMagelight\.|\bMMEMaidRosterUI\b',re.sub(r'"(?:\\.|[^"\\])*"|;[^\n]*','',mcm)), 'Core MCM must not call optional UI types');self.assertIn('MMEExtensions_RosterOpen',mcm);self.assertIn('maidRosterMigration160',mcm);self.assertIn('AddKeyMapOption',mcm)
  def test_player_offers_are_a_preference(self):
   source=(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')

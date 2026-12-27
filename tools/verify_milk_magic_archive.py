@@ -88,10 +88,12 @@ def verify(archive):
     languages = install.groups["In-game language"]
     require((len(frameworks), len(languages)) == (3, 4), "framework/language coverage")
     count = 0
-    for backend, language, magic, roster in product(frameworks, languages, (False, True), (False, True)):
+    for backend, language, magic, roster, hud in product(frameworks, languages, *([(False, True)] * 3)):
         selected = [backend.get("name"), language.get("name"), "Vanilla — Keep My Settings"]
         if magic:
             selected.append("Milk Magic")
+        if hud:
+            selected.append("Player Milk Bar")
         if roster:
             selected.append("Milk Maid Dashboard (Magelight UI)")
         files = install.resolve(selected, {"MilkModNEW.esp": "Active"})
@@ -102,6 +104,14 @@ def verify(archive):
         def data(key):
             return read(files[key.casefold()][1])
 
+        for asset in ("mme extensions - player milk bar.esp", "interface/exported/widgets/mmeextensions/playermilkbar.swf",
+                      "scripts/mmeplayermilkbar.pex", "scripts/mmeplayermilkbarmath.pex"):
+            require((asset in files) == hud, (context, asset))
+        menu = data("Scripts/MMEAlertsMCM.pex")
+        require(all(key in menu for key in (b"playerMilkBarX", b"playerMilkBarY")) == (magic or hud), (context, "HUD offsets"))
+        if magic:
+            require(b"blastSpeed" in data("Scripts/MMESpraySettings.pex"), (context, "projectile speed"))
+            require(data("MMESprayTest.esp").count(b"MMEMilkLanceHit") == 2, (context, "projectile impacts"))
         require(("mmespraytest.esp" in files) == magic, context)
         require(("scripts/mmemaidrosterui.pex" in files) == roster, context)
         require(("scripts/mmespraycontrol.pex" in files) == magic, context)
@@ -150,7 +160,7 @@ def verify(archive):
                     key = "scripts/" + PurePosixPath(name).stem + ".pex"
                     require(key in files and files[key][1].split("/")[3] == member.split("/")[3], key)
         count += 1
-    print(f"PASS: {count} spell, framework, dashboard and language combinations in release ZIP")
+    print(f"PASS: {count} spell, framework, dashboard, HUD and language combinations in release ZIP")
 
 
 if __name__ == "__main__":

@@ -88,12 +88,14 @@ def logic():
     unit=div(read('heightRef'),1080)
     scale=mul(unit,clamp(var('size'),60,140))
     edge=mul(.13,scale)
-    apply=put('_x',read('center'))+put('_xscale',scale)+put('_yscale',scale)
-    apply+=put('_y',clamp(mul(add(22,var('dy')),unit),edge,sub(read('heightRef'),edge)))
+    half=mul(2.11,scale)
+    x=clamp(add(read('center'),mul(var('dx'),unit)),half,sub(mul(2,read('center')),half))
+    apply=put('_x',sub(x,var('insetX')))+put('_xscale',scale)+put('_yscale',scale)
+    apply+=put('_y',sub(clamp(mul(add(16,var('dy')),unit),edge,sub(read('heightRef'),edge)),var('insetY')))
     apply+=put('numbers',var('digits'))+put('goal',math('max',0,var('percent')))
     apply+=when(var('snap'),put('value',read('goal')))
     apply+=put('_visible',True)+put('then',timer)+put('onEnterFrame',read('advance'))+invoke('advance')
-    code+=method('setMilk',['percent','size','dy','digits','snap'],apply)
+    code+=method('setMilk',['percent','size','dy','digits','snap','dx','insetX','insetY'],apply)
     return code+put('initialized',True)
 
 def movie_data(action):
@@ -104,7 +106,7 @@ def movie_data(action):
     return movie(root+STOP)
 
 def build(preview=None):
-    return movie_data(None if preview is None else run(var('widget'),'setMilk',preview,100,0,1,1))
+    return movie_data(None if preview is None else run(var('widget'),'setMilk',preview,100,0,1,1,0,0,0))
 
 if __name__=='__main__':
     Path(sys.argv[1]).write_bytes(build())

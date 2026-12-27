@@ -1,4 +1,8 @@
-# Player Milk Bar — optional test overlay
+# Player Milk Bar
+
+Choose Player Milk Bar under Optional Milk Maid UI. Enable the plugin and turn the meter on in Body. The installer builds matching menus for both Milk Magic choices. Test both before release. The player ZIP excludes the HUD test runner and SkyUI stubs.
+
+## Standalone development overlay
 
 Enable **MME Extensions - Player Milk Bar QA** after the other MME mods and enable **MME Extensions - Player Milk Bar.esp**. This small plugin adds one start-enabled quest with SkyUI's player-load alias. It has no overrides. The overlay wins the MME MCM and developer regression runner scripts. Rebuild it when either script changes or when switching the Milk Magic installation option. Keep a pre-test save to return to when removing the plugin.
 
@@ -7,7 +11,7 @@ Enable **MME Extensions - Player Milk Bar QA** after the other MME mods and enab
 1. Load a test save. In **MME Extensions → Body**, switch on **Player Milk Bar**. The switch defaults off. The percentage defaults on. Close the menu. Check for one white bar above the compass without a duplicate when reloading.
 2. For an active player Milk Maid or Milk Slave, compare to the current milk amount and capacity. No valid milk role or uninitialized data should hide the bar. Confirm an NPC's milking does not affect it.
 3. Check empty, partial, full and overfilled states. Spend milk with Spray or Blast. Both ends should move inward. Verify free casts, milking and production against actual stored milk. The number rounds to 1–99 between empty and full, shows 100 at capacity, and can exceed 100. The fill stops at 100.
-4. Toggle the number, change size (60–140%) and adjust vertical offset (positive moves down). Check normal HUD, dialogue, inventory, map, combat, stealth, hidden HUD, death and a different character. Recheck custom compass positions and ultrawide manually. The default position targets the vanilla layout.
+4. Toggle the number, change size (60–140%) and adjust X and Y offsets (positive moves right and down). Check normal HUD, dialogue, inventory, map, combat, stealth, hidden HUD, death and a different character. Recheck custom compass positions and ultrawide manually. The default position targets the vanilla layout.
 5. Disable the bar. Check that it stays off after loading and that no update loop runs while disabled. Look for Player Milk Bar failures in Papyrus logs. Diagnostic messages use the master logging switch.
 6. With developer utilities enabled the overlay adds MMEPlayerMilkBarTests to the existing regression runner. In-game registration, live percentages, menu flow and performance need actual gameplay verification.
 

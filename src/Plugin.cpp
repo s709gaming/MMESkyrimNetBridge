@@ -229,6 +229,16 @@ namespace
 
     // Use the same unpaused millisecond clock as Papyrus Wait. A long pause
     // cannot free an actor while their particle system is frozen.
+    bool SetMilkBlastSpeed(RE::StaticFunctionTag*, int speed)
+    {
+        if (speed < 100 || speed > 5000 || speed % 100) return false;
+        auto* bolt = RE::TESDataHandler::GetSingleton()->LookupForm<RE::BGSProjectile>(0x82B, "MMESprayTest.esp");
+        if (!bolt) return false;
+        bolt->data.speed = static_cast<float>(speed);
+        SKSE::log::info("[Milk Blast] projectile speed={}", speed);
+        return true;
+    }
+
     float MilkLeakTime(RE::StaticFunctionTag*)
     {
         auto* vm = RE::SkyrimVM::GetSingleton();
@@ -1783,6 +1793,7 @@ namespace
         vm->RegisterFunction("ClaimSmartNarration", "MMEExtensionsNative", ClaimSmartNarration, true);
         vm->RegisterFunction("FinishSmartNarration", "MMEExtensionsNative", FinishSmartNarration, true);
         vm->RegisterFunction("GetMovementSlapSession", "MMEExtensionsNative", GetMovementSlapSession, true);
+        vm->RegisterFunction("SetMilkBlastSpeed", "MMEExtensionsNative", SetMilkBlastSpeed);
         vm->RegisterFunction("MilkLeakTime", "MMEExtensionsNative", MilkLeakTime);
         vm->RegisterFunction("BeginMilkLeak", "MMEExtensionsNative", BeginMilkLeak);
         vm->RegisterFunction("EndMilkLeak", "MMEExtensionsNative", EndMilkLeak);

@@ -299,7 +299,7 @@ String Function Regression() Global
     If MMESpraySettings.Key(87) != "cuirassEfficiency" || MMESpraySettings.Initial(87) != 75 || MMESpraySettings.Low(87) != 0 || MMESpraySettings.High(87) != 100 || MMESpraySettings.StepSize(87) != 5 || MMESpraySettings.Write(87,1) || MMESpraySettings.Write(87,105)
         Return "Cuirass efficiency bounds failed"
     EndIf
-    If MMESpraySettings.Count() != 88 || MMESpraySettings.Initial(86) != 50 || MMESpraySettings.Write(86,51) || MMESpraySettings.Write(88,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Count() != 89 || MMESpraySettings.Initial(88) != 2500 || MMESpraySettings.StepSize(88) != 100 || MMESpraySettings.Write(88,2550) || MMESpraySettings.Initial(86) != 50 || MMESpraySettings.Write(86,51) || MMESpraySettings.Write(88,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESpraySettings.Key(14) != "volume" || MMESpraySettings.Initial(14) != 100 || MMESpraySettings.Low(14) != 0 || MMESpraySettings.High(14) != 100 || MMESpraySettings.StepSize(14) != 5

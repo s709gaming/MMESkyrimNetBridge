@@ -13,7 +13,8 @@ settings=[
  ('playerMilkBar','Player Milk Bar',0,'Show your milk above the compass when you are a Milk Maid or Milk Slave.',None),
  ('playerMilkBarDigits','Show Percentage',1,'Show your milk percentage in the middle of the bar. Overfilled milk can exceed 100%.',None),
  ('playerMilkBarScale','Milk Bar Size',100,'Change the size of the entire meter, including the number.',(60,140,5,'{0}%')),
- ('playerMilkBarY','Milk Bar Vertical Offset',0,'Move the meter down with positive values or up with negative values. The screen edge limits movement.',(-20,900,1,'{0}'))]
+ ('playerMilkBarX','Milk Bar X Offset',0,'Move left with negative values or right with positive values. Zero centers the bar.',(-960,960,1,'{0}')),
+ ('playerMilkBarY','Milk Bar Y Offset',0,'Move the meter down with positive values or up with negative values. The screen edge limits movement.',(-20,1080,1,'{0}'))]
 draw=['Function DrawPlayerMilkBar()', '    If Game.GetModByName("MME Extensions - Player Milk Bar.esp") == 255', '        Return', '    EndIf', '    AddHeaderOption(MilkBarLabel(0))']
 handlers=[]
 for i,(key,label,default,help,slider) in enumerate(settings):

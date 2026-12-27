@@ -7,6 +7,7 @@ Bool eligible
 Bool digits
 Float size
 Float offset
+Float horizontal
 Float lastAmount = -1.0
 Float lastMax = -1.0
 Float reviewAt
@@ -24,6 +25,8 @@ String Function GetWidgetType()
 EndFunction
 
 Event OnGameReload()
+    ; This quest owns the widget directly. No script subclass is required.
+    RequireExtend = False
     WidgetName = "Player Milk Bar"
     Parent.OnGameReload()
     blocked = False
@@ -76,6 +79,7 @@ Function Configure()
     If enabled
         digits = JsonUtil.GetIntValue(file, "playerMilkBarDigits", 1) == 1
         size = JsonUtil.GetIntValue(file, "playerMilkBarScale", 100)
+        horizontal = JsonUtil.GetIntValue(file, "playerMilkBarX", 0)
         offset = JsonUtil.GetIntValue(file, "playerMilkBarY", 0)
         reviewAt = 0.0
         warnAt = Utility.GetCurrentRealTime() + 15.0
@@ -163,10 +167,14 @@ Float Function SamplePlayer(Int ticket)
         Return 1.0
     EndIf
     If MMEPlayerMilkBarMath.Changed(visible, amount, maximum, lastAmount, lastMax)
-        Float[] args = new Float[5]
+        Float[] args = new Float[8]
         args[0] = MMEPlayerMilkBarMath.Percent(amount, maximum)
         args[1] = size
         args[2] = offset
+        args[5] = horizontal
+        ; SkyUI insets its container independently of the HUD dimensions.
+        args[6] = UI.GetFloat("HUD Menu", "_root.WidgetContainer._x")
+        args[7] = UI.GetFloat("HUD Menu", "_root.WidgetContainer._y")
         If digits
             args[3] = 1.0
         EndIf

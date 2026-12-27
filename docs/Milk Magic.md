@@ -12,6 +12,7 @@ Milk Magic uses **powerofthree’s Papyrus Extender 6.0 or newer** for casting a
 ## Balance and compatibility
 
 - Player damage and healing start at **8 per second** for Spray and **25 per shot** for Blast, per hand. The MCM estimates show one hand. NPC damage still starts at 4 and 13. Existing saved values and level bonuses apply.
+- **Blast Speed** adjusts projectile travel for you and NPCs from 100 to 5,000 in steps of 100. The default matches Firebolt at 2,500. Damage and healing happen when the projectile lands.
 - Each hand pays its own cost. By default, Spray uses one milk every five seconds and 10 stamina per second. Blast uses one milk per shot, even on a miss.
 - **Cuirass Efficiency** reduces milk use for Spray, Blast and Aid by 75% with a compatible cuirass or milking fitting. At the default cost, one unit of milk pays for four player Blasts. Set the discount from 0% to 100% in 5% steps. Stamina, Ammo and equipment restrictions still apply.
 - Hostile hits identify the caster. Skyrim still credits a teammate's kills to the player. The damage uses the game's health damage function and bypasses spell resistance.

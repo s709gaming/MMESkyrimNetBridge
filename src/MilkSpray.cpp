@@ -399,6 +399,7 @@ namespace MME::Spray
 
             // Blast keeps the engine release handle for hitscan. Only the two
             // initially hidden mesh halves move, along the original shot rays.
+            float flightSpeed{ 2500.f };
             float flightStart{ -1.f };
             int visibleHands{ 3 };
             void HideBlast()
@@ -432,8 +433,9 @@ namespace MME::Spray
                         aimUntil = start + 2.f;
                     }
                     flightStart = now;
+                    if (auto* base = p->GetBaseObject()->As<RE::BGSProjectile>()) flightSpeed = base->data.speed;
                     if (trace && logging->load())
-                        SKSE::log::info("[Milk Blast] visual actor={:08X} mask={} speed=3750",a->GetFormID(),nozzles);
+                        SKSE::log::info("[Milk Blast] visual actor={:08X} mask={} speed={}",a->GetFormID(),nozzles,flightSpeed);
                 }
                 ++hits;
                 bool visible = false;
@@ -446,7 +448,7 @@ namespace MME::Spray
                     if (nozzles && handAimUntil[i] <= 0.f) continue;
                     auto forward = (nozzles ? handAim[i] : aim) - origin;
                     const float range = forward.Unitize();
-                    const auto pose = BlastPose(now - flightStart,range);
+                    const auto pose = BlastPose(now - flightStart,6400.f,flightSpeed);
                     if (pose.scale <= 0.f) continue;
                     const auto side = forward.UnitCross(std::abs(forward.z) < .999f ? Point(0,0,1) : Point(1,0,0));
                     const auto up = side.Cross(forward);
@@ -687,6 +689,19 @@ namespace MME::Spray
                 const int mask = burst.nozzles & ~release.cancelled;
                 if (!mask) { playerBursts.pop_back(); continue; }
                 burst.visibleHands = mask;
+                // The two hand nodes are offset from the crosshair. Converge once
+                // at launch, then leave flight, interception and collision to Skyrim.
+                const unsigned side = mask == 2 ? 1 : 0;
+                if (auto missile = shot.handle.get(); missile && s.handAimUntil[side] > 0.f) {
+                    auto direction = s.handAim[side] - missile->GetPosition();
+                    if (direction.Unitize() > 1.f) {
+                        auto& data = missile->GetProjectileRuntimeData();
+                        if (direction.Dot(data.linearVelocity) > 0.f)
+                            data.linearVelocity = direction * data.linearVelocity.Length();
+                        if (direction.Dot(data.velocity) > 0.f)
+                            data.velocity = direction * data.velocity.Length();
+                    }
+                }
                 if (mask & 1) ++counts[0];
                 if (mask & 2) ++counts[1];
                 if (s.trace && logging->load())
@@ -999,7 +1014,7 @@ namespace MME::Spray
                             if (trackingPlayer) UpdateJets(player,now,&origins);
                             if (!releases.pending.empty()) FindReleases(player,now);
                             std::erase_if(playerBursts,[player,now](Stream& s) {
-                                if (player && player->Is3DLoaded() && now - s.start < 2.f && s.FlyBlast(player,now)) return false;
+                                if (player && player->Is3DLoaded() && now - s.start < 66.f && s.FlyBlast(player,now)) return false;
                                 s.HideBlast();
                                 return true;
                             });
@@ -1028,7 +1043,7 @@ namespace MME::Spray
                                 auto& s = item.second;
                                 auto a = s.actor.get();
                                 const auto elapsed = now - s.start;
-                                if (a && a->Is3DLoaded() && elapsed < 2.f && s.FlyBlast(a.get(),now)) return false;
+                                if (a && a->Is3DLoaded() && elapsed < 66.f && s.FlyBlast(a.get(),now)) return false;
                                 s.HideBlast();
                                 if (s.trace && logging->load())
                                     SKSE::log::info("[Milk Blast] actor={:08X} paired frames={}/{} seconds={:.3f}",

@@ -1095,6 +1095,9 @@ $magicOutput = Join-Path $projectRoot 'build/milk-magic/release'
 & python -B -X utf8 (Join-Path $projectRoot 'tools/stage_milk_magic.py') $magicOutput $stageDir $gameRoot
 if ($LASTEXITCODE) { throw 'Milk Magic option staging failed' }
 
+& (Join-Path $projectRoot 'tools/player-milk-bar/Build.ps1') -StageDir $stageDir
+& (Join-Path $projectRoot 'tools/player-milk-bar/Build.ps1') -StageDir $stageDir -MilkMagic
+
 # Keep developer files in the ZIP only. No installer option copies them into Data.
 $developerFiles = Join-Path $projectRoot 'tools/stage_developer_files.py'
 & python -B $developerFiles --stage $stageDir

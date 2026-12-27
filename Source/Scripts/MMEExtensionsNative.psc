@@ -276,6 +276,7 @@ Function WatchMilkImpacts(Actor[] maids) Global Native
 ; Zero range places a spray hit at the target. Positive range follows the caster's aim.
 Function PlaceSprayPuddle(Actor target, Float reach, Float lifetime, Bool fx, Bool trace) Global Native
 Function PlaceMilkPuddle(Actor target, Float lifetime, Bool trace) Global Native
+Bool Function SetMilkBlastSpeed(Int speed) Global Native
 Float Function MilkLeakTime() Global Native
 Int Function BeginMilkLeak(Actor target) Global Native
 Function EndMilkLeak(Actor target, Int token) Global Native

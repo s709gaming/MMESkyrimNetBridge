@@ -67,8 +67,8 @@ def effect(idx, name, flags):
         pack_into('<I',data,72,base+43)
         pack_into('<I',data,80,1)
     body = sub('EDID','MMESpray'+name)
-    if ability:
-        script = b'MMESprayControl'
+    if ability or idx in (39,41):
+        script = b'MMESprayControl' if ability else b'MMEMilkLanceHit'
         body += sub('VMAD',pack('<4H',5,2,1,len(script))+script+b'\0\0\0')
     display = 'Milk Blast' if idx in (39,41) else name
     return rec('MGEF',idx,body+sub('FULL',display)+sub('DATA',data)+sub('DNAM',''))
@@ -162,7 +162,7 @@ texture.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(art/texture.name, texture)
 proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(blast))
 # A zero-force missile carries the visual. The native release ray still owns the hit.
-proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,3750,6400,*([0]*8),.05,0,0,0,0,0,10,0,.25,0,0))
+proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,2500,6400,*([0]*8),.05,0,0,0,0,0,10,0,.25,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
 effects += effect(69,'Performance',0x1C10)
 show = spell(54,'Milk Show',[69])
