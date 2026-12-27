@@ -43,6 +43,7 @@
 - **Overrides:** Use overrides only when necessary. Separate them by target or FOMOD option.
 - **Script Focus:** Keep each script focused on one part of the mod.
 - **Reusability:** Create new APIs when they would be useful.
+- **Native Code:** Evaluate native implementation options during design. Prefer native code wherever practical to improve performance.
 
 ## Diagnostics
 
