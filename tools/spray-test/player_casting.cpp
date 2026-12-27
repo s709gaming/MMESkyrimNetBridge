@@ -1,5 +1,6 @@
 // Run with the MSVC developer shell. No game, SKSE or save is required.
 #include "../../include/PlayerCasting.h"
+#include "../../include/BlastPose.h"
 #include <cassert>
 #include <cmath>
 #include <limits>
@@ -211,6 +212,20 @@ int main()
 {
     using namespace MME::Spray;
     TestFlow();
+    using MME::Spray::BlastPose;
+    assert(BlastPose(0.f,0.f).scale == 0.f);
+    assert(BlastPose(0.f,50.f).tip == 50.f);
+    assert(BlastPose(.1f,50.f).scale == 0.f);
+    assert(BlastPose(.2f,6400.f).tip - BlastPose(.1f,6400.f).tip == 500.f);
+    assert(BlastPose(1.28f,6400.f).tip == 6400.f);
+    assert(BlastPose(1.38f,6400.f).scale == 0.f);
+    for (float distance : {10.f,120.f,600.f,6400.f}) {
+        for (int frame=0; frame<180; ++frame) {
+            const auto pose = BlastPose(frame/120.f,distance);
+            assert(pose.tip <= distance && pose.tip >= 446.48f * pose.scale - .001f);
+            assert(pose.scale >= 0.f && pose.scale <= 1.00001f);
+        }
+    }
     TestBlastReleases();
     HandMeter meter;
     const auto check = [&](std::uint32_t now, float left, float right) {

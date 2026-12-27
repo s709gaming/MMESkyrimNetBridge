@@ -114,16 +114,19 @@ for name,school in [(b'MMESprayLance',22),(b'MMESprayLanceAttack',20)]:
     assert unpack_from('<II',data,offset+80)==(1,2)
 offset=data.index(b'DATA',data.index(b'MMELanceJet\0'))+6
 assert unpack_from('<HHfff',data,offset)==(0x200,8,0,1000,6400)
-assert unpack_from('<ff',data,offset+76)==(1,1)  # lifetime and relaunch interval
+assert unpack_from('<ff',data,offset+76)==(1.5,1)  # lifetime and relaunch interval
 assert unpack_from('<f',data,offset+52)[0]==0  # no impact force
 assert data.count(b'MMELance.nif\0') == 1
 burst = (root/'Meshes/MaMi/MMELance.nif').read_bytes()
-assert burst.count(rb'textures\effects\BloodStreams01.dds') == 2 and b'pStringyVomit' not in burst
+art = Path(__file__).with_name('blast')
+assert burst == (art/'MMELance.nif').read_bytes()
+assert all(name in burst for name in (b'MME Blast L', b'MME Blast R', rb'textures\MMEExtensions\MilkJetMist.dds'))
+texture = (root/'Textures/MMEExtensions/MilkJetMist.dds').read_bytes()
+assert texture == (art/'MilkJetMist.dds').read_bytes() and texture.startswith(b'DDS ')
+assert unpack_from('<II',texture,12)==(512,512) and len(texture)==1398228
 regular = (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').read_bytes()
 normalSpeed = pack('<ff',2000,1404)
-ratio = 6400/768*1.25
 assert regular.count(normalSpeed) == 2
-assert burst == regular.replace(normalSpeed,pack('<ff',2000*ratio,1404*ratio))
 assert records == {0x1000800+i: kind for i, kind in enumerate(
     [b'PROJ', b'MGEF', None, b'MGEF', b'SPEL', b'SPEL', b'FACT']) if kind}
 scripts = {'MMEPatronOptions','MMEMageAliases','MMESprayRoster','MMESprayLab','MMESprayAssist','MMEMaidRosterUI','MMEAlertsMCM','MMEAlertsController','MMEAlertsSkyrimNet','MMESpraySettings','MMEExtensionsNative','MMESprayWardrobe','MMESprayControl','MMESprayHit','MMEMilkLanceHit','MMESprayTests','MMENarrationDefaults','MMEChestCurseNarration','MMESprayNotices','MMESprayReserve'}
@@ -140,7 +143,7 @@ if release:
         calls = '\n'.join(line.split(';', 1)[0] for line in text.splitlines())
         assert not re.search(r'(?i)\bMagelight\s*\.\s*\w+\s*\(', calls), name
         assert b'mmemaidrosterui' not in (root/'Scripts'/(name+'.pex')).read_bytes().lower(), name
-    assert sorted(f.name for f in (root/'Textures').rglob('*.dds')) == ['FluidA.dds']
+    assert sorted(f.name for f in (root/'Textures').rglob('*.dds')) == ['FluidA.dds','MilkJetMist.dds']
     for item in root.rglob('*'):
         if item.is_file() and item.suffix.lower() in ('.psc', '.pex', '.esp', '.html', '.json', '.yaml', '.prompt'):
             raw = item.read_bytes()

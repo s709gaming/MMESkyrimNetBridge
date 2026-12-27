@@ -1,4 +1,5 @@
 #include "../include/MilkSpray.h"
+#include "../include/BlastPose.h"
 #include "../include/PlayerCasting.h"
 #include <SKSE/SKSE.h>
 #include <RE/C/CombatController.h>
@@ -384,7 +385,7 @@ namespace MME::Spray
             {
                 auto current = shot.get();
                 if (Match(current.get(),a) && current->Get3D()) return current;
-                if (nozzles && channel == playerLance) return {};  // Never steal a newer burst.
+                if (shot.native_handle() && (channel == playerLance || channel == npcLance)) return {};  // Never steal a newer burst.
                 const auto handles = Projectiles();
                 for (auto h : std::views::reverse(handles)) {
                     auto p = h.get();
@@ -394,6 +395,75 @@ namespace MME::Spray
                     }
                 }
                 return {};
+            }
+
+            // Blast keeps the engine release handle for hitscan. Only the two
+            // initially hidden mesh halves move, along the original shot rays.
+            float flightStart{ -1.f };
+            int visibleHands{ 3 };
+            void HideBlast()
+            {
+                for (auto* node : {left.get(),right.get()})
+                    if (node) node->SetAppCulled(true);
+            }
+
+            bool FlyBlast(RE::Actor* a, float now)
+            {
+                ++frames;
+                auto p = Shot(a);
+                auto* model = p ? p->Get3D() : nullptr;
+                if (!model) return !hits && now - start < .4f;
+                if (model != mesh.get()) {
+                    mesh.reset(model);
+                    left.reset(Find(model,"MME Blast L"));
+                    right.reset(Find(model,"MME Blast R"));
+                    if (!left || !right) {
+                        SKSE::log::warn("[Milk Blast] missing bolt nodes for {:08X}",a->GetFormID());
+                        return false;
+                    }
+                }
+                if (flightStart < 0.f) {
+                    if (!valid && !Locate(a)) {
+                        // Custom skeletons may only expose the engine's launch point.
+                        points.fill(p->GetPosition());
+                    }
+                    if (!nozzles && aimUntil <= 0.f) {
+                        aim = p->GetPosition() + model->world.rotate.GetVectorY() * 6400.f;
+                        aimUntil = start + 1.5f;
+                    }
+                    flightStart = now;
+                    if (trace && logging->load())
+                        SKSE::log::info("[Milk Blast] visual actor={:08X} mask={} speed=5000",a->GetFormID(),nozzles);
+                }
+                ++hits;
+                bool visible = false;
+                for (unsigned i = 0; i < 2; ++i) {
+                    auto* node = i ? right.get() : left.get();
+                    node->SetAppCulled(true);
+                    if (!(visibleHands & (1 << i))) continue;
+                    if (!node->parent || node->parent->world.scale < .001f) continue;
+                    const auto origin = points[i];
+                    if (nozzles && handAimUntil[i] <= 0.f) continue;
+                    auto forward = (nozzles ? handAim[i] : aim) - origin;
+                    const float range = forward.Unitize();
+                    const auto pose = BlastPose(now - flightStart,range);
+                    if (pose.scale <= 0.f) continue;
+                    const auto side = forward.UnitCross(std::abs(forward.z) < .999f ? Point(0,0,1) : Point(1,0,0));
+                    const auto up = side.Cross(forward);
+                    const RE::NiMatrix3 rotation(
+                        Point(side.x,forward.x,up.x),
+                        Point(side.y,forward.y,up.y),
+                        Point(side.z,forward.z,up.z));
+                    const auto& parent = node->parent->world;
+                    node->local.translate = parent.Invert() * (origin + forward * pose.tip);
+                    node->local.rotate = parent.rotate.Transpose() * rotation;
+                    node->local.scale = pose.scale / parent.scale;
+                    node->SetAppCulled(false);
+                    RE::NiUpdateData data{};
+                    node->Update(data);
+                    visible = true;
+                }
+                return visible;
             }
 
             void Align(RE::Actor* a, float now, FrameOrigins* shared = nullptr)
@@ -611,6 +681,8 @@ namespace MME::Spray
                 burst.shot = shot.handle;
                 burst.nozzles = release.dual && frame.arrivals.size() == 1 ? 3 : shot.hand;
                 const int mask = burst.nozzles & ~release.cancelled;
+                if (!mask) { playerBursts.pop_back(); continue; }
+                burst.visibleHands = mask;
                 if (mask & 1) ++counts[0];
                 if (mask & 2) ++counts[1];
                 if (s.trace && logging->load())
@@ -681,6 +753,10 @@ namespace MME::Spray
         void TrackBlast(RE::Actor* caster, RE::SpellItem* spell, RE::ProjectileHandle shot = {})
         {
             if (!caster || caster->IsDead() || !caster->Is3DLoaded()) return;
+            if (auto old = blasts.find(caster->GetFormID()); old != blasts.end()) {
+                if (!shot.native_handle() && old->second.shot.get()) return;
+                old->second.HideBlast();
+            }
             auto& burst = blasts.insert_or_assign(caster->GetFormID(), Stream{}).first->second;
             burst.actor = caster->GetHandle();
             burst.channel = spell;
@@ -918,11 +994,10 @@ namespace MME::Spray
                             FrameOrigins origins;
                             if (trackingPlayer) UpdateJets(player,now,&origins);
                             if (!releases.pending.empty()) FindReleases(player,now);
-                            std::erase_if(playerBursts,[player,now,&origins](Stream& s) {
-                                if (!player || player->IsDead() || !player->Is3DLoaded() ||
-                                    now - s.start >= 1.f || !s.shot.get()) return true;
-                                s.Align(player,now,&origins);
-                                return false;
+                            std::erase_if(playerBursts,[player,now](Stream& s) {
+                                if (player && player->Is3DLoaded() && now - s.start < 1.5f && s.FlyBlast(player,now)) return false;
+                                s.HideBlast();
+                                return true;
                             });
                             std::erase_if(streams,[now](auto& item) {
                                 auto& s = item.second;
@@ -949,11 +1024,8 @@ namespace MME::Spray
                                 auto& s = item.second;
                                 auto a = s.actor.get();
                                 const auto elapsed = now - s.start;
-                                if (a && !a->IsDead() && a->Is3DLoaded() && elapsed < 1.f &&
-                                    (!s.hits || s.shot.get())) {
-                                    s.Align(a.get(),now);
-                                    return false;
-                                }
+                                if (a && a->Is3DLoaded() && elapsed < 1.5f && s.FlyBlast(a.get(),now)) return false;
+                                s.HideBlast();
                                 if (s.trace && logging->load())
                                     SKSE::log::info("[Milk Blast] actor={:08X} paired frames={}/{} seconds={:.3f}",
                                         item.first,s.hits,s.frames,elapsed);
@@ -1018,6 +1090,8 @@ namespace MME::Spray
         flow.active = 0;
         listening = false;
         trackingPlayer = false;
+        for (auto& burst : playerBursts) burst.HideBlast();
+        for (auto& entry : blasts) entry.second.HideBlast();
         playerBursts.clear();
         blastHistory = {};
         releases.pending.clear();

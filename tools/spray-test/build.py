@@ -155,11 +155,14 @@ for i, percent in enumerate(range(50,201,25)):
 effects += effect(39,'Lance',0x1C10) + effect(41,'LanceAttack',0x1C10)
 lances = spell(40,'Milk Blast',[39]) + spell(42,'Milk Blast',[41])
 blast = model.with_name('MMELance.nif')
-# Keep the paired Spray strips. Scale their speed to Blast range, then add 25%.
-(out/'Meshes'/blast).write_bytes(twin_stream(source,reach=6400/768*1.25))
+art = Path(__file__).with_name('blast')
+shutil.copyfile(art/blast.name, out/'Meshes'/blast)
+texture = out/'Textures/MMEExtensions/MilkJetMist.dds'
+texture.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(art/texture.name, texture)
 proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(blast))
-# A single one-second stream. The controller resolves one hitscan at release.
-proj += sub('DATA',pack('<HHfff8Iff4IfffII',0x200,8,0,1000,6400,*([0]*8),.05,0,0,0,0,0,10,1,1,0,0))
+# Keep the release trigger alive for the visual flight. Native code moves the mesh only.
+proj += sub('DATA',pack('<HHfff8Iff4IfffII',0x200,8,0,1000,6400,*([0]*8),.05,0,0,0,0,0,10,1.5,1,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
 effects += effect(69,'Performance',0x1C10)
 show = spell(54,'Milk Show',[69])
