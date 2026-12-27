@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <deque>
+#include <tuple>
 
 namespace MME::Spray
 {
@@ -156,13 +157,84 @@ namespace MME::Spray
         std::array<std::uint32_t,32> recent{};
         unsigned cursor{};
 
+        bool Seen(std::uint32_t handle) const
+        {
+            for (auto previous : recent)
+                if (previous == handle) return true;
+            return false;
+        }
+
         bool Accept(std::uint32_t handle)
         {
-            if (!handle) return false;
-            for (auto previous : recent)
-                if (previous == handle) return false;
+            if (!handle || Seen(handle)) return false;
             recent[cursor++ % recent.size()] = handle;
             return true;
+        }
+    };
+
+    // Spell events have no projectile handle. Keep the aim of each release
+    // until its actual projectile appears, including a delayed opposite hand.
+    template<class Snapshot>
+    struct BlastQueue
+    {
+        struct Release
+        {
+            Snapshot capture{};
+            std::uint32_t at{};
+            int hands{}, cancelled{}, matched{}, remaining{1}, retries{5};
+            bool dual{}, partial{};
+        };
+        std::deque<Release> pending;
+
+        Snapshot* Start(std::uint32_t now, int hands, bool dual)
+        {
+            if (!pending.empty() && pending.back().at == now) {
+                auto& entry = pending.back();
+                entry.hands |= hands;
+                entry.dual |= dual;
+                ++entry.remaining;
+                return nullptr;
+            }
+            if (pending.size() == 8) pending.pop_front();
+            auto& entry = pending.emplace_back();
+            entry.at = now;
+            entry.hands = hands;
+            entry.dual = dual;
+            return &entry.capture;
+        }
+
+        Release* Claim(std::uint32_t now, int side, unsigned lifetime)
+        {
+            Release* best = nullptr;
+            std::tuple<bool,bool,unsigned> bestRank{};
+            for (auto& entry : pending) {
+                const auto age = now - entry.at;
+                if (age > 250) continue;
+                // A hand can clear its spell during release. Give an opposite
+                // event one frame to arrive before trusting the projectile alone.
+                const bool mismatch = entry.hands && !(entry.hands & side);
+                if (mismatch && entry.retries == 5) continue;
+                // Prefer an unclaimed press. When the game has not set a
+                // projectile age yet, break ties in release order.
+                const auto difference = !lifetime ? 0u : age > lifetime ? age - lifetime : lifetime - age;
+                const auto rank = std::tuple{mismatch,entry.partial || entry.matched >= entry.remaining,difference};
+                if (best && rank >= bestRank) continue;
+                best = &entry;
+                bestRank = rank;
+            }
+            if (best) ++best->matched;
+            return best;
+        }
+
+        void Finish(std::uint32_t now)
+        {
+            std::erase_if(pending,[now](Release& entry) {
+                entry.remaining -= entry.matched;
+                entry.partial |= entry.matched != 0;
+                entry.matched = 0;
+                return entry.remaining <= 0 || (entry.dual && entry.partial) ||
+                       now - entry.at > 250 || --entry.retries <= 0;
+            });
         }
     };
 }

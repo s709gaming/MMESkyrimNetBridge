@@ -34,5 +34,7 @@ namespace MME::Spray
     int Fear(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool);
     int FearTimed(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool, int);
     int Knock(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, int, int, int, bool);
+    bool StartReaction(RE::StaticFunctionTag*, RE::Actor*, int, std::vector<int>, bool, int);
+    bool ClaimPush(RE::StaticFunctionTag*, RE::Actor*, int);
     bool Origin(RE::Actor*, RE::NiPoint3&);
 }

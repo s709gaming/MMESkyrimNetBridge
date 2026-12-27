@@ -177,7 +177,10 @@ endfunction
 ; Add or remove milk. Read the amount again to see how much the limits allowed.
 function changeMilkCurrent(actor akActor, float Delta, bool enforceMaxValue) global
 	float MilkCur = getMilkCurrent(akActor)
-	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+	MilkQUEST MilkQ
+	if enforceMaxValue
+		MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+	endif
 
 	if enforceMaxValue && MilkQ.PiercingCheck(akActor) != 2
 		float MilkMax = getMilkMaximum(akActor)

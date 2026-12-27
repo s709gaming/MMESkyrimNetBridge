@@ -23,6 +23,17 @@ class Performance(unittest.TestCase):
             self.assertIn(check, reject)
         self.assertEqual(scan.count('result.push_back(player)'), 1)
 
+    def test_drawn_milk_magic_prevents_only_the_player_fullness_pose(self):
+        script = source('SkyrimNetVoiceControls').replace('Faction castingPose = ', 'castingPose = ').replace(' as Faction', '')
+        code = translate('FullnessPoseEnabled', 'candidate,crossing', script)
+        for player, drawn, installed, posed, crossing in product((False,True), (False,True), (False,True), (False,True), (1,2)):
+            actor = NS(IsWeaponDrawn=lambda: drawn, IsInFaction=lambda f: posed and f == 0x806)
+            game = NS(GetPlayer=lambda: actor if player else None, GetModByName=lambda name: 1 if installed else 255,
+                      GetFormFromFile=lambda ident,name: ident if installed else self.fail('Optional plugin lookup'))
+            env = dict(Game=game, JsonUtil=NS(GetIntValue=lambda *args: 1))
+            exec(code, env)
+            self.assertEqual(env['FullnessPoseEnabled'](actor,crossing), not (player and drawn and installed and posed))
+
     def test_orders_yield_only_the_current_npc_pose(self):
         code = translate('YieldFullnessPose', 'target', source('SkyrimNetVoiceControls'))
         for owner, expected in (('',False),('FullnessAnimation.PLAYER.1',False),('Patron',False),

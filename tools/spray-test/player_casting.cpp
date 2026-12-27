@@ -124,10 +124,94 @@ static void TestFlow()
     assert(expected == measured);
 }
 
+static void TestBlastReleases()
+{
+    using Queue = MME::Spray::BlastQueue<int>;
+    Queue shots;
+    // A second press happens before the first projectile reaches the manager.
+    *shots.Start(1000,1,false) = 500;
+    shots.Finish(1016);
+    *shots.Start(1032,1,false) = 600;
+    assert(shots.Claim(1048,1,48)->capture == 500);
+    shots.Finish(1048);
+    assert(shots.pending.size() == 1 && shots.Claim(1064,1,32)->capture == 600);
+    shots.Finish(1064);
+    assert(shots.pending.empty());
+
+    // Two same-hand projectiles can appear in reverse order, even within
+    // one manager scan. When projectile age is unavailable, use FIFO.
+    for (bool ageKnown : {false,true}) {
+        *shots.Start(2000,2,false) = 41;
+        *shots.Start(2030,2,false) = 42;
+        assert(shots.Claim(2040,2,ageKnown ? 10 : 0)->capture == (ageKnown ? 42 : 41));
+        assert(shots.Claim(2040,2,ageKnown ? 40 : 0)->capture == (ageKnown ? 41 : 42));
+        shots.Finish(2040);
+        assert(shots.pending.empty());
+    }
+
+    // Different hands have independent aim, cancellation and release order.
+    *shots.Start(3000,1,false) = 11;
+    *shots.Start(3030,2,false) = 12;
+    shots.pending.front().cancelled = 1;
+    const auto* right = shots.Claim(3050,2,0);
+    assert(right && right->capture == 12 && !right->cancelled);
+    const auto* left = shots.Claim(3050,1,0);
+    assert(left && left->capture == 11 && left->cancelled == 1);
+    shots.Finish(3050);
+    assert(shots.pending.empty());
+
+    // A cleared spell can leave only the wrong hand in the event.
+    *shots.Start(3500,1,false) = 91;
+    assert(!shots.Claim(3510,2,10));
+    shots.Finish(3510);
+    assert(shots.Claim(3520,2,20)->capture == 91);
+    shots.Finish(3520);
+    assert(shots.pending.empty());
+
+    // Same-tick callbacks share their aim. Either hand can arrive one frame late.
+    *shots.Start(4000,1,false) = 13;
+    assert(!shots.Start(4000,2,false));
+    assert(shots.Claim(4016,2,0)->capture == 13);
+    shots.Finish(4016);
+    assert(shots.Claim(4032,1,0)->capture == 13);
+    shots.Finish(4032);
+    assert(shots.pending.empty());
+    *shots.Start(5000,3,true) = 14;
+    assert(!shots.Start(5000,3,true));
+    assert(shots.Claim(5016,2,16)->dual);
+    shots.Finish(5016);
+    assert(shots.pending.empty());
+
+    // Duplicate events with only one projectile must not steal the next shot.
+    *shots.Start(6000,2,false) = 15;
+    shots.Start(6000,2,false);
+    assert(shots.Claim(6016,2,16)->capture == 15);
+    shots.Finish(6016);
+    *shots.Start(6032,2,false) = 16;
+    assert(shots.Claim(6048,2,0)->capture == 16);
+    shots.Finish(6048);
+    for (int i = 0; i < 3; ++i) shots.Finish(6064);
+    assert(shots.pending.empty());
+
+    *shots.Start(7000,3,false) = 99;
+    assert(!shots.Claim(7251,1,0));
+    shots.Finish(7251);
+    assert(shots.pending.empty());
+    *shots.Start(std::numeric_limits<std::uint32_t>::max()-10,0,false) = 77;
+    assert(shots.Claim(7,1,18)->capture == 77);
+    shots.Finish(7);
+    assert(shots.pending.empty());
+    for (unsigned i = 0; i < 100; ++i) shots.Start(i,3,false);
+    assert(shots.pending.size() == 8);
+    shots.pending.clear();
+    assert(!shots.Claim(105,1,16));
+}
+
 int main()
 {
     using namespace MME::Spray;
     TestFlow();
+    TestBlastReleases();
     HandMeter meter;
     const auto check = [&](std::uint32_t now, float left, float right) {
         const auto due = meter.Take(now);

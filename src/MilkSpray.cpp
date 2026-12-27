@@ -86,6 +86,9 @@ namespace MME::Spray
         };
         std::unordered_map<unsigned,KnockRoll> knockRolls;
         float lastSlipAt{-1.f};
+        std::atomic_bool reacting{};
+        void TickReactions(float now);
+        void ClearReactions();
         // Guarded by gate. Keep confirmation times so a slider change applies
         // to the next shot, regardless of which caster made the last one.
         constexpr int maxBlastCooldown = 300;
@@ -310,6 +313,12 @@ namespace MME::Spray
             }
         }
 
+        struct FrameOrigins
+        {
+            Pair points{};
+            bool ready{};
+        };
+
         struct Stream
         {
             RE::ActorHandle actor;
@@ -387,10 +396,17 @@ namespace MME::Spray
                 return {};
             }
 
-            void Align(RE::Actor* a, float now)
+            void Align(RE::Actor* a, float now, FrameOrigins* shared = nullptr)
             {
                 ++frames;
-                valid = Locate(a);
+                // The player's body and pose are identical for all shots in this update.
+                if (shared && shared->ready) {
+                    points = shared->points;
+                    valid = true;
+                } else {
+                    valid = Locate(a);
+                    if (valid && shared) *shared = {points,true};
+                }
                 if (!valid) return;
                 if (now < searchAt) return;
                 auto p = Shot(a);
@@ -410,7 +426,7 @@ namespace MME::Spray
                 const bool log = trace && logging->load() && now >= sample;
                 if (log) {
                     sample = now + (hits ? 2.5f : .5f);
-                    auto* head = Find(root.get(),"NPC Head [Head]");
+                    auto* head = Find(shared ? a->Get3D(false) : root.get(),"NPC Head [Head]");
                     SKSE::log::info("[Spray] {:08X} t={:.2f} shot={:08X} src={} model={} nodes={}/{} z={:.1f}/{:.1f} head={:.1f} span={:.1f}",
                         a->GetFormID(),now-start,p?p->GetFormID():0,p?static_cast<int>(p->GetProjectileRuntimeData().castingSource):-1,
                         model?model->name.c_str():"-",l!=nullptr,r!=nullptr,points[0].z,points[1].z,head?head->world.translate.z:0.f,points[0].GetDistance(points[1]));
@@ -508,7 +524,7 @@ namespace MME::Spray
             }
         }
 
-        void UpdateJets(RE::Actor* player, float now)
+        void UpdateJets(RE::Actor* player, float now, FrameOrigins* shared = nullptr)
         {
             const auto cast = player && !player->IsDead() ? PlayerCast(player,channels[0]) : CastingHands{};
             trackingPlayer = cast.mask != 0;
@@ -524,7 +540,7 @@ namespace MME::Spray
                     jet.trace = logging->load();
                     jet.nozzles = mask;
                 }
-                if (mask) jet.Align(player,now);
+                if (mask) jet.Align(player,now,shared);
             }
             CaptureFrame(player,cast.mask);
         }
@@ -561,68 +577,40 @@ namespace MME::Spray
         {
             Stream snapshot;
             std::array<RE::ActorHandle,2> targets{};
-            int cancelled{};
-            int retries{};
-        } releaseFrame;
-
-        void FindReleases(RE::Actor*, float);
+            struct Projectile { RE::ProjectileHandle handle; int hand; };
+            std::vector<Projectile> arrivals;
+        };
+        BlastQueue<ReleaseFrame> releases;
 
         // Save both rays once. A projectile can take another frame to enter
         // the manager, by which time the player may already have turned.
-        void BeginRelease(RE::Actor* player, bool dual)
+        void BeginRelease(RE::Actor* player, CastingHands hands, std::uint32_t at)
         {
             if (!player || player->IsDead() || !player->Is3DLoaded()) return;
-            const auto now = Now();
-            if (releaseFrame.retries) {
-                if (releaseFrame.snapshot.start == now) {
-                    if (dual) releaseFrame.snapshot.nozzles = 3;
-                    return;
-                }
-                FindReleases(player,now);
-            }
-            releaseFrame = {};
-            auto& s = releaseFrame.snapshot;
+            auto* frame = releases.Start(at,hands.mask,hands.merged);
+            if (!frame) return;
+            auto& s = frame->snapshot;
             s.actor = player->GetHandle();
             s.channel = playerLance;
-            s.start = now;
+            s.start = Now();
             s.trace = logging->load();
             s.valid = s.Locate(player);
-            s.nozzles = dual ? 3 : 0;
+            Crosshair view;
             for (int i = 0; i < 2; ++i)
-                releaseFrame.targets[i] = ResolveHit(player,nullptr,6400.f,s.trace,1 << i,&s);
-            releaseFrame.retries = 5;
+                frame->targets[i] = ResolveHit(player,nullptr,6400.f,s.trace,1 << i,&s,&view);
             busy = true;
         }
 
-        void FindReleases(RE::Actor* player, float now)
+        int PublishRelease(RE::Actor* player, float now, BlastQueue<ReleaseFrame>::Release& release)
         {
-            auto& s = releaseFrame.snapshot;
-            auto& retries = releaseFrame.retries;
-            if (!player || player->IsDead() || !player->Is3DLoaded() || now - s.start > .25f) {
-                releaseFrame = {};
-                return;
-            }
-            const auto firstNew = playerBursts.size();
-            for (auto h : Projectiles()) {
-                auto shot = h.get();
-                if (!s.Match(shot.get(),player)) continue;
-                const auto& data = shot->GetProjectileRuntimeData();
-                const int mask = Side(data.castingSource);
-                if (!mask || data.livingTime > .4f || !blastHistory.Accept(h.native_handle())) continue;
-                auto& burst = playerBursts.emplace_back(s);
-                burst.shot = h;
-                burst.nozzles = mask;
-            }
-            if (firstNew == playerBursts.size()) {
-                if (!--retries) releaseFrame = {};
-                return;
-            }
-            // Some dual casts already have a projectile per hand. Expand only a merged one.
-            if (s.nozzles == 3 && playerBursts.size() == firstNew + 1) playerBursts.back().nozzles = 3;
+            auto& frame = release.capture;
+            const auto& s = frame.snapshot;
             std::array<int,2> counts{};
-            for (auto index = firstNew; index < playerBursts.size(); ++index) {
-                const auto& burst = playerBursts[index];
-                const int mask = burst.nozzles & ~releaseFrame.cancelled;
+            for (const auto& shot : frame.arrivals) {
+                auto& burst = playerBursts.emplace_back(s);
+                burst.shot = shot.handle;
+                burst.nozzles = release.dual && frame.arrivals.size() == 1 ? 3 : shot.hand;
+                const int mask = burst.nozzles & ~release.cancelled;
                 if (mask & 1) ++counts[0];
                 if (mask & 2) ++counts[1];
                 if (s.trace && logging->load())
@@ -639,7 +627,7 @@ namespace MME::Spray
                         --counts[i];
                         const int ticket = NewProbe(now,player);
                         if (!ticket) continue;
-                        probes[ticket] = {releaseFrame.targets[i],now,true,1 << i,0};
+                        probes[ticket] = {frame.targets[i],now,true,1 << i,0};
                         if (first) probes[first].partner = ticket;
                         first = ticket;
                         blastTickets.push_back(ticket);
@@ -647,7 +635,34 @@ namespace MME::Spray
                     }
                 }
             }
-            releaseFrame = {};
+            frame.arrivals.clear();
+            return available;
+        }
+
+        void FindReleases(RE::Actor* player, float now)
+        {
+            if (!player || player->IsDead() || !player->Is3DLoaded()) {
+                releases.pending.clear();
+                return;
+            }
+            const auto tick = PlayingTime();
+            const auto& sample = releases.pending.front().capture.snapshot;
+            for (auto h : Projectiles()) {
+                auto shot = h.get();
+                if (!sample.Match(shot.get(),player) || blastHistory.Seen(h.native_handle())) continue;
+                const auto& data = shot->GetProjectileRuntimeData();
+                const int side = Side(data.castingSource);
+                if (!side || !(data.livingTime >= 0.f && data.livingTime <= .4f)) continue;
+                const auto lifetime = static_cast<unsigned>(data.livingTime * 1000.f);
+                if (auto* release = releases.Claim(tick,side,lifetime)) {
+                    blastHistory.Accept(h.native_handle());
+                    release->capture.arrivals.push_back({h,side});
+                }
+            }
+            int available = 0;
+            for (auto& item : releases.pending)
+                if (item.matched) available |= PublishRelease(player,now,item);
+            releases.Finish(tick);
             if (available) {
                 if (auto* source = SKSE::GetModCallbackEventSource()) {
                     SKSE::ModCallbackEvent event{RE::BSFixedString("MMESpray_PlayerBurst"),{},static_cast<float>(available),player};
@@ -875,9 +890,9 @@ namespace MME::Spray
                         auto* caster = e->object->As<RE::Actor>();
                         if (caster && caster->IsPlayerRef() && spell == playerLance) {
                             // The engine can clear its dual-cast flag before the queued task runs.
-                            const bool dual = PlayerCast(caster,spell,true).merged;
-                            SKSE::GetTaskInterface()->AddTask([generation=epoch.load(),dual] {
-                                if (generation == epoch) BeginRelease(RE::PlayerCharacter::GetSingleton(),dual);
+                            const auto hands = PlayerCast(caster,spell,true);
+                            SKSE::GetTaskInterface()->AddTask([generation=epoch.load(),hands,at=PlayingTime()] {
+                                if (generation == epoch) BeginRelease(RE::PlayerCharacter::GetSingleton(),hands,at);
                             });
                             break;
                         }
@@ -895,17 +910,18 @@ namespace MME::Spray
         {
             RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const*, RE::BSTEventSource<RE::InputEvent*>*) override
             {
-                if (busy && !queued.exchange(true)) {
+                if ((busy || reacting) && !queued.exchange(true)) {
                     SKSE::GetTaskInterface()->AddTask([generation = epoch.load()] {
                         if (epoch == generation && !RE::UI::GetSingleton()->GameIsPaused()) {
                             const float now = Now();
                             auto* player = RE::PlayerCharacter::GetSingleton();
-                            if (trackingPlayer) UpdateJets(player,now);
-                            if (releaseFrame.retries) FindReleases(player,now);
-                            std::erase_if(playerBursts,[player,now](Stream& s) {
+                            FrameOrigins origins;
+                            if (trackingPlayer) UpdateJets(player,now,&origins);
+                            if (!releases.pending.empty()) FindReleases(player,now);
+                            std::erase_if(playerBursts,[player,now,&origins](Stream& s) {
                                 if (!player || player->IsDead() || !player->Is3DLoaded() ||
                                     now - s.start >= 1.f || !s.shot.get()) return true;
-                                s.Align(player,now);
+                                s.Align(player,now,&origins);
                                 return false;
                             });
                             std::erase_if(streams,[now](auto& item) {
@@ -915,6 +931,7 @@ namespace MME::Spray
                                 s.Align(a.get(),now);
                                 return false;
                             });
+                            if (reacting) TickReactions(now);
                             std::erase_if(checks,[now](auto& check) {
                                 auto target = check.victim.get();
                                 if (!target) return true;
@@ -942,7 +959,7 @@ namespace MME::Spray
                                         item.first,s.hits,s.frames,elapsed);
                                 return true;
                             });
-                            busy = trackingPlayer || releaseFrame.retries || !playerBursts.empty() ||
+                            busy = trackingPlayer || !releases.pending.empty() || !playerBursts.empty() ||
                                 !streams.empty() || !checks.empty() || !guards.empty() || !blasts.empty();
                         }
                         queued = false;
@@ -1003,7 +1020,7 @@ namespace MME::Spray
         trackingPlayer = false;
         playerBursts.clear();
         blastHistory = {};
-        releaseFrame = {};
+        releases.pending.clear();
         streams.clear();
         checks.clear();
         for (auto& entry : guards) ReleaseOrders(entry.second);
@@ -1019,6 +1036,7 @@ namespace MME::Spray
         ready.clear();
         fearRolls.clear();
         lastFearAt = -1.f;
+        ClearReactions();
         knockRolls.clear();
         lastSlipAt = -1.f;
         lastBlastAt.clear();
@@ -1591,7 +1609,7 @@ namespace MME::Spray
                     frames.rejected = flow.serial;
                 }
             } else {
-                releaseFrame.cancelled |= mask;
+                for (auto& item : releases.pending) item.cancelled |= mask;
                 const auto now = Now();
                 std::scoped_lock lock(aimGate);
                 PruneTickets(now,mask);
@@ -1732,6 +1750,196 @@ namespace MME::Spray
         return -1;
     }
 
+    namespace
+    {
+        // A player can release another spell before the previous push lands.
+        // Use a ticket per hit instead of replacing the caster's pending result.
+        struct PlayerReaction : KnockRoll
+        {
+            float queuedAt{};
+            int fearDelay{}, knockDelay{};
+            bool fear{}, knock{}, trace{};
+        };
+        constexpr std::size_t maxReactions = 16;
+        std::vector<PlayerReaction> reactions;
+
+        void ClearReactions()
+        {
+            reactions.clear();
+            reacting = false;
+        }
+
+        bool CanPush(RE::Actor* target)
+        {
+            return !target->IsOnMount() && !target->IsInRagdollState() &&
+                target->AsActorState()->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal &&
+                target->AsActorState()->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal;
+        }
+
+        bool Fell(RE::Actor* target)
+        {
+            using State = RE::KNOCK_STATE_ENUM;
+            const auto state = target->AsActorState()->GetKnockState();
+            return state == State::kOut || state == State::kOutLeadIn || state == State::kExplode ||
+                state == State::kExplodeLeadIn || state == State::kDown || target->IsInRagdollState();
+        }
+
+        // Hold the victim across casters until a push is visible or expires.
+        bool PushAvailable(const KnockRoll& roll, float now, int cooldown)
+        {
+            if (KnockWait(roll.kind,roll.victim.native_handle(),now,cooldown) > 0.f) return false;
+            const auto reserved = [&](const KnockRoll& pending) {
+                return (pending.stage == KnockStage::Ready || pending.stage == KnockStage::Pushed) &&
+                    pending.expires > now && (pending.victim == roll.victim ||
+                    (roll.kind == 8 && cooldown && pending.kind == 8));
+            };
+            for (const auto& entry : knockRolls) if (reserved(entry.second)) return false;
+            return !std::ranges::any_of(reactions,reserved);
+        }
+
+        void ConfirmKnock(const KnockRoll& roll, float now)
+        {
+            if (roll.kind == 8) {
+                lastSlipAt = now;
+                return;
+            }
+            if (now >= nextBlastPrune) {
+                std::erase_if(lastBlastAt,[now](const auto& item) { return now - item.second >= maxBlastCooldown; });
+                nextBlastPrune = now + maxBlastCooldown;
+            }
+            lastBlastAt[roll.victim.native_handle()] = now;
+        }
+
+        bool FearReady(float now, int cooldown)
+        {
+            return !cooldown || lastFearAt < 0.f || now < lastFearAt || now - lastFearAt >= cooldown;
+        }
+
+        bool TryPlayerFear(const PlayerReaction& r, RE::Actor* player, RE::Actor* target, float now)
+        {
+            if (!r.fear) return false;
+            {
+                std::scoped_lock lock(gate);
+                if (!FearReady(now,r.fearDelay)) return false;
+            }
+            if (!ApplyFear(player,target)) return false;
+            std::scoped_lock lock(gate);
+            lastFearAt = now;
+            return true;
+        }
+
+        // Spray tries fear before a slip. Blast tries pressure first and can
+        // still cause fear if the push was blocked or never produced a fall.
+        int ResolveReaction(const PlayerReaction& r, RE::Actor* target, float now)
+        {
+            if (!target || target->IsDead() || !target->Is3DLoaded()) return 0;
+            if (r.stage == KnockStage::Pushed && now < r.expires && Fell(target)) {
+                std::scoped_lock lock(gate);
+                ConfirmKnock(r,now);
+                return r.kind;
+            }
+            if (r.stage != KnockStage::Checking && now < r.expires) return -1;
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (ReactionBlock(player,target)) return 0;
+            if (r.stage == KnockStage::Checking) {
+                if (r.kind != 9 && TryPlayerFear(r,player,target,now)) return 7;
+                if (r.knock && CanPush(target)) {
+                    std::scoped_lock lock(gate);
+                    if (PushAvailable(r,now,r.knockDelay)) return 2;
+                }
+            }
+            return r.kind == 9 && TryPlayerFear(r,player,target,now) ? 7 : 0;
+        }
+
+        void TickReactions(float now)
+        {
+            // Neither engine effects nor event delivery may run under gate.
+            std::array<PlayerReaction,maxReactions> snapshot;
+            std::size_t count{};
+            {
+                std::scoped_lock lock(gate);
+                for (const auto& r : reactions)
+                    if (r.stage != KnockStage::Ready || now >= r.expires) snapshot[count++] = r;
+            }
+            for (std::size_t i = 0; i < count; ++i) {
+                const auto& r = snapshot[i];
+                const auto target = r.victim.get();
+                const int result = ResolveReaction(r,target.get(),now);
+                if (result < 0) continue;
+                {
+                    std::scoped_lock lock(gate);
+                    const auto it = std::ranges::find(reactions,r.serial,&KnockRoll::serial);
+                    if (it == reactions.end() || it->stage != r.stage) continue;
+                    if (result == 2) {
+                        it->stage = KnockStage::Ready;
+                        it->expires = now + .8f;
+                    } else {
+                        reactions.erase(it);
+                        reacting = !reactions.empty();
+                    }
+                }
+                if (r.trace && logging->load()) SKSE::log::info("[Spray] reaction ticket={} target={:08X} kind={} result={} ms={:.1f}",
+                    r.serial,target ? target->GetFormID() : 0,r.kind,result,(now-r.queuedAt)*1000.f);
+                if (auto* source = SKSE::GetModCallbackEventSource()) {
+                    SKSE::ModCallbackEvent event{RE::BSFixedString("MMESpray_Reaction"),
+                        RE::BSFixedString(std::to_string(result).c_str()),static_cast<float>(r.serial),target.get()};
+                    source->SendEvent(&event);
+                }
+            }
+        }
+    }
+
+    bool StartReaction(RE::StaticFunctionTag*, RE::Actor* target, int kind, std::vector<int> settings, bool trace, int ticket)
+    {
+        // The callback transports its ticket as an exactly representable float.
+        if (!target || target->IsPlayerRef() || ticket <= 0 || ticket >= (1<<24) || kind < 7 || kind > 9 ||
+            settings.size() < 70 || !bosses || bosses->forms.empty() || !SKSE::GetModCallbackEventSource()) return false;
+        const auto generation = epoch.load();
+        const auto victim = target->GetHandle();
+        if (!victim) return false;
+        const int fearDelay = settings[61], knockDelay = settings[kind == 8 ? 68 : 69];
+        std::scoped_lock lock(gate);
+        if (generation != epoch || reactions.size() >= maxReactions ||
+            std::ranges::find(reactions,ticket,&KnockRoll::serial) != reactions.end()) return false;
+        const auto roll = [](int chance) {
+            static std::mt19937 rng(std::random_device{}());
+            return chance == 100 || (chance > 0 && chance < 100 && std::uniform_int_distribution<int>(1,100)(rng) <= chance);
+        };
+        const float now = Now();
+        const bool fear = fearSpell && fearDelay >= 0 && fearDelay <= 600 && !(fearDelay%10) &&
+            FearReady(now,fearDelay) && roll(settings[59]);
+        const bool knock = kind != 7 && knockDelay >= 0 && KnockWait(kind,victim.native_handle(),now,knockDelay) <= 0.f &&
+            ((kind == 8 && knockDelay <= 600 && !(knockDelay%10) && roll(settings[67])) ||
+             (kind == 9 && settings[64] && settings[66] >= 25 && settings[66] <= 300 &&
+              knockDelay <= maxBlastCooldown && !(knockDelay%5)));
+        if (!fear && !knock) return false;
+        reactions.push_back({{ticket,kind,victim,KnockStage::Checking,0.f},now,fearDelay,knockDelay,
+            fear,knock,trace && logging && logging->load()});
+        reacting = true;
+        return true;
+    }
+
+    bool ClaimPush(RE::StaticFunctionTag*, RE::Actor* target, int ticket)
+    {
+        if (!target) return false;
+        const auto victim = target->GetHandle();
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        const bool valid = player && !player->IsDead() && !target->IsDead() &&
+            target->Is3DLoaded() && target->IsHostileToActor(player) && CanPush(target);
+        std::scoped_lock lock(gate);
+        const auto it = std::ranges::find(reactions,ticket,&KnockRoll::serial);
+        if (it == reactions.end() || it->victim != victim || it->stage != KnockStage::Ready) return false;
+        const auto now = Now();
+        if (now >= it->expires) return false;
+        if (!valid) {
+            it->expires = now;
+            return false;
+        }
+        it->stage = KnockStage::Pushed;
+        it->expires = now + .8f;
+        return true;
+    }
+
     // A single cast can ask once, push once and consume its confirmation once.
     // The game's PushActorAway runs in Papyrus. Only the winning roll needs a
     // main-thread eligibility check, and only an observed fall spends the timer.
@@ -1772,20 +1980,9 @@ namespace MME::Spray
                     roll.expires = now + .8f;
                     return 2;
                 }
-                using KnockState = RE::KNOCK_STATE_ENUM;
-                if (state != KnockState::kOut && state != KnockState::kOutLeadIn &&
-                    state != KnockState::kExplode && state != KnockState::kExplodeLeadIn &&
-                    state != KnockState::kDown && !target->IsInRagdollState()) return -1;
+                if (!Fell(target)) return -1;
                 roll.stage = KnockStage::Done;
-                if (slip) {
-                    lastSlipAt = now;
-                } else {
-                    if (now >= nextBlastPrune) {
-                        std::erase_if(lastBlastAt,[now](const auto& item) { return now - item.second >= maxBlastCooldown; });
-                        nextBlastPrune = now + maxBlastCooldown;
-                    }
-                    lastBlastAt[victim.native_handle()] = now;
-                }
+                ConfirmKnock(roll,now);
                 if (trace) SKSE::log::info("[Spray] knock confirmed kind={} target={:08X} cast={} state={}",
                     kind,target->GetFormID(),serial,static_cast<int>(state));
                 return 1;
@@ -1806,28 +2003,13 @@ namespace MME::Spray
             if (generation != epoch) return;
             const auto a = source.get(), b = victim.get();
             const auto* block = ReactionBlock(a.get(),b.get());
-            const bool eligible = !block && !b->IsOnMount() && !b->IsInRagdollState() &&
-                b->AsActorState()->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal &&
-                b->AsActorState()->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal;
+            const bool eligible = !block && CanPush(b.get());
             std::scoped_lock lock(gate);
             const auto it = knockRolls.find(key);
             if (generation != epoch || it == knockRolls.end() || it->second.serial != serial ||
                 it->second.stage != KnockStage::Checking) return;
             const auto now = Now();
-            const bool timedSlip = kind == 8 && cooldown > 0;
-            // Another caster may have confirmed a push since this task queued.
-            bool allow = eligible && now < it->second.expires &&
-                KnockWait(kind,victim.native_handle(),now,cooldown) <= 0.f;
-            if (allow) {
-                // Hold the victim until the first push is visible, including across casters.
-                for (const auto& [id, pending] : knockRolls) {
-                    if ((pending.stage == KnockStage::Ready || pending.stage == KnockStage::Pushed) &&
-                        pending.expires > now && (pending.victim == victim || (timedSlip && pending.kind == 8))) {
-                        allow = false;
-                        break;
-                    }
-                }
-            }
+            const bool allow = eligible && now < it->second.expires && PushAvailable(it->second,now,cooldown);
             it->second.stage = allow ? KnockStage::Ready : KnockStage::Done;
             if (trace) SKSE::log::info("[Spray] knock kind={} caster={:08X} target={:08X} cast={} eligible={} allow={} strength={} block={}",
                 kind,a ? a->GetFormID() : 0,b ? b->GetFormID() : 0,serial,eligible,allow,strength,block ? block : "none");

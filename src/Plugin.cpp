@@ -287,6 +287,46 @@ namespace
     }
 
     std::atomic_bool gMasterTraceEnabled{false};
+
+    // One synchronized VM call per paid player hit. Measure the change before
+    // regeneration or a different caster can claim it on the next frame.
+    std::vector<float> PlayerMilkHit(RE::StaticFunctionTag*, RE::Actor* target,
+        float harm, float aid, float units, int session, bool blast, bool trace)
+    {
+        std::vector<float> result(4);
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (session != GetMovementSlapSession(nullptr) || !player || player->IsDead() ||
+            !target || player == target || target->IsDead() || target->IsChild() ||
+            target->IsDisabled() || !target->Is3DLoaded() || !(units > 0.f)) return result;
+
+        const bool log = trace && gMasterTraceEnabled.load();
+        using Clock = std::chrono::steady_clock;
+        const auto start = log ? Clock::now() : Clock::time_point{};
+        const bool enemy = target->IsHostileToActor(player) || player->IsHostileToActor(target);
+        const float amount = units * (enemy ? harm : aid);
+        if (!std::isfinite(amount) || amount < 0.f || (enemy && amount == 0.f)) return result;
+
+        auto* values = target->AsActorValueOwner();
+        if (!values) return result;
+        constexpr auto health = RE::ActorValue::kHealth;
+        const float before = values->GetActorValue(health);
+        if (enemy && before <= 0.f) return result;
+        result[0] = enemy ? 3.f : (player->IsInCombat() || target->IsInCombat() ? 2.f : 1.f);
+        if (enemy) {
+            // Same source and difficulty adjustment as PO3 DamageActorHealth.
+            target->DoDamage(amount, player, false);
+        } else if (amount > 0.f) {
+            values->RestoreActorValue(health, amount);
+        }
+        result[1] = before;
+        result[2] = values->GetActorValue(health);
+        result[3] = amount;
+        if (log)
+            SKSE::log::info("[Milk Magic] hit spell={} target={:08X} role={} hp={:.3f}/{:.3f} amount={:.3f} applyMs={:.3f}",
+                blast ? "Blast" : "Spray", target->GetFormID(), static_cast<int>(result[0]), before, result[2], amount,
+                std::chrono::duration<double,std::milli>(Clock::now() - start).count());
+        return result;
+    }
     MME::ArmorEventGate gArmorEvents;
     MME::CreatureArmorKeywords<RE::BGSKeyword> gCreatureArmor;
     std::atomic_uint32_t gSkippedSkins{0};
@@ -1710,6 +1750,9 @@ namespace
         vm->RegisterFunction("MilkHitReady", "MMEExtensionsNative", MME::Spray::HitReady);
         vm->RegisterFunction("TakeMilkHit", "MMEExtensionsNative", MME::Spray::TakeHit);
         vm->RegisterFunction("SprayHands", "MMEExtensionsNative", MME::Spray::Hands);
+        vm->RegisterFunction("PlayerMilkHit", "MMEExtensionsNative", PlayerMilkHit);
+        vm->RegisterFunction("StartMilkReaction", "MMEExtensionsNative", MME::Spray::StartReaction);
+        vm->RegisterFunction("ClaimMilkPush", "MMEExtensionsNative", MME::Spray::ClaimPush);
         vm->RegisterFunction("SprayImpact", "MMEExtensionsNative", MME::Spray::Impact);
         vm->RegisterFunction("SprayFear", "MMEExtensionsNative", MME::Spray::Fear);
         vm->RegisterFunction("SprayFearTimed", "MMEExtensionsNative", MME::Spray::FearTimed);

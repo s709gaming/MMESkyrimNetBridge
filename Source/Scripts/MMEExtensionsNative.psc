@@ -239,6 +239,10 @@ Function ListenSprayFrames(Bool enable) Global Native
 Int[] Function NextSprayFrame() Global Native
 Actor Function TakeSprayHit(Int ticket, Float reach) Global Native
 Function CancelSprayFrame(Int serial) Global Native
+; Paid player hit. Result is role (0 invalid, 1 friendly, 2 friendly in combat, 3 hostile), HP before, HP after and amount.
+Float[] Function PlayerMilkHit(Actor target, Float harm, Float aid, Float units, Int session, Bool blast, Bool trace) Global Native
+Bool Function StartMilkReaction(Actor target, Int kind, Int[] settings, Bool trace, Int ticket) Global Native
+Bool Function ClaimMilkPush(Actor target, Int ticket) Global Native
 ; Left = 1, right = 2. Use MilkHitReady and TakeMilkHit for the result.
 Int Function ProbeSprayHand(Int hand, Float reach, Bool trace) Global Native
 Function StopMilkHand(Spell item, Int mask = 3) Global Native
