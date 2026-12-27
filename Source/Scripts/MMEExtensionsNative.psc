@@ -232,6 +232,13 @@ Function WatchMilkCombat(Actor caster, Bool enabled, Bool trace) Global Native
 Float Function TakeSpraySeconds() Global Native
 ; Player only. Read and clear left and right Spray time, including the last partial tick.
 Float[] Function TakeSprayHands() Global Native
+; Register for MMESpray_PlayerFlow before enabling. Drain until the serial is zero.
+Function ListenSprayFrames(Bool enable) Global Native
+; Serial, left ms, right ms, current hands, left hit, right hit, age ms.
+; A zero hand mask ends the cast. The next read discards any unused hit tickets.
+Int[] Function NextSprayFrame() Global Native
+Actor Function TakeSprayHit(Int ticket, Float reach) Global Native
+Function CancelSprayFrame(Int serial) Global Native
 ; Left = 1, right = 2. Use MilkHitReady and TakeMilkHit for the result.
 Int Function ProbeSprayHand(Int hand, Float reach, Bool trace) Global Native
 Function StopMilkHand(Spell item, Int mask = 3) Global Native

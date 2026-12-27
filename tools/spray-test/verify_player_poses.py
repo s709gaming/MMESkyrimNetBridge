@@ -2,7 +2,7 @@
 import json
 from math import degrees
 from arm_tracks import heading, rotation, track_blocks
-from squeeze import PLAYER_ARMS, aimed, player_clips
+from squeeze import FP_JOINTS, PLAYER_ARMS, aimed, first_person_clips, first_person_sources, player_clips
 from vanilla_clips import vanilla_clips
 
 
@@ -16,10 +16,11 @@ def torso_heading(raw, keys, index):
     return degrees(heading(x, y, z, w))
 
 
-def check_motion(name, raw, source, pose):
+def check_motion(name, raw, source, pose, *, first_person=False):
     keys = {}
     blocks = list(track_blocks(raw, keys))
-    if name.startswith(('mlh', 'mrh')) and aimed(name):
+    check_aim = not first_person and aimed(name)
+    if name.startswith(('mlh', 'mrh')) and check_aim:
         for index in (0, -1):
             assert abs(torso_heading(raw, keys, index)) < 12, name
     if source:
@@ -28,7 +29,7 @@ def check_motion(name, raw, source, pose):
         old_keys = {}
         for block in track_blocks(source, old_keys):
             original.append(block)
-            if aimed(name):
+            if check_aim:
                 # Only Z may change on the torso and head, in either block.
                 for joint in (24, 25, 26, 35, 36):
                     delta = blocks[len(original)-1][0][joint][1] - block[0][joint][1]
@@ -94,4 +95,49 @@ def verify_player_poses(folder, arms, native, game):
                 alias = sub/'XPMSE'/('xpe0_' + name)
                 assert alias.read_bytes() == raw
                 paths.add(alias)
+    return paths
+
+
+def verify_first_person(folder, game):
+    from arm_tracks import arm_pose
+
+    if game:
+        sources, lowered = first_person_sources(game)
+    else:
+        sources = {}
+        lowered = arm_pose((folder/'PlayerBoth/mlh_idle.hkx').read_bytes())
+    assert FP_JOINTS['Left'] == (27, 28, 29, 38) and FP_JOINTS['Right'] == (30, 31, 32, 39)
+    assert FP_JOINTS['Both'] == FP_JOINTS['Left'] + FP_JOINTS['Right']
+    paths = set()
+    for hand, joints in FP_JOINTS.items():
+        pose = {i: lowered[i] for i in joints}
+        groups = first_person_clips(hand)
+        assert {'mlh_idle.hkx', 'mrh_idle.hkx', 'mlhmrh_aimedconcentrationloop.hkx',
+                'sneak1hm_idle.hkx', 'mt_jump.hkx', 'mt_jumpland.hkx'} <= groups['Player']
+        if hand == 'Both':
+            assert {'dmagaimconloop.hkx', 'dmagaimrelease.hkx'} <= groups['Player']
+        for side in ('Left', 'Right'):
+            prefix = 'm' + side[0].lower() + 'h_'
+            equipped = hand in (side, 'Both')
+            for action in ('preaimedcon', 'aimedconcentration', 'precharge', 'chargeloop', 'readyloop', 'release'):
+                assert (prefix + action + '.hkx' in groups['Player']) == equipped
+            assert (prefix + 'equip.hkx' in groups['Draw']) == equipped
+        for group, names in groups.items():
+            sub = folder/(group + hand)
+            config = json.loads((sub/'config.json').read_text())
+            assert config['requiredBehaviorProjectName'] == 'FirstPerson'
+            assert config['interruptible'] and config['replaceOnLoop']
+            conditions = config['conditions']
+            if group == 'Player':
+                assert conditions[0]['condition'] == 'IsWeaponDrawn'
+                conditions = conditions[1:]
+            selector, helper = conditions
+            assert helper['condition'] == 'IsInFaction' and helper['negated']
+            assert helper['Faction'] == {'pluginName': 'MMESprayTest.esp', 'formID': '824'}
+            assert selector['condition'] == 'MMEPlayerMilk' + hand and selector['requiredPlugin'] == 'MMEExtensions'
+            for name in names:
+                assert ('equip' in name) == (group == 'Draw')
+                raw = (sub/name).read_bytes()
+                check_motion(name, raw, sources.get(name), pose, first_person=True)
+                paths.add(sub/name)
     return paths

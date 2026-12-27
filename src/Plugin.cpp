@@ -1694,11 +1694,15 @@ namespace
         vm->RegisterFunction("WatchMilkCombat", "MMEExtensionsNative", MME::Spray::WatchCombat);
         vm->RegisterFunction("TakeSpraySeconds", "MMEExtensionsNative", MME::Spray::TakeSeconds);
         vm->RegisterFunction("TakeSprayHands", "MMEExtensionsNative", MME::Spray::TakeHands);
+        vm->RegisterFunction("ListenSprayFrames", "MMEExtensionsNative", MME::Spray::ListenFrames);
+        vm->RegisterFunction("NextSprayFrame", "MMEExtensionsNative", MME::Spray::NextFrame, true);
+        vm->RegisterFunction("TakeSprayHit", "MMEExtensionsNative", MME::Spray::TakeFrameHit);
+        vm->RegisterFunction("CancelSprayFrame", "MMEExtensionsNative", MME::Spray::CancelFrame);
         vm->RegisterFunction("ProbeSprayHand", "MMEExtensionsNative", MME::Spray::ProbeHand);
         vm->RegisterFunction("StopMilkHand", "MMEExtensionsNative", MME::Spray::StopHand);
-        vm->RegisterFunction("NextMilkBlast", "MMEExtensionsNative", MME::Spray::NextBlast);
-        vm->RegisterFunction("MilkBlastHand", "MMEExtensionsNative", MME::Spray::BlastHand);
-        vm->RegisterFunction("MilkBlastPartner", "MMEExtensionsNative", MME::Spray::BlastPartner);
+        vm->RegisterFunction("NextMilkBlast", "MMEExtensionsNative", MME::Spray::NextBlast, true);
+        vm->RegisterFunction("MilkBlastHand", "MMEExtensionsNative", MME::Spray::BlastHand, true);
+        vm->RegisterFunction("MilkBlastPartner", "MMEExtensionsNative", MME::Spray::BlastPartner, true);
         vm->RegisterFunction("FireMilkLance", "MMEExtensionsNative", MME::Spray::Lance);
         vm->RegisterFunction("AimMilkAttack", "MMEExtensionsNative", MME::Spray::Aim);
         vm->RegisterFunction("MilkAttackResult", "MMEExtensionsNative", MME::Spray::Result);

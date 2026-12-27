@@ -2,7 +2,7 @@
 
 Select **Milk Magic** in the installer and keep **MMESprayTest.esp** enabled. The original filename preserves spell records in existing saves. Replace old test installations instead of stacking them over this one.
 
-Milk Magic uses **powerofthree’s Papyrus Extender 6.0 or newer** for casting and damage attribution and **Open Animation Replacer** for the poses. The player poses use Skyrim’s third-person `DefaultFemale` animation set. Milk FX, Magelight and SkyrimNet are optional.
+Milk Magic uses **powerofthree’s Papyrus Extender 6.0 or newer** for casting and damage attribution and **Open Animation Replacer** for the poses. In first person the casting hand stays low, leaving the other hand free. Third person uses Skyrim’s `DefaultFemale` animation set. Milk FX, Magelight and SkyrimNet are optional.
 
 - In **MCM → Milk Magic**, turn on **Learn Milk Magic**. Hold **Milk Spray** for a stream or fire **Milk Blast** for a long-range burst. Both hurt enemies and heal friends.
 - Cast with either hand or both. Each hand fires from its own side. Mix Spray and Blast, or keep a hand free for a weapon or another spell.

@@ -19,6 +19,10 @@ namespace MME::Spray
     RE::Actor* TakeHit(RE::StaticFunctionTag*, int);
     float TakeSeconds(RE::StaticFunctionTag*);
     std::vector<float> TakeHands(RE::StaticFunctionTag*);
+    void ListenFrames(RE::StaticFunctionTag*, bool);
+    std::vector<int> NextFrame(RE::StaticFunctionTag*);
+    RE::Actor* TakeFrameHit(RE::StaticFunctionTag*, int, float);
+    void CancelFrame(RE::StaticFunctionTag*, int);
     int ProbeHand(RE::StaticFunctionTag*, int, float, bool);
     void StopHand(RE::StaticFunctionTag*, RE::SpellItem*, int);
     int NextBlast(RE::StaticFunctionTag*);

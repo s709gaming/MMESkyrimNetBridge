@@ -1,4 +1,4 @@
-"""Read only the requested third-person motion clips from the local SE game."""
+"""Read only the requested motion clips from the local SE game."""
 from struct import unpack, unpack_from
 
 
@@ -45,8 +45,9 @@ def _unpack_clip(raw):
     return bytes(out)
 
 
-def vanilla_clips(game, names):
+def vanilla_clips(game, names, *, first_person=False):
     clips = {}
+    folder = b'meshes\\actors\\character\\' + (b'_1stperson\\' if first_person else b'') + b'animations'
     with (game/'Data/Skyrim - Animations.bsa').open('rb') as archive:
         tag, version, offset, flags, dirs, _, _, name_size, _ = unpack('<4s8I', archive.read(36))
         if tag != b'BSA\0' or version != 105 or flags & 3 != 3:
@@ -57,7 +58,7 @@ def vanilla_clips(game, names):
         index = 0
         for count in counts:
             directory = archive.read(archive.read(1)[0]).rstrip(b'\0').lower()
-            if directory == b'meshes\\actors\\character\\animations':
+            if directory == folder:
                 for i in range(count):
                     records[index+i] = unpack('<QII', archive.read(16))[1:]
             else:

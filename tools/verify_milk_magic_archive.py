@@ -72,10 +72,16 @@ def verify(archive):
     for path in install.index:
         require(PurePosixPath(path).stem not in {"mmespraylab", "mmespraytests", "mmebottlelab"}, path)
     spell_files = [n for n in install.index if n.startswith(MAGIC + "core/")]
-    for suffix, expected in {".esp": 1, ".wav": 8, ".hkx": 537, ".dds": 1, ".nif": 9, ".yaml": 4}.items():
+    for suffix, expected in {".esp": 1, ".wav": 8, ".hkx": 762, ".dds": 1, ".nif": 9, ".yaml": 4}.items():
         require(sum(n.endswith(suffix) for n in spell_files) == expected, f"spell assets {suffix}")
     require(not any(n.endswith((".dll", ".pdb", ".log", ".pas", ".tmp")) for n in spell_files),
             "unexpected build or diagnostic file")
+    first = MAGIC + "core/meshes/actors/character/_1stperson/animations/openanimationreplacer/mme_milksprayfirstperson/"
+    for group, clips in {"playerleft": 68, "playerright": 65, "playerboth": 75,
+                         "drawleft": 5, "drawright": 5, "drawboth": 7}.items():
+        folder = first + group + "/"
+        require(folder + "config.json" in install.index, folder)
+        require(sum(n.startswith(folder) and n.endswith(".hkx") for n in spell_files) == clips, folder)
     base = json.loads(read(install.index[(BUNDLE + "manifest.json").casefold()]))
     existing = {x["file"] for x in base["invocation"]["actions"]}
     frameworks = install.groups["Animation Framework Setup"]
@@ -99,6 +105,12 @@ def verify(archive):
         require(("mmespraytest.esp" in files) == magic, context)
         require(("scripts/mmemaidrosterui.pex" in files) == roster, context)
         require(("scripts/mmespraycontrol.pex" in files) == magic, context)
+        first_person = first.removeprefix(MAGIC + "core/")
+        require(sum(key.startswith(first_person) and key.endswith(".hkx") for key in files) == (225 if magic else 0),
+                (context, "first-person clips"))
+        if magic:
+            for script in ("mmespraycontrol", "mmeextensionsnative"):
+                require(b"nextsprayframe" in data(f"scripts/{script}.pex").lower(), (context, script))
         require(any(origin.startswith(MAGIC) for _, origin in files.values()) == magic, context)
         for name, marker in [("MMEAlertsMCM", b"MMESpraySettings"),
                              ("MMEAlertsController", b"MMERequestMilkAid"),

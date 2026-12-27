@@ -153,11 +153,11 @@ for idx, equip, magnitude in [(4,0x13f44,8),(33,0x13f45,4),(40,0x13f44,25),(42,0
     assert unpack_from('<f',record,len(record)-4)[0] == magnitude
 assert b'MMESprayHit' not in data and b'MMEMilkLanceHit' not in data and data.count(b'VMAD') == 1
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
-# Keep ordinary movement outside the drawn spell. No draw or sheathe replacements.
+# Keep ordinary movement outside the drawn spell. First person also covers spell draw and sheathe.
 import json
-from squeeze import LOOPS, TRANSITIONS, OAR, pose_data, steps, movement_files
+from squeeze import FP_OAR, LOOPS, TRANSITIONS, OAR, pose_data, steps, movement_files
 from arm_tracks import apply_pose, arm_pose, tracks
-from verify_player_poses import verify_player_poses
+from verify_player_poses import verify_first_person, verify_player_poses
 
 arms = arm_pose(pose_data('Standing')[0])
 
@@ -171,6 +171,7 @@ expected = {helper/name for name in ('staticposeb.hkx','female/mt_idle.hkx','mal
 assert all(file.read_bytes() == pose_data('Standing')[0] for file in expected)
 game = Path(sys.argv[sys.argv.index('--game')+1]) if '--game' in sys.argv else None
 expected.update(verify_player_poses(root/OAR, arms, native_bytes, game))
+expected.update(verify_first_person(root/FP_OAR, game))
 for stance, seconds in [('Standing', 6.5), ('Sneaking', 4.0)]:
     sub = root/OAR/stance
     config = json.loads((sub/'config.json').read_text())
@@ -281,7 +282,8 @@ for i in (33,39,49,73,82):
     assert f'MMESpraySettings.Read({i}) * 0.1' in page or (f'choice{i} = MMESpraySettings.Read({i})' in page and f'choice{i} * 0.1' in page)
 assert 'value *= 10.0' in page and 'SetSliderDialogInterval(0.1)' in page
 for binding in (b'TakeSpraySeconds', b'TakeSprayHands', b'ProbeSprayHand', b'StopMilkHand',
-                b'NextMilkBlast', b'MilkBlastHand', b'MilkBlastPartner', b'MMESpray_PlayerBurst'):
+                b'ListenSprayFrames', b'NextSprayFrame', b'TakeSprayHit', b'CancelSprayFrame',
+                b'MMESpray_PlayerFlow', b'NextMilkBlast', b'MilkBlastHand', b'MilkBlastPartner', b'MMESpray_PlayerBurst'):
     assert binding in native_bytes, binding
 assert b'FireMilkLance' in native_bytes
 assert b'SprayHands' in native_bytes
@@ -443,7 +445,7 @@ assert 'MMESpray.RescueUntil' in control and 'ConfirmRescue()' in control
 assert 'outcome == 4' in context and 'MMESpraySpell34' in context
 assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
-assert stop.index('Dress()') < stop.index('RequestLeak(')
+assert stop.index('Dress()') < stop.index('AfterSpray(')
 assert control.count('RequestLeak(') == 1
 assert 'options.Length != 88' in control and 'MMESpraySettings.Read(16)' in bridge
 assert control.count('loopID = PlayStream()') == 2 and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
@@ -500,18 +502,25 @@ assert 'MilkFact(' in fatal and 'TryMilkReply(' not in fatal and 'Return' in fat
 assert 'TakeSpraySeconds(' not in control and 'delta *= 2' not in control
 spend = control.split('Function Spend(')[1].split('EndFunction')[0]
 assert 'If !struck && lostShot' in spend and 'lostShot = !struck' in spend
-assert spend.index('handSeconds = MMEExtensionsNative.TakeSprayHands()') < spend.index('Float charge = seconds') < spend.index('billedSeconds += seconds') < spend.index('Hit(struck,seconds)')
-assert 'Spend(0.0,true)' in control and 'handSeconds[0] + handSeconds[1]' in spend
+assert spend.index('Float charge = seconds') < spend.index('billedSeconds += seconds') < spend.index('Hit(struck,seconds)')
+assert 'If !playerCast\n            RegisterForSingleUpdate(0.2)' in spend
+assert 'TakeSprayHands(' not in control and 'ProbeSprayHand(' not in control
+frame = control.split('Function ApplyPlayerFrame(')[1].split('EndFunction')[0]
+assert 'handMs = frame[1] + frame[2]' in frame and 'finished = frame[3] == 0' in frame
+assert frame.index('playerStream = serial') < frame.index('BeginFlow()') < frame.index('Spend(handMs * 0.001,finished,frame)')
 resolve = control.split('Function ResolveHands(')[1].split('EndFunction')[0]
-assert resolve.index('ProbeSprayHand(1,') < resolve.index('ProbeSprayHand(2,') < resolve.index('MMESprayAssist.Resolve(')
-assert 'left != previousHit' in resolve and 'right != previousRightHit' in resolve
+assert resolve.index('TakeSprayHit(frame[4],reach)') < resolve.index('TakeSprayHit(frame[5],reach)') < resolve.index('frame[0] != playerStream')
 assert resolve.index('left == right') < resolve.index('Hit(left,seconds,3)') < resolve.index('Hit(left,leftTime,1)') < resolve.index('Hit(right,seconds - leftTime,2)')
 assert 'MMEExtensionsNative.StopMilkHand(bolt,hand)' in control
 assert 'equipLeft = performance && owner == Game.GetPlayer()' in control
 assert 'playerShow && leftGear != spray' in control and 'owner.UnequipSpell(spray,0)' in control
-assert 'MMEExtensionsNative.SprayHands(owner,item)' in control
-assert control.count('RegisterForModEvent("MMESpray_PlayerBurst","PlayerBurst")') == 2
+assert 'MMEExtensionsNative.SprayHands(owner,spray)' in control
+assert control.count('        ListenPlayer()') == 2
+assert 'RegisterForModEvent("MMESpray_PlayerBurst","PlayerBurst")' in control
+assert 'RegisterForModEvent("MMESpray_PlayerFlow","PlayerFlow")' in control
+assert 'MMEExtensionsNative.ListenSprayFrames(true)' in control and 'MMEExtensionsNative.ListenSprayFrames(false)' in control
 player = control.split('Function RunPlayer(')[1].split('EndFunction')[0]
+assert player.index('NextSprayFrame()') < player.index('ApplyPlayerFrame(frame)') < player.index('processingPlayer = false') < player.index('AfterSpray()')
 assert player.index('NextMilkBlast()') < player.index('MilkBlastPartner(ticket)') < player.index('TakeMilkHit(ticket)') < player.index('FireLance(None,hand,first,partner > 0,second,releaseSession)') < player.index('processingPlayer = false') < player.index('FinishBlast(')
 assert 'Min(now - last, 0.5)' not in control
 assert control.count('Hit(struck,seconds)') == 1 and 'MMESprayAssist.Probe(owner,intended' in control
@@ -523,6 +532,9 @@ assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in con
 assert control.index('PlacePatch(target') < control.index('If target.IsHostileToActor')
 wardrobe = control.split("Bool Function PrepareBody()")[1].split("Function Block(")[0]
 assert wardrobe.index("MMESprayWardrobe.Inspect") < wardrobe.index("If reasonCode <= 0 && owner.GetWornForm") < wardrobe.index("MMESprayWardrobe.Mode(owner)") < wardrobe.index("owner.UnequipItem")
+block = control.split('Function Block(')[1].split('EndFunction')[0]
+assert block.index('InterruptFlow()') < block.index('StopMilkHand(bolt)') < block.index('StopFlow()') < block.index('Debug.Notification')
+assert 'checkedFitting == MMEExtensionsNative.GetWornItemAttachmentClass(owner,body)' in wardrobe
 assert "If reasonCode < 0 || MMESprayWardrobe.Mode(owner) == 0" in wardrobe
 assert "MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic() && MMESprayWardrobe.Eligible(owner)" in control
 assert "If (held || active) && !MMESprayWardrobe.Eligible(owner)" in control
@@ -561,7 +573,10 @@ assert lance.index('PlayStream(true)') < lance.index('LanceHit(struck,available,
 assert 'If available >= cost * 2' in lance and 'LanceHit(struck,available,3)' in lance
 assert 'LanceHit(second,available,3 - hand)' in lance and 'struck = first' in lance
 tail = control.split('Function FinishBlast(')[1].split('EndFunction')[0]
-assert tail.index('Utility.Wait(remaining)') < tail.index('Sound.StopInstance(instance)')
+assert tail.index('Utility.Wait(remaining)') < tail.index('StopBlast(session,endSound,instance)')
+assert player.index('MilkLeakTime() >= blastEnd') < player.index('StopBlast(') < player.index('NextSprayFrame()')
+audio = control.split('Function StopBlast(')[1].split('EndFunction')[0]
+assert 'Utility.Wait' not in audio and audio.index('blastLoop != instance') < audio.index('Sound.StopInstance(instance)')
 burst = control.split('Function LanceHit(',1)[1].split('EndFunction',1)[0]
 assert burst.index('PressureReady(') < burst.index('TryKnock(target,9)') < burst.index('TryFear(') < burst.index('SprayImpact(')
 jet_hit = control.split('Function Hit(',1)[1].split('EndFunction',1)[0]
@@ -609,7 +624,7 @@ assert '0x016369' not in reserve and '0x0168CE' not in reserve
 assert reserve.count('RemoveItem(bottle,1,true)') == 1 and 'after != before - 1' in reserve
 assert 'AddItem(' not in reserve and 'EquipItem(' not in reserve
 flow = control.split('Function BeginFlow(')[1].split('EndFunction')[0]
-assert flow.index('!StreamCasting(channel)') < flow.index('Recharge(bottle)') < flow.index('Burst(aim,maid)')
+assert flow.index('npc && !PO3_SKSEFunctions.IsCasting(owner,channel)') < flow.index('Recharge(bottle)') < flow.index('Burst(aim,maid)')
 aid_body = control.split('Function Burst(')[1].split('EndFunction')[0]
 assert aid_body.index('If restored <= 0') < aid_body.index('CountCast("Aid")') < aid_body.index('Glow(patient)')
 assert 'Glow(target,true)' in control and 'EndHealingFX(current)' in control

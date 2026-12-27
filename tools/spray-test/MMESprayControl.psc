@@ -40,7 +40,8 @@ Float billedSeconds
 Actor previousHit
 Actor previousRightHit
 Bool processingPlayer
-Bool beginRequested
+Int playerStream
+Bool leakPending
 Bool tickRequested
 Bool blastRequested
 Int blastLoop = -1
@@ -87,6 +88,7 @@ Bool changing
 Bool blockedPress
 Armor checkedBody
 Int checkedCopy
+Int checkedFitting
 Int checkedReason
 Float checkedAt
 Bool restoreAlarm
@@ -975,6 +977,12 @@ Function CancelSpray()
     assisting = false
 EndFunction
 
+Function ListenPlayer()
+    RegisterForModEvent("MMESpray_PlayerBurst","PlayerBurst")
+    RegisterForModEvent("MMESpray_PlayerFlow","PlayerFlow")
+    MMEExtensionsNative.ListenSprayFrames(true)
+EndFunction
+
 Function Recover()
     RestoreReserve()
     checkCover = false
@@ -983,9 +991,9 @@ Function Recover()
     If owner && owner != Game.GetPlayer()
         RegisterForModEvent("MMEExt_CombatChanged","PlayerCombat")
     ElseIf owner
-        RegisterForModEvent("MMESpray_PlayerBurst","PlayerBurst")
         processingPlayer = false
-        beginRequested = false
+        playerStream = 0
+        leakPending = false
         blastRequested = false
         tickRequested = false
         blastLoop = -1
@@ -1017,6 +1025,7 @@ Function Recover()
     SyncWardrobe()
     If owner == Game.GetPlayer() && owner.HasSpell(spray)
         SyncHand()
+        ListenPlayer()
     ElseIf owner && owner.Is3DLoaded()
         Consider(new Actor[1])
     EndIf
@@ -1067,7 +1076,7 @@ Event OnEffectStart(Actor target, Actor caster)
             ClearBudget()
         EndIf
     Else
-        RegisterForModEvent("MMESpray_PlayerBurst","PlayerBurst")
+        ListenPlayer()
     EndIf
     SyncHand()
     SyncWardrobe()
@@ -1302,7 +1311,6 @@ Function ApplyWardrobe()
         removedBody = None
         If policy > 0 && active
             Block(body,policy)
-            StopFlow()
         EndIf
     ElseIf mode != 0 && (active || (held && HoldingMagic()))
         TakeOff(body,copyID)
@@ -1362,13 +1370,17 @@ EndFunction
 
 ; Wind-up, ability to pay, and final release share this short-lived inspection.
 ; A different enchanted copy must never inherit the last garment's policy.
-Int Function WindupPolicy(Armor body)
+Int Function WindupPolicy(Armor body, Int fitting = -1)
     Int copyID = owner.GetWornItemId(4)
     Float now = Utility.GetCurrentRealTime()
-    If checkedBody == body && checkedCopy == copyID && now >= checkedAt && now - checkedAt < 0.8
+    If fitting < 0 && owner == Game.GetPlayer()
+        fitting = MMEExtensionsNative.GetWornItemAttachmentClass(owner,body)
+    EndIf
+    If checkedBody == body && checkedCopy == copyID && checkedFitting == fitting && now >= checkedAt && now - checkedAt < 0.8
         Return checkedReason
     EndIf
     Int policy = MMESprayWardrobe.Inspect(owner,body)
+    checkedFitting = fitting
     checkedAt = now
     checkedCopy = copyID
     checkedReason = policy
@@ -1403,7 +1415,8 @@ Bool Function PrepareBody()
     Int copyID = owner.GetWornItemId(4)
     Int reasonCode
     Float now = Utility.GetCurrentRealTime()
-    If checkedBody == body && checkedCopy == copyID && now >= checkedAt && now - checkedAt < 0.8
+    Bool cached = checkedBody == body && checkedCopy == copyID && now >= checkedAt && now - checkedAt < 0.8
+    If cached && (owner != Game.GetPlayer() || checkedFitting == MMEExtensionsNative.GetWornItemAttachmentClass(owner,body))
         reasonCode = checkedReason
         ; A lock can start on the same item between wind-up and release.
         If reasonCode <= 0 && MMESprayWardrobe.Locked(owner,body)
@@ -1457,7 +1470,11 @@ EndFunction
 ; A dry tank or locked chest must leave the other weapon or spell alone.
 Function InterruptFlow()
     If owner == Game.GetPlayer() && !assisting
-        MMEExtensionsNative.StopMilkHand(spray)
+        If playerStream && (changing || active) && !blockedPress
+            MMEExtensionsNative.CancelSprayFrame(playerStream)
+        Else
+            MMEExtensionsNative.StopMilkHand(spray)
+        EndIf
     Else
         owner.InterruptCast()
     EndIf
@@ -1469,6 +1486,10 @@ Function Block(Armor body, Int reasonCode)
     InterruptFlow()
     If owner == Game.GetPlayer() && bolt
         MMEExtensionsNative.StopMilkHand(bolt)
+    EndIf
+    ; A blocked Blast can interrupt the other hand's Spray before its last frame.
+    If active
+        StopFlow()
     EndIf
     If !repeat && owner == Game.GetPlayer()
         StorageUtil.SetIntValue(None, "MME.Spray.Blocked", 1)
@@ -1493,14 +1514,14 @@ Event OnControlDown(String control)
         Block(body, -1)
         Return
     EndIf
-    If body && MMEExtensionsNative.GetWornItemAttachmentClass(owner, body) == 3
-        Block(body, 5)
-        Return
-    EndIf
-    StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     Int reasonCode = 0
     If body
-        reasonCode = WindupPolicy(body)
+        Int fitting = MMEExtensionsNative.GetWornItemAttachmentClass(owner, body)
+        If fitting == 3
+            Block(body, 5)
+            Return
+        EndIf
+        reasonCode = WindupPolicy(body,fitting)
         If changing || active || !moved || owner.GetWornForm(4) != body || owner.GetWornItemId(4) != checkedCopy
             Return
         EndIf
@@ -1509,6 +1530,7 @@ Event OnControlDown(String control)
             Return
         EndIf
     EndIf
+    StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     If bolt && ((control == "Left Attack/Block" && owner.GetEquippedSpell(0) == bolt) || (control == "Right Attack/Block" && owner.GetEquippedSpell(1) == bolt))
         ReadOptions()
         Float price = MMESprayWardrobe.MilkPrice(options[39],reasonCode,options[87])
@@ -1526,20 +1548,13 @@ Event OnControlDown(String control)
 EndEvent
 
 Event OnControlUp(String control, Float held)
+    ; A quick release can arrive before PrepareBody consumes the wind-up check.
     blockedPress = false
-    checkedBody = None
 EndEvent
 
 Event OnSpellCast(Form item)
-    If showTicket || switching || !owner
-        Return
-    EndIf
-    If owner == Game.GetPlayer()
-        ; Blast comes only from a confirmed native release, including misses.
-        If item == spray && !assisting
-            beginRequested = true
-            RunPlayer()
-        EndIf
+    ; The player uses native hand transitions, including casts already released.
+    If showTicket || switching || !owner || (item != spray && item != bolt) || owner == Game.GetPlayer()
         Return
     EndIf
     If mageOrders && !assisting && (item == spray || item == bolt)
@@ -1565,12 +1580,12 @@ Event OnSpellCast(Form item)
     EndIf
 EndEvent
 
-Bool Function StreamCasting(Spell item)
-    If !assisting && owner == Game.GetPlayer()
-        Return MMEExtensionsNative.SprayHands(owner,item) != 0
+Event PlayerFlow(String eventName, String detail, Float value, Form sender)
+    If owner && sender == owner && !ending
+        tickRequested = true
+        RunPlayer()
     EndIf
-    Return PO3_SKSEFunctions.IsCasting(owner,item)
-EndFunction
+EndEvent
 
 Event PlayerBurst(String eventName, String detail, Float value, Form sender)
     If owner && sender == owner && !ending
@@ -1587,18 +1602,8 @@ Function RunPlayer()
     EndIf
     processingPlayer = true
     Bool fired
-    While !ending && (beginRequested || tickRequested || blastRequested)
-        If tickRequested
-            tickRequested = false
-            If !showTicket
-                TickFlow()
-            EndIf
-        ElseIf beginRequested
-            beginRequested = false
-            If !active && !assisting && !showTicket && !switching
-                BeginFlow()
-            EndIf
-        Else
+    While !ending && (tickRequested || blastRequested)
+        If blastRequested
             blastRequested = false
             Int releaseSession = MMEExtensionsNative.GetMovementSlapSession()
             Int ticket = MMEExtensionsNative.NextMilkBlast()
@@ -1619,12 +1624,77 @@ Function RunPlayer()
                 EndIf
                 ticket = MMEExtensionsNative.NextMilkBlast()
             EndWhile
+        Else
+            ; A busy stream can outlast the Blast sound without draining the queue.
+            If fired && MMEExtensionsNative.MilkLeakTime() >= blastEnd
+                StopBlast(shotSession,blastEnd,blastLoop)
+                fired = false
+            EndIf
+            ; Clear before reading so the last read cannot erase a new wake.
+            tickRequested = false
+            Int[] frame = MMEExtensionsNative.NextSprayFrame()
+            If frame[0]
+                tickRequested = true
+                ApplyPlayerFrame(frame)
+            EndIf
         EndIf
     EndWhile
+    Bool sendLeak = leakPending && !active
+    leakPending = false
+    Int session = castSession
+    Int serial = playerStream
+    Int soundSession = shotSession
+    Float soundEnd = blastEnd
+    Int soundID = blastLoop
     processingPlayer = false
-    ; Do not hold up a stream tick or the next release for the audio tail.
+    If !ending && (tickRequested || blastRequested)
+        RunPlayer()
+    EndIf
+    ; Neither the sound tail nor the optional leak provider owns the cast queue.
     If fired
-        FinishBlast(shotSession,blastEnd,blastLoop)
+        FinishBlast(soundSession,soundEnd,soundID)
+    EndIf
+    If sendLeak && !active && !processingPlayer && !ending && !showTicket && session == castSession && serial == playerStream
+        AfterSpray()
+    EndIf
+EndFunction
+
+Function ApplyPlayerFrame(Int[] frame)
+    Int serial = frame[0]
+    If !owner || assisting || showTicket || switching || ending
+        MMEExtensionsNative.CancelSprayFrame(serial)
+        Return
+    EndIf
+    Int handMs = frame[1] + frame[2]
+    Bool finished = frame[3] == 0
+    If serial != playerStream
+        If handMs || finished
+            MMEExtensionsNative.CancelSprayFrame(serial)
+            Return
+        EndIf
+        If active
+            StopFlow()
+        EndIf
+        playerStream = serial
+        BeginFlow()
+        If !active
+            MMEExtensionsNative.CancelSprayFrame(serial)
+        EndIf
+        Return
+    EndIf
+    If !active || (!handMs && !finished)
+        Return
+    EndIf
+    If castSession != MMEExtensionsNative.GetMovementSlapSession()
+        Recover()
+        Return
+    EndIf
+    If logging && (!paid || finished)
+        Debug.Trace("[Milk Spray] frame serial=" + serial + " ms=" + frame[1] + "/" + frame[2] + " hands=" + frame[3] + " ageMs=" + frame[6])
+    EndIf
+    Spend(handMs * 0.001,finished,frame)
+    If active && patchLife
+        CheckPatch(Utility.GetCurrentRealTime())
     EndIf
 EndFunction
 
@@ -1640,13 +1710,14 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     If active || changing || !owner || firing
         Return
     EndIf
-    If blockedPress && owner == Game.GetPlayer()
+    Bool npc = owner != Game.GetPlayer()
+    If blockedPress && !npc
         InterruptFlow()
         Return
     EndIf
     ; Claim before querying the engine. OnSpellCast and a pending turn can overlap.
     changing = true
-    If !assisting && !StreamCasting(spray)
+    If npc && !assisting && !PO3_SKSEFunctions.IsCasting(owner,spray)
         changing = false
         Return
     EndIf
@@ -1658,7 +1729,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         EndIf
     EndIf
     castStart = Utility.GetCurrentRealTime()
-    If owner.IsChild() || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) != 1 || (owner == Game.GetPlayer() && !StorageUtil.HasFloatValue(owner, "MME.MilkMaid.Level") && !MMEExtensionsAPI.IsMilkMaid(owner))
+    If owner.IsChild() || (!npc && owner.IsDead()) || JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMMEExtensions", 1) != 1 || (!npc && !StorageUtil.HasFloatValue(owner, "MME.MilkMaid.Level") && !MMEExtensionsAPI.IsMilkMaid(owner))
         InterruptFlow()
         changing = false
         Return
@@ -1675,7 +1746,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     ReadOptions()
     ; A normal NPC cast uses the attack spell. Only a directed aid cast uses the healing burst.
     Bool aidCast = assisting && mending && aim
-    If owner != Game.GetPlayer() && !assisting
+    If npc && !assisting
         CheckFight()
     EndIf
     If (!sillyFight || support) && ((aidCast && !options[30]) || (!aidCast && !options[29]))
@@ -1683,7 +1754,6 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         changing = false
         Return
     EndIf
-    Bool npc = owner != Game.GetPlayer()
     If npc
         Float now = MMEExtensionsNative.MilkLeakTime()
         Bool permitted
@@ -1756,7 +1826,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
         EndIf
         sampling = logging && owner.GetParentCell() == Game.GetForm(0x32ae7)
     EndIf
-    If !channel || !StreamCasting(channel)
+    If !channel || (npc && !PO3_SKSEFunctions.IsCasting(owner,channel))
         Dress()
         changing = false
         Return
@@ -1775,11 +1845,13 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
             EndIf
         EndIf
     EndIf
-    MMEExtensionsNative.TrackSpray(owner,channel,logging)
-    If owner == Game.GetPlayer()
+    If npc
+        MMEExtensionsNative.TrackSpray(owner,channel,logging)
+        If !assisting
+            firstJet = MMEExtensionsNative.MilkLeakTime()
+        EndIf
+    Else
         StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
-    ElseIf !assisting
-        firstJet = MMEExtensionsNative.MilkLeakTime()
     EndIf
     lostShot = false
     sustainedAttack = false
@@ -1792,7 +1864,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     damageTime = 0
     lastCredit = castStart - 0.1
     xpLeft = 0
-    If owner == Game.GetPlayer()
+    If !npc
         xpLeft = options[17] * 0.01
     EndIf
     generation += 1
@@ -1847,11 +1919,15 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     active = true
     loopID = PlayStream()
     changing = false
-    last = Utility.GetCurrentRealTime() + 0.1
     billedSeconds = 0
     previousHit = None
     previousRightHit = None
-    Spend(0.1)
+    If npc
+        last = Utility.GetCurrentRealTime() + 0.1
+        Spend(0.1)
+    Else
+        last = castStart
+    EndIf
     If active && assisting
         If sampling
             SamplePose()
@@ -2107,14 +2183,8 @@ Int Function PlayStream(Bool blast = false)
     Return instance
 EndFunction
 
-Function Spend(Float seconds, Bool finished = false)
-    Bool playerCast = owner == Game.GetPlayer()
-    ; One measured interval pays for all effects, including the last fraction on release.
-    Float[] handSeconds
-    If playerCast
-        handSeconds = MMEExtensionsNative.TakeSprayHands()
-        seconds = handSeconds[0] + handSeconds[1]
-    EndIf
+Function Spend(Float seconds, Bool finished = false, Int[] frame = None)
+    Bool playerCast = frame != None
     Float stamina
     If staminaCost > 0
         stamina = owner.GetActorValue("Stamina")
@@ -2150,13 +2220,13 @@ Function Spend(Float seconds, Bool finished = false)
         owner.DamageActorValue("Stamina", cost)
         empty = empty || stamina <= cost
     EndIf
-    flowed = true
+    flowed = flowed || seconds > 0
     If logging && !paid
         paidAt = Utility.GetCurrentRealTime()
     EndIf
     Int cycle = generation
     If active && playerCast && seconds > 0
-        ResolveHands(handSeconds,seconds,finished,cycle)
+        ResolveHands(frame,seconds,cycle)
     ElseIf active && !mending && seconds > 0
         Actor intended = aim
         If !playerCast && !intended && !assisting
@@ -2201,35 +2271,25 @@ Function Spend(Float seconds, Bool finished = false)
         StopFlow(finished)
     ElseIf active
         paid = true
-        RegisterForSingleUpdate(0.2)
+        If !playerCast
+            RegisterForSingleUpdate(0.2)
+        EndIf
     EndIf
 EndFunction
 
-; Queue both rays before waiting. A released hand can finish only its previous hit.
-Function ResolveHands(Float[] handSeconds, Float seconds, Bool finished, Int cycle)
-    Int casting
-    If !finished
-        casting = MMEExtensionsNative.SprayHands(owner,spray)
-    EndIf
-    Int leftTicket
-    Int rightTicket
+; Each ticket belongs to the hand and instant that earned the payment.
+Function ResolveHands(Int[] frame, Float seconds, Int cycle)
     Float reach = options[1] * 7.68
-    If handSeconds[0] > 0 && (previousHit || casting == 1 || casting == 3)
-        leftTicket = MMEExtensionsNative.ProbeSprayHand(1,reach,logging)
+    Actor left = None
+    Actor right = None
+    If frame[4]
+        left = MMEExtensionsNative.TakeSprayHit(frame[4],reach)
     EndIf
-    If handSeconds[1] > 0 && (previousRightHit || casting >= 2)
-        rightTicket = MMEExtensionsNative.ProbeSprayHand(2,reach,logging)
+    If frame[5]
+        right = MMEExtensionsNative.TakeSprayHit(frame[5],reach)
     EndIf
-    Actor left = MMESprayAssist.Resolve(leftTicket)
-    Actor right = MMESprayAssist.Resolve(rightTicket)
-    If !active || cycle != generation
+    If !active || cycle != generation || frame[0] != playerStream
         Return
-    EndIf
-    If casting != 1 && casting != 3 && left != previousHit
-        left = None
-    EndIf
-    If casting < 2 && right != previousRightHit
-        right = None
     EndIf
     previousHit = left
     previousRightHit = right
@@ -2240,7 +2300,7 @@ Function ResolveHands(Float[] handSeconds, Float seconds, Bool finished, Int cyc
         Hit(left,seconds,3)
     Else
         ; A short last payment is shared in proportion to actual casting time.
-        Float leftTime = seconds * handSeconds[0] / (handSeconds[0] + handSeconds[1])
+        Float leftTime = seconds * frame[1] / (frame[1] + frame[2])
         If left && leftTime > 0
             Hit(left,leftTime,1)
         EndIf
@@ -2319,10 +2379,7 @@ Function ConfirmRescue()
 EndFunction
 
 Event OnUpdate()
-    If !showTicket && owner == Game.GetPlayer()
-        tickRequested = true
-        RunPlayer()
-    Else
+    If showTicket || owner != Game.GetPlayer()
         TickFlow()
     EndIf
 EndEvent
@@ -2365,48 +2422,48 @@ Function TickFlow()
     If rescuePending
         ConfirmRescue()
     EndIf
-    If channel && StreamCasting(channel)
+    If channel && PO3_SKSEFunctions.IsCasting(owner,channel)
         If sampling
             SamplePose()
         EndIf
         Float now = Utility.GetCurrentRealTime()
-        Bool npc = owner != Game.GetPlayer()
-        If npc && (now < castStart || owner.IsDead() || owner.GetEquippedSpell(1) != spray || (aim && aim.IsDead()) || owner.GetAnimationVariableBool("IsStaggering") || PO3_SKSEFunctions.GetActorKnockState(owner) != 0 || owner.IsBleedingOut())
+        If now < castStart || owner.IsDead() || owner.GetEquippedSpell(1) != spray || (aim && aim.IsDead()) || owner.GetAnimationVariableBool("IsStaggering") || PO3_SKSEFunctions.GetActorKnockState(owner) != 0 || owner.IsBleedingOut()
             owner.InterruptCast()
             StopFlow()
             Return
         EndIf
-        Float delta = 0.0
-        Bool finished
-        If npc
-            ; Charge the actual channel, including the last partial tick. Menus pause this clock.
-            Float tick = MMEExtensionsNative.MilkLeakTime()
-            finished = tick >= deadline
-            delta = Min(tick,deadline) - firstJet - billedSeconds
-        EndIf
+        ; NPCs pay for the actual channel, including the last partial tick.
+        Float tick = MMEExtensionsNative.MilkLeakTime()
+        Bool finished = tick >= deadline
+        Float delta = Min(tick,deadline) - firstJet - billedSeconds
         last = now
-        If !npc || delta > 0
+        If delta > 0
             Spend(delta,finished)
-            ; A scenery patch needs two consecutive misses.
-            If active && patchLife && now >= patchAt
-                If mending && aim
-                    lastContact = now
-                    PlacePatch(aim,0,now)
-                ElseIf now - lastContact < 0.35
-                    samplePending = false
-                ElseIf samplePending
-                    PlacePatch(owner, options[1] * 7.68, now)
-                Else
-                    samplePending = true
-                EndIf
+            If active && patchLife
+                CheckPatch(now)
             EndIf
         Else
             StopFlow()
         EndIf
-    ElseIf owner == Game.GetPlayer()
-        Spend(0.0,true)
     Else
         StopFlow(true)
+    EndIf
+EndFunction
+
+; A scenery patch needs two consecutive misses.
+Function CheckPatch(Float now)
+    If now < patchAt
+        Return
+    EndIf
+    If mending && aim
+        lastContact = now
+        PlacePatch(aim,0,now)
+    ElseIf now - lastContact < 0.35
+        samplePending = false
+    ElseIf samplePending
+        PlacePatch(owner, options[1] * 7.68, now)
+    Else
+        samplePending = true
     EndIf
 EndFunction
 
@@ -2416,6 +2473,9 @@ Event OnEffectFinish(Actor target, Actor caster)
     CancelSpray()
     Dress()
     If spray && target && !target.HasSpell(Game.GetFormFromFile(0x805,"MMESprayTest.esp"))
+        If target == Game.GetPlayer()
+            MMEExtensionsNative.ListenSprayFrames(false)
+        EndIf
         target.RemoveSpell(spray)
     EndIf
 EndEvent
@@ -2481,7 +2541,10 @@ Function StopFlow(Bool allowAid = false, Bool showDone = false)
     If logging
         Debug.Trace("[Milk Spray] stop stream seconds=" + billedSeconds + " heal requested=" + healed + " damage requested=" + dealt + " actor=" + owner + " sustained=" + sustainedAttack)
     EndIf
-    UnregisterForUpdate()
+    Bool manual = owner == Game.GetPlayer()
+    If !manual
+        UnregisterForUpdate()
+    EndIf
     Float now = Utility.GetCurrentRealTime()
     If leak && !mending && patchLife && now >= patchAt && now - lastContact > 0.35
         PlacePatch(owner, options[1] * 7.68, now)
@@ -2490,9 +2553,20 @@ Function StopFlow(Bool allowAid = false, Bool showDone = false)
         StorageUtil.UnsetIntValue(owner, "MME.Spray.Active")
         turn = 0
     EndIf
-    MMEExtensionsNative.TrackSpray(owner,None,logging)
+    If !manual
+        MMEExtensionsNative.TrackSpray(owner,None,logging)
+    EndIf
     If !current || blastEnd <= MMEExtensionsNative.MilkLeakTime()
         Dress()
+    EndIf
+    If manual
+        changing = false
+        If leak && processingPlayer
+            leakPending = true
+        ElseIf leak
+            AfterSpray()
+        EndIf
+        Return
     EndIf
     ; A successful fallback already retried this enemy. Allow the package
     ; to take over, but avoid repeating its full timeout on every stream.
@@ -2520,10 +2594,14 @@ Function StopFlow(Bool allowAid = false, Bool showDone = false)
     EndIf
     NextTurn()
     If leak
-        Bool started = MMEMilkLeakAPI.RequestLeak(owner, "spray", 0, MMEMilkLeakAPI.Duration())
-        If logging
-            Debug.Trace("[Milk Spray] after cast leak accepted=" + started)
-        EndIf
+        AfterSpray()
+    EndIf
+EndFunction
+
+Function AfterSpray()
+    Bool started = MMEMilkLeakAPI.RequestLeak(owner, "spray", 0, MMEMilkLeakAPI.Duration())
+    If logging
+        Debug.Trace("[Milk Spray] after cast leak accepted=" + started)
     EndIf
 EndFunction
 
@@ -3021,7 +3099,7 @@ Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bo
             Return false
         EndIf
     EndIf
-    If (!sillyFight && !options[29]) || !MMEExtensionsAPI.IsMilkMaid(owner) || !JsonUtil.GetIntValue("/MMEAlerts/Settings","enableMMEExtensions",1)
+    If (!sillyFight && !options[29]) || ((!playerCast || !StorageUtil.HasFloatValue(owner,"MME.MilkMaid.Level")) && !MMEExtensionsAPI.IsMilkMaid(owner)) || !JsonUtil.GetIntValue("/MMEAlerts/Settings","enableMMEExtensions",1)
         firing = false
         Return false
     EndIf
@@ -3138,7 +3216,7 @@ Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bo
     EndIf
     If cost > 0
         MME_Storage.changeMilkCurrent(owner,-cost,false)
-        If playerCast
+        If playerCast && available <= cost
             CheckEmpty()
         EndIf
     EndIf
@@ -3170,6 +3248,10 @@ Function FinishBlast(Int session, Float endSound, Int instance)
     If remaining > 0.0 && remaining <= 1.0
         Utility.Wait(remaining)
     EndIf
+    StopBlast(session,endSound,instance)
+EndFunction
+
+Function StopBlast(Int session, Float endSound, Int instance)
     If session == MMEExtensionsNative.GetMovementSlapSession()
         If owner == Game.GetPlayer()
             If blastEnd != endSound || blastLoop != instance
@@ -3200,7 +3282,12 @@ Function LanceHit(Actor target, Float available = -1.0, Int hands = 0)
     Bool foe = target.IsHostileToActor(owner) || owner.IsHostileToActor(target)
     Bool playerCast = owner == Game.GetPlayer()
     Int level = owner.GetLevel()
-    Int maid = MMEExtensionsAPI.GetMilkMaidLevel(owner)
+    Int maid
+    If playerCast
+        maid = StorageUtil.GetFloatValue(owner,"MME.MilkMaid.Level",0.0) as Int
+    Else
+        maid = MMEExtensionsAPI.GetMilkMaidLevel(owner)
+    EndIf
     Int resultCode = 0
     Float before
     If foe

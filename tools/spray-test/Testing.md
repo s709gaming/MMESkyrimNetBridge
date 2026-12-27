@@ -59,12 +59,15 @@ leaves old overrides under DynamicAnimationReplacer. The new set belongs under
 OpenAnimationReplacer/MME_MilkSpray with Standing and Sneaking folders.
 
 Requires MME Extensions, XPMSSE female skeleton, RaceMenu, Papyrus Extender 6.0 or newer and OAR.
-Use third person with an adult player Milk Maid. Open MME Extensions > Milk Magic
+Test both camera views with an adult player Milk Maid. Open MME Extensions > Milk Magic
 after Movement. Training defaults on. Toggle it off and on if needed. Start with a shield equipped.
 Try each player spell on the left, right and both. Equip a shield, weapon or
 unrelated spell opposite it. Check the free hand while casting and after a
 block or empty tank. Try Spray and Blast together. Check one cost per Blast
 release, including misses. Spray bills only time actually cast on each side.
+Tap Spray twice in quick succession, then hold it. Check each release in the
+native and Papyrus logs by serial. The short taps should each pay for their
+own time and target. Check that audio stops and the next cast starts promptly.
 With both hands spraying, stop one and turn. The stopped side must never hit
 a new target. Check two rays split by cover and one shared target at full cost.
 Run a paid Milk Show with one hand already holding Spray. Both streams should
@@ -350,6 +353,9 @@ the idle recovery rate over the same interval. Never save changes to relationshi
 
 ## Squeeze while drawn
 
+- Equip Spray and Blast in first person. Check draw, ready, cast and sheathe.
+  Only Milk Magic arms stay low. Try a weapon and another spell in the free hand,
+  change camera mid-cast and switch back to ordinary magic.
 - Ready Milk Spray in third person. Only equipped hands rise to the chest.
   Check takeoff, midair, landing and a weapon swing in the free hand. Start and stop spraying without dropping the pose. Sheathe to lower
   the hands. In the default mode ordinary armor stays on until casting.

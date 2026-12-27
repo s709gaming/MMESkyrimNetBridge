@@ -9,6 +9,7 @@
 #include <RE/B/bhkWorld.h>
 #include <RE/T/TESHavokUtilities.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <deque>
 #include <mutex>
@@ -24,7 +25,20 @@
 namespace MME::Spray
 {
     namespace { struct Stream; }
-    static RE::ActorHandle ResolveHit(RE::Actor*, RE::Actor*, float, bool, int hand = 0, Stream* burst = nullptr);
+    struct Contact
+    {
+        RE::NiPoint3 point;
+        RE::Actor* actor{};
+        RE::FormID reference{};
+        int layer{};
+    };
+    struct Crosshair
+    {
+        Contact contact{};
+        float distance{};
+        bool ready{};
+    };
+    static RE::ActorHandle ResolveHit(RE::Actor*, RE::Actor*, float, bool, int hand = 0, Stream* burst = nullptr, Crosshair* view = nullptr);
 
     namespace
     {
@@ -34,6 +48,8 @@ namespace MME::Spray
         using Pair = std::array<Point,2>;
         std::atomic_uint epoch{};
         HandMeter meter;
+        using Frames = SprayFrames<RE::ActorHandle>;
+        Frames frames;
         std::mutex meterGate;
         std::atomic_bool busy{}, queued{};
         RE::SpellItem* impactSpell{};
@@ -434,6 +450,9 @@ namespace MME::Spray
         std::unordered_map<RE::FormID,Stream> streams;
         std::array<Stream,2> jets;
         std::array<RE::ActorHandle,2> lastJetHit;
+        std::array<Frames::Hit,2> liveHits;
+        SprayClock flow;
+        bool listening{};
         bool trackingPlayer{};
 
         Stream* Jet(int hand)
@@ -443,13 +462,55 @@ namespace MME::Spray
             return nullptr;
         }
 
+        void CaptureFrame(RE::Actor* player, int mask)
+        {
+            const auto now = PlayingTime();
+            if (!listening) {
+                std::scoped_lock lock(meterGate);
+                if (!meter.active && mask) meter = {};
+                meter.Update(now,mask);
+                return;
+            }
+            const int prior = flow.active;
+            const auto slice = flow.Step(now,mask);
+            if (!slice.serial) return;
+            const bool trace = logging->load();
+            using Clock = std::chrono::steady_clock;
+            const auto begin = trace ? Clock::now() : Clock::time_point{};
+            // Seed even a tap. A released side keeps its last live target
+            // while the other hand remains free to aim somewhere else.
+            constexpr float maxReach = 768.f * 2.f;  // 200% in the Stream Range slider.
+            Crosshair view;
+            for (int i = 0; i < 2; ++i) {
+                if (!(mask & (1 << i))) continue;
+                auto& hit = liveHits[i];
+                hit.target = ResolveHit(player,nullptr,maxReach,trace,1 << i,nullptr,&view);
+                hit.distance = view.distance;
+            }
+            bool wake;
+            std::size_t depth;
+            {
+                std::scoped_lock lock(meterGate);
+                wake = frames.Push({slice,liveHits});
+                depth = frames.pending.size();
+            }
+            for (int i = 0; i < 2; ++i)
+                if (!(mask & (1 << i))) liveHits[i] = {};
+            if (trace && (prior != mask || depth == 4))
+                SKSE::log::info("[Milk Spray] serial={} hands={}->{} ms={}/{} queued={} captureMs={:.3f}",
+                    slice.serial,prior,mask,slice.elapsed[0],slice.elapsed[1],depth,
+                    std::chrono::duration<double,std::milli>(Clock::now()-begin).count());
+            if (wake) {
+                if (auto* source = SKSE::GetModCallbackEventSource()) {
+                    SKSE::ModCallbackEvent event{RE::BSFixedString("MMESpray_PlayerFlow"),{},static_cast<float>(mask),player};
+                    source->SendEvent(&event);
+                }
+            }
+        }
+
         void UpdateJets(RE::Actor* player, float now)
         {
             const auto cast = player && !player->IsDead() ? PlayerCast(player,channels[0]) : CastingHands{};
-            {
-                std::scoped_lock lock(meterGate);
-                meter.Update(PlayingTime(),cast.mask);
-            }
             trackingPlayer = cast.mask != 0;
             for (int i = 0; i < 2; ++i) {
                 const int mask = cast.merged ? (i ? 0 : 3) : (cast.mask & (1 << i));
@@ -465,6 +526,7 @@ namespace MME::Spray
                 }
                 if (mask) jet.Align(player,now);
             }
+            CaptureFrame(player,cast.mask);
         }
 
         int NewProbe(float now, RE::Actor* caster)
@@ -935,6 +997,9 @@ namespace MME::Spray
         busy = false;
         jets = {};
         lastJetHit = {};
+        liveHits = {};
+        flow.active = 0;
+        listening = false;
         trackingPlayer = false;
         playerBursts.clear();
         blastHistory = {};
@@ -946,6 +1011,7 @@ namespace MME::Spray
         blasts.clear();
         std::scoped_lock lock(gate,aimGate,evidence.lock,meterGate);
         meter = {};
+        frames.Clear();
         blastTickets.clear();
         evidence.active = false;
         evidence.counts.clear();
@@ -1188,14 +1254,6 @@ namespace MME::Spray
         return result;
     }
 
-    struct Contact
-    {
-        Point point;
-        RE::Actor* actor{};
-        RE::FormID reference{};
-        int layer{};
-    };
-
     // Keep the first physical obstruction, including scenery without a reference.
     static Contact Pick(RE::bhkWorld* world, RE::Actor* caster, RE::CFilter filter, Point from, Point to)
     {
@@ -1222,7 +1280,7 @@ namespace MME::Spray
         return { from };
     }
 
-    static RE::ActorHandle ResolveHit(RE::Actor* caster, RE::Actor* intended, float reach, bool trace, int hand, Stream* burst)
+    static RE::ActorHandle ResolveHit(RE::Actor* caster, RE::Actor* intended, float reach, bool trace, int hand, Stream* burst, Crosshair* shared)
     {
         if (!caster || !caster->Is3DLoaded() || caster->IsDead() || caster->IsChild() ||
             (intended && (!intended->Is3DLoaded() || intended->IsDead() || intended->IsChild()))) return {};
@@ -1258,7 +1316,15 @@ namespace MME::Spray
             if (!(forward.Unitize() > .5f)) return {};
             auto start = transform.translate;
             const auto travel = reach + start.GetDistance(hand ? caster->GetPosition() : origin);
-            view = Pick(world,caster,filter,start,start + forward * travel);
+            // Share only the camera pick. Each breast has its own path past walls.
+            if (shared && shared->ready) view = shared->contact;
+            else {
+                view = Pick(world,caster,filter,start,start + forward * travel);
+                if (shared) {
+                    shared->contact = view;
+                    shared->ready = true;
+                }
+            }
             aim = view.point;
             // Stop at the wall even when the over-the-shoulder camera can see around it.
             if ((aim - origin).Dot(forward) <= 0.f) return {};
@@ -1269,6 +1335,7 @@ namespace MME::Spray
         // Extend a camera hit slightly inside its surface to avoid a grazing miss.
         const float length = (std::min)(reach,distance + (view.actor ? 3.f : 0.f));
         const auto contact = Pick(world,caster,filter,origin,origin + direction * length);
+        if (shared) shared->distance = origin.GetDistance(contact.point);
         auto* actor = contact.actor;
         if (actor && ((intended && actor != intended) || actor == caster || actor->IsDead() ||
                       actor->IsChild() || !actor->Is3DLoaded() || actor->IsDisabled())) actor = nullptr;
@@ -1409,6 +1476,54 @@ namespace MME::Spray
         return {due[0],due[1]};
     }
 
+    void ListenFrames(RE::StaticFunctionTag*, bool enable)
+    {
+        SKSE::GetTaskInterface()->AddTask([generation=epoch.load(),enable] {
+            if (generation != epoch || listening == enable) return;
+            listening = enable;
+            flow.active = 0;
+            liveHits = {};
+            {
+                std::scoped_lock lock(meterGate);
+                meter = {};
+                frames.Clear();
+            }
+            if (enable) {
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                if (player && PlayerCast(player,channels[0]).mask) {
+                    UpdateJets(player,Now());
+                    if (trackingPlayer) busy = true;
+                }
+            }
+        });
+    }
+
+    std::vector<int> NextFrame(RE::StaticFunctionTag*)
+    {
+        std::array<int,7> snapshot{};
+        {
+            std::scoped_lock lock(meterGate);
+            snapshot = frames.Next(PlayingTime());
+        }
+        if (snapshot[6] >= static_cast<int>(Frames::expiry)) CancelFrame(nullptr,snapshot[0]);
+        return {snapshot.begin(),snapshot.end()};
+    }
+
+    RE::Actor* TakeFrameHit(RE::StaticFunctionTag*, int ticket, float reach)
+    {
+        if (ticket <= 0) return nullptr;
+        RE::ActorHandle handle;
+        const auto now = PlayingTime();
+        {
+            std::scoped_lock lock(meterGate);
+            handle = frames.Take(ticket,reach,now);
+        }
+        auto target = handle.get();
+        if (!target || target->IsDisabled() || target->IsDead() || target->IsChild() || !target->Is3DLoaded())
+            return nullptr;
+        return target.get();
+    }
+
     std::uint32_t PlayerMilkHands(RE::Actor* actor)
     {
         if (!actor || !actor->IsPlayerRef()) return 0;
@@ -1432,6 +1547,32 @@ namespace MME::Spray
         return mask;
     }
 
+    static void Interrupt(RE::Actor* actor, RE::SpellItem* spell, int mask)
+    {
+        for (auto source : { Source::kLeftHand, Source::kRightHand }) {
+            if (!(Side(source) & mask)) continue;
+            auto* hand = actor->GetMagicCaster(source);
+            if (hand && hand->currentSpell == spell &&
+                (Casting(hand) || hand->state == RE::MagicCaster::State::kReady))
+                hand->InterruptCast(hand->state == RE::MagicCaster::State::kCharging);
+        }
+    }
+
+    void CancelFrame(RE::StaticFunctionTag*, int serial)
+    {
+        if (serial <= 0) return;
+        const auto generation = epoch.load();
+        {
+            std::scoped_lock lock(meterGate);
+            frames.Cancel(serial);
+        }
+        SKSE::GetTaskInterface()->AddTask([generation,serial] {
+            if (generation != epoch || !listening || !flow.active || flow.serial != serial) return;
+            if (auto* player = RE::PlayerCharacter::GetSingleton())
+                Interrupt(player,channels[0],flow.active);
+        });
+    }
+
     void StopHand(RE::StaticFunctionTag*, RE::SpellItem* spell, int mask)
     {
         if (!spell || (spell != channels[0] && spell != playerLance) || mask < 1 || mask > 3) return;
@@ -1439,18 +1580,16 @@ namespace MME::Spray
             if (generation != epoch) return;
             auto* actor = RE::PlayerCharacter::GetSingleton();
             if (!actor || (mask != 3 && PlayerCast(actor,spell,true).merged)) return;
-            for (auto source : { Source::kLeftHand, Source::kRightHand }) {
-                if (!(Side(source) & mask)) continue;
-                auto* hand = actor->GetMagicCaster(source);
-                if (hand && hand->currentSpell == spell &&
-                    (Casting(hand) || hand->state == RE::MagicCaster::State::kReady))
-                    hand->InterruptCast(hand->state == RE::MagicCaster::State::kCharging);
-            }
+            Interrupt(actor,spell,mask);
             if (spell == channels[0]) {
                 if (mask & 1) lastJetHit[0].reset();
                 if (mask & 2) lastJetHit[1].reset();
                 std::scoped_lock lock(meterGate);
                 meter.Discard(mask);
+                if (mask == 3 && listening) {
+                    frames.Clear();
+                    frames.rejected = flow.serial;
+                }
             } else {
                 releaseFrame.cancelled |= mask;
                 const auto now = Now();

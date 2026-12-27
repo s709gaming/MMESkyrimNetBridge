@@ -1,4 +1,4 @@
-"""Build the local third-person Milk Spray poses from the two pinned MME idles."""
+"""Build Milk Magic poses for the third-person and first-person behavior graphs."""
 import json
 from hashlib import sha256
 from pathlib import Path
@@ -8,6 +8,7 @@ from vanilla_clips import vanilla_clips
 
 ROOT = Path(__file__).resolve().parents[2]
 OAR = Path('Meshes/actors/character/animations/OpenAnimationReplacer/MME_MilkSpray')
+FP_OAR = Path('Meshes/actors/character/_1stperson/animations/OpenAnimationReplacer/MME_MilkSprayFirstPerson')
 # Lengths in 30 fps frames from Skyrim - Animations.bsa. Keep the natural
 # breathing cycle on loops. Only one-shot wind-ups and releases need trimming.
 LOOPS = ('mlh_idle', 'mrh_idle', 'dmagaimconloop', 'mlhmrh_aimedconcentrationloop',
@@ -139,18 +140,18 @@ def aimed(name):
     return not name.startswith(('mt_jump', 'mlh_1hm_attack', 'magic_sprint'))
 
 
-def drawn_pose(name, priority, *conditions):
+def drawn_pose(name, priority, *conditions, project='DefaultFemale', drawn=True):
+    # First-person draw can start before Papyrus sets the third-person pose faction.
+    rules = [condition('IsWeaponDrawn')] if drawn else []
+    if project == 'DefaultFemale':
+        rules.append(condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '806'}))
     return {
         'name': 'Milk Spray ' + name,
         'priority': priority,
-        'requiredBehaviorProjectName': 'DefaultFemale',
+        'requiredBehaviorProjectName': project,
         'interruptible': True, 'replaceOnLoop': True,
         'hasCustomBlendTimeOnInterrupt': True, 'blendTimeOnInterrupt': 0.16,
-        'conditions': [
-            condition('IsWeaponDrawn'),
-            condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '806'}),
-            *conditions,
-        ]
+        'conditions': [*rules, *conditions]
     }
 
 
@@ -174,6 +175,64 @@ def build_player_poses(folder, arms, game):
                 (sub/'XPMSE'/('xpe0_' + name)).write_bytes(clip)
 
 
+# SkeletonFirst uses the same clavicle, upper arm, forearm and wrist indices.
+# Leave fingers, held objects, effect nodes and both camera tracks alone.
+FP_JOINTS = {'Left': (27, 28, 29, 38), 'Right': (30, 31, 32, 39)}
+FP_JOINTS['Both'] = FP_JOINTS['Left'] + FP_JOINTS['Right']
+
+
+def first_person_clips(hand):
+    # Either idle can raise both hands. The drawn selector decides which arm to lower.
+    clips = {*JUMPS, 'mlhmrh_aimedconcentrationloop.hkx', 'mlh_idle.hkx', 'mrh_idle.hkx',
+             'sneakmtidle.hkx', 'sneak1hm_idle.hkx', '1hm_idle.hkx'}
+    draws = {f'mrh_and_mlh_{action}.hkx' for action in ('forceequip', 'equip', 'unequip')}
+    for side in (('Left', 'Right') if hand == 'Both' else (hand,)):
+        letter = side[0].lower()
+        clips.update(name for name in player_clips(side)
+                     if name.startswith(('mag', f'm{letter}h_')) and 'turn' not in name and 'attack' not in name)
+        clips.update(f'magic_{letter}hand_1stp_{gait}.hkx' for gait in ('walk', 'run'))
+        draws.update(f'm{letter}h_{action}.hkx' for action in ('equip', 'unequip'))
+    if hand == 'Both':
+        clips.update(name + '.hkx' for name in (*LOOPS, *TRANSITIONS) if name.startswith('dmag'))
+    else:
+        clips.update(f'1hm_1stp_{action}.hkx' for action in ('walk', 'run', 'turnleft', 'turnright'))
+        if hand == 'Left':
+            clips.update(('mlh_1hm_attackforward.hkx', 'mlh_1hm_attackforwardintro.hkx'))
+    return {'Player': clips, 'Draw': draws}
+
+
+def first_person_sources(game):
+    names = {name for hand in FP_JOINTS for group in first_person_clips(hand).values() for name in group}
+    files = vanilla_clips(game, names | {'mt_idle.hkx'}, first_person=True)
+    idle = files.pop('mt_idle.hkx')
+    if sha256(idle).hexdigest() != 'b776684ce18329904012b9c29ccae2da0ac98160615addd52d59b2d4bd144928':
+        raise ValueError('Check the lowered first-person arm pose before rebuilding')
+    return files, arm_pose(idle)
+
+
+def build_first_person(folder, game):
+    sources, lowered = first_person_sources(game)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder/'config.json').write_text(json.dumps({
+        'name': 'MME Milk Magic First Person',
+        'description': 'Lower the hand holding Milk Spray or Milk Blast in first person.'
+    }, indent=2))
+    helper = condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '824'}, negated=True)
+    for index, (hand, joints) in enumerate(FP_JOINTS.items()):
+        pose = {i: lowered[i] for i in joints}
+        for group, names in first_person_clips(hand).items():
+            # The equip clip starts before IsWeaponDrawn becomes true.
+            drawn = group == 'Player'
+            priority = (10000016 if drawn else 10000019) + index
+            config = drawn_pose(f'First Person {group} {hand}', priority, hand_condition(hand), helper,
+                                project='FirstPerson', drawn=drawn)
+            sub = folder/(group + hand)
+            sub.mkdir(exist_ok=True)
+            (sub/'config.json').write_text(json.dumps(config, indent=2))
+            for name in sorted(names):
+                (sub/name).write_bytes(apply_pose(sources[name], pose))
+
+
 def build_poses(out, motion, game):
     folder = out/OAR
     folder.mkdir(parents=True, exist_ok=True)
@@ -183,6 +242,7 @@ def build_poses(out, motion, game):
     }, indent=2))
     arms = arm_pose(pose_data('Standing')[0])
     build_player_poses(folder, arms, game)
+    build_first_person(out/FP_OAR, game)
     # Scripted casts don't enter Skyrim's player casting graph. Give the
     # helper a stationary clip, scoped to the equipped spray marker.
     helper = folder/'Helper'
