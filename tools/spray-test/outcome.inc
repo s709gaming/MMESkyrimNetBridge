@@ -68,10 +68,13 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
         fact += " playfully splash " + whom + " during the requested Milk Show. " + whom + " asked for this performance. Each splash is part of the same friendly act."
         lifetime = 15000
     ElseIf resultCode == 5
+        lifetime = 30000
         fact += " brings " + whom + " back from the brink of death."
     ElseIf resultCode == 2
+        lifetime = 30000
         fact += heal + whom + "'s wounds mid-battle."
     ElseIf resultCode == 4
+        lifetime = 30000
         fact += heal + whom + "'s wounds."
     ElseIf resultCode == 3
         fact += blast + whom + "."

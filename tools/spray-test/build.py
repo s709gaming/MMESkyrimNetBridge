@@ -93,7 +93,7 @@ from mage_package import packages
 from mage_alias import aliases
 orders = packages()
 mage_quest, mage_list = aliases([key for key, _ in orders])
-header = sub('HEDR',pack('<fII',1.7,77+len(orders),0x854))+sub('CNAM','MME Extensions' if release else 'MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
+header = sub('HEDR',pack('<fII',1.7,79+len(orders),0x855))+sub('CNAM','MME Extensions' if release else 'MME local QA')+sub('MAST','Skyrim.esm')+sub('DATA',bytes(8))
 # Use a non-hostile projectile so a neutral hit does not start a fight.
 effects = effect(1,'Spray',0x1C10) + effect(32,'Companion',0x1C10)
 # Aid is visual only. A bystander cannot intercept the controller's single heal.
@@ -181,9 +181,39 @@ for i in range(8):
     descriptors += rec('SNDR',24+i,desc)
 # Target feedback only. Refer to Skyrim's Restoration assets without casting
 # a second spell or granting extra health, experience or hit events.
+def milk_glow():
+    # Keep vanilla particle motion. The target meshes carry their own gold tint.
+    with master.open('rb') as file:
+        while header := file.read(24):
+            tag, size, label = unpack_from('<4sI4s', header)
+            if tag == b'GRUP' and label == b'EFSH':
+                end = file.tell() + size - 24
+                while file.tell() < end:
+                    kind, length, flags, form = unpack_from('<4sIII', file.read(24))
+                    body = file.read(length)
+                    if kind != b'EFSH' or form != 0x12FD9:
+                        continue
+                    if flags & 0x40000:
+                        body = zlib.decompress(body[4:])
+                    name = sub('EDID','HealFXS')
+                    if not body.startswith(name) or not body[-318:].startswith(b'DATA\x38\x01'):
+                        raise ValueError('Unexpected Skyrim HealFXS layout')
+                    shader = bytearray(body[-312:])
+                    # Neutral fill, white rim and three pearly particle colors.
+                    for offset, shade in ((16,3),(56,248),(188,82),(192,242),(196,74)):
+                        shader[offset:offset+3] = bytes((shade,shade,min(255,shade+1)))
+                    for offset in (20,60):
+                        pack_into('<f',shader,offset,0.12)
+                    return sub('EDID','MMEMilkHealFXS') + body[len(name):-318] + sub('DATA',shader)
+                break
+            file.seek(size - 24 if tag == b'GRUP' else size,1)
+    raise ValueError('Missing Skyrim HealFXS')
+
+plugin += group('EFSH',rec('EFSH',84,milk_glow()))
 healing = b''
-for index, (name, art, sound) in enumerate((('Stream',0x3F810,0x3E958),('Burst',0x3F1B4,0x3F361))):
-    healing += rec('RFCT',80+index,sub('EDID','MMEHeal'+name+'FX')+sub('DATA',pack('<III',0x12FD9,art,0)))
+for index, (name, sound) in enumerate((('Stream',0x3E958),('Burst',0x3F361))):
+    # RFCT stores art first, then shader. Shader alone keeps the glow white.
+    healing += rec('RFCT',80+index,sub('EDID','MMEHeal'+name+'FX')+sub('DATA',pack('<III',0,base+84,0)))
     markers += rec('SOUN',82+index,sub('EDID','MMEHeal'+name+'Sound')+sub('OBND',bytes(12))+sub('SDSC',sound))
 plugin += group('RFCT',healing)
 plugin += group('SOUN',markers)+group('SNDR',descriptors)

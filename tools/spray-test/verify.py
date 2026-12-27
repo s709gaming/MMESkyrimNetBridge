@@ -72,9 +72,15 @@ assert unpack_from('<I',data,fear)[0] & 0x1013 == 0x1013  # hostile, recover, no
 assert data.count(b'EFID\x04\x00'+pack('<I',0x1000842)+b'EFIT\x0c\x00'+pack('<fII',100,0,5))==1
 assert unpack_from('<I',data,fear+32)[0] == 0x7D450
 assert records.pop(0x100084f) == b'FLST'
-for i,(art,sound) in enumerate(((0x3F810,0x3E958),(0x3F1B4,0x3F361))):
+assert records.pop(0x1000854) == b'EFSH'
+glow = data.split(b'MMEMilkHealFXS\0',1)[1].split(b'DATA\x38\x01',1)[1][:312]
+for at in (16,56,188,192,196):
+    rgb = glow[at:at+3]
+    assert max(rgb)-min(rgb) <= 1
+assert glow[56] >= 240 and glow[192] >= 240
+for i,sound in enumerate((0x3E958,0x3F361)):
     assert records.pop(0x1000850+i) == b'RFCT' and records.pop(0x1000852+i) == b'SOUN'
-    assert pack('<III',0x12FD9,art,0) in data and b'SDSC\x04\x00'+pack('<I',sound) in data
+    assert b'MMEHeal'+(b'Stream',b'Burst')[i]+b'FX\0DATA\x0c\x00'+pack('<III',0,0x1000854,0) in data and b'SDSC\x04\x00'+pack('<I',sound) in data
 bosses, chiefs = data.split(b'MMESprayBosses\0',1)[1].split(b'MMESprayChiefs\0')
 assert b'LNAM\x04\x00'+pack('<I',0x3df09) not in bosses
 assert b'LNAM\x04\x00'+pack('<I',0x1c902) in bosses  # Lost Knife boss
@@ -336,6 +342,9 @@ assert 'If resultCode < 7 && reaction != ""' in bridge, 'Keep HUD jokes out of f
 assert 'slipped on breast milk sprayed by ' in bridge and 'A high-pressure jet of breast milk from ' in bridge
 assert 'outcome != 8' in hit
 assert all('A high-pressure burst of milk' in s and 'fired Milk Blast at' not in s for s in (bridge,context))
+for outcome in (2,4,5):
+    assert f'ElseIf resultCode == {outcome}\n        lifetime = 30000' in bridge
+assert bridge.count('lifetime = 30000') == 3
 assert 'DirectNarration(fact, recipient, caster)' in bridge and 'fact, fact, lifetime, caster, recipient' in bridge
 assert 'subject = triggeringEvent.originatingActor' in hit and 'source_id = triggeringEvent.targetActor' in hit
 assert 'Twin jets of milk' in bridge and 'Twin jets of milk' in context
