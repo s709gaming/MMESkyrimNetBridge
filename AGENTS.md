@@ -134,6 +134,6 @@
 - **Coverage:** Use the existing `Default` profile. Run the smallest test that covers the changed behavior and likely regressions.
 - **Data:** Gather necessary runtime data through MCP.
 - **Cleanup:** Close the game if you opened it for testing.
-- **Logs:** Review relevant logs for errors and unexpected behavior.
+- **Logs:** After each in-game test run, review the Papyrus logs from that run for script errors and unexpected behavior. Include relevant findings in the test report.
 - **Report:** Report what you tested, the results, any relevant errors, and any remaining issues.
   - **Status:** Pass, Fail or Needs attention.
