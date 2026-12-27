@@ -461,6 +461,10 @@ namespace MME::Spray
                     node->SetAppCulled(false);
                     RE::NiUpdateData data{};
                     node->Update(data);
+                    if (hits == 1 && trace && logging->load())
+                        SKSE::log::info("[Milk Blast] bolt shot={:08X} side={} range={:.1f} hidden={}/{} tipError={:.2f}",
+                            shot.native_handle(),i,range,node->GetAppCulled(),model->GetAppCulled(),
+                            node->world.translate.GetDistance(origin + forward * pose.tip));
                     visible = true;
                 }
                 return visible;

@@ -161,8 +161,8 @@ texture = out/'Textures/MMEExtensions/MilkJetMist.dds'
 texture.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(art/texture.name, texture)
 proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(blast))
-# Keep the release trigger alive for the visual flight. Native code moves the mesh only.
-proj += sub('DATA',pack('<HHfff8Iff4IfffII',0x200,8,0,1000,6400,*([0]*8),.05,0,0,0,0,0,10,2,1,0,0))
+# A zero-force missile carries the visual. The native release ray still owns the hit.
+proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,3750,6400,*([0]*8),.05,0,0,0,0,0,10,0,.25,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
 effects += effect(69,'Performance',0x1C10)
 show = spell(54,'Milk Show',[69])

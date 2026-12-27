@@ -113,8 +113,8 @@ for name,school in [(b'MMESprayLance',22),(b'MMESprayLanceAttack',20)]:
     assert unpack_from('<I',data,offset+72)[0]==0x100082b
     assert unpack_from('<II',data,offset+80)==(1,2)
 offset=data.index(b'DATA',data.index(b'MMELanceJet\0'))+6
-assert unpack_from('<HHfff',data,offset)==(0x200,8,0,1000,6400)
-assert unpack_from('<ff',data,offset+76)==(2,1)  # lifetime and relaunch interval
+assert unpack_from('<HHfff',data,offset)==(0,1,0,3750,6400)
+assert unpack_from('<ff',data,offset+76)==(0,.25)  # lifetime and relaunch interval
 assert unpack_from('<f',data,offset+52)[0]==0  # no impact force
 assert data.count(b'MMELance.nif\0') == 1
 burst = (root/'Meshes/MaMi/MMELance.nif').read_bytes()
