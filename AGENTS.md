@@ -102,7 +102,7 @@
 - **Changes:** Make the agreed changes and follow the compatibility and diagnostics rules above.
 - **Useful Extras:**
   - **Corrections and Efficiency:** Look for and fix obvious bugs and clear inefficiencies in the code you touch.
-  - **Wording:** Make minor wording improvements where helpful.
+  - **Comments:** Review and fix unclear or outdated comments in the code you touch. Keep them short and state what the code does or why it’s needed in terms a beginner modder can understand.
 
 ## Verification
 
