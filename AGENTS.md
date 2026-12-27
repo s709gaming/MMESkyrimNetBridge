@@ -49,7 +49,7 @@
 
 - **Context:** Help developers follow what the code does.
   - **Detection:** If an error is unclear, add footprints at key points to locate failures.
-- **Footprints:** Gate Papyrus traces and similar diagnostics behind the master Papyrus logging switch.
+- **Footprints:** Add diagnostic footprints in both Papyrus and native code. Use the same diagnostic design for both and gate them behind the current master Papyrus logging toggle.
   - **Tracking:** Record key events and the paths the code follows.
   - **Timing:** Focus on when something starts, acts, or changes state.
 - **Alarms:** Log genuine failures, broken prerequisites and impossible states even when master logging is off.
