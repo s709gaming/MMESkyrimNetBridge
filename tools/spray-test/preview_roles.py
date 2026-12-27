@@ -29,6 +29,10 @@ rendered = 0
 tone = 'Stay in character. Keep it brief and playful. Find a fresh way to make someone chuckle, with innocent words and delightfully naughty implications.'
 cast_line = 'Enjoy the absurdity of your own dairy talents.'
 watch_line = 'React with amusement to the spectacle unfolding before you.'
+neutral = 'Stick to the splash.'
+friendly = 'Skip apologies and blame.'
+care = 'This healing was deliberate and welcome.'
+mischief = 'In Skyrim, this playful splash is friendly mischief.'
 
 
 def render(speaker, kind, source, target, data, mode=None, template=cue):
@@ -54,10 +58,29 @@ def check_role(text, expected):
 
 
 # Simulate a confirmed hit in the preview without editing actor storage.
-def hit_state(code, ticket=12):
-    return (cue.replace('papyrus_util("GetIntValue", source_id, "MME.Spray.Active", 0)', '12')
-            .replace('papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0)', str(ticket))
-            .replace('papyrus_util("GetIntValue", subject, "MME.Spray.Result", 0)', str(code)))
+def hit_state(code, ticket=12, kind='Spray'):
+    template = cue
+    for key in ('Spray', 'Blast'):
+        active = '12' if kind == key else '0'
+        template = (template.replace(f'papyrus_util("GetIntValue", source_id, "MME.{key}.Active", 0)', active)
+                    .replace(f'papyrus_util("GetIntValue", subject, "MME.{key}.Cast", 0)', str(ticket))
+                    .replace(f'papyrus_util("GetIntValue", subject, "MME.{key}.Result", 0)', str(code)))
+    return template
+
+
+def check_intent(text, code):
+    assert (friendly in text) == (code in (1, 2, 4, 5, 6)), text
+    assert (care in text) == (code in (2, 4, 5)), text
+    assert (mischief in text) == (code == 1), text
+    assert (neutral in text) == (code == 0), text
+
+
+def roles(code, recipient_cue):
+    if code in (2, 4, 5):
+        return 'Take playful pride', recipient_cue, 'Make light of the very personal treatment'
+    if code == 1:
+        return 'You meant every drop.', recipient_cue, 'Join in the fun'
+    return cast_line, recipient_cue, watch_line
 
 
 for caster, patient, witness in [(player, first, second), (first, second, player), (second, player, first)]:
@@ -80,10 +103,10 @@ for caster, patient, witness in [(player, first, second), (first, second, player
     lance = f"A high-pressure burst of milk from {who}'s breasts"
     aid = f"A burst of breast milk from {who}"
     directions = {
-        1: f"Respond to {who} with good humor and a little mischief.",
-        2: f"Respond with amused appreciation for {who}'s unusual battlefield medicine.",
+        1: f"Play along with {who} and give a cheeky comeback.",
+        2: f"Thank {who} with a quip about the unusual delivery of battlefield medicine.",
         3: "React to the pain and indignity of being attacked with breast milk.",
-        4: f"Respond warmly to {who}'s rather personal brand of medicine.",
+        4: f"Respond warmly to {who}'s healing. Tease them about the delivery.",
         5: "React to the delicious irony of what just saved your life.",
     }
     for offset, stem, results in [(0, spray, (1, 2, 3, 4)), (30, aid, (2, 4, 5)), (36, lance, (1, 2, 3, 4))]:
@@ -100,24 +123,36 @@ for caster, patient, witness in [(player, first, second), (first, second, player
                 direction = 'React to the absurd power of a single burst of milk.'
             fact = facts[code]
             current = f"{who} squeezes her breasts. " + fact.replace(stem, stem.split(' from ')[0])
+            if code == 1:
+                current = current.replace(' hits ', ' catches ').replace(' hit ', ' catch ') + ' Both enjoy the friendly mischief.'
+            if code in (2, 4, 5):
+                current += ' The healing is deliberate and welcome.'
+            speakers = tuple(zip((caster, patient, witness), roles(code, direction)))
             for message in (current, fact):
-                for actor, role in [(caster, cast_line), (patient, direction), (witness, watch_line)]:
+                for actor, role in speakers:
                     # A queued reply should still work after a change of templates.
                     text = render(actor, 'direct_narration', patient, caster, dict(narration=message))
                     check_role(text, role)
+                    check_intent(text, code)
                     assert message not in text and (direction in text) == (actor == patient), text
-            if stem != lance:
-                text = render(patient, 'hit', caster, patient, raw, template=hit_state(code))
-                if caster['isPlayer'] and stem == spray:
-                    assert all(s in text for s in (who, whom, 'breast milk', direction)), text
+            if stem == lance and (not caster['isPlayer'] or code == 3):
+                continue
+            state = hit_state(code, kind='Blast' if stem == lance else 'Spray')
+            for actor, role in speakers:
+                text = render(actor, 'hit', caster, patient, raw, template=state)
+                check_role(text, role)
+                check_intent(text, code)
+                assert who in text and whom in text, text
+                if caster['isPlayer']:
                     assert 'Twin jets' not in text, text
-                else:
-                    assert fact in text and direction in text, text
+                elif code != 1:
+                    assert fact in text, text
 
     for offset in (0, 30, 36, 38):
         raw = dict(hit, weapon_id=weapon + offset)
-        text = render(patient, 'hit', caster, patient, raw)
-        assert who in text and whom in text and 'surprise' in text, text
+        text = render(patient, 'hit', caster, patient, raw, template=hit_state(0, ticket=0))
+        check_intent(text, 0)
+        assert who in text and whom in text, text
         assert not any(x in text for x in ('blast', 'wounds', 'playful splash', 'brink of death')), text
         assert ('high-pressure' in text) == (offset in (36, 38)), text
         if caster['isPlayer']:
@@ -129,17 +164,23 @@ for caster, patient, witness in [(player, first, second), (first, second, player
         assert expected in text and directions[3] not in text, text
     # A Blast hit must not borrow an unrelated Spray result on the same actor.
     raw = dict(hit, weapon_id=weapon + 36)
-    text = render(patient, 'hit', caster, patient, raw, template=hit_state(2))
-    assert 'surprise' in text and 'wounds' not in text, text
+    for state in (hit_state(2), hit_state(4, ticket=11, kind='Blast'), hit_state(3, kind='Blast')):
+        text = render(patient, 'hit', caster, patient, raw, template=state)
+        check_intent(text, 0)
+        assert 'wounds' not in text, text
+    check_intent(render(caster, 'hit', caster, patient, hit, template=hit_state(4, kind='Blast')), 0)
+    if not caster['isPlayer']:
+        check_intent(render(caster, 'hit', caster, patient, raw, template=hit_state(4, kind='Blast')), 0)
     stale = render(patient, 'hit', caster, patient, hit, template=hit_state(3, ticket=11))
-    assert 'surprise' in stale and 'blast' not in stale, stale
+    check_intent(stale, 0)
+    assert 'blast' not in stale, stale
     # The bridge sends only a passive fact. A stale slip cannot mute a later cast.
     for actor in (caster, patient, witness):
         assert not render(actor, 'hit', caster, patient, hit, template=hit_state(8))
         for fact in (f"{whom} slipped on breast milk sprayed by {who} and fell to the ground.",
                      f"A high-pressure jet of breast milk from {who} knocked {whom} backward."):
             assert not render(actor, 'mme_spray', caster, patient, dict(description=fact))
-    assert 'surprise' in render(patient, 'hit', caster, patient, hit, template=hit_state(8, ticket=11))
+    check_intent(render(patient, 'hit', caster, patient, hit, template=hit_state(8, ticket=11)), 0)
 
 lockout = 'papyrus_util("GetIntValue", "none", "MME.Spray.Blocked", 0)'
 blocked = cue.replace(lockout, '1')
@@ -158,17 +199,21 @@ for actor, role in [(first,'Tease your freshly splashed customer'),
                     (second,f"Thank {first['name']} with one delighted, cheeky compliment"), (player,'audience participation')]:
     text = render(actor, 'direct_narration', second, first, paid)
     check_role(text,role)
+    check_intent(text, 6)
     assert 'medicine' not in text and 'heals' not in text
 assert not render(second,'spell_cast',first,second,dict(spell_editor_id='MMESpraySpell54'))
 show_hit = dict(hit, weapon_id=weapon+50)
 booked = cue.replace('papyrus_util("GetIntValue", source_id, "MMESpray.ShowTicket", 0)', '12').replace('papyrus_util("GetIntValue", subject, "MMESpray.ShowAudience", 0)', '12')
 for actor, role in [(first,'Tease your freshly splashed customer'), (second,'one delighted, cheeky compliment'), (player,'audience participation')]:
     text = render(actor,'hit',first,second,show_hit,template=booked)
+    check_intent(text, 6)
     assert 'one friendly performance' in text and role in text, text
 miss = render(player,'hit',first,second,show_hit,template=booked.replace('12 == booking', '13 == booking'))
 assert 'stray splash' in miss and 'asked' not in miss, miss
+check_intent(miss, 0)
 late = render(second,'hit',first,second,show_hit,template=booked.replace('set booking = 12', 'set booking = 0'))
 assert 'playful Milk Show' in late and 'stray' not in late and 'asked' not in late, late
+check_intent(late, 0)
 for event in (f"{first['name']} hit {second['name']} with Milk Spray.",
               f"{first['name']} hit {second['name']} with Milk Blast.",
               f"{first['name']} squeezes her breasts. Twin jets of milk hit {second['name']}.",
@@ -193,13 +238,15 @@ for grip in (' her left breast', ' her right breast', '', ' her breasts'):
         else:
             jet = 'Twin jets of milk' if paired else 'A jet of milk'
             reaction = 'pain and indignity'
-        for verb, target, expected in [('blast', first['name'], reaction),
-                                       ('heal', first['name'] + "'s wounds", 'Respond warmly')]:
-            action = verb if paired else verb + 's'
+        for code, verb, target, expected in [(3, 'blast', first['name'], reaction),
+                                             (4, 'heal', first['name'] + "'s wounds", 'Respond warmly'),
+                                             (1, 'catch', first['name'] + ' in a playful splash', 'Play along')]:
+            action = verb if paired else verb + ('es' if verb == 'catch' else 's')
             fact = f"{player['name']} squeezes{grip}. {jet} {action} {target}."
-            for actor, role in [(player, cast_line), (first, expected), (second, watch_line)]:
+            for actor, role in zip((player, first, second), roles(code, expected)):
                 text = render(actor, 'direct_narration', first, player, dict(narration=fact), template=blocked)
                 check_role(text, role)
+                check_intent(text, code)
                 assert 'Nobody was hit' not in text, text
 assert not render(patient, 'hit', caster, patient, hit, 'thoughts')
 assert not render(patient, 'hit', caster, patient, dict(hit, weapon_id=0))

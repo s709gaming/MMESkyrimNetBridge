@@ -29,6 +29,7 @@ namespace MME::Spray
     int BlastHand(RE::StaticFunctionTag*, int);
     int BlastPartner(RE::StaticFunctionTag*, int);
     std::uint32_t PlayerMilkHands(RE::Actor*);
+    bool MilkCastingReady(RE::StaticFunctionTag*, RE::Actor*);
     int Hands(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*);
     float Impact(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, bool);
     int Fear(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool);

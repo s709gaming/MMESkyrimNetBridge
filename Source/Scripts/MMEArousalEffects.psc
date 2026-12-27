@@ -389,10 +389,13 @@ Bool Function DispatchReaction(Actor target, Int tier, Int arousal) Global
     String settingsFile = GetSettingsFile()
     Bool animationStarted = False
     String animationSource = "Arousal threshold " + arousal
-    If MMEArousalAnimations.IsEnabled()
+    ; A skipped pose should never delay the sound or notification.
+    If MMEExtensionsNative.MilkCastingReady(target)
+        MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] pose skipped: Milk Magic drawn")
+    ElseIf MMEArousalAnimations.IsEnabled()
         animationStarted = MMEArousalAnimations.TryStart(target, tier, animationSource)
-        If !animationStarted
-            MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] animation busy; delaying complete reaction package for one five-second retry | actor=" + GetActorName(target) + " | tier=" + tier)
+        If !animationStarted && !MMEExtensionsNative.MilkCastingReady(target)
+            MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] pose busy, retry in 5s | actor=" + GetActorName(target) + " | tier=" + tier)
             Int session = MMEExtensionsNative.GetMovementSlapSession()
             Utility.Wait(5.0)
             If session != MMEExtensionsNative.GetMovementSlapSession() || !IsEnabled() || !IsValidCandidate(target)
@@ -405,7 +408,7 @@ Bool Function DispatchReaction(Actor target, Int tier, Int arousal) Global
             If animationStarted
                 MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] delayed animation retry started | actor=" + GetActorName(target) + " | tier=" + tier)
             Else
-                MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] delayed animation retry unavailable; presenting notification and sound without animation | actor=" + GetActorName(target) + " | tier=" + tier)
+                MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] retry skipped, no pose | actor=" + GetActorName(target) + " | tier=" + tier)
             EndIf
         EndIf
     EndIf

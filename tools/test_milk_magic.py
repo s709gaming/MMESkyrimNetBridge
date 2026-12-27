@@ -99,7 +99,7 @@ class MixedCasting(unittest.TestCase):
             InterruptFlow=lambda: self.events.append('interrupt'),
             StopFlow=lambda: self.events.append('stop'),
             active=True, blockedPress=True, logging=False, true=True, false=False,
-            blastLoop=42, blastEnd=12.0)
+            blastLoop=42, blastEnd=12.0, ClearBlastContext=lambda: None)
         source = Path(__file__).with_name('spray-test').joinpath('MMESprayControl.psc').read_text()
         for name, args, field in [('Block', 'body, reasonCode', 'blockedPress'),
                                   ('StopBlast', 'session, endSound, instance', 'blastLoop')]:
@@ -126,6 +126,150 @@ class MixedCasting(unittest.TestCase):
         self.assertEqual(self.state['blastLoop'], -1)
 
 
+class ConfirmedContacts(unittest.TestCase):
+    """Run the controller's hit routing against recorded native-style HP snapshots."""
+    def setUp(self):
+        self.events = []
+        self.data = {}
+        self.target = actor("Lydia")
+        self.target.HasKeyword = lambda _: True
+        self.source = actor("Ada")
+        self.shot = 0
+        key = lambda who, field: (who.GetDisplayName(), field)
+        storage = SimpleNamespace(
+            SetIntValue=lambda a, k, v: self.data.__setitem__(key(a,k), v),
+            GetIntValue=lambda a, k: self.data.get(key(a,k), 0),
+            UnsetIntValue=lambda a, k: self.data.pop(key(a,k), None),
+            AdjustIntValue=lambda *_: self.next_shot())
+        self.ns = ns = dict(
+            owner=self.source, person='person', active=True, firing=True, ending=False,
+            false=False, true=True, turn=7, generation=1, castSession=4,
+            mending=False, aim=None, playful=False, assisting=False,
+            options=[0] * 88, logging=False, notify=False, healingTarget=None,
+            patchLife=0, healPower=1, power=1, xpLeft=0, fearChecked=False, fleeing=None,
+            targets=SimpleNamespace(Find=lambda _: 0), casts=[0], outcomes=[0], retryAt=[0],
+            reactAt=[0], blastTicket=0, StorageUtil=storage,
+            Utility=SimpleNamespace(GetCurrentRealTime=lambda: 3),
+            Game=SimpleNamespace(GetPlayer=lambda: self.source, GetModByName=lambda _: 1),
+            JsonUtil=SimpleNamespace(GetIntValue=lambda *_: 1),
+            MMEExtensionsNative=SimpleNamespace(PlayerMilkHit=lambda *_: self.impact),
+            MMEAlertsSkyrimNet=SimpleNamespace(SprayOutcome=self.on_outcome),
+            Notice=lambda *_: "", Glow=lambda *_: None, React=lambda *_: None,
+            ClaimReply=lambda *_: True)
+        ns['options'][15] = ns['options'][30] = 1
+        script = Path(__file__).with_name('spray-test').joinpath('MMESprayControl.psc').read_text()
+        for name, args in [
+            ('Hit', 'target, delta, hands'), ('ClearBlastContext', ''),
+            ('BlastOutcome', 'target, resultCode, hands, now'),
+            ('UpdateContact', 'target, slot, ticket, outcome, now, hands, reaction=""'),
+            ('Publish', 'target, ticket, resultCode, now, reaction="", hands=0, silent=False')
+        ]:
+            head, body = translate(name, args, script).split('\n', 1)
+            # The translator does not initialize bool, string or array locals.
+            body = body.replace('    resolved\n', '    resolved = None\n')
+            body = body.replace('    foe\n', '    foe = False\n')
+            body = body.replace('    friendlyLine\n', '    friendlyLine = ""\n')
+            exec(f'{head}\n    global blastTicket, fleeing, fearChecked\n{body}', ns)
+
+    def on_outcome(self, source, target, result, speak, *_):
+        self.events.append((result, bool(speak)))
+
+    def next_shot(self):
+        self.shot += 1
+        return self.shot
+
+    def stream(self, role, before, after):
+        self.impact = [role, before, after, 1]
+        self.ns['Hit'](self.target, .25, 1)
+
+    def test_playful_to_heal_once_then_full(self):
+        notices = []
+        self.ns.update(notify=True, noticeAt=0, Notice=lambda _,code,*args: notices.append(code))
+        self.stream(1, 100, 100)
+        self.stream(1, 99, 100)
+        self.stream(1, 100, 100)
+        self.assertEqual(notices, [1, 2])
+        self.assertEqual(self.events, [(1, True), (4, False)])
+        self.assertEqual(self.data['Lydia','MME.Spray.Result'], 4)
+
+    def test_contact_to_heal_with_narration_off(self):
+        self.ns['options'][15] = 0
+        self.stream(2, 100, 100)
+        self.stream(2, 100, 100)
+        self.stream(2, 92, 93)
+        self.stream(2, 93, 94)
+        self.assertEqual(self.events, [(0, False), (2, False)])
+
+    def test_hostility_clears_a_heal_even_if_resisted(self):
+        self.stream(1, 91, 92)
+        self.stream(3, 92, 92)
+        self.stream(3, 92, 92)
+        self.stream(3, 92, 91)
+        self.assertEqual(self.events, [(4, True), (0, False), (3, False)])
+        self.assertEqual(self.data['Lydia','MME.Spray.Result'], 3)
+
+    def test_combat_contact_before_heal_does_not_consume_voice(self):
+        self.stream(2, 100, 100)
+        self.stream(2, 90, 91)
+        self.stream(2, 91, 92)
+        self.assertEqual(self.events, [(0, False), (2, True)])
+
+    def test_disabled_damage_clears_friendly_once(self):
+        self.ns['power'] = 0
+        self.stream(1, 99, 100)
+        self.stream(3, 100, 100)
+        self.stream(3, 100, 100)
+        self.assertEqual(self.events, [(4, True), (0, False)])
+        self.assertEqual(self.data['Lydia','MME.Spray.Result'], 0)
+
+    def test_initial_neutral_contact_can_still_report_hostility(self):
+        self.stream(2, 100, 100)
+        self.stream(3, 100, 90)
+        self.stream(3, 90, 80)
+        self.assertEqual(self.events, [(0, False), (3, True)])
+
+    def test_hostile_to_friendly_and_new_cast(self):
+        self.stream(3, 92, 90)
+        self.stream(1, 90, 91)
+        self.ns.update(turn=8, generation=2)
+        self.stream(1, 100, 100)
+        self.assertEqual(self.events, [(3, True), (4, False), (1, True)])
+
+    def test_non_person_and_disconnected(self):
+        self.target.HasKeyword = lambda _: False
+        self.stream(1, 99, 100)
+        self.target.HasKeyword = lambda _: True
+        self.ns.update(turn=0, generation=2)
+        self.stream(1, 100, 100)
+        self.assertFalse(self.events)
+        self.assertFalse(self.data)
+
+    def test_delayed_cleanup_leaves_newer_blast_intact(self):
+        self.ns['BlastOutcome'](self.target, 1, 1, 1)
+        self.data['Ada','MME.Blast.Active'] = 99
+        self.ns['ClearBlastContext']()
+        self.assertEqual(self.data['Ada','MME.Blast.Active'], 99)
+
+    def test_blast_does_not_reuse_spray_or_expired_targets(self):
+        fire = self.ns['BlastOutcome']
+        self.stream(1, 100, 100)
+        fire(self.target, 4, 1, 1)
+        other = actor("Saadia")
+        other.HasKeyword = lambda _: True
+        fire(other, 1, 2, 1)
+        shot = self.data['Ada','MME.Blast.Active']
+        self.assertEqual(self.data['Lydia','MME.Spray.Result'], 1)
+        self.assertEqual(self.data['Lydia','MME.Blast.Result'], 4)
+        for name in ('Lydia','Saadia'):
+            self.assertEqual(self.data[name,'MME.Blast.Cast'], shot)
+        self.ns['ClearBlastContext']()
+        self.assertNotIn(('Ada','MME.Blast.Active'), self.data)
+        fire(self.target, 3, 1, 2)
+        self.assertNotIn(('Ada','MME.Blast.Active'), self.data)
+        fire(other, 2, 2, 3)
+        self.assertNotEqual(self.data['Ada','MME.Blast.Active'], shot)
+
+
 class MilkMagicFacts(unittest.TestCase):
     def setUp(self):
         self.player, self.maid, self.target = actor('Ada'), actor('Lydia'), actor('Saadia')
@@ -147,12 +291,22 @@ class MilkMagicFacts(unittest.TestCase):
         self.assertEqual((source, target), (caster, self.target))
         return text
 
+    def test_neutral_contact_does_not_invent_a_result(self):
+        for kind in (0, 1):
+            for hands in (1, 2, 3):
+                fact = self.fact(self.player, kind, 0, hands)
+                self.assertIn("Saadia.", fact)
+                self.assertNotRegex(fact, r" hit|heal|playful|blame|attack")
+
     def test_player_sides(self):
         for hands, side in [(1, 'left'), (2, 'right')]:
             for kind, jet in [(0, 'A jet'), (1, 'A high-pressure burst')]:
                 start = f'Ada squeezes her {side} breast. {jet} of milk'
                 self.assertEqual(self.fact(self.player, kind, 3, hands, True), start + ' blasts Saadia.')
-                self.assertEqual(self.fact(self.player, kind, 4, hands), start + " heals Saadia's wounds.")
+                self.assertEqual(self.fact(self.player, kind, 4, hands),
+                                 start + " heals Saadia's wounds. The healing is deliberate and welcome.")
+                self.assertEqual(self.fact(self.player, kind, 1, hands),
+                                 start + " catches Saadia in a playful splash. Both enjoy the friendly mischief.")
                 self.assertIn(f'squeezed her {side} breast and dealt the killing blow', self.fact(self.player, kind, 10, hands))
 
     def test_two_hits_and_unknown_side(self):

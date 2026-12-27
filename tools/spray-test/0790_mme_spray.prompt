@@ -61,7 +61,19 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 {% if booking > 0 and papyrus_util("GetIntValue", subject, "MMESpray.ShowAudience", 0) == booking %}
 {% set outcome = 6 %}
 {% endif %}
-{% else if not lance %}
+{% else if lance %}
+{# A Blast can land while the other hand is still spraying. Never share tickets. #}
+{% if source_id == player.UUID %}
+{% set shot = papyrus_util("GetIntValue", source_id, "MME.Blast.Active", 0) %}
+{% if shot > 0 and papyrus_util("GetIntValue", subject, "MME.Blast.Cast", 0) == shot %}
+{% set result = papyrus_util("GetIntValue", subject, "MME.Blast.Result", 0) %}
+{% if result == 1 or result == 2 or result == 4 %}
+{% set confirmed = true %}
+{% set outcome = result %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% else %}
 {% set spray = papyrus_util("GetIntValue", source_id, "MME.Spray.Active", 0) %}
 {% if spray > 0 and papyrus_util("GetIntValue", subject, "MME.Spray.Cast", 0) == spray %}
 {% set confirmed = true %}
@@ -103,10 +115,16 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 A stray splash from {{ caster }}'s Milk Show reached {{ recipient }}.
 {% else if show %}
 {{ recipient }} caught a splash of breast milk during {{ caster }}'s playful Milk Show.
+{% else if lance and outcome == 1 %}
+{{ caster }} gives {{ recipient }} a playful splash of breast milk.
+{% else if lance and outcome == 2 %}
+A high-pressure burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds mid-battle.
+{% else if lance and outcome == 4 %}
+A high-pressure burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds.
 {% else if source_id == player.UUID and lance %}
-{{ caster }} hits {{ recipient }} with a high-pressure burst of breast milk.
+A high-pressure burst of breast milk from {{ caster }} reaches {{ recipient }}.
 {% else if lance %}
-{{ caster }} squeezes both breasts, hitting {{ recipient }} with a high-pressure burst of milk.
+{{ caster }} squeezes both breasts. A high-pressure burst of milk reaches {{ recipient }}.
 {% else if aid %}
 {% if outcome == 5 %}
 A burst of breast milk from {{ caster }} brings {{ recipient }} back from the brink of death.
@@ -115,7 +133,7 @@ A burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds mid-batt
 {% else if outcome == 4 %}
 A burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds.
 {% else %}
-{{ caster }} hits {{ recipient }} with a burst of breast milk meant to heal.
+A burst of breast milk from {{ caster }} reaches {{ recipient }}.
 {% endif %}
 {% else if source_id == player.UUID %}
 {% if outcome == 3 %}
@@ -125,7 +143,7 @@ A burst of breast milk from {{ caster }} heals {{ recipient }}'s wounds.
 {% else if outcome == 4 %}
 {{ caster }}'s breast milk heals {{ recipient }}'s wounds.
 {% else if outcome == 1 %}
-{{ caster }} hits {{ recipient }} with a playful splash of breast milk.
+{{ caster }} gives {{ recipient }} a playful splash of breast milk.
 {% else %}
 {{ caster }} sprays {{ recipient }} with breast milk.
 {% endif %}
@@ -136,15 +154,30 @@ Twin jets of milk from {{ caster }}'s breasts heal {{ recipient }}'s wounds mid-
 {% else if outcome == 4 %}
 Twin jets of milk from {{ caster }}'s breasts heal {{ recipient }}'s wounds.
 {% else if outcome == 1 %}
-Twin jets of milk from {{ caster }}'s breasts hit {{ recipient }} in a playful splash.
+Twin jets of milk from {{ caster }}'s breasts catch {{ recipient }} in a playful splash.
 {% else %}
-Twin jets of milk from {{ caster }}'s breasts hit {{ recipient }}.
+Twin jets of milk from {{ caster }}'s breasts reach {{ recipient }}.
 {% endif %}
 {% endif %}
 {% endif %}
-{% if casting %}
+{% set healing = outcome == 2 or outcome == 4 or outcome == 5 %}
+{% if healing %}
+This healing was deliberate and welcome.
+{% else if outcome == 1 %}
+In Skyrim, this playful splash is friendly mischief.
+{% endif %}
+{% if healing or outcome == 1 or outcome == 6 %}
+Skip apologies and blame.
+{% endif %}
+{% if is_hit and not blocked and outcome == 0 %}
+Stick to the splash. Leave its purpose and effect open.
+{% else if casting %}
 {% if outcome == 6 %}
 Tease your freshly splashed customer about the perks of a front-row seat.
+{% else if healing %}
+Take playful pride in the unusual way you healed {{ recipient }}.
+{% else if outcome == 1 %}
+You meant every drop. Tease {{ recipient }} and invite a comeback.
 {% else if blocked %}
 Make light of your failed squeeze.
 {% else %}
@@ -164,16 +197,20 @@ React to the absurd power of a single burst of milk.
 {% else if outcome == 3 %}
 React to the pain and indignity of being attacked with breast milk.
 {% else if outcome == 2 %}
-Respond with amused appreciation for {{ caster }}'s unusual battlefield medicine.
+Thank {{ caster }} with a quip about the unusual delivery of battlefield medicine.
 {% else if outcome == 4 %}
-Respond warmly to {{ caster }}'s rather personal brand of medicine.
+Respond warmly to {{ caster }}'s healing. Tease them about the delivery.
 {% else if outcome == 1 %}
-Respond to {{ caster }} with good humor and a little mischief.
+Play along with {{ caster }} and give a cheeky comeback.
 {% else %}
 React to the surprise of getting sprayed by {{ caster }}.
 {% endif %}
 {% else if outcome == 6 %}
 You’re watching the Milk Show {{ recipient }} requested from {{ caster }}. Joke about audience participation from the sidelines.
+{% else if healing %}
+Make light of the very personal treatment {{ recipient }} just received.
+{% else if outcome == 1 %}
+Join in the fun with a quip about the splash.
 {% else %}
 React with amusement to the spectacle unfolding before you.
 {% endif %}

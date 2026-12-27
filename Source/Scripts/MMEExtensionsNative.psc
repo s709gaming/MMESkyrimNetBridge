@@ -262,6 +262,7 @@ Bool Function MilkHitReady(Int ticket) Global Native
 ; Take once. Reading early cancels a pending ray.
 Actor Function TakeMilkHit(Int ticket) Global Native
 Int Function SprayHands(Actor caster, Spell channel) Global Native
+Bool Function MilkCastingReady(Actor target) Global Native
 Float Function SprayImpact(Actor caster, Actor target, Int cooldown, Bool trace) Global Native
 ; Reuse one serial per cast. Only -1 needs another check. 1 confirms fear, 0 skips.
 ; Older scripts use the shared five-minute cooldown.

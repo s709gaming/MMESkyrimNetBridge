@@ -304,7 +304,8 @@ namespace
         const auto start = log ? Clock::now() : Clock::time_point{};
         const bool enemy = target->IsHostileToActor(player) || player->IsHostileToActor(target);
         const float amount = units * (enemy ? harm : aid);
-        if (!std::isfinite(amount) || amount < 0.f || (enemy && amount == 0.f)) return result;
+        // Even with damage disabled, a held stream must drop its friendly cue on hostility.
+        if (!std::isfinite(amount) || amount < 0.f || (blast && enemy && amount == 0.f)) return result;
 
         auto* values = target->AsActorValueOwner();
         if (!values) return result;
@@ -312,7 +313,7 @@ namespace
         const float before = values->GetActorValue(health);
         if (enemy && before <= 0.f) return result;
         result[0] = enemy ? 3.f : (player->IsInCombat() || target->IsInCombat() ? 2.f : 1.f);
-        if (enemy) {
+        if (enemy && amount > 0.f) {
             // Same source and difficulty adjustment as PO3 DamageActorHealth.
             target->DoDamage(amount, player, false);
         } else if (amount > 0.f) {
@@ -1750,6 +1751,7 @@ namespace
         vm->RegisterFunction("MilkHitReady", "MMEExtensionsNative", MME::Spray::HitReady);
         vm->RegisterFunction("TakeMilkHit", "MMEExtensionsNative", MME::Spray::TakeHit);
         vm->RegisterFunction("SprayHands", "MMEExtensionsNative", MME::Spray::Hands);
+        vm->RegisterFunction("MilkCastingReady", "MMEExtensionsNative", MME::Spray::MilkCastingReady);
         vm->RegisterFunction("PlayerMilkHit", "MMEExtensionsNative", PlayerMilkHit);
         vm->RegisterFunction("StartMilkReaction", "MMEExtensionsNative", MME::Spray::StartReaction);
         vm->RegisterFunction("ClaimMilkPush", "MMEExtensionsNative", MME::Spray::ClaimPush);

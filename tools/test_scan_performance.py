@@ -24,15 +24,75 @@ class Performance(unittest.TestCase):
         self.assertEqual(scan.count('result.push_back(player)'), 1)
 
     def test_drawn_milk_magic_prevents_only_the_player_fullness_pose(self):
-        script = source('SkyrimNetVoiceControls').replace('Faction castingPose = ', 'castingPose = ').replace(' as Faction', '')
-        code = translate('FullnessPoseEnabled', 'candidate,crossing', script)
-        for player, drawn, installed, posed, crossing in product((False,True), (False,True), (False,True), (False,True), (1,2)):
-            actor = NS(IsWeaponDrawn=lambda: drawn, IsInFaction=lambda f: posed and f == 0x806)
-            game = NS(GetPlayer=lambda: actor if player else None, GetModByName=lambda name: 1 if installed else 255,
-                      GetFormFromFile=lambda ident,name: ident if installed else self.fail('Optional plugin lookup'))
-            env = dict(Game=game, JsonUtil=NS(GetIntValue=lambda *args: 1))
+        code = translate('FullnessPoseEnabled', 'candidate,crossing', source('SkyrimNetVoiceControls'))
+        for player, ready, crossing in product((False, True), (False, True), (1, 2)):
+            actor = object()
+            env = dict(Game=NS(GetPlayer=lambda: actor if player else None), JsonUtil=NS(GetIntValue=lambda *args: 1),
+                       MMEExtensionsNative=NS(MilkCastingReady=lambda who: ready))
             exec(code, env)
-            self.assertEqual(env['FullnessPoseEnabled'](actor,crossing), not (player and drawn and installed and posed))
+            self.assertEqual(env['FullnessPoseEnabled'](actor,crossing), not (player and ready))
+
+    def test_draw_during_pose_never_resets_casting_or_leaks_the_lock(self):
+        for owner, optional in [('ArousalAnimation.female.2', True), ('FullnessAnimation.PLAYER.1', True),
+                                ('ArmorReaction.PLAYER', True), ('Tentacle Effects', False), ('Preview', False)]:
+            for drawn in (True, False):
+                events = []
+                env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda actor: drawn), StringUtil=NS(Find=str.find),
+                           MMEAnimationSafety=NS(TryAcquire=lambda *_: True, GetResetBlockReason=lambda *_: '',
+                                                Release=lambda *_: events.append('release')),
+                           Report=lambda *_: None, Quest=NS(GetQuest=lambda _: None), GetActorName=str,
+                           UnlockMovement=lambda *_: events.append('unlock'),
+                           Debug=NS(SendAnimationEvent=lambda actor, event: events.append(event)))
+                for name, args in [('YieldToCasting','target,owner'), ('AcquirePose','target,owner,requestLabel,diagnostic'),
+                                   ('Reset','target,owner,requestLabel,diagnostic')]:
+                    exec(translate(name, args, source('ReactionAnimation')), env)
+                skip = optional and drawn
+                self.assertEqual(env['AcquirePose']('player', owner, '', False), not skip)
+                self.assertEqual(events, ['release'] if skip else [])
+                events.clear()
+                env['Reset']('player', owner, '', False)
+                self.assertEqual(events, ([] if skip else ['IdleForceDefaultState']) + ['unlock', 'release'])
+
+    def test_drink_cannot_start_if_drawn_during_ownership_checks(self):
+        code = translate('StartIdle', 'target,animationIdle,owner,holdMovement,label,idleLabel,diagnostic',
+                         source('MinorAnimations'))
+        for ready, expected in [([True], []), ([False, True], ['acquire','release']), ([False, False], ['acquire','play'])]:
+            events = []
+            actor = NS(PlayIdle=lambda _: events.append('play') or True)
+            env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda _: ready.pop(0)),
+                       MMEAnimationSafety=NS(GetStartBlockReason=lambda *_: '', Release=lambda *_: events.append('release'),
+                                            TryAcquire=lambda *_: events.append('acquire') or True),
+                       Quest=NS(GetQuest=lambda _: None), Report=lambda *_: None, GetActorName=lambda _: 'player')
+            exec(code, env)
+            started = env['StartIdle'](actor, 1, 'DrinkAnimation.PLAYER', False, 'Drink', 'IdleDrink', False)
+            self.assertEqual(started, 'play' in expected)
+            self.assertEqual(events, expected)
+
+    def test_drink_gives_way_even_during_a_failed_idle_stop(self):
+        for ready, expected in [([True], []), ([False, True], ['stop']), ([False, False], ['stop','fallback'])]:
+            events = []
+            actor = NS(PlayIdle=lambda _: events.append('stop'))
+            env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda _: ready.pop(0)),
+                       MMEAnimationSafety=NS(GetResetBlockReason=lambda *_: '', Release=lambda *_: events.append('release')),
+                       Game=NS(GetFormFromFile=lambda *_: 1), Quest=NS(GetQuest=lambda _: None), Report=lambda *_: None,
+                       ReleaseMovement=lambda *_: events.append('unlock'),
+                       Debug=NS(SendAnimationEvent=lambda *_: events.append('fallback')))
+            exec(translate('Complete','target,owner,label,diagnostic', source('MinorAnimations')), env)
+            env['Complete'](actor, 'DrinkAnimation.PLAYER', 'Drink', False)
+            self.assertEqual(events, expected + ['unlock', 'release'])
+
+    def test_arousal_keeps_sound_and_notification_without_a_pose_retry(self):
+        events = []
+        env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda _: True),
+                   MMESkyrimNetVoiceControls=NS(DialogueBusy=lambda: False),
+                   StorageUtil=NS(GetIntValue=lambda *_: 0), JsonUtil=NS(GetIntValue=lambda *_: 1),
+                   GetSettingsFile=lambda: '', MMELog=NS(MasterDiagnostic=lambda *_: None),
+                   BuildNotification=lambda *_: 'notice', Debug=NS(Notification=events.append),
+                   PlayReactionSound=lambda *_: events.append('sound'))
+        code = source('ArousalEffects').replace('\\\n', '')
+        exec(translate('DispatchReaction', 'target,tier,arousal', code), env)
+        self.assertTrue(env['DispatchReaction']('player', 2, '72'))
+        self.assertEqual(events, ['notice', 'sound'])
 
     def test_orders_yield_only_the_current_npc_pose(self):
         code = translate('YieldFullnessPose', 'target', source('SkyrimNetVoiceControls'))

@@ -63,12 +63,8 @@ Bool Function FullnessPoseEnabled(Actor candidate, Int crossing) Global
     EndIf
     String setting = "enableNPCHalfFullSelfMilkAnimation"
     If candidate == Game.GetPlayer()
-        ; Resetting a fullness idle can leave drawn Milk Magic unable to cast.
-        If candidate.IsWeaponDrawn() && Game.GetModByName("MMESprayTest.esp") != 255
-            Faction castingPose = Game.GetFormFromFile(0x806, "MMESprayTest.esp") as Faction
-            If castingPose && candidate.IsInFaction(castingPose)
-                Return False
-            EndIf
+        If MMEExtensionsNative.MilkCastingReady(candidate)
+            Return False
         EndIf
         setting = "enablePlayerHalfFullSelfMilkAnimation"
         If crossing == 2

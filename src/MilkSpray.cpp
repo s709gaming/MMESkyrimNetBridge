@@ -1626,6 +1626,13 @@ namespace MME::Spray
                (milk(actor->GetEquippedObject(false)) ? 2u : 0u);
     }
 
+    bool MilkCastingReady(RE::StaticFunctionTag*, RE::Actor* actor)
+    {
+        // Draw and sheathe clips also own the hands, even between casts.
+        return PlayerMilkHands(actor) != 0 &&
+               actor->AsActorState()->GetWeaponState() != RE::WEAPON_STATE::kSheathed;
+    }
+
     int Hands(RE::StaticFunctionTag*, RE::Actor* actor, RE::SpellItem* spell)
     {
         if (!actor || !spell) return 0;

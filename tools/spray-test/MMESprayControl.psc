@@ -48,6 +48,7 @@ Bool tickRequested
 Bool blastRequested
 Int blastLoop = -1
 Float blastEnd
+Int blastTicket
 Actor healingTarget
 Int healingLoop = -1
 VisualEffect healingFX
@@ -64,7 +65,7 @@ Bool loopAlarm
 Float narrateAt
 Float noticeAt
 Float[] retryAt
-Float[] reportAt
+Int[] outcomes
 Float[] reactAt
 Float[] staggerAt
 Int[] casts
@@ -990,6 +991,8 @@ Function CancelSpray()
 EndFunction
 
 Function ListenPlayer()
+    StorageUtil.UnsetIntValue(owner,"MME.Blast.Active")
+    blastTicket = 0
     reactionIDs = new Int[16]
     reactionTargets = new Actor[16]
     reactionCasts = new Int[16]
@@ -1012,6 +1015,7 @@ Function Recover()
     If owner && owner != Game.GetPlayer()
         RegisterForModEvent("MMEExt_CombatChanged","PlayerCombat")
     ElseIf owner
+        ClearBlastContext()
         processingPlayer = false
         playerStream = 0
         leakPending = false
@@ -1340,7 +1344,7 @@ EndFunction
 
 Function InitSlots()
     retryAt = new Float[8]
-    reportAt = new Float[8]
+    outcomes = new Int[8]
     casts = new Int[8]
     reactAt = new Float[8]
     staggerAt = new Float[8]
@@ -1506,6 +1510,7 @@ Function Block(Armor body, Int reasonCode)
     blockedPress = true
     InterruptFlow()
     If owner == Game.GetPlayer() && bolt
+        ClearBlastContext()
         MMEExtensionsNative.StopMilkHand(bolt)
     EndIf
     ; A blocked Blast can interrupt the other hand's Spray before its last frame.
@@ -1553,6 +1558,9 @@ Event OnControlDown(String control)
     EndIf
     StorageUtil.UnsetIntValue(None, "MME.Spray.Blocked")
     If bolt && ((control == "Left Attack/Block" && owner.GetEquippedSpell(0) == bolt) || (control == "Right Attack/Block" && owner.GetEquippedSpell(1) == bolt))
+        If blastTicket
+            ClearBlastContext()
+        EndIf
         ReadOptions()
         Float price = MMESprayWardrobe.MilkPrice(options[39],reasonCode,options[87])
         If price > 0 && !HasReserve() && MME_Storage.getMilkCurrent(owner) < price
@@ -1757,7 +1765,7 @@ Function BeginFlow(Bool voiceAid = false, Form bottle = None)
     EndIf
     ; A saved cast may predate these arrays or use an earlier session's clock.
     Int session = MMEExtensionsNative.GetMovementSlapSession()
-    If !casts || !retryAt || !reportAt || !staggerAt || castStart < last || castSession != session
+    If !casts || !retryAt || !outcomes || !staggerAt || castStart < last || castSession != session
         narrateAt = 0
         noticeAt = 0
         patchAt = 0
@@ -2498,6 +2506,7 @@ EndFunction
 
 Event OnEffectFinish(Actor target, Actor caster)
     ending = true
+    ClearBlastContext()
     ChangeMode(false)
     CancelSpray()
     Dress()
@@ -2811,7 +2820,7 @@ Bool Function TryKnock(Actor target, Int kind)
 EndFunction
 
 Function Hit(Actor target, Float delta, Int hands = 0)
-    If mending || !active || !target || target == owner || (aim && aim != target) || (!hands && (target.IsDead() || target.IsChild()))
+    If mending || !active || !outcomes || !target || target == owner || (aim && aim != target) || (!hands && (target.IsDead() || target.IsChild()))
         Return
     EndIf
     If playful && (owner.IsInCombat() || target.IsInCombat() || owner.IsHostileToActor(target) || target.IsHostileToActor(owner) || target.IsBleedingOut())
@@ -2848,30 +2857,27 @@ Function Hit(Actor target, Float delta, Int hands = 0)
     EndIf
     casts[slot] = generation
     Int ticket = turn
-    ; Retry only unconfirmed contact (e.g. a full ally who later takes damage).
-    ; A resolved outcome gets one narration roll per target in this stream.
-    Bool report = ticket && target != fleeing && (initial || (reportAt[slot] > 0.0 && options[15] && options[85] && now >= narrateAt && now >= reportAt[slot] && now >= retryAt[slot] && target != Game.GetPlayer()))
-    If report
-        reportAt[slot] = now + 1.0
+    ; Check eligibility once per target. A resolved hit spends this stream's voice roll.
+    If initial
+        outcomes[slot] = 0
+        If ticket && !target.HasKeyword(person)
+            outcomes[slot] = -1
+            retryAt[slot] = now + 2.0
+        EndIf
     EndIf
+    Int lastResult = outcomes[slot]
+    Bool tracked = ticket && target != fleeing && lastResult != -1
+    Bool report = tracked && lastResult == 0
     If patchLife
         lastContact = now
         If now >= patchAt
             PlacePatch(target, 0, now)
         EndIf
     EndIf
-    If report && !initial
-        narrateAt = StorageUtil.GetFloatValue(None,"MME.Spray.NextVoice",0.0)
-        report = now >= narrateAt
-    EndIf
-    If report && !target.HasKeyword(person)
-        report = false
-        retryAt[slot] = now + 2.0
-    EndIf
     If playful
         String splashLine = Notice(target,1,false,now)
         If report
-            reportAt[slot] = 0.0
+            outcomes[slot] = 1
             Publish(target,ticket,1,now,splashLine,hands)
         EndIf
         React(target,slot,now)
@@ -2879,6 +2885,9 @@ Function Hit(Actor target, Float delta, Int hands = 0)
     EndIf
     If foe
         If power <= 0
+            If tracked && lastResult > 0 && lastResult != 3
+                UpdateContact(target,slot,ticket,0,now,hands)
+            EndIf
             Return
         EndIf
         Bool impact = options[20] && (initial || now >= staggerAt[slot])
@@ -2904,6 +2913,14 @@ Function Hit(Actor target, Float delta, Int hands = 0)
                 remainingHP = target.GetActorValue("Health")
             EndIf
             Float lost = prior - remainingHP
+            ; An ally can turn hostile mid-stream, even if the first hit is resisted.
+            If tracked && lastResult && lastResult != 3 && remainingHP > 0
+                If lost > 0
+                    UpdateContact(target,slot,ticket,3,now,hands)
+                ElseIf lastResult > 0
+                    UpdateContact(target,slot,ticket,0,now,hands)
+                EndIf
+            EndIf
             If logging && (initial || remainingHP <= 0)
                 Debug.Trace("[Milk Spray] damage caster=" + owner + " target=" + target + " requested=" + (power * delta) + " before=" + prior + " after=" + remainingHP + " health lost=" + lost)
             EndIf
@@ -2923,7 +2940,7 @@ Function Hit(Actor target, Float delta, Int hands = 0)
                     EndIf
                     fleeing = target
                     If QueueReaction(target,8,hands,impact,reportID)
-                        reportAt[slot] = 0.0
+                        outcomes[slot] = 3
                         Return
                     EndIf
                     fleeing = None
@@ -2955,7 +2972,7 @@ Function Hit(Actor target, Float delta, Int hands = 0)
                     Notice(target,3,false,now)
                 EndIf
                 If report
-                    reportAt[slot] = 0.0
+                    outcomes[slot] = 3
                     Publish(target, ticket, 3, now,"",hands)
                 EndIf
             EndIf
@@ -2970,7 +2987,8 @@ Function Hit(Actor target, Float delta, Int hands = 0)
     If logging
         healed += resolved[3]
     EndIf
-    If change > 0 && healPower > 0
+    Bool restored = change > 0 && healPower > 0
+    If restored
         If !healingTarget && active
             Glow(target,true)
         EndIf
@@ -2982,28 +3000,31 @@ Function Hit(Actor target, Float delta, Int hands = 0)
         EndHealingFX(true)
     EndIf
     String friendlyLine
-    If !combat && change <= 0 && notify && now >= noticeAt && !assisting && now >= retryAt[slot] && (report || target.HasKeyword(person))
+    If !combat && change <= 0 && notify && now >= noticeAt && lastResult != 2 && lastResult != 4 && !assisting && now >= retryAt[slot] && (tracked || target.HasKeyword(person))
         friendlyLine = Notice(target,1,false,now)
     EndIf
-    If report
-        Int outcome = MMESpraySettings.Outcome(change, 0.0, combat)
-        If !combat && change > 0 && healPower > 0
+    If tracked
+        ; Capped ticks after a heal still belong to the same treatment.
+        Int outcome = 0
+        If restored
             outcome = 4
+            If combat
+                outcome = 2
+            EndIf
+        ElseIf lastResult == 2 || lastResult == 4
+            outcome = lastResult
+        ElseIf !combat
+            outcome = 1
         EndIf
-        If outcome
-            reportAt[slot] = 0.0
-        EndIf
-        If outcome || initial
-            Publish(target, ticket, outcome, now, friendlyLine,hands)
-        Else
-            retryAt[slot] = now + 0.5
+        If initial || (outcome != lastResult && (outcome || lastResult > 0))
+            UpdateContact(target,slot,ticket,outcome,now,hands,friendlyLine)
         EndIf
     EndIf
     If assisting || now < retryAt[slot] || (now < reactAt[slot] && (!notify || now < noticeAt))
         Return
     EndIf
     ; Reportable hits have already checked combat and the target's keyword.
-    If combat || (!report && !target.HasKeyword(person))
+    If combat || (!tracked && !target.HasKeyword(person))
         retryAt[slot] = now + 0.5
         Return
     EndIf
@@ -3087,11 +3108,21 @@ Bool Function ClaimReply(Int resultCode, Float now)
     Return true
 EndFunction
 
-Function Publish(Actor target, Int ticket, Int resultCode, Float now, String reaction = "", Int hands = 0)
+Function UpdateContact(Actor target, Int slot, Int ticket, Int outcome, Float now, Int hands, String reaction = "")
+    Bool silent = outcomes[slot] != 0
+    outcomes[slot] = outcome
+    If silent && !outcome
+        ; Neutral contact after a resolved hit must not reopen narration.
+        outcomes[slot] = -2
+    EndIf
+    Publish(target,ticket,outcome,now,reaction,hands,silent)
+EndFunction
+
+Function Publish(Actor target, Int ticket, Int resultCode, Float now, String reaction = "", Int hands = 0, Bool silent = false)
     If !active || !ticket || ticket != turn || target.IsDead()
         Return
     EndIf
-    Bool speak = resultCode && options[15] && target != Game.GetPlayer() && ClaimReply(resultCode,now)
+    Bool speak = !silent && resultCode && options[15] && target != Game.GetPlayer() && ClaimReply(resultCode,now)
     StorageUtil.SetIntValue(target, "MME.Spray.Result", resultCode)
     StorageUtil.SetIntValue(target, "MME.Spray.Cast", ticket)
     Bool trace = logging
@@ -3204,6 +3235,9 @@ Bool Function FireLance(Actor enemy = None, Int hand = 0, Actor first = None, Bo
     EndIf
     Bool playerCast = owner == Game.GetPlayer()
     If playerCast
+        If blastTicket
+            ClearBlastContext()
+        EndIf
         If blockedPress || enemy || !hand || !bolt || !owner.HasSpell(bolt)
             Return false
         EndIf
@@ -3416,6 +3450,7 @@ Function StopBlast(Int session, Float endSound, Int instance)
                 Return
             EndIf
             blastLoop = -1
+            ClearBlastContext()
         EndIf
         If instance >= 0
             Sound.StopInstance(instance)
@@ -3526,9 +3561,29 @@ Function LanceHit(Actor target, Float available = -1.0, Int hands = 0)
     BlastOutcome(target,resultCode,hands,now)
 EndFunction
 
+; Both hands share one release. Its existing sound timer expires the lookup.
+Function ClearBlastContext()
+    If blastTicket
+        Int ticket = blastTicket
+        blastTicket = 0
+        If StorageUtil.GetIntValue(owner,"MME.Blast.Active") == ticket
+            StorageUtil.UnsetIntValue(owner,"MME.Blast.Active")
+        EndIf
+    EndIf
+EndFunction
+
 Function BlastOutcome(Actor target, Int resultCode, Int hands, Float now)
+    Bool connected = target.HasKeyword(person) && Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1)
+    If connected && hands && firing && !ending && (resultCode == 1 || resultCode == 2 || resultCode == 4)
+        If !blastTicket
+            blastTicket = StorageUtil.AdjustIntValue(None,"MME.Spray.Serial",1)
+            StorageUtil.SetIntValue(owner,"MME.Blast.Active",blastTicket)
+        EndIf
+        StorageUtil.SetIntValue(target,"MME.Blast.Result",resultCode)
+        StorageUtil.SetIntValue(target,"MME.Blast.Cast",blastTicket)
+    EndIf
     String reaction = Notice(target,resultCode,true,now)
-    If target.HasKeyword(person) && Game.GetModByName("SkyrimNet.esp") != 255 && JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1)
+    If connected
         Bool speak = resultCode && options[15] && target != Game.GetPlayer() && ClaimReply(resultCode,now)
         MMEAlertsSkyrimNet.SprayOutcome(owner,target,resultCode,speak,1,reaction,hands)
     EndIf

@@ -5,7 +5,12 @@
     {% set source_entity = decnpc(event.source_uuid) %}
     {% if source_entity and event.type != "gamemaster_dialogue" %}
         {% set line = format_event(event, "recent_events") %}
-        {% if event.type == "spell_cast" and existsIn(event, "data") %}
+        {% if event.type == "hit" %}
+            {# A splash records contact. The matching outcome supplies the intent. #}
+            {% if contains(line, " with Milk Spray (") or contains(line, " with Milk Spray Aid (") or contains(line, " with Milk Blast (") or contains(line, " with Milk Show (") %}
+                {% set line = replace(line, " hit ", " splashed ") %}
+            {% endif %}
+        {% else if event.type == "spell_cast" and existsIn(event, "data") %}
             {% if isObject(event.data) and existsIn(event.data, "spell_editor_id") and existsIn(event.data, "spell") %}
                 {% set ability = event.data.spell_editor_id %}
                 {% set motion = "" %}

@@ -48,6 +48,28 @@ Bool Function StartPresentationKneeling(Actor target, String owner, String reque
     Return True
 EndFunction
 
+; Only incidental poses yield. Traps, scenes and the pose preview own their cleanup.
+Bool Function YieldToCasting(Actor target, String owner) Global
+    If !MMEExtensionsNative.MilkCastingReady(target)
+        Return False
+    EndIf
+    Return StringUtil.Find(owner, "ArousalAnimation.") == 0 || StringUtil.Find(owner, "FullnessAnimation.") == 0 || StringUtil.Find(owner, "ArmorReaction.") == 0
+EndFunction
+
+Bool Function AcquirePose(Actor target, String owner, String requestLabel, Bool diagnostic) Global
+    If !MMEAnimationSafety.TryAcquire(target, owner)
+        Report(diagnostic, requestLabel, "rejected: ownership acquisition failed")
+        Return False
+    EndIf
+    ; A queued pose can outlive its original eligibility check.
+    If YieldToCasting(target, owner)
+        MMEAnimationSafety.Release(target, owner)
+        Report(diagnostic, requestLabel, "skipped: Milk Magic drawn")
+        Return False
+    EndIf
+    Return True
+EndFunction
+
 ; Play a registered animation for any character, including non-Maids. The caller chooses
 ; the animation and duration. This script checks scene safety and manages movement.
 Bool Function StartCustomEvent(Actor target, String owner, String requestLabel, String animationEvent, Bool holdMovement = True, Bool diagnostic = True) Global
@@ -65,8 +87,7 @@ Bool Function StartCustomEvent(Actor target, String owner, String requestLabel, 
         Report(diagnostic, requestLabel, "rejected: " + blocked)
         Return False
     EndIf
-    If !MMEAnimationSafety.TryAcquire(target, owner)
-        Report(diagnostic, requestLabel, "rejected: ownership acquisition failed")
+    If !AcquirePose(target, owner, requestLabel, diagnostic)
         Return False
     EndIf
     Debug.SendAnimationEvent(target, animationEvent)
@@ -126,13 +147,9 @@ Bool Function StartSelected(Actor target, String owner, String requestLabel, Str
         Report(diagnostic, requestLabel, "rejected: " + animationKind + " animation missing")
         Return False
     EndIf
-    ; Acquire ownership only after every validation succeeds, minimizing stale
-    ; locks. From this point the matching Finish/Reset path owns cleanup.
-    If !MMEAnimationSafety.TryAcquire(target, owner)
-        Report(diagnostic, requestLabel, "rejected: ownership acquisition failed")
+    If !AcquirePose(target, owner, requestLabel, diagnostic)
         Return False
     EndIf
-
     Debug.SendAnimationEvent(target, animationEvent)
     LockPlayerMovement(target, owner, requestLabel)
     Report(False, requestLabel, animationKind + " started: " + animationEvent + " on " + GetActorName(target))
@@ -161,6 +178,9 @@ Function Reset(Actor target, String owner, String requestLabel, Bool diagnostic)
     ; event when nothing else adopted the actor; always release our own lock.
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String blocked = MMEAnimationSafety.GetResetBlockReason(target, milkController, owner)
+    If blocked == "" && YieldToCasting(target, owner)
+        blocked = "Milk Magic drawn"
+    EndIf
     If blocked == ""
         Debug.SendAnimationEvent(target, "IdleForceDefaultState")
         Report(False, requestLabel, "finished and reset " + GetActorName(target))

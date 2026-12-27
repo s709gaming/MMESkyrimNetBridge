@@ -34,6 +34,7 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
     ; identify the outcome after the active cast has ended.
     String fact = who + " squeezes" + grip + ". "
     String hit = " hits "
+    String splash = " catches "
     String blast = " blasts "
     String heal = " heals "
     If kind == 1 && (!manual || hands != 3)
@@ -49,6 +50,7 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
             fact += "Twin jets of milk"
         EndIf
         hit = " hit "
+        splash = " catch "
         blast = " blast "
         heal = " heal "
     EndIf
@@ -69,19 +71,19 @@ Function SprayOutcome(Actor caster, Actor recipient, Int resultCode, Bool speak,
         lifetime = 15000
     ElseIf resultCode == 5
         lifetime = 30000
-        fact += " brings " + whom + " back from the brink of death."
+        fact += " brings " + whom + " back from the brink of death. The healing is deliberate and welcome."
     ElseIf resultCode == 2
         lifetime = 30000
-        fact += heal + whom + "'s wounds mid-battle."
+        fact += heal + whom + "'s wounds mid-battle. The healing is deliberate and welcome."
     ElseIf resultCode == 4
         lifetime = 30000
-        fact += heal + whom + "'s wounds."
+        fact += heal + whom + "'s wounds. The healing is deliberate and welcome."
     ElseIf resultCode == 3
         fact += blast + whom + "."
     ElseIf resultCode == 1
-        fact += hit + whom + " in a playful splash."
+        fact += splash + whom + " in a playful splash. Both enjoy the friendly mischief."
     Else
-        fact += hit + whom + "."
+        fact += splash + whom + "."
     EndIf
     ; The fear fact already describes the escape. Keep the HUD joke on screen only.
     If resultCode < 7 && reaction != ""

@@ -3,8 +3,10 @@
 #include <iostream>
 #include <stdexcept>
 using nlohmann::json;
+#include "spray-test/prompt_cases.h"
 int main(int argc,char** argv){
  try{
+  if(argc==3)return check_milk_prompts(argv[1],argv[2]);
   if(argc!=2)throw std::runtime_error("prompt path required");
   std::ifstream input(argv[1]);std::string source((std::istreambuf_iterator<char>(input)),{});
   inja::Environment env;env.set_line_statement("");json actor;bool maid=true;int reads=0;

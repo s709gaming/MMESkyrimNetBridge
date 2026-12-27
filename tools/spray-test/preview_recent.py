@@ -76,7 +76,21 @@ def check_recent(player, maid, weapon):
             assert phrase in actual and 'spell' not in actual and ' cast ' not in actual, actual
             assert not any(w in actual for w in (' killed ', ' heals ', ' hit ')), actual
             assert original.rsplit(' (', 1)[-1] == actual.rsplit(' (', 1)[-1], (original, actual)
-    print('Recent events passed for player and NPC, five milk abilities and three controls.')
+    # A later conversation sees these rows even without a hit as its trigger.
+    # Keep the duration and actor names. The contact itself proves no outcome.
+    source, target = int(player['uuid'], 16), int(maid['uuid'], 16)
+    events = []
+    for offset in (0, 29, 30, 36, 38, 50, None):
+        hit = dict(aggressor=player['name'], target=maid['name'],
+                   weapon_id=weapon + offset if offset is not None else 0, projectile_id=0, flags=[])
+        events.append(dict(source_uuid=source, type='hit', data=hit, originatingActor=source,
+                           targetActor=target, timestamp=int(time.time() * 1000)))
+    before, after = compare_events(maid, events)
+    for original, actual in zip(before[:-1], after[:-1]):
+        assert ' hit ' in original and actual == original.replace(' hit ', ' splashed '), (original, actual)
+        assert 'heals' not in actual and 'playful' not in actual, actual
+    assert before[-1] == after[-1], after
+    print('Recent events passed for player and NPC casts, milk contacts and unrelated events.')
 
 
 def check_live():

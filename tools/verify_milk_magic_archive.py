@@ -72,7 +72,7 @@ def verify(archive):
     for path in install.index:
         require(PurePosixPath(path).stem not in {"mmespraylab", "mmespraytests", "mmebottlelab"}, path)
     spell_files = [n for n in install.index if n.startswith(MAGIC + "core/")]
-    for suffix, expected in {".esp": 1, ".wav": 8, ".hkx": 762, ".dds": 1, ".nif": 9, ".yaml": 4}.items():
+    for suffix, expected in {".esp": 1, ".wav": 8, ".hkx": 762, ".dds": 2, ".nif": 9, ".yaml": 4}.items():
         require(sum(n.endswith(suffix) for n in spell_files) == expected, f"spell assets {suffix}")
     require(not any(n.endswith((".dll", ".pdb", ".log", ".pas", ".tmp")) for n in spell_files),
             "unexpected build or diagnostic file")
@@ -105,6 +105,14 @@ def verify(archive):
         require(("mmespraytest.esp" in files) == magic, context)
         require(("scripts/mmemaidrosterui.pex" in files) == roster, context)
         require(("scripts/mmespraycontrol.pex" in files) == magic, context)
+        mesh = "meshes/mami/mmelance.nif"
+        mist = "textures/mmeextensions/milkjetmist.dds"
+        require((mesh in files) == magic and (mist in files) == magic, (context, "Blast assets"))
+        if magic:
+            require(mist.replace("/", "\\").encode() in data(mesh).lower() and data(mist).startswith(b"DDS "),
+                    (context, "Blast mist texture"))
+        for path in ("SKSE/Plugins/MMEExtensions.dll", "Scripts/MMEExtensionsNative.pex"):
+            require(b"milkcastingready" in data(path).lower(), (context, path))
         first_person = first.removeprefix(MAGIC + "core/")
         require(sum(key.startswith(first_person) and key.endswith(".hkx") for key in files) == (225 if magic else 0),
                 (context, "first-person clips"))

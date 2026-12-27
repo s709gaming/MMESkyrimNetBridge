@@ -492,7 +492,7 @@ assert 'ticket && target != fleeing' in control and 'If lost > 0 && target != fl
 publish = control.split('Function Publish(')[1].split('EndFunction')[0]
 assert publish.index('submitted = Utility.GetCurrentRealTime()') < publish.index('MMEAlertsSkyrimNet.SprayOutcome(') < publish.index('Float returned = Utility.GetCurrentRealTime()')
 assert 'Utility.RandomInt(0, 7)' in control and 'options[14]' in control
-assert 'options[15] && options[85] && now >= narrateAt' in control and 'target.IsChild()' in control
+assert 'Bool speak = !silent && resultCode && options[15]' in publish and 'target.IsChild()' in control
 hit = control.split('Function Hit(Actor target, Float delta, Int hands = 0)',1)[1].split('EndFunction',1)[0]
 bolt_hit = control.split('Function LanceHit(',1)[1].split('EndFunction',1)[0]
 death = control.split('Function FinishHit(',1)[1].split('EndFunction',1)[0]
@@ -513,6 +513,8 @@ impact = plugin.split('std::vector<float> PlayerMilkHit(',1)[1].split('\n    }',
 assert impact.index('session != GetMovementSlapSession') < impact.index('target->IsChild()') < impact.index('target->DoDamage(amount, player, false)')
 assert impact.index('enemy && before <= 0.f') < impact.index('target->DoDamage') < impact.index('RestoreActorValue(health, amount)') < impact.index('result[2] = values->GetActorValue')
 assert 'target->IsHostileToActor(player) || player->IsHostileToActor(target)' in impact
+assert 'blast && enemy && amount == 0.f' in impact and 'if (enemy && amount > 0.f)' in impact
+assert b'MilkCastingReady' in native_bytes
 for block in (hit, bolt_hit):
     assert block.count('PlayerMilkHit(') == 1 and block.index('PlayerMilkHit(') < block.index('FinishHit(') < block.index('QueueReaction(')
     assert 'Utility.Wait' not in block
@@ -553,8 +555,8 @@ assert 'Min(now - last, 0.5)' not in control
 assert control.count('Hit(struck,seconds)') == 1 and 'MMESprayAssist.Probe(owner,intended' in control
 assert 'If playful && (owner.IsInCombat()' in hit and 'MMESprayAssist.Playmate(owner,target' in control
 assert hit.index('Publish(target,ticket,1,now,splashLine,hands)') < hit.index('React(target,slot,now)\n        Return') < hit.index('PO3_SKSEFunctions.DamageActorHealth')
-assert 'now >= reportAt[slot]' in hit and '!reportAt ||' in control
-assert hit.index('reportAt[slot] = now') < hit.index('PlacePatch(') < hit.index('Publish(')
+assert '!outcomes ||' in control and 'outcomes = new Int[8]' in control
+assert hit.index('Int lastResult = outcomes[slot]') < hit.index('PlacePatch(') < hit.index('Publish(')
 assert 'GetMagnitude' not in control and 'GetActorValue("Restoration' not in control
 assert hit.index('PlacePatch(target') < hit.index('If foe') and hit.index('PlayerMilkHit(') < hit.index('PlacePatch(target')
 wardrobe = control.split("Bool Function PrepareBody()")[1].split("Function Block(")[0]
@@ -609,7 +611,12 @@ assert burst.index('PressureReady(') < burst.index('TryKnock(target,9)') < burst
 jet_hit = control.split('Function Hit(',1)[1].split('EndFunction',1)[0]
 assert jet_hit.index('fearChecked = true') < jet_hit.index('TryFear(') < jet_hit.index('TryKnock(target,8)') < jet_hit.index('SprayImpact(')
 assert 'SprayKnock' in control and b'SprayKnock' in native_bytes
-assert reply.index('resultCode > 7') < reply.index('options[85]') and jet_hit.count('reportAt[slot] = 0.0') == 4
+assert reply.index('resultCode > 7') < reply.index('options[85]')
+assert 'UpdateContact(target,slot,ticket,outcome,now,hands,friendlyLine)' in jet_hit
+assert 'ClearBlastContext()' in audio
+blast_fact = control.split('Function BlastOutcome(')[1].split('EndFunction')[0]
+for key in ('MME.Blast.Active', 'MME.Blast.Cast', 'MME.Blast.Result'):
+    assert key in context and key in blast_fact
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert hit.index('If foe') < hit.index('If lost > 0 && impact') < hit.index('MMEExtensionsNative.SprayImpact(')
 assert control.count('MMEExtensionsNative.SprayImpact(') == 5

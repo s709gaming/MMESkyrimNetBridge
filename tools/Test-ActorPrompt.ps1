@@ -18,6 +18,9 @@ try{
  if($LASTEXITCODE){throw 'Actor template render tests failed'}
  & $exe (Join-Path $root 'SkyrimNet/prompts/0950_mme_extensions_breastfeeding.prompt')
  if($LASTEXITCODE){throw 'Breastfeeding template render tests failed'}
+ $magic=Join-Path $root 'tools/spray-test'
+ & $exe (Join-Path $magic '0790_mme_spray.prompt') (Join-Path $magic 'component_recent_events.prompt')
+ if($LASTEXITCODE){throw 'Milk Magic template render tests failed'}
 }finally{Pop-Location}
 & python -B (Join-Path $root 'tools/test_actor_prompt_contracts.py')
 if($LASTEXITCODE){throw 'Actor prompt integration contracts failed'}
