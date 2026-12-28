@@ -49,17 +49,26 @@ String Function Adjust(String selectedKey, String pair, Bool applyChange) Global
 EndFunction
 
 String Function Inspect(Actor who) Global
-    String report = MMEState.Inspect(who)
-    If MMEState.Unavailable(who) != ""
-        Return report
+    String problem = MMEState.Unavailable(who)
+    If problem != ""
+        Return "state=" + problem
     EndIf
     MilkQUEST milk = MMEState.Milk()
+    String role = MMEState.Role(who, milk)
+    String report = MMEState.DescribeActor(who, milk, role)
     If milk == None || !milk.IsRunning() || !milk.MilkFlag
         Return report + "|reason=Original MME is not ready"
     EndIf
-    String role = MMEState.Role(who, milk)
+    ; Only this report shares the safety result. Every action rechecks its target.
+    Bool loaded = who.Is3DLoaded()
+    Bool eligible = loaded && MMEForcedMilkDrink.IsEligibleActor(who)
+    String busy = ""
+    If eligible
+        busy = MMEAnimationSafety.GetStartBlockReason(who, milk, False)
+    EndIf
     If role == "maid"
-        report += "|" + MMEGameInfo.Progress(who, milk)
+        Int level = MMEState.StoredLevel(who)
+        report += "|" + MMEGameInfo.DescribeProgress(who, milk, level)
         report += "|mode=" + MMEMaidAdjustment.Read(who, "mode") + "|base=" + StorageUtil.GetFloatValue(who, "MME.MilkMaid.MilkMax.Basevalue", 2.0) + "|scale=" + StorageUtil.GetFloatValue(who, "MME.MilkMaid.MilkMax.Scalefactor", 1.0)
         report += "|limitEnabled=" + milk.BreastScaleLimit + "|updateGameHours=" + milk.MilkPoll
         If milk.MilkPoll <= 0 || milk.MilkProdMod <= 0
@@ -69,13 +78,31 @@ String Function Inspect(Actor who) Global
         ElseIf milk.BreastScaleLimit && MMEState.Amount(who) >= MMEState.Capacity(who)
             report += "|productionIssue=At or above capacity"
         EndIf
-        report += "|changeBlock=" + MMEState.Label(MMEMaidAdjustment.Ready(who, milk))
+        String changeBlock = "Load the living adult character first"
+        If eligible
+            changeBlock = MMEMaidAdjustment.DataBlock(who, milk, level)
+            If changeBlock == ""
+                changeBlock = busy
+            EndIf
+        EndIf
+        report += "|changeBlock=" + MMEState.Label(changeBlock)
     ElseIf role == "both" || role == "markers_only"
         report += "|reason=Inconsistent registration. Inspect slots before changing anything"
     EndIf
-    If who.Is3DLoaded()
-        report += "|movementBlock=" + MMEState.Label(MMEAnimationSafety.ExternalResetBlockReason(who, milk))
-        report += "|armorBlock=" + MMEState.Label(MMEArmorRemoval.GetActorRemovalFailure(who, True))
+    If loaded
+        String movementBlock = ""
+        String armorBlock = busy
+        ; A start checks all reset conditions plus ownership.
+        If busy != "" || !eligible
+            movementBlock = MMEAnimationSafety.ExternalResetBlockReason(who, milk)
+        EndIf
+        If !eligible
+            armorBlock = "not a loaded adult humanoid"
+        ElseIf busy == ""
+            armorBlock = MMEArmorRemoval.MissingArmorReason(who)
+        EndIf
+        report += "|movementBlock=" + MMEState.Label(movementBlock)
+        report += "|armorBlock=" + MMEState.Label(armorBlock)
     EndIf
     MMEDungeonSurprise trap = StorageUtil.GetFormValue(None, "MMEExtensions.DungeonSurprise.Active") as MMEDungeonSurprise
     If trap && trap.HoldsActor(who)

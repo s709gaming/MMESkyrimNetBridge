@@ -108,7 +108,33 @@ EndEvent
 ; Registers the native drink listener permanently. The master toggle is
 ; enforced inside OnNativePotionConsumed, so re-enabling MME Extensions through
 ; the MCM works immediately without waiting for another load.
+; The player alias also receives draws on existing saves with an active monitor.
+Event OnActorAction(Int actionType, Actor who, Form source, Int slot)
+    If (actionType == 7 || actionType == 8) && who == Game.GetPlayer()
+        MMEReactionAnimation.ReleaseForDraw(who)
+    EndIf
+EndEvent
+
+Event OnControlDown(String control)
+    If control != "Ready Weapon" || Utility.IsInMenuMode()
+        Return
+    EndIf
+    Actor playerRef = Game.GetPlayer()
+    String hold = StorageUtil.GetStringValue(playerRef, MMEReactionAnimation.GetPlayerMovementOwnerKey())
+    If hold == "" || !MMEReactionAnimation.Incidental(hold) || !MMEAnimationSafety.Owns(playerRef, hold)
+        Return
+    EndIf
+    ; SetDontMove can consume the first draw. Honor that press only for our own hold.
+    MMEReactionAnimation.ReleaseForDraw(playerRef)
+    If Game.IsFightingControlsEnabled() && Game.IsMovementControlsEnabled() && !Utility.IsInMenuMode() && !playerRef.IsDead() && !MMEExtensionsNative.PlayerAttackReady(playerRef) && MMEAnimationSafety.GetOwner(playerRef) == ""
+        playerRef.DrawWeapon()
+    EndIf
+EndEvent
+
 Function RegisterNativeDrink()
+    RegisterForActorAction(7)
+    RegisterForActorAction(8)
+    RegisterForControl("Ready Weapon")
     ; Re-registration is idempotent and required after load because ModEvent
     ; subscriptions belong to the active script instance, not the save globally.
     UnregisterForModEvent("PlayDBVOTopic")

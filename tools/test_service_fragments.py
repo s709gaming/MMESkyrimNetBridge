@@ -589,7 +589,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('Return MMELog.IsDiagnosticEnabled()', trace)
         logger = (ROOT / 'Source/Scripts/MMELog.psc').read_text()
         master = logger.split('Function IsDiagnosticEnabled()', 1)[1].split('EndFunction', 1)[0]
-        self.assertIn('GetIntValue(GetSettingsFile(), "enablePapyrusTrace", 0) == 1', master)
+        self.assertIn('HasDiagnostics() && MMEExtensionsNative.DiagnosticsEnabled()', master)
         self.assertIn('TraceDialogueTiming("02 INFO OnEnd"', dialogue)
         self.assertIn('TraceDialogueTiming("06 consumption verified"', dialogue)
         self.assertIn('MMEDebug.StartDialogueMilkGiveEarly(player, target)', dialogue)

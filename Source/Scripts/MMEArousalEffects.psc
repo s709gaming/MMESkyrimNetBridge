@@ -390,11 +390,11 @@ Bool Function DispatchReaction(Actor target, Int tier, Int arousal) Global
     Bool animationStarted = False
     String animationSource = "Arousal threshold " + arousal
     ; A skipped pose should never delay the sound or notification.
-    If MMEExtensionsNative.MilkCastingReady(target)
-        MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] pose skipped: Milk Magic drawn")
+    If MMEExtensionsNative.PlayerAttackReady(target)
+        MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] pose skipped: player in attack stance")
     ElseIf MMEArousalAnimations.IsEnabled()
         animationStarted = MMEArousalAnimations.TryStart(target, tier, animationSource)
-        If !animationStarted && !MMEExtensionsNative.MilkCastingReady(target)
+        If !animationStarted && !MMEExtensionsNative.PlayerAttackReady(target)
             MMELog.MasterDiagnostic("[MME Extensions Arousal Effects] pose busy, retry in 5s | actor=" + GetActorName(target) + " | tier=" + tier)
             Int session = MMEExtensionsNative.GetMovementSlapSession()
             Utility.Wait(5.0)

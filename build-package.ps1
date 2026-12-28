@@ -10,6 +10,8 @@ $env:MME_MO2_ROOT = & (Join-Path $PSScriptRoot 'tools/Get-BuildInput.ps1') mo2
 & (Join-Path $PSScriptRoot 'tools/Test-ArmorEvents.ps1')
 & (Join-Path $PSScriptRoot 'tools/Test-MilkFXEvidence.ps1')
 & (Join-Path $PSScriptRoot 'tools/Test-ToolBridge.ps1')
+& (Join-Path $PSScriptRoot 'tools/Test-Diagnostics.ps1')
+& (Join-Path $PSScriptRoot 'tools/Test-NativeRegression.ps1')
 & python -B (Join-Path $PSScriptRoot "tools/test_trap_target_controls.py")
 if ($LASTEXITCODE) { throw "Trap targeting regression failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_mimic_alerts.py")
@@ -85,6 +87,8 @@ if ($LASTEXITCODE) { throw 'Player breastfeeding confirmation regressions failed
 if ($LASTEXITCODE) { throw "Direct prompt state contracts failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_milk_magic.py")
 if ($LASTEXITCODE) { throw "Milk Magic casting and prompt contracts failed" }
+& python -B (Join-Path $PSScriptRoot "tools/test_spell_progression.py")
+if ($LASTEXITCODE) { throw "Milk spell leveling regressions failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_prompt_callback_diagnostics.py")
 if ($LASTEXITCODE) { throw "Prompt callback diagnostics contracts failed" }
 & python -B (Join-Path $PSScriptRoot "tools/test_milking_source.py")
@@ -160,7 +164,7 @@ $pluginPath = $patronDialogueTemp
 & python -B (Join-Path $projectRoot "tools/verify_reaction_voice.py")
 if ($LASTEXITCODE) { throw "Voice 04 sound record regression failed" }
 $seqPath = Join-Path $projectRoot "SEQ\MMEAlert.seq"
-$scriptNames = @("MMEActions", "MMEGameInfo", "MMEActionTests", "MMEState", "MMEStateTests", "MMEMenuCatalog", "MMEMCMSettings", "MMESkyLinkMCM", "MMESkyLinkMCMTests", "MMEFeedingChoice", "MMENippleSoreness", "MMENippleSorenessTests", "MMERegressionTests", "MMELog", "MMEDebug", "MMEAlertsController", "MMEAlertsMCM", "MMEPosePreview", "MMEDiagnostics", "MMEThoughts", "MMEMilkCravings", "MMESelfMilking", "MMEMaidWeightScaling", "MMEMilkingEquipmentRefit", "MMETentacleEffects", "MMEDwemerEffects", "MMEBreastBounceEffects", "MMEServiceArmorReminder", "MMEDrinkTracker", "MMEAlertsPlayerEffect", "MMEAlertsQuickTest", "MMEAlertsFlatRateDefaults", "MMEAlertsSkyrimNet", "MMESkyrimNetVoiceControls", "MMEActorDrinkTransaction", "MMEAvailableMilkTransaction", "MMEForcedMilkDrink", "MMEChestTrapTargets", "MMEChestArmorTrap", "MMEChestMilkTrap", "MMEInnPalaceMilkEvent", "MMEMilkBoost", "MMEArousalBridge", "MMEArousalEffects", "MMEArousalAnimations", "MMEMilkDrinkEffects", "MMEMinorAnimations", "MMEDrinkAnimation", "MMEAnimationSafety", "MMEReactionAnimation", "MMEReactionSounds", "MMEStoryPopup", "MMEArmorIntroduction", "MMEArmorFamiliarity", "MMECustomArmorRegistry", "MMEDwemerArmor", "MMEDwemerAttachment", "MMETimedArmorLock", "MMEArmorRemoval", "MMEArmorNotices", "MMETrapArmorDialogue", "MMEFollowerArmorRescue", "TIF_MMEExtFollowerArmorRescue", "MMEDwemerBlacksmithDialogue", "MMEArmorScript", "MMEBlacksmithDialogue", "MMEAlchemistDialogue", "MMEMageDialogue", "MMEReverseLevel", "MMEReverseLevelEffect", "MMENPCDialog", "MMENPCDrinkDialogue", "MMEOStimIntegration", "MMEOStimBreastfeeding", "MMENewMilkMaid", "MMEDungeonChestConversion", "MMEOManiaCompatibility", "MMESexLabBreastfeedingBackend", "MMEElsieBreastfeeding", "MMEExtensionsAPI", "MMEExtensionsNative")
+$scriptNames = @("MMEActions", "MMEGameInfo", "MMEActionTests", "MMEState", "MMEStateTests", "MMEMenuCatalog", "MMEMCMSettings", "MMESkyLinkMCM", "MMESkyLinkMCMTests", "MMEFeedingChoice", "MMENippleSoreness", "MMENippleSorenessTests", "MMERegressionTests", "MMENativeTests", "MMELog", "MMEDebug", "MMEAlertsController", "MMEAlertsMCM", "MMEPosePreview", "MMEDiagnostics", "MMEThoughts", "MMEMilkCravings", "MMESelfMilking", "MMEMaidWeightScaling", "MMEMilkingEquipmentRefit", "MMETentacleEffects", "MMEDwemerEffects", "MMEBreastBounceEffects", "MMEServiceArmorReminder", "MMEDrinkTracker", "MMEAlertsPlayerEffect", "MMEAlertsQuickTest", "MMEAlertsFlatRateDefaults", "MMEAlertsSkyrimNet", "MMESkyrimNetVoiceControls", "MMEActorDrinkTransaction", "MMEAvailableMilkTransaction", "MMEForcedMilkDrink", "MMEChestTrapTargets", "MMEChestArmorTrap", "MMEChestMilkTrap", "MMEInnPalaceMilkEvent", "MMEMilkBoost", "MMEArousalBridge", "MMEArousalEffects", "MMEArousalAnimations", "MMEMilkDrinkEffects", "MMEMinorAnimations", "MMEDrinkAnimation", "MMEAnimationSafety", "MMEReactionAnimation", "MMEReactionSounds", "MMEStoryPopup", "MMEArmorIntroduction", "MMEArmorFamiliarity", "MMECustomArmorRegistry", "MMEDwemerArmor", "MMEDwemerAttachment", "MMETimedArmorLock", "MMEArmorRemoval", "MMEArmorNotices", "MMETrapArmorDialogue", "MMEFollowerArmorRescue", "TIF_MMEExtFollowerArmorRescue", "MMEDwemerBlacksmithDialogue", "MMEArmorScript", "MMEBlacksmithDialogue", "MMEAlchemistDialogue", "MMEMageDialogue", "MMEReverseLevel", "MMEReverseLevelEffect", "MMENPCDialog", "MMENPCDrinkDialogue", "MMEOStimIntegration", "MMEOStimBreastfeeding", "MMENewMilkMaid", "MMEDungeonChestConversion", "MMEOManiaCompatibility", "MMESexLabBreastfeedingBackend", "MMEElsieBreastfeeding", "MMEExtensionsAPI", "MMEExtensionsNative")
 $quickStartSourceDir = Join-Path $projectRoot "fomod\choices\recommended-quickstart\Source\Scripts"
 $scriptNames += "MMEChestEventPool", "MMETrapChance", "MMEAutoRelief"
 $scriptNames += "MMEMimicAlerts", "MMEMimicAlertTests", "MMETrapTargetTests", "MMEMimicPlacement", "MMEDungeonSurprise", "MMEOSHITMimics", "MMETrapEscape"
@@ -572,6 +576,8 @@ if ($LASTEXITCODE -ne 0) { throw "Refresh the menu reference before packaging." 
 if ($LASTEXITCODE -ne 0) { throw "Milk and armor service checks failed." }
 & python -B (Join-Path $projectRoot 'tools/test_support_controls.py')
 if ($LASTEXITCODE) { throw 'Character or settings recovery regression failed' }
+& python -B (Join-Path $projectRoot 'tools/test_body_effects.py')
+if ($LASTEXITCODE) { throw 'Body effects regression failed' }
 & python -B (Join-Path $projectRoot 'tools/test_scan_performance.py')
 if ($LASTEXITCODE) { throw 'Nearby scan regressions failed' }
 & python -B (Join-Path $projectRoot 'tools/test_arousal_archive.py')

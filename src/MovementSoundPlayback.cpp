@@ -1,3 +1,4 @@
+#include "../include/Diagnostics.h"
 #include "../include/MilkSpray.h"
 #include "../include/MovementSoundPlayback.h"
 #include "../include/MovementPlaybackPolicy.h"
@@ -69,7 +70,7 @@ namespace MME::MovementPlayback
             MotionSample motion{};
             double footstep = -1e20, lease = 0, nextPoll = 0;
             int base = 0, choice = -1, route = -1;
-            bool checkingWalk = false;
+            bool configured = false, checkingWalk = false;
             bool polling = true, trace = false, playing = false, alarm = false, stepPending = false;
         };
         struct ImpactWatch
@@ -97,30 +98,23 @@ namespace MME::MovementPlayback
 
             std::unordered_set<RE::FormID> configAlarms;
             std::uint64_t generation = 0;
+            std::uint32_t renewals{}, configurations{};
+            std::uint64_t configRevision{};
+            std::unordered_map<RE::FormID, unsigned> pendingAudio;
             bool pending = false, catalogReported = false, landingAlarm = false;
         };
         State& Data() { static auto* value = new State; return *value; }
         void Trace(RE::FormID id, const Slot& slot, std::string_view action)
         {
-            if (!slot.trace) return;
+            if (!slot.trace || !MME::Diagnostics::Enabled()) return;
             if (slot.sound.IsValid())
                 SKSE::log::info("[MME Movement Native] actor={:08X} | {} | instance={}", id, action, slot.sound.soundID);
             else
                 SKSE::log::info("[MME Movement Native] actor={:08X} | {}", id, action);
-            if (auto* source = SKSE::GetModCallbackEventSource()) {
-                const SKSE::ModCallbackEvent event{ "MMEExtensions_MovementAudioTrace",
-                    std::string(action) + " | actor=" + std::to_string(id), 0.0F, nullptr };
-                source->SendEvent(&event);
-            }
         }
         void Alarm(RE::FormID id, std::string_view reason)
         {
             SKSE::log::error("[MME Movement Native] actor={:08X} | {}", id, reason);
-            if (auto* source = SKSE::GetModCallbackEventSource()) {
-                const SKSE::ModCallbackEvent event{ "MMEExtensions_MovementAudioAlarm",
-                    std::string(reason) + " | actor=" + std::to_string(id), 0.0F, nullptr };
-                source->SendEvent(&event);
-            }
         }
         void ConfigurationFailure(RE::Actor* actor, std::string_view reason) {
             if (!actor) return;
@@ -183,7 +177,7 @@ namespace MME::MovementPlayback
                 return;
             }
             slot.landing.quietUntil = now + 0.15;
-            if (slot.trace) Trace(id, slot, fmt::format("landing played | choice={} | gain={} | hit={} | renewal overdue={}",
+            if (slot.trace && MME::Diagnostics::Enabled()) Trace(id, slot, fmt::format("landing played | choice={} | gain={} | hit={} | renewal overdue={}",
                 choice, gain, hit.soundID, now >= slot.lease));
         }
         void Reconcile(RE::FormID id, Slot& slot, double now, bool step)
@@ -247,7 +241,7 @@ namespace MME::MovementPlayback
             const float gain = state->IsSneaking() ? slot.sneakGains[route] : slot.gains[route];
             if (slot.route != route) {
                 slot.route = route;
-                Trace(id, slot, fmt::format("route={} | base={} | choice={} | gain={}", route, slot.base, choice, gain));
+                if (slot.trace && MME::Diagnostics::Enabled()) Trace(id, slot, fmt::format("route={} | base={} | choice={} | gain={}", route, slot.base, choice, gain));
             }
             if (choice == 0 || gain <= 0) { Stop(id, slot, "stop: muted"); return; }
             if (slot.playing && slot.choice != choice) Stop(id, slot, "stop: route changed");
@@ -422,7 +416,7 @@ namespace MME::MovementPlayback
             }
         };
     }
-    std::int32_t APIVersion(RE::StaticFunctionTag*) { return 3; }
+    std::int32_t APIVersion(RE::StaticFunctionTag*) { return 4; }
     std::vector<std::int32_t> SoundIDs(RE::StaticFunctionTag*) {
         std::vector<std::int32_t> ids{0}; for (const auto& row : Registry()) ids.push_back(row.entry.id); return ids;
     }
@@ -606,6 +600,31 @@ namespace MME::MovementPlayback
         else SKSE::log::error("[MME Movement Native] footstep event source unavailable");
         std::thread(Worker).detach();
     }
+    // Renew permission only. Playback, handles and the 3D scene stay on the game thread.
+    bool Renew(RE::StaticFunctionTag*, RE::Actor* actor, std::int32_t base, std::int32_t landing, bool polling, bool trace)
+    {
+        if (!actor || (base != 0 && base != 2 && base != 6)) return false;
+        auto& state = Data();
+        std::scoped_lock guard(state.mutex);
+        const auto it = state.actors.find(actor->GetFormID());
+        if (it == state.actors.end() || state.pendingAudio.contains(it->first)) return false;
+        auto& slot = it->second;
+        if (!slot.configured || slot.polling != polling || slot.trace != trace ||
+            slot.choices.size() != (landing < 0 ? 9u : 10u) ||
+            (landing >= 0 && slot.choices[LandingIndex] != landing) || slot.lease <= Now()) return false;
+        slot.base = base;
+        slot.lease = Now() + LeaseSeconds;
+        if (slot.trace && MME::Diagnostics::Enabled() && ++state.renewals % 50 == 0)
+            SKSE::log::info("Movement audio: {} renewed, {} configured", state.renewals, state.configurations);
+        return true;
+    }
+    void Invalidate(RE::StaticFunctionTag*)
+    {
+        auto& state = Data();
+        std::scoped_lock guard(state.mutex);
+        ++state.configRevision;
+        for (auto& entry : state.actors) entry.second.configured = false;
+    }
     void Configure(RE::StaticFunctionTag*, RE::Actor* actor, std::vector<std::int32_t> choices,
         std::vector<float> gains, std::vector<float> sneakGains, std::int32_t base, bool polling, bool trace)
     {
@@ -627,10 +646,13 @@ namespace MME::MovementPlayback
         auto& data = Data();
         std::scoped_lock lock(data.mutex);
         const auto epoch = data.generation;
-        SKSE::GetTaskInterface()->AddTask([handle, id, epoch, choices, gains, sneakGains, base, polling, trace] {
+        ++data.pendingAudio[id];
+        SKSE::GetTaskInterface()->AddTask([handle, id, epoch, choices, gains, sneakGains, base, polling, trace, revision = data.configRevision] {
             auto& state = Data();
             std::scoped_lock guard(state.mutex);
             if (epoch != state.generation) return;
+            if (--state.pendingAudio[id] == 0) state.pendingAudio.erase(id);
+            if (revision != state.configRevision) return;
             if (!state.actors.contains(id) && state.actors.size() >= MaxActors) return;
             auto& slot = state.actors[id];
             if (slot.polling != polling) {
@@ -638,10 +660,10 @@ namespace MME::MovementPlayback
                 slot.motion = {};
                 slot.footstep = -1e20;
             }
-            if (trace && !state.catalogReported) {
+            if (trace && MME::Diagnostics::Enabled() && !state.catalogReported) {
                 state.catalogReported = true;
                 Slot report; report.trace = true;
-                Trace(id, report, fmt::format("catalog ready | sounds={} | API=3", Registry().size()));
+                Trace(id, report, fmt::format("catalog ready | sounds={} | API=4", Registry().size()));
             }
             if (choices.size() <= LandingIndex || choices[LandingIndex] == 0) {
                 slot.landing = {};
@@ -651,6 +673,8 @@ namespace MME::MovementPlayback
                 if (player && Allowed(player.get()) && !player->IsInMidair())
                     slot.landing.Update(false, player->GetPosition().z, Now());
             }
+            if (trace) ++state.configurations;
+            slot.configured = true;
             slot.actor = handle; slot.choices = choices; slot.gains = gains;
             slot.sneakGains = sneakGains; slot.base = base; slot.polling = polling; slot.trace = trace;
             slot.lease = Now() + LeaseSeconds;
@@ -666,10 +690,13 @@ namespace MME::MovementPlayback
         auto& data = Data();
         std::scoped_lock lock(data.mutex);
         const auto epoch = data.generation;
+        ++data.pendingAudio[id];
         SKSE::GetTaskInterface()->AddTask([id, epoch] {
             auto& state = Data(); std::scoped_lock guard(state.mutex);
+            if (epoch != state.generation) return;
+            if (--state.pendingAudio[id] == 0) state.pendingAudio.erase(id);
             auto it = state.actors.find(id);
-            if (epoch != state.generation || it == state.actors.end()) return;
+            if (it == state.actors.end()) return;
             Stop(id, it->second, "stop: Papyrus eligibility withdrawn");
             state.actors.erase(it); state.wake.notify_one();
         });
@@ -694,6 +721,8 @@ namespace MME::MovementPlayback
         Pause();
         auto& data = Data(); std::scoped_lock lock(data.mutex);
         data.maids.clear(); CleanupSpills(data, true); data.impactDue = 0;
+        data.pendingAudio.clear();
+        data.configurations = data.renewals = 0;
         ++data.generation; data.landingAlarm = false; data.configAlarms.clear(); data.actors.clear(); data.pending = false; data.wake.notify_one();
     }
 }

@@ -627,43 +627,39 @@ EndFunction
 ; One roster pass. Load, range entry and provider changes never count as a crossing.
 Actor[] Function Observe(Actor[] below, Float radius) Global
     Actor[] nextBelow = new Actor[128]
-    Actor[] watched = new Actor[128]
     MilkQUEST milk = MMEState.Milk()
     If milk == None || Provider() == 0 || !MMEAlertsController.IsExtensionsEnabled()
-        MMEExtensionsNative.WatchMilkImpacts(watched)
+        MMEExtensionsNative.WatchMilkImpacts(nextBelow)
         Return nextBelow
     EndIf
-    Bool impacts = ImpactEnabled()
-    Bool automaticLeaks = Automatic()
-    Actor player = Game.GetPlayer()
-    Actor[] roster = milk.MilkMaid
+    Actor[] roster = MMEExtensionsNative.LeakWatchActors(milk.MilkMaid, radius)
+    If ImpactEnabled()
+        MMEExtensionsNative.WatchMilkImpacts(roster)
+    Else
+        MMEExtensionsNative.WatchMilkImpacts(nextBelow)
+    EndIf
+    If !Automatic() || roster.Length == 0
+        Return nextBelow
+    EndIf
     Int i = 0
     Int count = 0
-    Int watchCount = 0
     Float limit = Threshold()
-    While i < roster.Length && watchCount < watched.Length && count < nextBelow.Length
+    While i < roster.Length
         Actor target = roster[i]
-        If target && roster.Find(target) == i && target.Is3DLoaded() && !target.IsDead() && !target.IsDisabled() && !target.IsChild() && target.GetDistance(player) <= radius
-            If impacts
-                watched[watchCount] = target
-                watchCount += 1
-            EndIf
-            If automaticLeaks
-                Float amount = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0)
-                Float capacity = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", 0.0)
-                If capacity > 0.0 && amount >= 0.0
-                    Int intensity = FullnessStage(amount, capacity, limit, below.Length > 0 && below.Find(target) >= 0)
-                    If intensity < 0
-                        nextBelow[count] = target
-                        count += 1
-                    ElseIf intensity == 2
-                        RequestLeak(target, "fullness", intensity, Duration())
-                    EndIf
+        If target
+            Float amount = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkCount", -1.0)
+            Float capacity = StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkMaximum", 0.0)
+            If capacity > 0.0 && amount >= 0.0
+                Int intensity = FullnessStage(amount, capacity, limit, below.Length > 0 && below.Find(target) >= 0)
+                If intensity < 0
+                    nextBelow[count] = target
+                    count += 1
+                ElseIf intensity == 2
+                    RequestLeak(target, "fullness", intensity, Duration())
                 EndIf
             EndIf
         EndIf
         i += 1
     EndWhile
-    MMEExtensionsNative.WatchMilkImpacts(watched)
     Return nextBelow
 EndFunction

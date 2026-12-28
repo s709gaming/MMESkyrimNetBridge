@@ -10,7 +10,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Setting and key | What it does | Default | Options | Scope |
 |---|---|---|---|---|
 | Breastfeeding Animation<br>`feeding.animation` | Choose the next pose. A fixed pose skips the scene if the pair cannot use it. | Random | Random / Original / Shadowman | Shared |
-| Papyrus Logging<br>`logging.papyrus` | Record MME activity now. Turn it off after testing. | Off | Off / On | Shared |
+| Diagnostic Logging<br>`logging.papyrus` | Record script and native activity in MMEExtensions.log. Turn it off after testing. | Off | Off / On | Shared |
 | Chest Trap Chance<br>`traps.chestChance` | Set the base chance for eligible chests. Fullness and first-time bonuses can raise it. | 10 | 0–100 %, step 5 | Shared |
 
 ## General
@@ -351,7 +351,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Sex<br>`prostitution.patronSex` | Chance a Milk Maid will get intimate with a patron. 0% turns it off. Chances total 100%. Keep one service on. | 25 | 0–100 %, step 1 | Shared |
 | Playful Milk Show Chance<br>`prostitution.patronSplash` | Chance you or another Milk Maid gives an NPC patron a 10-second Milk Spray during a Milk Show. At 100%, a failed spray cancels the show. Requires Milk Spray. | 50 | 0–100 %, step 5 | Shared |
 | Random Patron Poses<br>`prostitution.randomPatronPoses` | Vary the poses Milk Maids use to tempt customers. Requires Elsie's animations. | On | Off / On | Shared |
-| Patrons Approach Me<br>`prostitution.playerPatrons` | Sheathe weapons and spells to receive offers. Bottle buyers check your inventory. Personal services use your milk fullness. | Off | Off / On | Shared |
+| Patrons Approach Me<br>`prostitution.playerPatrons` | Sheathe weapons and spells to receive offers. Bottle buyers check your inventory. Personal services use your milk fullness. | On | Off / On | Shared |
 | Approach Chance<br>`prostitution.playerPatronChance` | Chance a nearby patron asks for personal services when the cooldown ends. Bottle buyers have separate chances. | 50 | 0–100 %, step 5 | Shared |
 | Approach Cooldown<br>`prostitution.playerPatronMinutes` | Minutes of play between personal service checks. Waiting and fast travel advance bottle cooldowns only. | 5 | 1–15 min, step 1 | Shared |
 | Approach Range<br>`prostitution.playerPatronRange` | How far away patrons can notice and approach you. Set to 0 to stop approaches. | 2000 | 0–5000 units, step 200 | Shared |
@@ -391,7 +391,7 @@ Defaults are starting values. Add-ons and other settings can change availability
 | Free Lactacid<br>`original.FreeLactacid` | Allow free Lactacid. | Off | Off / On | This save |
 | Apply the existing Maid level cap<br>`original.MaidLvlCap` | Limit how far a Maid can level up. | Off | Off / On | This save |
 | Milk mastery for slots, independent of Maid level<br>`original.Mastery` | Changes roster capacity. Individual Maid levels stay separate. | 0 | 0–40 level, step 1 | This save |
-| Leveling speed (also refreshes the economy)<br>`original.Leveling` | Choose how fast levels increase. This also refreshes the economy. | Normal | VerySlow / Slow / Moderate / Normal / Fast / VeryFast | This save |
+| Milk Maid Leveling Speed<br>`original.Leveling` | Faster settings require less milk to raise Milk Maid levels and Milk Mastery. Changing this also refreshes the milk market. | Normal | VerySlow / Slow / Moderate / Normal / Fast / VeryFast | This save |
 | Count milk toward level progress<br>`original.MilkAsMaidTimesMilked` | Count milk produced toward level progress. | Off | Off / On | This save |
 | Require fullness before milking where applicable<br>`original.MilkingReq40PctMilk` | Require at least 40% fullness where the minimum applies. | On | Off / On | This save |
 | Mobile milking animations<br>`original.MobileMilkingAnims` | Allow mobile milking animations. | On | Off / On | This save |

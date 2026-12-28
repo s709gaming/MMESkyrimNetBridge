@@ -10,6 +10,61 @@ def actor(name):
     return SimpleNamespace(GetDisplayName=lambda: name, IsChild=lambda: False, IsDead=lambda: False)
 
 
+class CastPower(unittest.TestCase):
+    """Run each cast's power calculation with distinct rates and a recording native stub."""
+    @classmethod
+    def setUpClass(cls):
+        script = Path(__file__).with_name('spray-test').joinpath('MMESprayControl.psc').read_text()
+        cls.code = {}
+        for name,start,end,result in (
+                ('BeginFlow','Int maid = StorageUtil.', 'milkCost = requiredMilk', 'power,healPower'),
+                ('FireLance','Int maidLevel = StorageUtil.', 'If cost > 0', 'burstHarm,burstAid'),
+                ('FireVolley','Int level = StorageUtil.', 'Float reach = 0', 'damage,0')):
+            body = script.split('Function '+name+'(',1)[1].split('EndFunction',1)[0]
+            block = body[body.index(start):].split(end,1)[0].replace(' as Int','')
+            source = f'Function Cast()\n{block}\nReturn {result}\nEndFunction'
+            cls.code[name] = translate('Cast','options,playerCast,npc',source)
+
+    def cast(self, name, npc, bases, expected):
+        calls = []
+        def native(level, maid, base, power, bonus):
+            calls.append((level,maid,base,power,bonus))
+            return 100 + len(calls) if base else 0
+
+        owner = SimpleNamespace(GetLevel=lambda:37)
+        def read(actor, key, default):
+            self.assertIs(actor,owner)
+            self.assertEqual(key,'MME.MilkMaid.Level')
+            return 9
+
+        env = dict(owner=owner, StorageUtil=SimpleNamespace(GetFloatValue=read),
+                   MMEState=SimpleNamespace(Capacity=lambda _:10),
+                   MMEExtensionsNative=SimpleNamespace(MilkSpellPower=native))
+        exec(self.code[name],env)
+        options = [0]*92
+        options[74:82] = [40,5,70,10,20,15,35,20]
+        for slot,value in bases.items():
+            options[slot] = value
+        result = env['Cast'](options,not npc,npc)
+        self.assertEqual(calls,[(37,9,*args) for args in expected])
+        return result
+
+    def test_player_channels_scale_their_own_bases_once(self):
+        for name,slot,rate,bonus in [('BeginFlow',34,40,5), ('FireLance',40,70,10)]:
+            for harm,aid in ((3,10),(10,3),(0,8),(8,0),(8,8),(0,0)):
+                with self.subTest(name=name,harm=harm,aid=aid):
+                    calls = [(harm,rate,bonus)]
+                    if aid != harm:
+                        calls.append((aid,rate,bonus))
+                    result = self.cast(name,False,{slot:harm,slot+1:aid},calls)
+                    self.assertEqual(result,(101 if harm else 0,100+len(calls) if aid else 0))
+
+    def test_npc_damage_uses_only_npc_values_and_leaves_aid_separate(self):
+        self.assertEqual(self.cast('BeginFlow',True,{72:7},[(7,20,15)]),(101,0))
+        for name in ('FireLance','FireVolley'):
+            self.assertEqual(self.cast(name,True,{47:12},[(12,35,20)]),(101,0))
+
+
 class PlayerHands(unittest.TestCase):
     def setUp(self):
         self.rays = {2: 'A', 3: 'B'}
@@ -92,7 +147,7 @@ class MixedCasting(unittest.TestCase):
     def setUp(self):
         self.events = []
         self.state = ns = dict(
-            owner='player', bolt='Blast', Game=SimpleNamespace(GetPlayer=lambda: 'player'),
+            owner='player', bolt='Jet', Game=SimpleNamespace(GetPlayer=lambda: 'player'),
             MMEExtensionsNative=SimpleNamespace(GetMovementSlapSession=lambda: 7,
                                                StopMilkHand=self.events.append),
             Sound=SimpleNamespace(StopInstance=self.events.append),
@@ -108,11 +163,11 @@ class MixedCasting(unittest.TestCase):
 
     def test_armor_block_closes_active_other_hand(self):
         self.state['Block']('locked', 5)
-        self.assertEqual(self.events, ['interrupt', 'Blast', 'stop'])
+        self.assertEqual(self.events, ['interrupt', 'Jet', 'stop'])
         self.state['active'] = False
         self.events.clear()
         self.state['Block']('locked', 5)
-        self.assertEqual(self.events, ['interrupt', 'Blast'])
+        self.assertEqual(self.events, ['interrupt', 'Jet'])
 
     def test_delayed_audio_tail_cannot_silence_new_cast(self):
         stop = self.state['StopBlast']

@@ -249,7 +249,7 @@ Int Function BeginInvitation(Actor customer)
     MaidAlias.ForceRefTo(Maid)
     PatronAlias.ForceRefTo(Patron)
     InvitationLimit = 1500
-    Deadline = Utility.GetCurrentRealTime() + 25.0
+    Deadline = MMEExtensionsNative.MilkLeakTime() + 25.0
     If VisitorOffer
         InvitationLimit = MMEPatronInvitation.ApproachRange()
         If InvitationLimit > 1500
@@ -273,7 +273,7 @@ Function PlayerChoice(Actor speaker, Int choice)
     EndIf
     If choice >= 0 && choice <= 2
         Decision = choice
-        Deadline = Utility.GetCurrentRealTime() + 45.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 45.0
         ; Have a standing package ready before the greeting yields to sandbox AI.
         If choice == 0 || choice == 1
             BeginReplyWait(speaker, Epoch)
@@ -302,9 +302,12 @@ Function CheckInvitation()
         If listener && listener != Patron
             Finish(False, "another conversation started")
         EndIf
+    ElseIf VisitorOffer && Decision < 0 && !talking && (Maid.IsWeaponDrawn() || Maid.IsSneaking())
+        ; ForceGreet can lock movement before the menu opens. Cancel only for player actions.
+        Finish(False, "player drew a weapon or started sneaking")
     ElseIf Decision == 2 || (Decision == 0 && !talking)
         Finish(False, "offer declined")
-    ElseIf Utility.GetCurrentRealTime() > Deadline || (!VisitorOffer && Maid.GetDistance(Patron) > InvitationLimit)
+    ElseIf MMEExtensionsNative.MilkLeakTime() > Deadline || (!VisitorOffer && Maid.GetDistance(Patron) > InvitationLimit)
         Finish(False, "greeting expired")
     ElseIf Decision == 1 && !talking
         If ClickReleaseBlock(Maid, Patron, Epoch) != "" || (ServiceKind == "sex" && !MMEPatronOptions.Ready(Maid, "feed", False))
@@ -355,6 +358,7 @@ Bool AlternateUsed = False
 Actor RetryPatron
 Int MaidPreparation = 0
 Int PatronPreparation = 0
+; Use the native play clock for phase limits. Paused dialogue cannot advance.
 Float Deadline = 0.0
 Float RequestedAt = 0.0
 Float LastLineAt = -1.0
@@ -377,10 +381,10 @@ Function Trace(String detail)
         Return
     EndIf
     If !Maid && !Busy()
-        Debug.Trace("[MME Patron Encounter] slot=" + SlotNumber() + " | " + detail)
+        MMELog.Diagnostic("[MME Patron Encounter] slot=" + SlotNumber() + " | " + detail)
         Return
     EndIf
-    Debug.Trace("[MME Patron Encounter] id=" + Current + " | state=" + Phase + " | maid=" + Maid + " | patron=" + Patron + " | " + detail)
+    MMELog.Diagnostic("[MME Patron Encounter] id=" + Current + " | state=" + Phase + " | maid=" + Maid + " | patron=" + Patron + " | " + detail)
 EndFunction
 Function Alarm(String reason)
     If !StorageUtil.StringListHas(Self, "MMEPatron.Alarms", reason)
@@ -433,7 +437,23 @@ Bool Function MilkRoleForOffer(Actor target, MilkQUEST milk, Form[] elsieRoles, 
     EndIf
     Return False
 EndFunction
+; Forms are fixed until load. Check the actor's current membership on every offer.
+Form[] ElsieExclusions
+Int ElsieSession
 Form[] Function GetElsiePatronExclusions()
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    If ElsieExclusions && session == ElsieSession
+        Return ElsieExclusions
+    EndIf
+    Form[] exclusions = ResolveElsieExclusions()
+    If session == MMEExtensionsNative.GetMovementSlapSession()
+        ElsieExclusions = exclusions
+        ElsieSession = session
+    EndIf
+    Return exclusions
+EndFunction
+
+Form[] Function ResolveElsieExclusions()
     If !Game.IsPluginInstalled("CP_Elsie.esp")
         Return new Form[1]
     EndIf
@@ -940,7 +960,7 @@ Int Function RequestInternal(Actor source, Actor explicitPatron, Int mode, Int a
             HoldStandingPatron()
         EndIf
         Phase = "clicked_closing"
-        Deadline = Utility.GetCurrentRealTime() + 65.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 65.0
         closing.Start()
         If diagnostics
             Trace("clicked closing requested | prep dispatched | at=" + Utility.GetCurrentRealTime())
@@ -1104,7 +1124,7 @@ Bool Function PreparePair(Actor chosen, Bool clicked = False)
         Finish(False, "work order ended")
         Return False
     EndIf
-    Deadline = Utility.GetCurrentRealTime() + 10.0
+    Deadline = MMEExtensionsNative.MilkLeakTime() + 10.0
     If diagnostics
         Trace("accepted | preparing ordinary activities | dispatchSeconds=" + (Utility.GetCurrentRealTime() - prepareAt) + " | maidReservedSeconds=" + (maidReservedAt - prepareAt))
     EndIf
@@ -1126,7 +1146,7 @@ Bool Function QueueApproachRetry(Bool tryStand, String reason)
     Trace("approach retry | reason=" + reason + " | distance=" + Maid.GetDistance(Patron) + " | maidSit=" + Maid.GetSitState() + " | patronSit=" + Patron.GetSitState() + " | next=" + replacement)
     RetryPatron = replacement
     Phase = "retrying"
-    Deadline = Utility.GetCurrentRealTime() + 10.0
+    Deadline = MMEExtensionsNative.MilkLeakTime() + 10.0
     ApproachGate.SetValue(0.0)
     Scene travel = GetTravelScene()
     If travel.IsPlaying()
@@ -1249,7 +1269,7 @@ EndFunction
 
 Function StartTravelTiming(Actor runner, Package expected)
     TravelRunner = None
-    If JsonUtil.GetIntValue(Settings, "enablePapyrusTrace", 0) != 1
+    If !MMELog.IsDiagnosticEnabled()
         Return
     EndIf
     TravelRunner = runner
@@ -1269,6 +1289,11 @@ Function StartTravelTiming(Actor runner, Package expected)
 EndFunction
 
 Function SampleTravel(Float distance, Bool visible)
+    If !MMELog.IsDiagnosticEnabled()
+        TravelRunner = None
+        ObservedPackage = None
+        Return
+    EndIf
     Float now = Utility.GetCurrentRealTime()
     Float gap = now - LastSample
     If gap > LargestGap
@@ -1350,7 +1375,7 @@ Function BeginApproach()
             Return
         EndIf
         approach.Start()
-        Deadline = Utility.GetCurrentRealTime() + 5.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 5.0
         StartTravelTiming(Patron, path)
     ElseIf PlayerSource
         ; The player stays put. A scene alone can leave the customer on their usual route.
@@ -1362,7 +1387,7 @@ Function BeginApproach()
             Finish(False, "patron preparation handoff failed")
             Return
         EndIf
-        Deadline = Utility.GetCurrentRealTime() + 5.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 5.0
         StartTravelTiming(Patron, route)
     Else
         ; The customer waits while Skyrim directs the Maid's walk.
@@ -1373,7 +1398,7 @@ Function BeginApproach()
             Return
         EndIf
         ApproachScene.Start()
-        Deadline = Utility.GetCurrentRealTime() + 5.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 5.0
         StartTravelTiming(Maid, NPCTravel)
     EndIf
 EndFunction
@@ -1442,15 +1467,15 @@ Function BeginOffer()
         Maid.SetDontMove(True)
     EndIf
     Phase = "ready_offer"
-    Deadline = Utility.GetCurrentRealTime() + 10.0
+    Deadline = MMEExtensionsNative.MilkLeakTime() + 10.0
     If PlayerSource || (Maid.GetCurrentScene() == None && Patron.GetCurrentScene() == None)
         Phase = "settling_offer"
-        Deadline = Utility.GetCurrentRealTime() + 5.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 5.0
     EndIf
     If PlayerSource && DirectDialogue && Maid.GetCurrentScene() == None && Patron.GetCurrentScene() == None && Patron.GetCurrentPackage() == MMEActorPreparation.HoldPackage() && Maid.GetSitState() == 0 && Patron.GetSitState() == 0
         HoldsConfirmedAt = Utility.GetCurrentRealTime()
         Phase = "offering"
-        Deadline = HoldsConfirmedAt + 65.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 65.0
         Scene clickedReply = GetReplyScene()
         clickedReply.Start()
         Trace("clicked reply started immediately | standing hold confirmed")
@@ -1477,7 +1502,7 @@ Function LineBegin(Int turn, Actor speaker, String spokenLine)
     EndIf
     ActiveTurn = turn
     If turn == 3
-        Deadline = Utility.GetCurrentRealTime() + 40.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 40.0
     EndIf
     If diagnostics
         Trace("line begin | turn=" + turn + " | speaker=" + speaker + " | text=" + spokenLine)
@@ -2076,7 +2101,7 @@ Function AdvanceEncounter()
             Finish(False, "preparation interrupted")
             Return
         ElseIf maidReady == 1 && patronReady == 1
-            Trace("timing | pair preparation ready | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 10.0)))
+            Trace("timing | pair preparation ready | seconds=" + (MMEExtensionsNative.MilkLeakTime() - (Deadline - 10.0)))
             BeginApproach()
         EndIf
     ElseIf Phase == "approaching"
@@ -2094,7 +2119,7 @@ Function AdvanceEncounter()
         If TravelRunner != None
             SampleTravel(distance, visible)
         EndIf
-        Float remaining = Deadline - Utility.GetCurrentRealTime()
+        Float remaining = Deadline - MMEExtensionsNative.MilkLeakTime()
         If !visible && remaining > 0.0
             ; Wake at the deadline if it comes before the next regular check.
             If remaining < 1.0
@@ -2147,7 +2172,7 @@ Function AdvanceEncounter()
         Scene patronScene = Patron.GetCurrentScene()
         If maidScene == None && patronScene == None
             Phase = "settling_offer"
-            Deadline = Utility.GetCurrentRealTime() + 5.0
+            Deadline = MMEExtensionsNative.MilkLeakTime() + 5.0
         ElseIf (maidScene != None && maidScene != travel) || (patronScene != None && patronScene != travel)
             Finish(False, "another scene took over the actors")
             Return
@@ -2167,10 +2192,10 @@ Function AdvanceEncounter()
         If maidStanding && patronStanding && maidHeld && patronHeldNow
             If Phase == "settling_offer"
                 HoldsConfirmedAt = Utility.GetCurrentRealTime()
-                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))
+                Trace("timing | standing hold confirmed | seconds=" + (MMEExtensionsNative.MilkLeakTime() - (Deadline - 5.0)))
             EndIf
             Phase = "offering"
-            Deadline = Utility.GetCurrentRealTime() + 65.0
+            Deadline = MMEExtensionsNative.MilkLeakTime() + 65.0
             If !PlayerReceives && !(PlayerSource && DirectDialogue)
                 ; The standing package can leave the customer facing the wall.
                 MMEPatronPoses.Face(Patron, Maid)
@@ -2180,7 +2205,7 @@ Function AdvanceEncounter()
             EndIf
             reply.Start()
             Trace("offer scene requested | standing package active | package=" + hold)
-        ElseIf Utility.GetCurrentRealTime() > Deadline
+        ElseIf MMEExtensionsNative.MilkLeakTime() > Deadline
             Alarm("standing presentation package did not take control")
             Finish(False, "presentation ownership failed")
             Return
@@ -2223,7 +2248,7 @@ Function AdvanceEncounter()
         If feedState == "started"
             If Phase != "feeding"
                 Phase = "feeding"
-                Deadline = Utility.GetCurrentRealTime() + 600.0
+                Deadline = MMEExtensionsNative.MilkLeakTime() + 600.0
                 Trace("service confirmed | kind=" + ServiceKind)
                 If AutoEpisode > 0 && !AutoFeedingObserved
                     AutoFeedingObserved = True
@@ -2236,7 +2261,7 @@ Function AdvanceEncounter()
                 ReleasePreparation()
             EndIf
             Phase = "aftermath"
-            Deadline = Utility.GetCurrentRealTime() + 8.0
+            Deadline = MMEExtensionsNative.MilkLeakTime() + 8.0
             AfterScene.Start()
             Trace("aftermath requested | kind=" + ServiceKind)
         ElseIf feedState == "aborted" || feedState == "unknown"
@@ -2253,7 +2278,7 @@ Function AdvanceEncounter()
             Return
         EndIf
         ; A bard or another scene can claim a customer after feeding.
-        If ExpectedTurn == 3 && ActiveTurn == -1 && Utility.GetCurrentRealTime() >= Deadline
+        If ExpectedTurn == 3 && ActiveTurn == -1 && MMEExtensionsNative.MilkLeakTime() >= Deadline
             Trace("closing line unavailable | scenes=" + Maid.GetCurrentScene() + "/" + Patron.GetCurrentScene())
             Finish(True, "closing line skipped")
             Return
@@ -2263,7 +2288,7 @@ Function AdvanceEncounter()
         Return
     EndIf
     ; The approach owns its deadline. A second clock check could cancel the walk before fallback.
-    If Phase != "approaching" && Utility.GetCurrentRealTime() > Deadline
+    If Phase != "approaching" && MMEExtensionsNative.MilkLeakTime() > Deadline
         If Phase != "preparing"
             Alarm("phase confirmation timed out: " + Phase)
         EndIf
@@ -2310,7 +2335,7 @@ Function AdvanceEncounter()
         EndIf
         Phase = "starting"
         If ServiceKind == "show"
-            Deadline = Utility.GetCurrentRealTime() + 30.0
+            Deadline = MMEExtensionsNative.MilkLeakTime() + 30.0
             If !BeginShow()
                 Finish(False, "show declined")
                 Return
@@ -2319,7 +2344,7 @@ Function AdvanceEncounter()
             Return
         EndIf
         If ServiceKind == "sex"
-            Deadline = Utility.GetCurrentRealTime() + 45.0
+            Deadline = MMEExtensionsNative.MilkLeakTime() + 45.0
             If !BeginVisit()
                 Finish(False, "intimacy request declined")
                 Return
@@ -2328,7 +2353,7 @@ Function AdvanceEncounter()
             Return
         EndIf
         FeedRequest = feed.RequestBreastfeeding(Maid, Patron, "PatronEncounter")
-        Deadline = Utility.GetCurrentRealTime() + 45.0
+        Deadline = MMEExtensionsNative.MilkLeakTime() + 45.0
         Trace("breastfeeding handoff | request=" + FeedRequest + " | seconds after last line=" + (Utility.GetCurrentRealTime() - LastLineAt))
         If FeedRequest <= 0
             Finish(False, "feeding request declined")
@@ -2340,6 +2365,9 @@ EndFunction
 Function ScheduleEncounterUpdate()
     If (Phase == "offering" && LastLineAt >= 0.0) || (Phase == "inviting" && Decision > 0) || Phase == "clicked_closing" || Phase == "preparing" || Phase == "settling_offer" || Phase == "ready_offer"
         RegisterForSingleUpdate(0.25)
+    ElseIf Phase == "inviting" && VisitorOffer && Decision < 0
+        ; Match the bottle buyer's cancellation window while walking over.
+        RegisterForSingleUpdate(0.4)
     Else
         RegisterForSingleUpdate(1.0)
     EndIf

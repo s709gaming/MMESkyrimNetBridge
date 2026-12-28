@@ -64,6 +64,7 @@ String AutoSelfMilkingDueKey = "MMEExtensions.AutoSelfMilking.Due"
 String AutoSelfMilkingDispatchKey = "MMEExtensions.AutoSelfMilking.Dispatched"
 Float NearbyRange = 2000.0
 Float NextCapacityUpdate = 0.0
+Float NextBalanceUpdate = 0.0
 Bool CapacityRequested = False
 Float NextMilkLeakUpdate = 0.0
 Float NextOriginalCleanup = 0.0
@@ -186,7 +187,6 @@ Function InitializeController(Bool reportStatus = False)
     MMEOriginalSettings.EnsurePreferredMilkDefault()
     MMETentacleTiers.Recover()
     UnregisterForModEvent("MMEExtensions_MaidBodyTrace")
-    RegisterForModEvent("MMEExtensions_MaidBodyTrace", "OnMaidBodyTrace")
     UnregisterForModEvent("MMEExtensions_MaidBodyComplete")
     RegisterForModEvent("MMEExtensions_MaidBodyComplete", "OnMaidBodyComplete")
     MMEMaidBodyScaling.ReconcileAll("controller initialized", True)
@@ -199,8 +199,8 @@ Function InitializeController(Bool reportStatus = False)
     MovementSoundRoute = -1
     UnregisterForModEvent("MMEExtensions_MovementSlapPause")
     RegisterForModEvent("MMEExtensions_MovementSlapPause", "OnMovementSlapPause")
-    RegisterForModEvent("MMEExtensions_MovementAudioTrace", "OnMovementAudioTrace")
-    RegisterForModEvent("MMEExtensions_MovementAudioAlarm", "OnMovementAudioAlarm")
+    UnregisterForModEvent("MMEExtensions_MovementAudioTrace")
+    UnregisterForModEvent("MMEExtensions_MovementAudioAlarm")
     ; Phase 1: refresh conditional forms and recover legacy animation state
     ; before honoring the master toggle. The OStim Global must also be correct
     ; while disabled so Skyrim cannot retain a stale dialogue choice.
@@ -300,7 +300,7 @@ Function InitializeController(Bool reportStatus = False)
     UpdatePolling()
     RefreshGameTimeScheduling()
     BaselineKnownMilkmaids()
-    If reportStatus
+    If reportStatus && MMELog.IsDiagnosticEnabled()
         String skyrimNetState = "unavailable"
         If MMEAlertsSkyrimNet.IsAvailable()
             skyrimNetState = "available"
@@ -311,8 +311,6 @@ EndFunction
 
 ; Each supported boss chest gets one roll. The sender opened it and chestIdentity identifies that specific chest.
 Event OnDungeonBossChestActivated(String eventName, String chestIdentity, Float dwemerRuinFlag, Form sender)
-    Bool masterTraceEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
-    MMEExtensionsNative.ReportBossChestLoggingSetting(chestIdentity, masterTraceEnabled)
     If !MMEChestEventPool.ChestEnabled(True)
         MMELog.MasterDiagnostic("[MME Boss Chest] chest=" + chestIdentity + " | chest traps disabled")
         Return
@@ -568,6 +566,9 @@ EndFunction
 
 ; Stops scheduled work and event subscriptions without removing saved state.
 Function DisableController()
+    UnregisterForModEvent("MME_BalanceChanged")
+    NextBalanceUpdate = 0.0
+    MMEExtensionsNative.TrackMilkChanges(False, False)
     NextFeedingAction = 0.0
     StorageUtil.SetIntValue(Game.GetPlayer(), "MME.Prompt.FeedingReady", 0)
     MMEExhaustion.Recover()
@@ -674,7 +675,9 @@ Function PrepareFittings(Actor vendor, Int session)
     If session == fittingSession && vendor == Game.GetDialogueTarget() && UI.IsMenuOpen("Dialogue Menu")
         preparedFittings = choices
         preparedVendor = vendor
-        MMELog.MasterDiagnostic("[MME Vendor Timing] prepared | session=" + session + " vendor=" + vendor + " seconds=" + (Utility.GetCurrentRealTime() - started))
+        If MMELog.IsDiagnosticEnabled()
+            MMELog.MasterDiagnostic("[MME Vendor Timing] prepared | session=" + session + " vendor=" + vendor + " seconds=" + (Utility.GetCurrentRealTime() - started))
+        EndIf
     EndIf
 EndFunction
 
@@ -1728,7 +1731,9 @@ Event OnFittingPreview(String eventName, String strArg, Float numArg, Form sende
         previewUntil = started + 6.0
         previewSession = session
         previewVendor = vendor
-        MMELog.MasterDiagnostic("[MME Vendor Timing] prepared | maids=" + roster.Length + " seconds=" + (Utility.GetCurrentRealTime() - started))
+        If MMELog.IsDiagnosticEnabled()
+            MMELog.MasterDiagnostic("[MME Vendor Timing] prepared | maids=" + roster.Length + " seconds=" + (Utility.GetCurrentRealTime() - started))
+        EndIf
     EndIf
 EndEvent
 
@@ -1961,7 +1966,7 @@ Function CheckMilkmaidCreation(Actor candidate, String source, Bool ownsPendingM
     EndIf
 EndFunction
 
-; Routine native footprints share the existing master Papyrus trace gate.
+; Older saves may still have queued trace events.
 Event OnMaidBodyTrace(String eventName, String detail, Float numArg, Form sender)
     MMELog.MasterDiagnostic("[MME Extensions Maid Body] actor=" + sender + " | " + detail)
 EndEvent
@@ -1996,8 +2001,7 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
             group.Recover()
         EndIf
         MMEShoutBreastfeedingBridge.MigrateLearnedShout()
-        ; Confirm the master logging flag in each enabled save-load log.
-        MMELog.MasterDiagnostic("[MME Extensions DEBUG] Master Papyrus Logging ON")
+        MMELog.MasterDiagnostic("[MME Extensions DEBUG] Diagnostic Logging ON")
         ; Runtime callbacks are not restored from a save. This path is required
         ; even when quest OnInit/MCM upgrades/player-effect load do not run.
         ; Keep it before the master-off return; disabled callbacks render empty.
@@ -2015,7 +2019,6 @@ Event OnNativeLifecycle(String eventName, String reason, Float numArg, Form send
         ; Existing saves need new listeners even without an MCM version update
         ; or an ActiveMagicEffect OnPlayerLoadGame callback.
         UnregisterForModEvent("MMEExtensions_MaidBodyTrace")
-        RegisterForModEvent("MMEExtensions_MaidBodyTrace", "OnMaidBodyTrace")
         UnregisterForModEvent("MMEExtensions_MaidBodyComplete")
         RegisterForModEvent("MMEExtensions_MaidBodyComplete", "OnMaidBodyComplete")
         MMEMaidBodyScaling.ReconcileAll("save loaded", True)
@@ -2175,15 +2178,14 @@ EndEvent
 
 ; Provides an authoritative completion fallback if the earlier stop was missed.
 Event OnMMEMilkingDone(Form actorForm, Int bottles, Int boobgasmCount, Int cumCount)
-    MMEFullnessState.Block(actorForm as Actor, "mme-milking", False)
-    MMEFullnessState.Refresh(actorForm as Actor)
+    ReleaseMilkingIdle(actorForm as Actor)
     If !IsExtensionsEnabled()
         Return
     EndIf
     ; Completion is a fallback when MME's earlier stop event was missed. The
     ; per-actor state prevents the normal stop/done pair from playing twice.
     Actor milkMaid = actorForm as Actor
-    FinishMilking(milkMaid)
+    EndMilkingSession(milkMaid)
     If milkMaid != None && StorageUtil.GetIntValue(milkMaid, "MME.Source.LastMethod", 0) != 5
         MMEPostMilking.NarrateLast(milkMaid)
     EndIf
@@ -2212,13 +2214,23 @@ Event OnMMEMilkCycleComplete(String eventName, String strArg, Float numArg, Form
 EndEvent
 
 ; Clears per-actor session state and emits one nearby end reaction at most.
+Function ReleaseMilkingIdle(Actor milkMaid)
+    MMEFullnessState.Block(milkMaid, "mme-milking", False)
+    MMEFullnessState.Refresh(milkMaid)
+EndFunction
+
 Function FinishMilking(Actor milkMaid)
+    If milkMaid && StorageUtil.GetIntValue(milkMaid, MilkingStateKey, 0) == 1
+        ReleaseMilkingIdle(milkMaid)
+        EndMilkingSession(milkMaid)
+    EndIf
+EndFunction
+
+Function EndMilkingSession(Actor milkMaid)
     If milkMaid == None || StorageUtil.GetIntValue(milkMaid, MilkingStateKey, 0) != 1
         Return
     EndIf
     StorageUtil.UnsetIntValue(milkMaid, MilkingStateKey)
-    MMEFullnessState.Block(milkMaid, "mme-milking", False)
-    MMEFullnessState.Refresh(milkMaid)
     If milkMaid == Game.GetPlayer()
         RefreshNewMilkMaidDialogueAvailability(IsMMESexLabBreastfeedingAvailable())
     EndIf
@@ -2386,6 +2398,9 @@ Function OnLactisRequest(Form who, Int duration, Int stage)
 EndFunction
 
 Function UpdatePolling()
+    NextBalanceUpdate = 0.0
+    MMEExtensionsNative.TrackMilkChanges(False, False)
+    RegisterForModEvent("MME_BalanceChanged", "OnMilkBalanceChanged")
     NextOutfitRecheck = 0.0
     MMEFullnessState.Configure()
     MMEMovementSounds.Invalidate()
@@ -2439,6 +2454,7 @@ Function UpdatePolling()
         NextBodyEffectsUpdate = 0.0
         MMEBodyEffects.Reconcile("body scheduler disabled")
     EndIf
+    MMEExtensionsNative.TrackMilkChanges(NextCapacityUpdate > 0.0, NextBodyEffectsUpdate > 0.0)
     ; Legacy deadline retained for saved fields; actor state is prompt-rendered.
     NextSkyrimNetUpdate = 0.0
     ; Clear the retired test timers on existing saves. Normal checks keep their own deadlines.
@@ -2516,6 +2532,15 @@ Function ScheduleNextUpdate()
     If NextCapacityUpdate > 0.0
         candidate = NextCapacityUpdate - now
         If candidate <= 0.0
+            candidate = 0.01
+        EndIf
+        If delay <= 0.0 || candidate < delay
+            delay = candidate
+        EndIf
+    EndIf
+    If NextBalanceUpdate > 0.0
+        candidate = NextBalanceUpdate - now
+        If candidate < 0.01
             candidate = 0.01
         EndIf
         If delay <= 0.0 || candidate < delay
@@ -2773,6 +2798,7 @@ Event OnUpdate()
         EndIf
     EndIf
     If bodyEffectsDue
+        MMEExtensionsNative.TakeBodyChange()
         If MMEBodyEffects.IsAnyFeatureEnabled()
             NextBodyEffectsUpdate = now + MMEBodyEffects.GetUpdateInterval()
         Else
@@ -2820,7 +2846,7 @@ Event OnUpdate()
     If NextArmorCheck > 0.0
         CheckDuePlayerArmor()
     EndIf
-    If capacityDue || arousalEffectDue || tentacleDiscoveryDue || CapacityRequested
+    If capacityDue || arousalEffectDue || tentacleDiscoveryDue || CapacityRequested || (NextBalanceUpdate > 0.0 && now >= NextBalanceUpdate)
         RunNearbyScan()
     EndIf
     MMEActorPromptState.DrainRefreshRetries()
@@ -2867,6 +2893,14 @@ Function RefreshCapacity(String reason = "event")
     ScheduleNextUpdate()
 EndFunction
 
+; A burst of spell payments shares one deadline. External writers still have the usual scan.
+Event OnMilkBalanceChanged(String eventName, String detail, Float value, Form sender)
+    If NextBalanceUpdate <= 0.0 && IsExtensionsEnabled()
+        NextBalanceUpdate = Utility.GetCurrentRealTime() + 2.0
+        ScheduleNextUpdate()
+    EndIf
+EndEvent
+
 ; An event that arrives mid-scan leaves a single request for the next update.
 Function RunNearbyScan()
     Int token = MMEExtensionsNative.BeginNearbyScan()
@@ -2882,6 +2916,35 @@ Function RunNearbyScan()
         arousalDue = False
     EndIf
     Bool reactions = capacityDue || CapacityRequested
+    If NextBalanceUpdate > 0.0 && now >= NextBalanceUpdate
+        NextBalanceUpdate = 0.0
+        Bool measureBalance = MMELog.IsDiagnosticEnabled()
+        Float batchStart
+        Float batchActive
+        Int batchSession
+        If measureBalance
+            batchStart = Utility.GetCurrentRealTime()
+            batchActive = MMELog.ActiveTime()
+            batchSession = MMEExtensionsNative.GetMovementSlapSession()
+        EndIf
+        ; Drain under the same ownership as a full scan. Later writes can queue again.
+        Actor[] changed = MMEExtensionsNative.TakeMilkChanges(NearbyRange)
+        Bool bodyChanged = MMEExtensionsNative.TakeBodyChange()
+        If bodyChanged && NextBodyEffectsUpdate > 0.0
+            MMEBodyEffects.Reconcile("milk changed")
+            NextBodyEffectsUpdate = Utility.GetCurrentRealTime() + MMEBodyEffects.GetUpdateInterval()
+        EndIf
+        If !reactions && NextCapacityUpdate > 0.0 && changed.Length > 0
+            CheckCapacityCrossings(changed)
+        EndIf
+        If measureBalance
+            Float batchElapsed = MMELog.Elapsed(batchStart, batchActive, batchSession)
+            If batchElapsed >= 0.0
+                MMELog.MasterDiagnostic("[MME Balance] batch | actors=" + changed.Length + " | body=" + bodyChanged + " | room due=" + reactions + " | elapsed seconds=" + batchElapsed)
+            EndIf
+        EndIf
+        now = Utility.GetCurrentRealTime()
+    EndIf
     If reactions || arousalDue || discoveryDue
         Bool measureScan = MMELog.IsDiagnosticEnabled()
         Float activeStart
@@ -3090,7 +3153,7 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     ; Equip events handle changes. Reconcile missed outfits without repeating it on every arousal check.
     If scanTime >= NextOutfitRecheck || NextOutfitRecheck > scanTime + 15.0
         NextOutfitRecheck = scanTime + 15.0
-        MMEArmorFamiliarity.Observe(nearbyActors)
+        MMEArmorFamiliarity.ObserveChanges(nearbyActors)
     EndIf
     If discover
         MMETentacleTiers.Observe(nearbyActors)
@@ -3102,20 +3165,26 @@ Function ScanNearbyMilkMaids(Bool publishSkyrimNet = False, Bool processReaction
     Float afterCapacity = 0.0
     If measure
         afterArmor = Utility.GetCurrentRealTime()
+        afterCapacity = afterArmor
     EndIf
     String caller = "scheduled"
     If processReactions
         caller = "capacity"
         CheckCapacityCrossings(nearbyActors)
+        If measure
+            afterCapacity = Utility.GetCurrentRealTime()
+        EndIf
     EndIf
-    If measure
-        afterCapacity = Utility.GetCurrentRealTime()
-    EndIf
+    ; Finish timing before the pause check can yield to another script.
+    Float arousalSeconds = 0.0
     If processArousalEffects
         MMEArousalEffects.ProcessScan(nearbyActors, True)
+        If measure
+            arousalSeconds = Utility.GetCurrentRealTime() - afterCapacity
+        EndIf
     EndIf
     If measure && MMELog.Elapsed(scanTime, activeStart, scanSession) >= 0.0
-        MMELog.MasterDiagnostic("[MME Nearby] seconds | armor=" + (afterArmor - scanTime) + " | capacity=" + (afterCapacity - afterArmor) + " | arousal=" + (Utility.GetCurrentRealTime() - afterCapacity))
+        MMELog.MasterDiagnostic("[MME Nearby] seconds | armor=" + (afterArmor - scanTime) + " | capacity=" + (afterCapacity - afterArmor) + " | arousal=" + arousalSeconds)
     EndIf
     ; Prompt maintenance can take several seconds in a crowd. Finish gameplay first.
     ; Load recovery builds a fresh room below. Skip a redundant early timer only once.
@@ -3254,7 +3323,6 @@ String Function GetMovementSlapBlockReason()
         MME_Storage.getMilkMaximum(MovementSlapPlayer)
     EndIf
     Float maximum = StorageUtil.GetFloatValue(MovementSlapPlayer, "MME.MilkMaid.MilkMaximum", 0.0)
-    Float current = StorageUtil.GetFloatValue(MovementSlapPlayer, "MME.MilkMaid.MilkCount", 0.0)
     If maximum <= 0.0
         Return "milk capacity unavailable"
     EndIf
@@ -3324,8 +3392,8 @@ EndEvent
 Function ResetMovementSlapAfterLoad()
     MMEFullnessState.Reset()
     MMEFullnessState.RefreshNearby()
-    RegisterForModEvent("MMEExtensions_MovementAudioTrace", "OnMovementAudioTrace")
-    RegisterForModEvent("MMEExtensions_MovementAudioAlarm", "OnMovementAudioAlarm")
+    UnregisterForModEvent("MMEExtensions_MovementAudioTrace")
+    UnregisterForModEvent("MMEExtensions_MovementAudioAlarm")
     MMEMovementSounds.Invalidate()
     ; Audio handles are session-local. Skyrim clears audio on load; never stop
     ; a saved numeric handle that may now belong to an unrelated sound.

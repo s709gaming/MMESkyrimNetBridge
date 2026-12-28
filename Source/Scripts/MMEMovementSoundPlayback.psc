@@ -108,14 +108,7 @@ String Function BlockReason(Actor target, MilkQUEST milk) Global
     If target.GetParentCell() != Game.GetPlayer().GetParentCell() || target.GetDistance(Game.GetPlayer()) > 2000.0
         Return "out of range"
     EndIf
-    If MMEAnimationSafety.GetOwner(target) != "" || MMEAnimationSafety.IsMMEMilking(target, milk)
-        Return "animation or milking owns actor"
-    EndIf
-    String safety = MMEAnimationSafety.GetStartBlockReason(target, milk, False)
-    If safety != ""
-        Return safety
-    EndIf
-    Return ""
+    Return MMEAnimationSafety.GetStartBlockReason(target, milk, False)
 EndFunction
 
 Function UpdateActor(Actor target, MilkQUEST milk) Global
@@ -140,7 +133,10 @@ Function UpdateActor(Actor target, MilkQUEST milk) Global
     Int baseRoute = MMEMovementSounds.BaseRoute(current, maximum)
     ; Mark permission before the game queues audio. A quiet actor can play a step later.
     Int generation = StorageUtil.GetIntValue(None, "MME.MovementNPC.Generation", 0)
-    StorageUtil.SetIntValue(target, "MME.MovementNPC.Session", MMEExtensionsNative.GetMovementSlapSession())
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
+    If StorageUtil.GetIntValue(target, "MME.MovementNPC.Session", -1) != session
+        StorageUtil.SetIntValue(target, "MME.MovementNPC.Session", session)
+    EndIf
     MMEMovementSounds.Configure(target, baseRoute, True)
     If generation != StorageUtil.GetIntValue(None, "MME.MovementNPC.Generation", 0)
         Stop(target, "reset during sound setup")
@@ -148,7 +144,9 @@ Function UpdateActor(Actor target, MilkQUEST milk) Global
     EndIf
     Int instance = MMEExtensionsNative.GetMovementAudioInstance(target)
     Int previous = StorageUtil.GetIntValue(target, "MME.MovementNPC.Instance", -1)
-    StorageUtil.SetIntValue(target, "MME.MovementNPC.Instance", instance)
+    If instance != previous
+        StorageUtil.SetIntValue(target, "MME.MovementNPC.Instance", instance)
+    EndIf
     If instance >= 0 && instance != previous
         Notify(target, current, maximum)
     EndIf

@@ -190,11 +190,15 @@ Bool Function CanRead(Actor target) Global
     Return membership == "maid" || membership == "slave"
 EndFunction
 
+Int Function StoredLevel(Actor target) Global
+    Return StorageUtil.GetFloatValue(target, "MME.MilkMaid.Level", -1.0) as Int
+EndFunction
+
 String Function Production(Actor target, MilkQUEST controller) Global
     Float current = Amount(target)
     Float maximum = Capacity(target)
     String result = "|milk=" + current + "|capacity=" + maximum
-    result += "|level=" + (StorageUtil.GetFloatValue(target, "MME.MilkMaid.Level", -1.0) as Int)
+    result += "|level=" + StoredLevel(target)
     result += "|lactacid=" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.LactacidCount", -1.0)
     result += "|pain=" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.PainCount", -1.0)
     result += "|generation=" + StorageUtil.GetFloatValue(target, "MME.MilkMaid.MilkGen", -1.0)
@@ -252,7 +256,11 @@ String Function Inspect(Actor target) Global
         Return "state=" + problem
     EndIf
     MilkQUEST controller = Milk()
-    String membership = Role(target, controller)
+    Return DescribeActor(target, controller, Role(target, controller))
+EndFunction
+
+; Share one registration check within a read-only report.
+String Function DescribeActor(Actor target, MilkQUEST controller, String membership) Global
     String result = "state=" + membership + "|id=" + target.GetFormID() + "|name=" + Label(target.GetDisplayName())
     result += "|loaded=" + target.Is3DLoaded()
     If membership == "maid" || membership == "slave"

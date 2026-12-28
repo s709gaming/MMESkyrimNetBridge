@@ -262,14 +262,20 @@ Bool Function PresentClassified(Actor target, Armor equippedArmor, String source
         storyMode = 2
     EndIf
     String owner = "ArmorIntroduction." + armorClass
+    ; An ordinary player equip can tell its story without lowering readied hands.
+    ; Traps, newly locked gear and explicit requests keep their full presentation.
+    If sourceLabel == "Automatic Equip" && !initialLock && !trapStory && target == Game.GetPlayer()
+        owner = "ArmorReaction.Automatic." + armorClass
+    EndIf
     String requestLabel = "Armor Introduction " + armorType
-    Bool animationStarted = MMEReactionAnimation.StartPresentationKneeling(target, owner, requestLabel, True)
-    If !animationStarted
+    Int presentation = MMEReactionAnimation.StartPresentationKneelingResult(target, owner, requestLabel, True)
+    If presentation < 0
         If diagnostic
             Report("deferred: shared animation safety rejected request | actor=" + target + " | class=" + armorType)
         EndIf
         Return False
     EndIf
+    Bool animationStarted = presentation == 1
 
     ; The wearer picker already has a spoken reply. Keep the equip reaction unobstructed.
     If showPopup
@@ -305,10 +311,12 @@ Bool Function PresentClassified(Actor target, Armor equippedArmor, String source
     If !alreadySeen
         MarkSeenArmor(target, armorClass, equippedArmor, sourceLabel)
         If diagnostic
-            Report("marker written after animation dispatch | actor=" + target + " | class=" + armorType)
+            Report("marker written after presentation | actor=" + target + " | class=" + armorType + " | kneeling=" + animationStarted)
         EndIf
     EndIf
-    MMEReactionAnimation.Finish(target, animationStarted, owner, 10.0, requestLabel, True)
+    If animationStarted
+        MMEReactionAnimation.Finish(target, animationStarted, owner, 10.0, requestLabel, True)
+    EndIf
     If diagnostic
         Report("sequence complete | actor=" + target + " | class=" + armorType + " | story mode=" + storyMode + " | previously seen=" + alreadySeen)
     EndIf

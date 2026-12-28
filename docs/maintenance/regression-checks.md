@@ -31,6 +31,8 @@ Put a standalone `test_*.py` or `Test-*.ps1` in `tools`. Call it from `build-pac
 
 For a new Papyrus suite, include it in the package and call it from `MMERegressionTests.RunAll`. Update the failure cases in `test_papyrus_runner.py`. They check that each group contributes to the displayed result and that the developer switch still gates the suite.
 
+The native suite in DLL 0.6.0 runs 24 isolated C++ checks and five live binding checks, including the milk meter revision when the optional HUD is absent. Keep the suite IDs, counts and failure flags in `include/NativeRegressionChecks.h`, `MMENativeTests.psc` and `MMERegressionTests.psc` in sync. Check the optional HUD variant as well. Run `tools/Test-NativeRegression.ps1` with its release flags intact and `tools/Test-Diagnostics.ps1` for log and report fixtures. The game only runs the combined suite on request.
+
 ## What still needs Skyrim
 
 Offline checks simulate action requests, reloads, event delivery and both MCP connections. They do not measure Papyrus queue pressure or prove that a save survives an upgrade.
@@ -41,9 +43,13 @@ To check both connections, load a disposable save in the existing Default profil
 & $env:MME_MCP_PYTHON -B tools/check_mme_live.py --skylink "C:\path to SkyLink\SkyrimMCP.dll"
 ```
 
-This checks the catalog, one Original setting, player identity and armor through both routes. It prints timings and leaves gameplay unchanged. To also run the in-game suite on each route, enable Dev Quick Start on the disposable save and add `--disposable-regression`.
+The probe checks the catalog, an Original setting, player identity, armor and the diagnostic snapshot through both routes. It prints call timings. To run the combined suite, use a disposable save with Dev Quick Start already enabled and add `--disposable-regression`. Each connection runs the suite once. Report the matching totals once, with the native count as a subset.
 
-For a manual check, use the same disposable save. Run **Troubleshoot → Run Regression Tests** with Dev Quick Start enabled. Record the result and check the Papyrus log for new errors. Repeat after loading a previous save. For API changes, verify both connections read the same setting, restore its value and confirm that retrying an action never starts it twice. Keep diagnostic traces under the master switch.
+1. Turn on **Troubleshoot → Diagnostic Logging** and run the probe. Check `SKSE/MMEExtensions.log` in the game's Documents folder. Both script and native events share the timeline. Check the engine's Papyrus log separately for script errors if available.
+2. Turn logging off and repeat on the same save. The probe checks that routine counts and timings stay unchanged while both routes return fresh results. Check that the local log also stops growing. A prior session's file may still exist.
+3. Load the save again. Verify that `mme_event_stats` has a new session and no prior result. In the MCM, choose **Run Regression Tests**, then **Diagnostic Summary**. Compare the result with `lastRegression` in `mme_event_stats`. The summary and **Create Bug Report** must leave the run ID unchanged.
+
+Restore the original switch when finished. For API changes, verify both connections read the same setting, restore its value and confirm that retrying an action never starts it twice.
 
 ## Repeating the save and reload check
 

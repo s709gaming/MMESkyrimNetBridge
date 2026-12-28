@@ -63,9 +63,9 @@ Test both camera views with an adult player Milk Maid. Open MME Extensions > Mil
 after Movement. Training defaults on. Toggle it off and on if needed. Start with a shield equipped.
 Try each player spell on the left, right and both. Equip a shield, weapon or
 unrelated spell opposite it. Check the free hand while casting and after a
-block or empty tank. Try Spray and Blast together. Check one cost per Blast
+block or empty tank. Try Spray and Jet together. Check one cost per Jet
 release, including misses. Spray bills only time actually cast on each side.
-Check Blast Speed at 100, 2,500 and 5,000. A shot at 100 should take roughly
+Check Jet Speed at 100, 2,500 and 5,000. A shot at 100 should take roughly
 three seconds to hit an ally 350 units away. Move the ally aside during flight.
 Check that a wall impact spends milk without healing or awarding experience.
 Repeat with each hand on an existing save without relearning the spell.
@@ -83,16 +83,16 @@ Use Learn Milk Magic to forget both spells. Do not save the QA session.
 ## Player and NPC settings
 
 Use the single Milk Magic page. Compare the player and NPC columns within
-each spell. Spray and its slip controls come immediately before Blast and its
+each spell. Spray and its slip controls come immediately before Jet and its
 pressure controls. Hover the four read-only estimates and check their help.
 Check Healing beside Emergency Milk Reserves, Stagger beside Fear, and
-Friendly Reactions beside SkyrimNet. Stagger Cooldown defaults to 60 seconds.
+Friendly Reactions beside SkyrimNet. Stagger and Knockback both default to 60 seconds.
 Check that all five Fear controls share a heading and all Aid controls share one.
-An older save converts customized costs and scaling once. Where both damage
-and healing had independent endpoints, damage takes priority for the shared rate.
-Try a new save and a customized save and check both again after reloading.
+Compare a fresh session with disposable saves from both the percentage and
+peak/level-cap versions. Upgrade each once. Reopen the menu after a reset
+and call `MMESpraySettings.Sync()` again to check that old values stay retired.
 
-In Magelight, 💦 teaches an NPC Milk Spray and Milk Blast. The green ✚ teaches
+In Magelight, 💦 teaches an NPC Milk Spray and Milk Jet. The green ✚ teaches
 Milk Aid. Try all four combinations. Turning one off must leave the other
 unchanged. The player keeps a single button for both spells. Older individual
 choices carry over to both NPC roles until edited. The MCM switches Attack
@@ -118,22 +118,49 @@ for aid. CanAttack(actor) and CanHeal(actor) also check the MCM switches.
 | enabled | teach |
 | sprayCost, period, stamina | npcSprayCost, npcPeriod, npcStamina |
 | sprayDamage, sprayHeal | npcSprayBase |
-| sprayCharacterBonus, sprayMaidBonus | npcSprayCharacterBonus, npcSprayMaidBonus |
+| sprayCharacterPower, sprayMaidBonus | npcSprayCharacterPower, npcSprayMaidBonus |
 | lanceCost, lanceDamage, lanceHeal | npcLanceCost, npcLance |
-| blastCharacterBonus, blastMaidBonus | npcBlastCharacterBonus, npcBlastMaidBonus |
+| blastCharacterPower, blastMaidBonus | npcBlastCharacterPower, npcBlastMaidBonus |
 | playerReserve | reserve, npcAidCost, rescueCooldown |
 | stagger | npcStagger |
 | xp | npcAttack, npcHeal, npcBurst, npcBurstBonus |
-| | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation |
+| | npcSprayDelay, npcSprayVariation, npcLanceDelay, npcLanceVariation, npcJetInterval |
 | | healThreshold, healDelay, healVariation |
-| | combatLimit (alias ammo), silly |
+| | ammoMode, combatLimit (alias ammo), milkBudget, silly |
 
-All five milk costs use tenths of a unit. Spell growth keys use tenths of a
-percent. Five means 0.5% in the menu. At character level 1 and Maid level 0,
-check Spray at 8 damage and 8 healing per second and Blast at 25 and 25 per shot.
-NPC base damage starts at 4 and 13. Each additional character level adds 7% of
-base Spray or 2.5% of base Blast. Each Maid level adds 5% of that subtotal.
-Compare all four previews with the same calculation at level 60 and above.
+Read `ammoMode` with `["ammoMode",-1]`. Values are 0 Conservative, 1 Progressive,
+2 Ammo Only, 3 Budget Only (default) and 4 Unlimited. `milkBudget` uses whole
+percentages, from 0 to 100 in steps of 5. `blastSpeed` adjusts Jet speed for
+the player and NPCs together. `npcJetInterval` sets the time between NPC
+shots in quarter-seconds. Send 1 for 0.25 seconds, 2 for the 0.50-second
+default or 8 for 2 seconds.
+
+All five milk costs use tenths of a unit. For Spray and Jet, `CharacterPower`
+uses hundredths of a point and `MaidBonus` uses tenths of a percent. Both
+accept integers from 0 through 200 in steps of 5. Check that 5 displays as
+0.05 power or 0.5% respectively. Test 0, 5 and 200, then reject 4 and 205.
+The four former `CharacterBonus` keys should identify their replacements
+and leave the save unchanged. Milk Aid keeps its own whole-percent bonus.
+
+| Spell | Level 1 damage | Level 1 healing | Each additional level | Each Milk Maid level |
+| --- | ---: | ---: | ---: | ---: |
+| Player Spray per second per hand | 8 | 8 | +0.40 | +5% |
+| Player Jet per shot per hand | 20 | 20 | +0.70 | +5% |
+| NPC Spray per second | 4 | — | +0.20 | +5% |
+| NPC Jet per shot | 10 | — | +0.35 | +5% |
+
+Apply the Milk Maid bonus to the subtotal after adding character power.
+Compare all four previews with the calculation at level 60 and above.
+Use unequal damage and healing bases, then zero each base separately.
+That channel stays off at every level. The other keeps its full flat gain.
+
+Check that old default growth values of 7% and 2.5% select the new defaults.
+Untouched Jet bases change from 25 and 13 to 20 and 10. Custom percentages
+keep their old starting values and convert to the nearest 0.05 using base
+damage, or base healing when damage is zero. For example, 4.5% of 15 becomes
+0.70. Check the upper limit of 2.00 and explicit zero. Earlier custom peaks
+and caps first convert to the old rate. Newer per-spell choices take priority.
+
 Compare the same casts with a Milking Cuirass and ordinary clothing. Test
 `cuirassEfficiency` at 0%, 75% and 100% with a short cast and a partial tank.
 Check that stamina and NPC ammo costs stay the same. Verify one damage entry
@@ -141,7 +168,7 @@ per hit, a matching killer, and no forced reply from a defeated target.
 
 Set each bonus to zero independently. Verify no old peak or limit cuts off growth.
 
-Both attacks default to 24 ±6 seconds. Aid defaults to 30 ±5 seconds.
+Both attacks default to 15 ±5 seconds. Aid defaults to 30 ±5 seconds.
 Old custom healing delays stay fixed. Check the range beside Variation.
 Set it to zero for fixed timing. Lowering a base trims variation so the
 shortest delay stays at least five seconds.
@@ -181,30 +208,30 @@ payment. Check that Aid works again after the encounter releases the pair.
   Confirm only a passive event for another scare during that window or when
   either narration switch is off. Check that reload clears pending claims.
 - Test Milk Spell Volume at 0%, 50% and 100% on both casters. Compare a
-  short interruption, sustained Spray, Blast, Aid and a requested Milk Show.
+  short interruption, sustained Spray, Jet, Aid and a requested Milk Show.
   Expect one random clip per cast and a matching stop for each playback ID.
 
 ## Slip and High Pressure
 
-- Check the Spray Slip controls in Milk Spray - Effects and the four pressure
-  controls in Milk Blast - High Pressure. Read them back through the bridge.
+- Check the slip controls under Milk Spray and the four pressure controls
+  under Milk Jet. Read them back through the bridge.
 - Use a standing hostile bandit on clear, level ground, with room behind them.
-  Compare a Milk Blast at 99% and 100% before cost. Only the full shot should
+  Compare a Milk Jet at 99% and 100% before cost. Only the full shot should
   launch at the default threshold. Confirm ordinary damage and cost once in
   both cases. Repeat with an NPC. A free cast with an empty tank cannot launch
   at the default threshold. Disable highPressure and repeat at full.
 - Check pressureStrength at 25, 100 and 300 on a clear lane. The default
   uses force 15. Obstacles, actor movement and terrain affect travel.
-  Repeat on the same recovered enemy from a different caster within 30 seconds.
+  Repeat on the same recovered enemy from a different caster at 55 seconds.
   Damage should still apply but that victim should stay grounded. Try a second
-  enemy and repeat on the first after the timer. Test knockCooldown at 0 and
+  enemy and repeat on the first after 60 seconds. Test knockCooldown at 0 and
   300. Confirm slipping on milk has its own timer.
 - With fearChance at 0, compare slipChance 0 and 100. Hold Spray for multiple
   ticks. Only the first damaging hostile contact gets a roll. Confirm the
   victim falls in place. Another caster must respect the same slipCooldown
   (default 300 seconds). Repeat at 10 and 0. Immune or recovering targets
   must not spend the cooldown. Restore the default 1% chance after testing.
-- At 100% fear, a successful High Pressure takes precedence on Blast. A
+- At 100% fear, a successful High Pressure takes precedence on Jet. A
   successful fear takes precedence on Spray. Check that no ordinary stagger
   also hits that victim on the same cast. Try a friendly heal and a Milk Show.
 - With diagnostics on, compare native knock confirmations, HUD pools 12/13
@@ -219,7 +246,7 @@ payment. Check that Aid works again after the encounter releases the pair.
 - Hold Spray on an injured friend. Look for the Healing Hands effect and
   a single audio loop. Lose contact, fill their health and release the cast
   in separate trials. Check each start has one stop in the diagnostic log.
-  Blast and Aid should give a single flash and sound after actual healing.
+  Jet and Aid should give a single flash and sound after actual healing.
 - Temporarily set the chances to 100% with no waiting period. Use a fresh,
   hostile Bandit Chief for each reaction. Confirm fear, slip, launch and
   stagger. Repeat with a neutral NPC and a warlock boss to check fear and
@@ -228,21 +255,27 @@ payment. Check that Aid works again after the encounter releases the pair.
 
 ## Group combat
 
-- Ammo defaults to three casts per NPC per fight (1–10). Check that
-  `combatLimit` and `ammo` read and write the same saved setting. Mix Spray
-  and Blast. A held stream counts once. Failed wind-ups spend no Ammo.
-  At the limit, try another attack and heal a wounded ally. Both should fail.
+- Ammo defaults to six casts per Maid per fight (1–20). Check that
+  `combatLimit` and `ammo` read and write the same saved setting. A Jet shot
+  or a held stream counts once. Failed wind-ups spend no Ammo.
+- Milk Budget defaults to 25% of maximum milk. Try discounted casts. With two
+  shots left by count and four by budget, check that Conservative allows two
+  and Progressive allows four. Check the reverse split too. A 0% budget makes
+  both modes use Ammo only and removes the limit in Budget Only.
+- Switch modes. Unused sliders must dim without losing their values. In
+  Unlimited, check milk costs and cooldowns still apply. In Ammo Only, exhaust
+  the count and try another attack and heal. Both should fail.
   Repeat with one charge and confirm a successful heal uses it. Check its milk cost, recovery, patient and rescue timers.
   A playful splash should also leave the attack count alone.
 - Disable Ammo on that Maid. Check that attacks still cost milk and respect
   recovery. Re-enable Ammo during the fight and verify the old count remains.
   Change targets and confirm the cap holds. Leave combat for five seconds and
-  check for a fresh count. Set NPC Blast base damage to zero. A rejected Blast
+  check for a fresh count. Set NPC Jet base damage to zero. A rejected Jet
   should spend neither milk nor Ammo. Restore the damage and repeat.
 - `reserve` defaults on. When completely dry, a Maid uses one Hearthfire jug,
   Dilute or Weak milk (in that order) on her next paid combat cast. Right-click
   the Magelight bottle to restore the MCM default. A consumed bottle removes
-  the milk cost and Ammo limit for reserveDuration (15 seconds by default).
+  the milk cost and Ammo limit for reserveDuration (30 seconds by default).
   Try a dry cast at the cap and a second cast after expiry in the same fight.
   The normal limit applies again and the second bottle must stay put.
   Keep stamina, normal spell cooldowns, target protections and role checks.
@@ -268,15 +301,15 @@ payment. Check that Aid works again after the encounter releases the pair.
   delay and cast cap, then try Silly Mode with an empty reserve. A downed
   patient still has the five-minute safeguard.
 - Set Body Armor in the MCM or use MMESpraySettings.Setting("armor", mode).
-  Cycle a caster in Magelight through 🛡️ keep (0), 👕 casting (1, default)
+  Cycle a caster in Magelight through 🛡️ keep (0, default), 👕 casting (1)
   and 👙 equipped (2). Right-click to inherit the MCM setting again.
-- Switch from dual Spray to Blast, repeat casts, try a second
+- Switch from dual Spray to Jet, repeat casts, try a second
   shirt and unequip the spell. In equipped mode the original copy should return
   only when the last spell leaves. Keep fullness below the separate armor
   stripping threshold. Repeat with Silly Mode and Milk Aid.
   In QASmoke, call MMESprayLab.Wardrobe(slot, action). Use -1 for the player
   or 0–2 for a Team slot. Actions -1–2 set the preference (-1 inherits),
-  3/4 equip Spray or Blast, 5/6 clear them, 7/8 equip ordinary
+  3/4 equip Spray or Jet, 5/6 clear them, 7/8 equip ordinary
   armor, 9 equips the MME cuirass, and 10 reads the settled state.
   Check that a replacement milking cuirass stays on, locked or living armor
   blocks casting, and save/load preserves the choice and original garment.
@@ -285,10 +318,10 @@ payment. Check that Aid works again after the encounter releases the pair.
 - With diagnostics on, compare `[Milk Magic] room seconds` at the same
   actor count. Separate roster refreshes from ordinary scans.
 - Check Papyrus for `[Milk Magic] combat cast` and `combat ended`. With master
-  logging on, check MMEExtensions.log for `[Silly]` and `[Milk Blast]`.
-  Aim down a long corridor. Both streams should follow the caster for one
-  second, with the first obstacle resolving the hit once. Check both a player
-  hand cast and a directed NPC cast. Repeat with diagnostic logging off.
+  logging on, check MMEExtensions.log for `[Silly]` and `[Milk Jet]`.
+  Slow Jet Speed for a visual check. Each NPC shot should launch two visible
+  jets together and deal damage once. Compare travel time with a player shot,
+  repeat with logging off and restore Jet Speed to 2,500.
 
 ## NPC casting
 
@@ -299,8 +332,12 @@ payment. Check that Aid works again after the encounter releases the pair.
 - The helper reuses the room scan and checks again on combat entry. It looks for
   the most wounded visible friend at or below the healing threshold (default 50%), prioritizing rescues. Otherwise it may
   attack the current enemy if neither hand already holds an offensive spell.
-  The helper holds the pose for three seconds from the first spray. A ranged
-  attack fires once. Both attacks share the delay rolled for the spell used.
+  In both modes, an uninterrupted attack Spray lasts seven seconds from
+  the first spray. Normal mode fires up to six Jet
+  shots 0.50 seconds apart by default. Try Shot Interval at 0.25 and 2.00
+  seconds in both modes. Check the shared cooldown after each attack.
+  In Silly Mode, try a target beyond Spray range and check for more than six
+  shots, then close to Spray range. Move behind cover and interrupt the cast.
   Aid heals once for 40 HP plus 1% per Maid level. Its stream has no hit script.
   Healing Cooldown covers both healer and patient. A confirmed rescue starts
   a separate wait for that patient across all NPC healers (default five minutes).
@@ -320,10 +357,10 @@ payment. Check that Aid works again after the encounter releases the pair.
   player (25) or ally (27). Inspect health, equipment and XP (0), targeting
   (30/31), hands (41) and patient cooldown (43). Enter combat (7).
   With master logging on, check both wrist distances from first spray through
-  three seconds in QASmoke. The equipped spell alone cannot prove the pose.
+  the last shot in QASmoke. The equipped spell alone cannot prove the pose.
   Use 35 to open Magelight, 36/37 for a strong player/NPC stagger and 38/39
   for leak and provider state. Check the provider log for actual puddles.
-  Mode 46 attempts an NPC Blast at the other actor. Verify the hit, cost and
+  Mode 46 attempts an NPC Jet at the other actor. Verify the hit, cost and
   health change in the logs. A blocked shot should leave the cost untouched.
 - For a group test in QASmoke, call `MMESprayLab.Team(mode, slot)` for slots
   0–2. Create a temporary teammate (1), train and refill a caster (2), add
@@ -334,13 +371,13 @@ payment. Check that Aid works again after the encounter releases the pair.
   Modes 20 and 21 clear or set the teammate flag. Run 99 per slot for
   cleanup, then quit without saving.
 - `MMESprayLab.Order(slot, kind, name)` tests the same handler as voice chat.
-  Use 1 for Aid, 2 for Blast, 3 for Spray and 4 for a playful splash.
+  Use 1 for Aid, 2 for Jet, 3 for Spray and 4 for a playful splash.
   A splash requires an adult outside combat, shares the attack timer and never changes health.
   Check the actual result in
   Papyrus. A started cast can miss. Use a fresh game in QASmoke or an isolated
   test history. Loading an older save can roll back SkyrimNet memories.
   Mode 47 stages a fight at 490 units. Set range to 50% to test automatic
-  Blast selection beyond Spray range. Check visibility with mode 31.
+  Jet selection beyond Spray range. Check visibility with mode 31.
   Remove both test actors (98 then 99) and quit without saving.
 
 ## Live checks
@@ -357,12 +394,12 @@ the idle recovery rate over the same interval. Never save changes to relationshi
 
 ## Squeeze while drawn
 
-- Equip Spray and Blast in first person. Check draw, ready, cast and sheathe.
+- Equip Spray and Jet in first person. Check draw, ready, cast and sheathe.
   Only Milk Magic arms stay low. Try a weapon and another spell in the free hand,
   change camera mid-cast and switch back to ordinary magic.
 - Ready Milk Spray in third person. Only equipped hands rise to the chest.
   Check takeoff, midair, landing and a weapon swing in the free hand. Start and stop spraying without dropping the pose. Sheathe to lower
-  the hands. In the default mode ordinary armor stays on until casting.
+  the hands. By default ordinary armor stays on throughout the cast.
 - Hold past a 6.5-second loop. Walk and run forward, backward, sideways and
   diagonally. Crouch, move, then stand during the cast. Check aim, footfalls
   and hand placement. Repeat with the optional fullness idles turned off.
@@ -370,8 +407,8 @@ the idle recovery rate over the same interval. Never save changes to relationshi
   and sneak state, casting, speed, wrist distances to the chest, left emitter
   distance and pitch. A missing node reads -1. Compare on the same character.
   Check both visible streams and actual hits separately.
-- Hold the mouse to charge Milk Blast. Repeat the movement test before releasing.
-  Motion's cast flag tracks Spray only. Confirm a single Blast shot on release.
+- Hold the mouse to charge Milk Jet. Repeat the movement test before releasing.
+  Motion's cast flag tracks Spray only. Confirm a single Jet shot on release.
   Watch the elbows and compare both hands with the upper torso on dry ground.
   Chest anchors move with physics. For a stable comparison, use MMESprayTests.Gap
   between NPC L Hand [LHnd] and NPC R Hand [RHnd], then from each hand to
@@ -397,12 +434,12 @@ With tracing on, check these settings and the [Milk Spray] footprints.
 - Check Milk Spray labels and hints with the installed language pack. MCP keys stay in English.
 
 - At character level 60 and Maid level 10, the fresh player defaults give
-  61.56 per second for Spray and 92.8125 per Blast before rounding. Check
+  47.4 per second for Spray and 91.95 per Jet per hand before rounding. Check
   both damage and healing with enough health to see the full change.
 - With regeneration disabled, check five seconds costs one milk and 50 stamina
   in ordinary clothing or 0.25 milk and 50 stamina with a Milking Cuirass.
   Release and resume partway through. Zero cost should ignore only that resource.
-- Use `MMESprayLab.PlayerKit(2052)` for Spray or 2088 for Blast in QASmoke.
+- Use `MMESprayLab.PlayerKit(2052)` for Spray or 2088 for Jet in QASmoke.
   Call it with zero to inspect both hands and milk. A four-unit refill covers four bursts.
   `MMESprayLab.Ray(0)` compares the reticle with the first helper's aim back at the player.
   Check a clear shot, a miss and cover. Only the ray can apply a result.
@@ -446,7 +483,7 @@ that history.
 - A confirmed Milk Aid rescue (5) mentions the brink of death. Check a downed
   patient who stays down as well. Neither a cast nor a health increase proves a rescue.
 - Check the final speaker prompt for the one-line humor cue. Check for “pain and
-  indignity” on hostile Spray and “absurd power” on hostile Blast. Both use
+  indignity” on hostile Spray and “absurd power” on hostile Jet. Both use
   “blast” in the fact. Only the speaker prompt should mention a chuckle.
 - With `narrate` off (default), expect a five-second fact. Turn it on and
   test `narrationChance` at 0, 50 (default) and 100 percent, in steps of five.

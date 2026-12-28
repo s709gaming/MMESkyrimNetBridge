@@ -59,6 +59,8 @@ Bool Function Roll(Float baseChance, Actor victim, String route, String chest, B
         draw = Utility.RandomFloat(0.0, 100.0)
         passed = draw < chance
     EndIf
-    MMELog.MasterDiagnostic("[MME Trap Chance] roll | route=" + route + " | chest=" + chest + " | actor=" + victim + " | maid=" + maid + " | milk=" + current + "/" + maximum + " | strength=" + strength + " | base=" + baseChance + " | final=" + chance + " | roll=" + draw + " | bypass=" + bypass + " | result=" + passed)
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Trap Chance] roll | route=" + route + " | chest=" + chest + " | actor=" + victim + " | maid=" + maid + " | milk=" + current + "/" + maximum + " | strength=" + strength + " | base=" + baseChance + " | final=" + chance + " | roll=" + draw + " | bypass=" + bypass + " | result=" + passed)
+    EndIf
     Return passed
 EndFunction

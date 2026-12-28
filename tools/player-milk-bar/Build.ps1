@@ -45,8 +45,10 @@ if ($StageDir) {
         New-Item -ItemType Directory -Force "$hud/Source/Scripts", "$hud/Scripts" | Out-Null
         Copy-Item -LiteralPath "$out/MME Extensions - Player Milk Bar.esp" -Destination $hud
         Copy-Item -LiteralPath "$out/Interface" -Destination $hud -Recurse
-        foreach ($name in 'MMEPlayerMilkBar','MMEPlayerMilkBarMath') {
+        # The optional runner adds the four meter checks to the base suites.
+        foreach ($name in 'MMEPlayerMilkBar','MMEPlayerMilkBarMath','MMEPlayerMilkBarTests','MMERegressionTests') {
             Copy-Item -LiteralPath "$out/Scripts/$name.pex" -Destination "$hud/Scripts"
+            Copy-Item -LiteralPath "$source/$name.psc" -Destination "$hud/Source/Scripts"
         }
     }
     Copy-Item -LiteralPath "$out/Scripts/MMEAlertsMCM.pex" -Destination "$menuRoot/Scripts" -Force

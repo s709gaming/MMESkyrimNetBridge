@@ -141,6 +141,76 @@ class Core(unittest.TestCase):
         self.assertEqual(papyrus_code('{Help}\n' + statement + ' ; note'), statement)
         self.assertNotEqual(papyrus_code(statement), papyrus_code(statement.replace('name', 'actor')))
 
+    def test_post_milk_updates_shared_effects_and_removes_only_owned_spells(self):
+        quest = (BASE / "MilkQUEST.psc").read_text()
+        source = re.sub(r'\bSpell ', '', quest.replace(' as Spell', ''))
+        state = (ROOT / "Source/Scripts/MMEState.psc").read_text()
+        services = {}
+        exec(translate("WellMilked", "amount, capacity", state), services)
+        exec(translate("PostMilk", "akActor", source), services)
+        actions, reads, messages = [], [], []
+
+        def spell(index):
+            reads.append(index)
+            return Stub(index=index, GetNumEffects=lambda: 3,
+                        SetNthEffectMagnitude=lambda slot, amount: actions.append((index, slot, amount)))
+
+        actor = Stub(HasSpell=lambda item: item.index in owned,
+                     RemoveSpell=lambda item: actions.append(("remove", item.index)),
+                     AddSpell=lambda item, silent: actions.append(("add", item.index, silent)),
+                     GetLeveledActorBase=lambda: Stub(GetWeight=lambda: reads.append("weight") or 50))
+        services.update(MME_Spells_Buffs=Stub(GetAt=spell), MilkQC=Stub(Buffs=True),
+                        MMEState=Stub(WellMilked=services["WellMilked"]), Math=Stub(Pow=pow),
+                        MME_Storage=Stub(getMilkCurrent=lambda _: milk,
+                                         getMilkMaximum=lambda _: reads.append("capacity") or capacity,
+                                         getBreastNodeScale=lambda _: reads.append("scale") or 1.5,
+                                         getBreastRows=lambda _: 2),
+                        Debug=Stub(Notification=messages.append), MMELocalization=Stub(Text=str),
+                        PlayerRef=actor, MilkMsgs=True)
+
+        owned = {0, 1, 3, 4}
+        for milk, capacity, effect in [(0, 0, 2), (4, 10, 2), (5, 10, None), (6, 10, 1), (12.7, 10, 1)]:
+            with self.subTest(milk=milk, capacity=capacity):
+                actions.clear()
+                reads.clear()
+                messages.clear()
+                services["PostMilk"](actor)
+                expected = [(index, slot, value)
+                            for index, value in [(1, int(milk)), (2, int((capacity - milk) * 1.5)),
+                                                 (0, 2 * 2 ** 1.5 * 1.5)] for slot in range(3)]
+                expected.extend([("remove", 1), ("remove", 0), ("add", 0, False)])
+                if effect is not None:
+                    expected.append(("add", effect, False))
+                self.assertEqual(actions, expected)
+                self.assertEqual(len(messages), int(effect == 1))
+                self.assertCountEqual(reads, ["capacity", "scale", "weight", 0, 1, 2])
+
+        services["MilkQC"].Buffs = False
+        actions.clear()
+        reads.clear()
+        services["PostMilk"](actor)
+        self.assertEqual(actions, [("remove", i) for i in (3, 4, 1, 0)])
+        self.assertCountEqual(reads, ["capacity", 0, 1, 2, 3, 4])
+
+    def test_cycle_timing_and_equipment_across_backends(self):
+        estrus = CHOICES / "estrus-unified"
+        for folder in (BASE, OSTIM, estrus / "standard/Source/Scripts", estrus / "ostim-only/Source/Scripts"):
+            source = (folder / "MilkQUEST.psc").read_text()
+            cycle = source.split("Function RunMilkCycle(", 1)[1].split("EndFunction", 1)[0]
+            self.assertIn("Bool traceCycle = MMELog.IsDiagnosticEnabled()", cycle)
+            stamps = ["cycleStart =", "producedAt =", "storedAt =", "CurrentSize(akActor)",
+                      "sizedAt =", "PostMilk(akActor)", "buffsAt =", "MMELog.Elapsed(",
+                      "If elapsed >= 0.0", "[MME Core] timing"]
+            offsets = [cycle.index(stamp) for stamp in stamps]
+            self.assertEqual(offsets, sorted(offsets))
+            quiet = re.sub(r"(?ms)^    If traceCycle\n.*?^    EndIf", "", cycle)
+            self.assertNotRegex(quiet, r'GetCurrentRealTime|MMELog\.(ActiveTime|Elapsed)|GetMovementSlapSession')
+            self.assertEqual(cycle.count('maidArmor.GetName()'), 1)
+            self.assertEqual(cycle.count("MMEItemAttachments.GetClassFast("), 2)
+            self.assertEqual(cycle.count("maidArmor != None && Plugin_"), 4)
+            self.assertIn("attachmentClass == 2", cycle)
+            self.assertIn("attachmentClass == 3", cycle)
+
     def test_shipped_variants(self):
         estrus = CHOICES / "estrus-unified"
         for folder in (BASE, OSTIM, estrus / "standard/Source/Scripts",

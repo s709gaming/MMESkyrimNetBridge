@@ -68,22 +68,20 @@ String Function GetPreparationSafetyReason(Actor target, MilkQUEST milkControlle
     If target == None
         Return "actor missing"
     EndIf
-    If target.IsDead() || target.IsDisabled() || target.IsUnconscious() || !target.Is3DLoaded()
+    Int pose = MMEExtensionsNative.ActorPoseState(target)
+    If pose == 0
         Return "actor unavailable"
     EndIf
     String owner = GetOwner(target)
     If owner != "" && owner != expectedOwner && !(allowBasicOwner && IsBasicActivityOwner(owner))
         Return "another MME Extensions animation owns actor"
     EndIf
-    If target.IsInCombat()
+    If pose == 2
         Return "in combat"
-    EndIf
-    If target.IsOnMount()
+    ElseIf pose == 3
         Return "mounted"
-    EndIf
-    Int sitState = target.GetSitState()
     ; Shout preparation and following can let Skyrim get the actor out of furniture.
-    If !allowSitting && sitState > 0 && sitState <= 3
+    ElseIf !allowSitting && pose == 4
         Return "sitting"
     EndIf
     ; Each framework can claim the actor independently.
@@ -115,17 +113,14 @@ String Function GetResetBlockReason(Actor target, MilkQUEST milkController, Stri
 EndFunction
 
 String Function ExternalResetBlockReason(Actor target, MilkQUEST milkController) Global
-    If target == None || target.IsDead() || target.IsDisabled() || target.IsUnconscious() || !target.Is3DLoaded()
+    Int pose = MMEExtensionsNative.ActorPoseState(target)
+    If pose == 0
         Return "actor unavailable"
-    EndIf
-    If target.IsInCombat()
+    ElseIf pose == 2
         Return "combat took control"
-    EndIf
-    If target.IsOnMount()
+    ElseIf pose == 3
         Return "mount took control"
-    EndIf
-    Int sitState = target.GetSitState()
-    If sitState > 0 && sitState <= 3
+    ElseIf pose == 4
         Return "sit state took control"
     EndIf
     If IsMMEMilking(target, milkController)

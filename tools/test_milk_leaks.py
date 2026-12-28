@@ -407,7 +407,10 @@ Function Orgasm(Actor akActor, String _args)
         ns=dict(Actors=Actors,MMEState=NS(Milk=lambda:NS(MilkMaid=roster)),Automatic=lambda:flags[0],
                 Provider=lambda:flags[1],MMEAlertsController=NS(IsExtensionsEnabled=lambda:True),
                 Game=NS(GetPlayer=lambda:a),Threshold=lambda:50,Utility=NS(GetCurrentRealTime=lambda:100),
-                ImpactEnabled=lambda:True,Duration=lambda:15,MMEExtensionsNative=NS(WatchMilkImpacts=lambda actors:None,MilkLeakTime=lambda:100,GetMovementSlapSession=lambda:8),MMEArmorScript=NS(IsMMEMilkMaid=lambda *a:True),
+                ImpactEnabled=lambda:True,Duration=lambda:15,MMEExtensionsNative=NS(
+                    LeakWatchActors=lambda roster,radius:Actors(x for i,x in enumerate(roster) if x and roster.Find(x)==i
+                        and x.Is3DLoaded() and not x.IsDead() and not x.IsDisabled() and not x.IsChild() and x.GetDistance(a)<=radius),
+                    WatchMilkImpacts=lambda actors:None,MilkLeakTime=lambda:100,GetMovementSlapSession=lambda:8),MMEArmorScript=NS(IsMMEMilkMaid=lambda *a:True),
                 StorageUtil=NS(GetFloatValue=read_value,GetIntValue=read_value),RequestLeak=lambda *x:sent.append(x))
         code=read('Source/Scripts/MMEMilkLeakAPI.psc').replace('new Actor[128]','Actors([None]*128)')
         exec(translate('FullnessStage','amount,capacity,limit,wasBelow',code),ns)
@@ -565,7 +568,13 @@ Function Orgasm(Actor akActor, String _args)
             self.assertIn('If session != MilkFXSession',choice)
             self.assertIn('MilkFXReady = MMEMilkFX.Detect()',choice)
             self.assertIn('MilkFXBelow = new Actor[128]',controller)
-            self.assertIn('roster.Find(target) == i',read('Source/Scripts/MMEMilkLeakAPI.psc'))
+            self.assertIn('LeakWatchActors(milk.MilkMaid, radius)',read('Source/Scripts/MMEMilkLeakAPI.psc'))
+            watch = read('src/Plugin.cpp').split('LeakWatchActors(RE::StaticFunctionTag*',1)[1].split('return result;\n    }',1)[0]
+            for guard in ('seen.insert(actor->GetFormID()).second','Is3DLoaded()', 'actor->IsDisabled()', 'actor->IsDead()', 'actor->IsChild()', 'GetDistance(origin) <= radius'):
+                self.assertIn(guard,watch)
+            self.assertIn('cell != here && (cell->IsInteriorCell() || here->IsInteriorCell()',watch)
+            self.assertIn('player->GetWorldspace() != actor->GetWorldspace()',watch)
+            self.assertIn('actor->IsDeleted()',watch)
             self.assertIn('NextMilkLeakUpdate = now + 5.0',controller)
 
     def test_simplified_mcm_and_array_guards(self):

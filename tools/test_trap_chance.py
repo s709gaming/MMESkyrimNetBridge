@@ -40,9 +40,11 @@ class ChanceHarness:
             'StorageUtil':self.store,'Quest':NS(GetQuest=lambda _:object()),
             'MMEArmorScript':NS(IsValidMilkMaid=lambda a,q:self.maid),
             'MME_Storage':NS(getMilkMaximum=repair),'Utility':NS(RandomFloat=random),
-            'Debug':NS(Trace=lambda msg,severity=0:self.logs.append((msg,severity)))}
-        for name,args in [('GetSettingsFile',''),('IsDiagnosticEnabled',''),('Diagnostic','reportText,severity=0'),('MasterDiagnostic','reportText,severity=0'),('Alarm','reportText,severity=2')]:load(self.ns,name,args,LOG)
-        self.ns['MMELog']=NS(MasterDiagnostic=self.ns['MasterDiagnostic'],Alarm=self.ns['Alarm'])
+            'SKSE':NS(GetPluginVersion=lambda name:0x00060000),
+            'MMEExtensionsNative':NS(DiagnosticsEnabled=lambda:self.settings.get('enablePapyrusTrace',0)==1,
+                                     WriteDiagnostic=lambda msg,severity,alarm:self.logs.append((msg,severity)) or True)}
+        for name,args in [('GetSettingsFile',''),('HasDiagnostics',''),('IsDiagnosticEnabled',''),('Diagnostic','reportText,severity=0'),('MasterDiagnostic','reportText,severity=0'),('Alarm','reportText,severity=2')]:load(self.ns,name,args,LOG)
+        self.ns['MMELog']=NS(IsDiagnosticEnabled=self.ns['IsDiagnosticEnabled'],MasterDiagnostic=self.ns['MasterDiagnostic'],Alarm=self.ns['Alarm'])
         for name,args in [('Scale','baseChance,current,maximum,strength'),('Roll','baseChance,victim,route,chest,bypass=False')]:load(self.ns,name,args,CHANCE)
     def roll(self,base=10.,victim='victim',bypass=False):return self.ns['Roll'](base,victim,'test route','test chest',bypass)
 

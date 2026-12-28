@@ -339,122 +339,22 @@ Function InitiateTrade(int MilkCount, int boobgasmcount, Actor akActor, bool mob
 	endif
 endFunction
 
-; Handle the milk selected during a trade conversation.
+; The dialogue passes a category, never a shared list of bottles.
 Function InitiateDialogueTrade(Actor akActor, int MilkType)
-    If MilkType == 5 && akActor == Game.GetPlayer()
-        MMEMilkTrade.Trade(True)
+    If !akActor || !MilkQ || MilkType < 1 || MilkType > 5
         Return
     EndIf
+    If (MilkType == 1 || MilkType == 2) && MilkQ.MilkQC && MilkQ.MilkQC.MME_SimpleMilkPotions
+        MilkType = 3
+    EndIf
+    MMEMilkTrade.CategoryTrade(akActor, MilkQ, MilkType, True, None)
+EndFunction
 
-	Potion finalPotion
-	int i
-	int raceIndex
-	int finalQty
-	int upkeep
-	int baseTrade
-	int finalbaseTrade
-	int milkTax
-	int ButtonPressed = 1
-	MilkTypeFormList.revert()
-
-	; Existing bottles can still use the original types after the player switches to simple milk.
-	if MilkQ.MilkQC.MME_SimpleMilkPotions == true && (MilkType == 1 || MilkType == 2)
-		MilkType = 3
-	endif
-
-	if MilkType == 1
-		MilkTypeFormList = MilkQ.MME_Milk_Basic
-	elseif MilkType == 2
-		MilkTypeFormList = MilkQ.MME_Milk_Race
-	elseif MilkType == 3
-		i = 0
-		while i < MilkQ.MME_Milk_Basic.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Basic.GetAt(i))
-			i += 1
-		endwhile
-		i = 0
-		while i < MilkQ.MME_Milk_Race.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Race.GetAt(i))
-			i += 1
-		endwhile
-	elseif MilkType == 4
-		i = 0
-		while i < MilkQ.MME_Milk_Succubus.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Succubus.GetAt(i))
-			i += 1
-		endwhile
-		i = 0
-		while i < MilkQ.MME_Milk_Vampire.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Vampire.GetAt(i))
-			i += 1
-		endwhile
-		i = 0
-		while i < MilkQ.MME_Milk_Werewolf.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Werewolf.GetAt(i))
-			i += 1
-		endwhile
-	elseif MilkType == 5
-		i = 0
-		while i < MilkQ.MME_Milk_Basic.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Basic.GetAt(i))
-			i += 1
-		endwhile
-		i = 0
-		while i < MilkQ.MME_Milk_Race.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Race.GetAt(i))
-			i += 1
-		endwhile
-		i = 0
-		while i < MilkQ.MME_Milk_Succubus.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Succubus.GetAt(i))
-			i += 1
-		endwhile
-		i = 0
-		while i < MilkQ.MME_Milk_Vampire.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Vampire.GetAt(i))
-			i += 1
-		endwhile
-		i = 0
-		while i < MilkQ.MME_Milk_Werewolf.GetSize()
-			MilkTypeFormList.AddForm(MilkQ.MME_Milk_Werewolf.GetAt(i))
-			i += 1
-		endwhile
-	endif
-	Utility.wait(1)
-
-	i = 0
-	int marketIndex = GetMarketIndexFromLocation(akActor.GetCurrentLocation())
-	while i < MilkTypeFormList.GetSize()
-		if akActor.GetItemCount(MilkTypeFormList.GetAt(i)) > 0
-			finalPotion = MilkTypeFormList.GetAt(i) as potion
-			finalQty = akActor.GetItemCount(MilkTypeFormList.GetAt(i))
-			raceIndex = GetRaceIndexFromMilk(finalPotion)
-			upkeep = upkeep + GetUpKeepCost(finalQty)
-			baseTrade = CalculateBaseTrade(finalPotion, finalQty) * MilkQ.MilkPriceMod
-			if MilkDemands[marketIndex] == raceIndex
-				finalbaseTrade = finalbaseTrade + baseTrade * 3
-			else
-				finalbaseTrade = finalbaseTrade + baseTrade * 2
-			endif
-		endif
-		i += 1
-	endwhile
-
-	milkTax = CalculateServiceTax(marketIndex, finalbaseTrade)
-	if MilkType == 5 || marketIndex == 4  || marketIndex == 0
-		upkeep = 0
-		milkTax = 0
-		ButtonPressed = (MilkTradeDialogue5).Show(MMEMilkTrade.Payout(finalbaseTrade, 0, MilkQ.TimesMilkedMult))
-	else
-		ButtonPressed = (MilkTradeDialogue).Show(MMEMilkTrade.Payout(finalbaseTrade, upkeep + milkTax, MilkQ.TimesMilkedMult) + upkeep + milkTax, upkeep, milkTax)
-	endif
-	if ButtonPressed == 0
-		SellMilkDialogue(marketIndex, finalbaseTrade, milkTax , upkeep, akActor)
-		RemoveMilk(akActor)
-	endif
-endFunction
-
+; Older callers may still use the original scratch list. Never clear a shared catalog.
 Function RemoveMilk(Actor akActor)
+    If !akActor || !MilkTypeFormList || MilkTypeFormList != Game.GetFormFromFile(0x731BE, "MilkModNEW.esp")
+        Return
+    EndIf
 	int i = 0
 	while i < MilkTypeFormList.GetSize()
 		if akActor.GetItemCount(MilkTypeFormList.GetAt(i)) > 0
@@ -465,14 +365,16 @@ Function RemoveMilk(Actor akActor)
 endFunction
 
 Function SellMilkDialogue(int marketIndex, int baseTrade, int milkTax, int upkeep, Actor akActor)
-	int finalPayout = MMEMilkTrade.Payout(baseTrade, milkTax + upkeep, MilkQ.TimesMilkedMult)
-	if finalPayout < 0
-		finalPayout = 0
-	endif
-
-	akActor.AddItem(Gold, finalPayout)
-	Debug.Notification("You've made " + finalPayout + " gold.")
-	UpdateEconomy(marketIndex, baseTrade)
+    Int finalPayout = MMEMilkTrade.Payout(baseTrade, milkTax + upkeep, MilkQ.TimesMilkedMult)
+    If !akActor || !Gold || finalPayout <= 0
+        Return
+    EndIf
+    Int before = akActor.GetItemCount(Gold)
+    akActor.AddItem(Gold, finalPayout)
+    If akActor.GetItemCount(Gold) == before + finalPayout
+        Debug.Notification("You've made " + finalPayout + " gold.")
+        UpdateEconomy(marketIndex, baseTrade)
+    EndIf
 endFunction
 
 Function SellMilk(int marketIndex, int baseTrade, int milkTax, int upkeep, Actor akActor)

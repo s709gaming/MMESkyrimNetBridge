@@ -79,7 +79,7 @@ namespace MME::MilkFXObserver
             auto* ui = RE::UI::GetSingleton();
             if (generation != epoch || !ui || ui->GameIsPaused()) return;
             const bool trace = tracing->load();
-            const auto start = Clock::now();
+            const auto start = trace ? Clock::now() : Clock::time_point{};
             std::array<Report, limit> rows;
             std::size_t used{};
             const bool ok = Snapshot(rows, used);

@@ -2,7 +2,7 @@ Scriptname MMEMilkingDiagnostics Hidden
 
 ; Observational only: never retries, unlocks actors, or changes MME eligibility.
 Bool Function Enabled() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
+    Return MMELog.IsDiagnosticEnabled()
 EndFunction
 
 Function Trace(String details) Global
@@ -68,11 +68,12 @@ EndFunction
 ; Reuses the existing Extensions callback; no new polling registration.
 ; Player dispatch watchdog covers the reported test. NPCs retain entry traces.
 Function CheckWatchdogs() Global
+    ; BeginCycle and Trigger clear this flag when an external caller arms a timer.
+    If StorageUtil.GetIntValue(None, "MMEExtensions.MilkingDiagnostic.Idle", 0) == 1
+        Return
+    EndIf
     If !Enabled()
-        ; Clear old timers once. Starting either timer marks it for cleanup again.
-        If StorageUtil.GetIntValue(None, "MMEExtensions.MilkingDiagnostic.Idle", 0) != 1
-            ResetWatchdogs()
-        EndIf
+        ResetWatchdogs()
         Return
     EndIf
     Float now = Utility.GetCurrentRealTime()

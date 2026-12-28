@@ -210,21 +210,39 @@ class TierTests(unittest.TestCase):
         self.assertNotIn('Debug.Trace',SOURCE)
         report=(ROOT/'Source/Scripts/MMETentacleEffects.psc').read_text().split('Function Report(',1)[1]
         self.assertNotIn('Debug.Notification',report)
-    def test_actual_logger_master_verbose_matrix(self):
+    def test_production_logger_uses_live_native_gate(self):
         from types import SimpleNamespace as NS
         logger=(ROOT/'Source/Scripts/MMELog.psc').read_text()
-        for master,verbose in itertools.product((None,0,1),repeat=2):
-            settings = {k:v for k,v in [('enablePapyrusTrace', master), ('enableVerbosePapyrusLogging', verbose)] if v is not None}
-            traces=[]
-            ns={'JsonUtil':NS(GetIntValue=lambda file,key,default:settings.get(key, default)),
-                'GetSettingsFile':lambda:'settings', 'Debug':NS(Trace=lambda text,severity:traces.append(text))}
-            exec(translate('IsDiagnosticEnabled','',logger),ns)
-            exec(translate('Diagnostic','reportText, severity=0',logger),ns)
-            exec(translate('MasterDiagnostic','reportText, severity=0',logger),ns)
-            ns['MasterDiagnostic']('tier boundary')
-            ns['Diagnostic']('detail')
-            self.assertEqual(traces,['tier boundary', 'detail'] if master else [])
-            self.assertEqual(ns['IsDiagnosticEnabled'](),bool(master))
+        traces, fallback = [], []
+        def write(text, severity, alarm):
+            traces.append((text, severity, alarm))
+            return True
+        native=NS(WriteDiagnostic=write, DiagnosticsEnabled=lambda: enabled)
+        ns={'SKSE':NS(GetPluginVersion=lambda name: version if name == 'MMEExtensions' else -1),
+            'MMEExtensionsNative':native, 'Debug':NS(Trace=lambda *a:fallback.append(a))}
+        for name,args in [('HasDiagnostics',''), ('IsDiagnosticEnabled',''), ('Alarm','reportText,severity=2'),
+                          ('Diagnostic','reportText,severity=0'), ('MasterDiagnostic','reportText,severity=0'),
+                          ('Status','reportText,severity=0')]:
+            exec(translate(name,args,logger),ns)
+        for version in (-1,0x00050000,0x00060000,0x01000000):
+            for enabled in (True, False, True):
+                traces.clear()
+                fallback.clear()
+                ready = version >= 0x00060000
+                ns['MMEExtensionsNative'] = native if ready else NS()
+                self.assertEqual(ns['IsDiagnosticEnabled'](),ready and enabled)
+                ns['MasterDiagnostic']('tier boundary')
+                ns['Diagnostic']('detail',1)
+                ns['Status']('status')
+                self.assertEqual(traces, [('tier boundary',0,False),('detail',1,False),('status',0,False)]
+                                 if ready and enabled else [])
+                traces.clear()
+                ns['Alarm']('failure')
+                self.assertEqual(traces,[('failure',2,True)] if ready else [])
+                self.assertEqual(fallback,[] if ready else [('failure',2)])
+        native.WriteDiagnostic = lambda *a: False
+        ns['Alarm']('unavailable')
+        self.assertEqual(fallback,[('unavailable',2)])
 
 if __name__=='__main__':
     unittest.main()

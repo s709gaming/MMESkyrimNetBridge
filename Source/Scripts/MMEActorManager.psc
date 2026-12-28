@@ -66,7 +66,12 @@ Spell Calm
 Int[] CoverPose
 Float[] StrandedAt
 Float[] LastJump
+; Older saves can have a roster retry pending before individual slots were tracked.
 Bool CheckSoon
+Bool[] RetrySlot
+Int SweptRevision
+Float NextSweep
+Bool HasAssignments
 Bool Collecting
 Actor LastSpeaker
 Float VoiceAt
@@ -96,6 +101,10 @@ Function Recover()
     Refreshing = True
     Updating = False
     RosterPending = False
+    SweptRevision = 0
+    NextSweep = 0.0
+    HasAssignments = False
+    RetrySlot = new Bool[20]
     WorkScanning = False
     RetryWork = 0.0
     Paying = False
@@ -467,6 +476,23 @@ Int Function FollowerCount()
         EndIf
     EndIf
     Return -1
+EndFunction
+
+; Keep the slot numbers for Magelight. A click still checks the live assignment.
+Actor[] Function FollowerSlots(Int rev)
+    If !CanReadRoster(rev)
+        Return PapyrusUtil.ActorArray(0)
+    EndIf
+    Actor[] members = PapyrusUtil.ActorArray(Slots.Length)
+    Int i = 1
+    While i < Slots.Length
+        members[i] = Slots[i].GetActorRef()
+        i += 1
+    EndWhile
+    If !CanReadRoster(rev)
+        Return PapyrusUtil.ActorArray(0)
+    EndIf
+    Return members
 EndFunction
 
 Actor[] Function Followers()
@@ -1319,7 +1345,9 @@ Function Activity(Actor who, Bool starting)
 EndFunction
 
 Event CombatChanged(String eventName, String detail, Float value, Form sender)
-    Wake()
+    If HasAssignments || Writing || SweptRevision != Revision
+        Wake()
+    EndIf
 EndEvent
 
 ; Alias, combat and ownership changes take priority over movement samples.
@@ -1354,6 +1382,15 @@ Function Tick()
         QueueTick()
         Return
     EndIf
+    ; A saved update can resume before the load event initializes new fields.
+    If !RetrySlot || RetrySlot.Length < Slots.Length
+        RetrySlot = new Bool[20]
+        RosterPending = True
+    EndIf
+    If CheckSoon
+        CheckSoon = False
+        RosterPending = True
+    EndIf
     If ShutdownPending || !MMEAlertsController.IsExtensionsEnabled()
         SyncMaster()
         Return
@@ -1384,31 +1421,45 @@ Function Tick()
         QueueTick()
         Return
     EndIf
+    Bool requested = RosterPending
     RosterPending = False
+    Int sweepRevision = Revision
     Int i = 1
     Float sweepStart = Utility.GetCurrentRealTime()
     Float sweepActive = MMELog.ActiveTime()
     Int sweepSession = MMEExtensionsNative.GetMovementSlapSession()
+    ; Always check everyone on a wake or roster change. Only urgent slots need one-second retries.
+    Bool fullSweep = requested || SweptRevision != sweepRevision || sweepActive + 0.05 >= NextSweep
     Int active = 0
-    Bool pausedActor = False
-    CheckSoon = False
+    Bool retrySoon = False
     Bool onDuty = False
     MilkQUEST milk = MMEState.Milk()
     While i < Slots.Length && Ready
-        Actor who = Slots[i].GetActorRef()
-        If who
-            active += 1
-            If Reconcile(i, who, milk)
-                pausedActor = True
-            ElseIf Workers[i] && (Owners[i] == "mme" || WorkHold[i])
-                onDuty = True
+        If fullSweep || RetrySlot[i]
+            RetrySlot[i] = False
+            Actor who = Slots[i].GetActorRef()
+            If who
+                active += 1
+                If Reconcile(i, who, milk)
+                    RetrySlot[i] = True
+                ElseIf Workers[i] && (Owners[i] == "mme" || WorkHold[i])
+                    onDuty = True
+                EndIf
+                If RetrySlot[i]
+                    retrySoon = True
+                EndIf
             EndIf
         EndIf
         i += 1
     EndWhile
-    LastSweep = MMELog.Elapsed(sweepStart, sweepActive, sweepSession)
-    If active && LastSweep > 1.0 && LastSweep > active * 0.6
-        Trace("slow roster check seconds=" + LastSweep)
+    If fullSweep
+        SweptRevision = sweepRevision
+        HasAssignments = active > 0
+        NextSweep = sweepActive + 10.0
+        LastSweep = MMELog.Elapsed(sweepStart, sweepActive, sweepSession)
+        If active && LastSweep > 1.0 && LastSweep > active * 0.6
+            Trace("slow roster check seconds=" + LastSweep)
+        EndIf
     EndIf
     If onDuty && !WorkScanning && sweepStart >= RetryWork
         RetryWork = sweepStart + 15.0
@@ -1417,12 +1468,12 @@ Function Tick()
             SendModEvent("MMEExt_CheckWork", Session as String)
         EndIf
     EndIf
-    If TimedActor || DialogueActor || ShutdownPending || RosterPending
+    If TimedActor || DialogueActor || ShutdownPending || RosterPending || sweepRevision != Revision
         QueueTick()
-    ElseIf pausedActor || CheckSoon
+    ElseIf retrySoon
         RegisterForSingleUpdate(1.0)
-    ElseIf active
-        RegisterForSingleUpdate(10.0)
+    ElseIf HasAssignments
+        RegisterForSingleUpdate(NextSweep - sweepActive)
     EndIf
 EndFunction
 
@@ -1499,7 +1550,7 @@ Bool Function Reconcile(Int i, Actor who, MilkQUEST milk)
     EndIf
     If ours && Game.GetPlayer().IsInCombat() && who.Is3DLoaded() && (reason == "" || reason == "in combat") && !who.IsOnMount() && !who.IsSwimming() && !who.GetSitState() && !who.GetCurrentScene() && MMEAnimationSafety.GetOwner(who) == ""
         mode = 4
-        CheckSoon = True
+        RetrySlot[i] = True
     Else
         EndCover(i, who)
     EndIf
@@ -1667,8 +1718,23 @@ Function RunWork(Int epoch)
         Return
     EndIf
     Float started = Utility.GetCurrentRealTime()
-    Actor[] candidates = MMEExtensionsNative.LoadedPatronWorkers(Workers)
-    If !candidates.Length || MMEPatronEncounterAPI.WorkPending()
+    Actor[] loaded = MMEExtensionsNative.LoadedPatronWorkers(Workers)
+    If !loaded.Length
+        Return
+    EndIf
+    Faction excludedMaids
+    If !MMEPatronService.AllowMaidCustomers()
+        MilkQUEST milk = MMEState.Milk()
+        If milk
+            excludedMaids = milk.MilkMaidFaction
+        EndIf
+    EndIf
+    Actor[] candidates = MMEExtensionsNative.WorkersNearPatrons(loaded, excludedMaids)
+    If !candidates.Length
+        Trace("work skipped loaded=" + loaded.Length + " no nearby customers seconds=" + (Utility.GetCurrentRealTime() - started))
+        Return
+    EndIf
+    If MMEPatronEncounterAPI.WorkPending()
         Return
     EndIf
     Int limit = JsonUtil.GetIntValue(WorkSettings, "workEncounters", 2)
@@ -1682,7 +1748,7 @@ Function RunWork(Int epoch)
         EndIf
         i += 1
     EndWhile
-    Trace("work wave=" + WorkWave + " loaded=" + candidates.Length + " queued=" + accepted + " seconds=" + (Utility.GetCurrentRealTime() - started))
+    Trace("work wave=" + WorkWave + " loaded=" + loaded.Length + " nearby=" + candidates.Length + " queued=" + accepted + " seconds=" + (Utility.GetCurrentRealTime() - started))
 EndFunction
 
 Bool Function CanDispatchWork(Actor who, Int epoch)
@@ -1880,7 +1946,7 @@ Function CatchUp(Int i, Actor who, Int rev)
         StrandedAt[i] = now
     EndIf
     If now - StrandedAt[i] < 1.5
-        CheckSoon = True
+        RetrySlot[i] = True
         Return
     EndIf
     StrandedAt[i] = 0.0

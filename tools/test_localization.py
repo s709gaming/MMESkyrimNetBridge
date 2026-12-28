@@ -23,7 +23,7 @@ class Localization(unittest.TestCase):
                         ('Let someone approach you to buy one bottle', ['Patrons Approach Me']),
                         ('Let merchants in town buildings', ['Patrons Approach Me']),
                         ('Set slap volume while moving', ['Sound Volume']),
-                        ('Turn on Papyrus Logging', ['Papyrus Logging','Create Bug Report'])]:
+                        ('Turn on Diagnostic Logging', ['Diagnostic Logging','Create Bug Report'])]:
    active=[k for k in hints if k.startswith(prefix)]
    self.assertEqual(len(active),1,prefix)
    help_text=self.tr[active[0]]

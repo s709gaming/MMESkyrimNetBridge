@@ -15,15 +15,15 @@ Bool Function StartSplash(Actor maid, Actor patron, Int ticket) Global
         Return False
     EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
-    Spell jet = MMESprayRoster.Jet(maid)
-    If !training || !jet || !Game.GetFormFromFile(0x836,"MMESprayTest.esp")
+    Spell spray = MMESprayRoster.SpraySpell(maid)
+    If !training || !spray || !Game.GetFormFromFile(0x836,"MMESprayTest.esp")
         MMEActorPreparation.Alarm(maid,"paid Milk Show missing Milk Magic forms")
         Return False
     EndIf
     ; Unloading the controller also forgets its Jet. Never borrow one over a stray Jet.
     Bool hasTraining = maid.HasSpell(training)
-    Bool hasJet = maid.HasSpell(jet)
-    If !hasTraining && hasJet
+    Bool hasSpray = maid.HasSpell(spray)
+    If !hasTraining && hasSpray
         MMELog.MasterDiagnostic(label + "existing spray spell without controller")
         Return False
     EndIf
@@ -46,9 +46,9 @@ Bool Function StartSplash(Actor maid, Actor patron, Int ticket) Global
         StorageUtil.SetIntValue(maid,"MMESpray.BorrowedControl",1)
         maid.AddSpell(training,false)
     EndIf
-    If !hasJet
+    If !hasSpray
         StorageUtil.SetIntValue(maid,"MMESpray.BorrowedJet",1)
-        maid.AddSpell(jet,false)
+        maid.AddSpell(spray,false)
     EndIf
     MMESprayControl stream = MMESprayRoster.Control(maid)
     Int tries = 0
@@ -86,7 +86,7 @@ Function StopSplash(Actor maid, Int ticket) Global
         stream.AbortShow(ticket)
     EndIf
     If StorageUtil.GetIntValue(maid,"MMESpray.BorrowedJet")
-        maid.RemoveSpell(MMESprayRoster.Jet(maid))
+        maid.RemoveSpell(MMESprayRoster.SpraySpell(maid))
         StorageUtil.UnsetIntValue(maid,"MMESpray.BorrowedJet")
     EndIf
     If StorageUtil.GetIntValue(maid,"MMESpray.BorrowedControl")

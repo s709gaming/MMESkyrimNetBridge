@@ -61,7 +61,7 @@ Float Function CalculateGiveInDelay() Global
 EndFunction
 
 ; Returns the one selected actor after the due check passes. Expected skips
-; return None and are visible only through Master Papyrus Logging.
+; return None and are visible with Diagnostic Logging on.
 Actor Function BeginCraving(Actor[] nearbyActors) Global
     If !IsEnabled()
         Report("check skipped | feature disabled")

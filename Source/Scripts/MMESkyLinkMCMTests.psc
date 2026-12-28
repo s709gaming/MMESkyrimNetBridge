@@ -43,6 +43,10 @@ Bool Function Check() Global
     If StringUtil.Find(Rejection("mme_recover"), "confirm") < 0 || MMESettingsGroup.Preset("missing") != ""
         Return False
     EndIf
+    String stats = MMEExtensionsAPI.RunTool("mme_event_stats", "{}")
+    If StringUtil.Find(stats, "\"loggingNow\":") < 0 || StringUtil.Find(stats, "\"performance\":") < 0 || StringUtil.Find(stats, "\"lastRegression\":") < 0
+        Return False
+    EndIf
     ; Never export a real report during regression checks.
     If MMEMCMSettings.Request("-", "bug_report", "-", "Regression") != "invalid"
         Return False

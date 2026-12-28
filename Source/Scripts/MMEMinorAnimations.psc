@@ -32,8 +32,8 @@ Bool Function StartDrink(Actor target, String owner = "MinorAnimation.Drink", Bo
 EndFunction
 
 Bool Function StartIdle(Actor target, Idle animationIdle, String owner, Bool holdMovement, String label, String idleLabel, Bool diagnostic) Global
-    If MMEExtensionsNative.MilkCastingReady(target)
-        Report(diagnostic, label + " skipped: Milk Magic drawn")
+    If MMEExtensionsNative.PlayerAttackReady(target)
+        Report(diagnostic, label + " skipped: player in attack stance")
         Return False
     EndIf
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
@@ -63,9 +63,9 @@ Bool Function StartIdle(Actor target, Idle animationIdle, String owner, Bool hol
         target.EvaluatePackage()
         MMELog.MasterDiagnostic("[MME Extensions Minor Animation] movement locked and package interrupted | actor=" + GetActorName(target) + " | owner=" + owner)
     ; The player can draw while we check scenes and acquire the idle.
-    ElseIf MMEExtensionsNative.MilkCastingReady(target)
+    ElseIf MMEExtensionsNative.PlayerAttackReady(target)
         MMEAnimationSafety.Release(target, owner)
-        Report(diagnostic, label + " skipped: Milk Magic drawn")
+        Report(diagnostic, label + " skipped: player in attack stance")
         Return False
     EndIf
     Bool accepted = target.PlayIdle(animationIdle)
@@ -95,15 +95,15 @@ EndFunction
 Function Complete(Actor target, String owner, String label, Bool diagnostic) Global
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String blocked = MMEAnimationSafety.GetResetBlockReason(target, milkController, owner)
-    If blocked == "" && MMEExtensionsNative.MilkCastingReady(target)
-        blocked = "Milk Magic drawn"
+    If blocked == "" && MMEExtensionsNative.PlayerAttackReady(target)
+        blocked = "player in attack stance"
     EndIf
     If blocked == ""
         Idle stopIdle = Game.GetFormFromFile(0x10D9EE, "Skyrim.esm") as Idle
         If stopIdle != None && target.PlayIdle(stopIdle)
             Report(False, label + " finished with IdleStop_Loose 0010D9EE")
-        ElseIf MMEExtensionsNative.MilkCastingReady(target)
-            Report(diagnostic, label + " skipped fallback: Milk Magic drawn")
+        ElseIf MMEExtensionsNative.PlayerAttackReady(target)
+            Report(diagnostic, label + " skipped fallback: player in attack stance")
         Else
             Debug.SendAnimationEvent(target, "IdleForceDefaultState")
             Report(False, label + " finished with default-state fallback")

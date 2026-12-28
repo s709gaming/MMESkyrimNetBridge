@@ -3,7 +3,12 @@ Scriptname MME_Storage Hidden
 
 ; Keep existing progress when a character changes roles.
 function initializeActor(actor akActor, float Level = 0.0, float MilkCnt = 0.0) global
-    If !akActor || StorageUtil.HasFloatValue(akActor, "MME.MilkMaid.Level")
+    If !akActor
+        Return
+    EndIf
+    If StorageUtil.HasFloatValue(akActor, "MME.MilkMaid.Level")
+        ; The character may have joined the roster with saved progress.
+        MMEExtensionsNative.MilkBarChanged(akActor)
         Return
     EndIf
     MMELog.MasterDiagnostic("[MME Core] initialize | actor=" + akActor + " | level=" + Level + " | milk=" + MilkCnt)
@@ -16,7 +21,8 @@ function initializeActor(actor akActor, float Level = 0.0, float MilkCnt = 0.0) 
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMax.Basevalue", 2)
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMax.Scalefactor", 1)
     ; Capacity depends on the row count, base amount, level and amount gained per level.
-    StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", calculateMilkLimit(akActor, Level))
+    Float MilkMax = StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", calculateMilkLimit(akActor, Level))
+    MMEExtensionsNative.MilkBarChanged(akActor, MilkCnt, MilkMax)
     StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.WeightBase", akActor.GetLeveledActorBase().GetWeight())
 endfunction
 
@@ -50,6 +56,7 @@ function deregisterActor(actor akActor) global
 
 	; Older saves may still have this key.
 	StorageUtil.UnsetFloatValue(akActor, "MME.MilkMaid.BreastCount")
+	MMEExtensionsNative.MilkBarChanged(akActor)
 endfunction
 
 ; Older saves store rows as a decimal. Use whole numbers from 1 to 4.
@@ -140,64 +147,67 @@ endfunction
 float function updateMilkCurrent(actor akActor) global
 	float MilkCur = getMilkCurrent(akActor)
 	float MilkMax = getMilkMaximum(akActor)
-    If MilkCur <= MilkMax
-        Return MilkCur
-    EndIf
-    MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-    If MilkQ && MilkQ.BreastScaleLimit
-		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", MilkMax)
-		return MilkMax
-	else
+	if MilkCur <= MilkMax
 		return MilkCur
 	endif
+	return applyMilkLimit(akActor, MilkCur, MilkMax, false)
+endfunction
+
+; When capacity changes, show the new limit and any trimmed milk together.
+float function applyMilkLimit(actor akActor, float MilkCur, float MilkMax, bool changed) global
+	if MilkCur > MilkMax
+		MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+		if MilkQ && MilkQ.BreastScaleLimit
+			MilkCur = StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", MilkMax)
+			changed = true
+		endif
+	endif
+	if changed
+		MMEExtensionsNative.MilkBarChanged(akActor, MilkCur, MilkMax)
+	endif
+	return MilkCur
 endfunction
 
 ; Never store less than zero. Plugs allow milk to build up beyond capacity.
 function setMilkCurrent(actor akActor, float Value, bool enforceMaxValue) global
-	MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
-
-	if enforceMaxValue && MilkQ.PiercingCheck(akActor) != 2
-		float MilkMax = getMilkMaximum(akActor)
-		if Value <= 0
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", 0)
-		elseif Value <= MilkMax
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", Value)
-		else
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", MilkMax)
-		endif
-	else
-		if (Value) <= 0
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", 0)
-		else
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", Value)
-		endif
+	float MilkMax = -1.0
+	if enforceMaxValue
+		MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+		enforceMaxValue = MilkQ.PiercingCheck(akActor) != 2
 	endif
+	if enforceMaxValue
+		MilkMax = getMilkMaximum(akActor)
+	endif
+	if Value <= 0
+		Value = 0.0
+	elseif enforceMaxValue && Value > MilkMax
+		Value = MilkMax
+	endif
+	StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", Value)
+	MMEExtensionsNative.MilkBarChanged(akActor, Value, MilkMax)
 endfunction
 
 ; Add or remove milk. Read the amount again to see how much the limits allowed.
 function changeMilkCurrent(actor akActor, float Delta, bool enforceMaxValue) global
 	float MilkCur = getMilkCurrent(akActor)
-	MilkQUEST MilkQ
+	float MilkMax = -1.0
 	if enforceMaxValue
-		MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+		MilkQUEST MilkQ = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
+		enforceMaxValue = MilkQ.PiercingCheck(akActor) != 2
 	endif
-
-	if enforceMaxValue && MilkQ.PiercingCheck(akActor) != 2
-		float MilkMax = getMilkMaximum(akActor)
-		if (MilkCur + Delta) <= 0
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", 0)
-		elseif (MilkCur + Delta) <= MilkMax
-			StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkCount", Delta)
-		else
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", MilkMax)
-		endif
+	if enforceMaxValue
+		MilkMax = getMilkMaximum(akActor)
+	endif
+	float requestedMilk = MilkCur + Delta
+	if requestedMilk <= 0
+		MilkCur = StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", 0)
+	elseif enforceMaxValue && requestedMilk > MilkMax
+		MilkCur = StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", MilkMax)
 	else
-		if (MilkCur + Delta) <= 0
-			StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkCount", 0)
-		else
-			StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkCount", Delta)
-		endif
+		; Another script may have changed the balance since the first read.
+		MilkCur = StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkCount", Delta)
 	endif
+	MMEExtensionsNative.MilkBarChanged(akActor, MilkCur, MilkMax)
 endfunction
 
 ; Rebuild missing capacity when loading an older save.
@@ -209,6 +219,7 @@ float function getMilkMaximum(actor akActor) global
 		float MaidLevel = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.Level")
 		float MilkMax   = calculateMilkLimit(akActor, MaidLevel)
 		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", MilkMax)
+		MMEExtensionsNative.MilkBarChanged(akActor, -1.0, MilkMax)
 		return MilkMax
 	endif
 endfunction
@@ -344,13 +355,11 @@ function updateMilkMaximum(actor akActor) global
 	float MilkMax = calculateMilkLimit(akActor, StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.Level"))
 
 	; A character needs room for at least one unit to be milked.
-	float MinValue = 1
-	if MilkMax >= MinValue
-		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", MilkMax)
-	else
-		StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", MinValue)
+	if MilkMax < 1.0
+		MilkMax = 1.0
 	endif
-	updateMilkCurrent(akActor)
+	StorageUtil.SetFloatValue(akActor, "MME.MilkMaid.MilkMaximum", MilkMax)
+	applyMilkLimit(akActor, getMilkCurrent(akActor), MilkMax, true)
 endfunction
 
 int function verifyIntRange(string Caller, int Value, int MinValue, int MaxValue) global

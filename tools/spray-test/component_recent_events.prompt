@@ -7,7 +7,10 @@
         {% set line = format_event(event, "recent_events") %}
         {% if event.type == "hit" %}
             {# A splash records contact. The matching outcome supplies the intent. #}
-            {% if contains(line, " with Milk Spray (") or contains(line, " with Milk Spray Aid (") or contains(line, " with Milk Blast (") or contains(line, " with Milk Show (") %}
+            {% if contains(line, " with Milk Blast (") %}
+                {% set line = replace(line, " with Milk Blast (", " with Milk Jet (") %}
+            {% endif %}
+            {% if contains(line, " with Milk Spray (") or contains(line, " with Milk Spray Aid (") or contains(line, " with Milk Jet (") or contains(line, " with Milk Show (") %}
                 {% set line = replace(line, " hit ", " splashed ") %}
             {% endif %}
         {% else if event.type == "spell_cast" and existsIn(event, "data") %}

@@ -36,7 +36,7 @@ function resetPreference(button) {
 }
 const toggle=elements['combat-toggle'];
 const visibilityHint='Show or hide Milk Spell controls without changing anyone’s abilities.';
-const ammoHint='Limit offensive milk spells per fight to save milk for future battles.';
+const ammoHint='Use the MCM Ammo Mode. Turn off to ignore Ammo and Milk Budget for this Maid.';
 const target=b=>b.textContent==='🎯';
 const sample={session:'307',rows:[
  {name:'Hulda',order:'Work',player:0,spray:1,ammo:1,aid:1,silly:0,strip:1,reserve:1,reserveDefault:1,token:'56:0'},

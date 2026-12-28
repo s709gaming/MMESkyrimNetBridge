@@ -73,7 +73,7 @@ String Function Show(Actor caster, Actor recipient, Int resultCode, Bool lance, 
                 reaction = Line(group,pick,caster.GetDisplayName(),recipient.GetDisplayName())
             EndIf
             If logging
-                Debug.Trace("[Milk Magic] HUD pool=" + group + " line=" + pick + " caster=" + caster + " target=" + recipient + " next=" + ready)
+                MMELog.Diagnostic("[Milk Magic] HUD pool=" + group + " line=" + pick + " caster=" + caster + " target=" + recipient + " next=" + ready)
             EndIf
         EndIf
     EndIf
@@ -105,7 +105,7 @@ String Function Line(Int group, Int variant, String actorName, String otherName,
     ElseIf group == 12
         Return MMELocalization.Text("Slipped on the milk! Who forgot the wet floor sign?")
     ElseIf group == 13
-        Return MMELocalization.Text("Milk Blast sent an enemy flying!")
+        Return MMELocalization.Text("Milk Jet sent an enemy flying!")
     ElseIf group == 5
         Return MMELocalization.Text("Milk Aid saved a life! What a pair of heroes!")
     ElseIf group == 2 || group == 6

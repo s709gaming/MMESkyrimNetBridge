@@ -137,7 +137,7 @@ class Followers(unittest.TestCase):
                    CanInvite=lambda who: "no_sight")
         for fn, args in (("CanReadRoster", "rev"), ("Count", ""), ("Occupant", "i"),
                          ("FindSlot", "who,vacancy"), ("SlotOf", "who"),
-                         ("FollowerSlot", "who"), ("FollowerCount", ""), ("Followers", ""),
+                         ("FollowerSlot", "who"), ("FollowerCount", ""), ("Followers", ""), ("FollowerSlots", "rev"),
                          ("Waiting", "i"), ("Working", "i"), ("Assignment", "i"), ("MovementMode", "i, allow"),
                          ("OrderState", "who"), ("MovementOwner", "who"), ("MovementActive", "who"), ("InviteBlock", "who")):
             exec(translate(fn, args, manager), env)
@@ -149,6 +149,19 @@ class Followers(unittest.TestCase):
             args = "" if fn in ("GetMilkMaidFollowers", "GetMilkMaidFollowerCount", "GetMilkLeakProvider") else "target"
             exec(translate(fn, args, api.replace("MMEActorManager manager =", "manager =")), env)
         return NS(**env)
+
+    def test_follower_index_preserves_slot_ids_and_rejects_stale_rows(self):
+        api = self.public_api()
+        first, last = object(), object()
+        self.roster[3].occupant, self.roster[19].occupant = first, last
+        rows = api.FollowerSlots(1)
+        self.assertEqual((20, None, first, last), (len(rows), rows[0], rows[3], rows[19]))
+        rows[3] = None
+        self.assertIs(self.roster[3].occupant, first)
+        self.roster[10].GetActorRef = lambda: self.env.update(Revision=2)
+        self.assertEqual([], api.FollowerSlots(1))
+        self.env["Writing"] = True
+        self.assertEqual([], api.FollowerSlots(2))
 
     def test_order_slot_verifies_hints_and_finds_the_first_vacancy_in_one_pass(self):
         api = self.public_api()
@@ -487,7 +500,8 @@ class Followers(unittest.TestCase):
         self.roster[1].occupant = actor
         env.update(ShutdownPending=False, DialogueActor=None, TimedActor=actor, TimedSlot=1,
                    RosterPending=False, Refreshing=False, StartX=0, StartY=0, Expected=[None, "follow"],
-                   Workers=[None, None], Issued=100, IssuedActive=20, PackageAt=-1, FirstMotion=-1,
+                   Workers=[None] * 20, Issued=100, IssuedActive=20, PackageAt=-1, FirstMotion=-1,
+                   CheckSoon=False, RetrySlot=[False] * 20, SweptRevision=0, HasAssignments=False, NextSweep=0,
                    MMEAlertsController=NS(IsExtensionsEnabled=lambda: True), MMEState=NS(Milk=lambda: None),
                    MMEExtensionsNative=NS(GetMovementSlapSession=lambda: 1),
                    MMELog=NS(ActiveTime=lambda: 20.25, Elapsed=lambda *_: 0.1),
@@ -498,12 +512,97 @@ class Followers(unittest.TestCase):
         source = re.sub(r"(?m)^( +)Trace\(.*\)$", r"\1pass", source)
         source = source.replace("Event CombatChanged(", "Function CombatChanged(").replace("EndEvent", "EndFunction")
         source = source.replace("Package observed", "Actor observed").replace("Session as String", "str(Session)")
+        source = source.replace("new Bool[20]", "[False] * 20")
         for name, args in (("QueueTick", ""), ("CombatChanged", "eventName, detail, value, sender"),
                            ("Wake", ""), ("ObservePackage", "who, observed"), ("Sample", ""), ("Tick", "")):
             code = translate(name, args, source)
             fields = "RosterPending, TimedActor, PackageAt, FirstMotion, DialogueActor, WorkScanning, RetryWork"
+            fields += ", CheckSoon, RetrySlot, SweptRevision, HasAssignments, NextSweep"
             exec(code.replace("):\n", "):\n    global " + fields + "\n", 1), env)
         return env
+
+    def test_hud_save_preserves_pending_check_and_consumes_it_once(self):
+        manager = (SCRIPTS / "MMEActorManager.psc").read_text()
+        self.assertRegex(manager, r"(?m)^Bool CheckSoon$")
+        env = self.movement_tick()
+        env.update(CheckSoon=True, SweptRevision=1, NextSweep=30.25, TimedActor=None)
+        env["Tick"]()
+        env["Reconcile"].assert_called_once_with(1, self.roster[1].occupant, None)
+        self.assertFalse(env["CheckSoon"])
+        env["Tick"]()
+        env["Reconcile"].assert_called_once()
+        env["RegisterForSingleUpdate"].assert_called_with(10.0)
+
+    def test_one_paused_follower_does_not_recheck_the_rest_every_second(self):
+        env = self.movement_tick()
+        env["TimedActor"] = None
+        self.roster[19].occupant = object()
+        env["Reconcile"].side_effect = lambda i, *_: i == 19
+        env["Tick"]()
+        env["RegisterForSingleUpdate"].assert_called_with(1.0)
+        env["MMELog"].ActiveTime = lambda: 21.25
+        env["Reconcile"].side_effect = None
+        env["Tick"]()
+        self.assertEqual([1, 19, 19], [args[0] for args, _ in env["Reconcile"].call_args_list])
+        env["RegisterForSingleUpdate"].assert_called_with(9.0)
+        env["MMELog"].ActiveTime = lambda: 30.25
+        env["Tick"]()
+        self.assertEqual([1, 19, 19, 1, 19], [args[0] for args, _ in env["Reconcile"].call_args_list])
+
+    def test_load_before_recovery_and_combat_wake_during_retry(self):
+        env = self.movement_tick()
+        env["RetrySlot"] = env["TimedActor"] = None
+        self.roster[19].occupant = object()
+        def needs_cover(i, *_):
+            env["RetrySlot"][i] = i == 19
+            return False
+        env["Reconcile"].side_effect = needs_cover
+        env["Tick"]()
+        env["RegisterForSingleUpdate"].assert_called_with(1.0)
+        env["Tick"]()
+        env["CombatChanged"]("", "", 0, None)
+        env["Tick"]()
+        self.assertEqual([1, 19, 19, 1, 19], [args[0] for args, _ in env["Reconcile"].call_args_list])
+
+    def test_empty_roster_ignores_combat_until_an_order_changes_it(self):
+        env = self.movement_tick()
+        env["TimedActor"] = self.roster[1].occupant = None
+        env["Tick"]()
+        env["CombatChanged"]("", "", 0, None)
+        env["RegisterForSingleUpdate"].assert_not_called()
+        self.roster[12].occupant = object()
+        env["Revision"] += 1
+        env["CombatChanged"]("", "", 0, None)
+        env["RegisterForSingleUpdate"].assert_called_once_with(0.12)
+        env["Tick"]()
+        env["Reconcile"].assert_called_once_with(12, self.roster[12].occupant, None)
+
+    def test_worker_scan_skips_empty_wave_before_quest_or_backend_checks(self):
+        env = self.env
+        service = NS(WorkPending=Mock(return_value=False), RequestWorkPatron=Mock(return_value=1))
+        natives = NS(LoadedPatronWorkers=Mock(return_value=[]), WorkersNearPatrons=Mock(return_value=[]))
+        env.update(WorkDue=lambda: True, Workers=[1, 2], WorkWave=0, Session=7, WorkSettings="settings",
+                   Utility=NS(IsInMenuMode=lambda: False, GetCurrentRealTime=lambda: 10),
+                   MMEState=NS(Milk=lambda: NS(MilkMaidFaction="maid")),
+                   JsonUtil=NS(GetIntValue=lambda *args: 2),
+                   MMEPatronService=NS(AllowMaidCustomers=lambda: False),
+                   MMEExtensionsNative=natives, MMEPatronEncounterAPI=service)
+        manager = (SCRIPTS / "MMEActorManager.psc").read_text()
+        code = translate("RunWork", "epoch", manager.replace("Faction excludedMaids", "Actor excludedMaids = None"))
+        exec(code.replace("epoch):", "epoch):\n    global WorkWave"), env)
+        env["RunWork"](7)
+        natives.WorkersNearPatrons.assert_not_called()
+        natives.LoadedPatronWorkers.return_value = [1, 2]
+        env["RunWork"](7)
+        natives.WorkersNearPatrons.assert_called_once_with([1, 2], "maid")
+        service.WorkPending.assert_not_called()
+        self.assertEqual(0, env["WorkWave"])
+        natives.WorkersNearPatrons.return_value = [2]
+        env["MMEPatronService"].AllowMaidCustomers = lambda: True
+        env["RunWork"](7)
+        natives.WorkersNearPatrons.assert_called_with([1, 2], None)
+        service.RequestWorkPatron.assert_called_once_with(2, 7)
+        self.assertEqual(1, env["WorkWave"])
 
     def test_pause_does_not_timeout_movement_or_force_a_sweep(self):
         env = self.movement_tick()
@@ -771,7 +870,7 @@ class Menu(unittest.TestCase):
             for gain in ("Milk", "Arousal"):
                 self.assertTrue(entries[family + gain].endswith("_slider"))
         self.assertNotIn("patronRequireFullness", entries)
-        self.assertIn(("playerPatrons", "switch", "0", "Patrons Approach Me"), groups["prostitution"])
+        self.assertIn(("playerPatrons", "switch", "1", "Patrons Approach Me"), groups["prostitution"])
         self.assertIn(("playerPatronTowns", "switch", "1", "Towns Only"), groups["prostitution"])
         self.assertIn(("playerPatronMinutes", "int_slider", "5", "Approach Cooldown"), groups["prostitution"])
         self.assertIn(("playerPatronRange", "int_slider", "2000", "Approach Range"), groups["prostitution"])

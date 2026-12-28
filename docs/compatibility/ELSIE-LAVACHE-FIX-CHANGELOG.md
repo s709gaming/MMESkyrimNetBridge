@@ -19,7 +19,7 @@ This patch does not contain or replace the original Elsie mod. It installs only 
 - Added an isolated compatibility facade for Elsie's autonomous `ELV_Taste` SexLab breastfeeding scenes.
 - Completed Elsie breastfeeding scenes can now provide the drinker with MME Extensions' existing breastfeeding milk, arousal, notification, flavor, and optional Skyrim.Net effects.
 - Under **MCM → Milk Drinking**, check **Elsie LaVache Detected**. Both **Breastfeeding Gives Milk** and **Elsie Breastfeeding Gives Milk** must be on for these effects.
-- Enable Papyrus logging to see which Elsie scenes ran or were skipped.
+- Enable Diagnostic Logging to see which Elsie scenes ran or were skipped.
 - This integration does not subtract stored milk from the source Milk Maid.
 
 ## Initial release
@@ -30,8 +30,8 @@ This patch does not contain or replace the original Elsie mod. It installs only 
 - Added runtime recovery for existing saves that already stored empty Elsie alias properties.
 - Added safe guards around Elsie's player-load maintenance and dialogue-quest cleanup.
 - Removed the obsolete `Alias_Player` VMAD property from `ELV_TrainCanPers_milk`.
-- Added low-volume Papyrus footprints controlled by MME Extensions' master Papyrus logging option.
-- Added always-visible Papyrus smoke alarms for missing properties that prevent dialogue cleanup or maintenance.
+- Added low-volume Papyrus footprints controlled by MME Extensions' Diagnostic Logging option.
+- The bug report includes alarms for missing properties that prevent dialogue cleanup or maintenance.
 
 ## Known issue under investigation
 
@@ -45,7 +45,7 @@ The fix is designed for both new and existing saves. Make a normal save before c
 
 ## Diagnostics
 
-Enable the MME Extensions master Papyrus logging option to record successful lifecycle footprints. Search `Papyrus.0.log` for:
+Enable the MME Extensions Diagnostic Logging option to record successful lifecycle footprints. Search `MMEExtensions.log` for the tag below.
 
 ```text
 [MME Extensions Elsie Fix]

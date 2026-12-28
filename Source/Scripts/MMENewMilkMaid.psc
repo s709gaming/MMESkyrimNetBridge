@@ -581,8 +581,7 @@ EndFunction
 
 Function FailAction(Actor candidate, String failure, Bool unexpected) Global
     ; Skyrim.Net can retry an action after world state has already changed.
-    ; Keep expected rejections out of the HUD; diagnostics and true failure
-    ; alarms below retain the reason in Papyrus.0.log.
+    ; Keep expected rejections off the HUD and flag unexpected failures for the report.
     String detail = failure + " | target=" + GetActorIdentity(candidate)
     If unexpected
         MMELog.Alarm("[MME Extensions Create Milk Maid] FAILURE | " + detail)

@@ -2,12 +2,8 @@
 
 #include <algorithm>
 #include <charconv>
-#include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <map>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <stdexcept>
@@ -64,10 +60,10 @@ constexpr Tool tools[] = {
     {"mme_set_setting", "key value", "Send text without units. Save the game for Original settings and General's Production, Speed, Duration or Prices. Others can affect all saves.", true},
     {"mme_diagnostics", "", "Check MME without repairs. Logs only if enabled."},
     {"mme_regression", "", "Run checks only on a disposable save with Dev Quick Start already enabled.", true},
-    {"mme_bug_report", "", "Replace the local report with the full Papyrus log. Review before sharing. Nothing is sent.", true},
+    {"mme_bug_report", "", "Save a local MME bug report. Review it before sharing. Nothing is sent.", true},
     {"mme_trap_status", "", "Check the current mimic or worm trap and what prevents escape."},
     {"mme_armor_status", "actor=player vendor?", "Check chest armor, trap protection and lock days. Pass the vendor reference ID to see which fitting they can add or remove and why a wearer is missing. Use the same ID twice for self-fitting."},
-    {"mme_event_stats", "", "Count recent MME events in the Papyrus log. For live scripts use SkyLink stack_report."}
+    {"mme_event_stats", "", "Read native and script counts, timings and the last regression results. For live scripts use SkyLink stack_report."}
 };
 
 Text lower(Text s) {
@@ -342,7 +338,7 @@ Strings plan(const Text& name, const Json& a) {
         add(reference(arg("actor")), "armor_status", vendor);
     }
     else if (name == "mme_trap_status") add("-", "trap_status");
-    else if (name == "mme_event_stats") add("logging.papyrus", "get");
+    else if (name == "mme_event_stats") add("-", "event_stats");
     else if (name == "mme_bug_report") add("-", "bug_report", "export");
     else if (name == "mme_regression") add("-", "regression");
     else if (name == "mme_roster") {
@@ -505,97 +501,56 @@ Json listSettings(const Json& args, const Strings& tasks, const Strings& replies
             {"pages","quick general drinking body arousal armor effects reactions traps skyrimnet prostitution original"}};
 }
 
-using Counts = std::map<Text,int>;
-Json top(const Counts& counts, size_t limit) {
-    std::vector<std::pair<Text,int>> sorted(counts.begin(), counts.end());
-    std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b){ return a.second > b.second; });
-    Json result = Json::object();
-    for (size_t i = 0; i < std::min(limit, sorted.size()); ++i) result[sorted[i].first] = sorted[i].second;
-    return result;
-}
-
-// Only the game's own log is read. Return counts, never raw lines or character names.
-Json events(const std::filesystem::path& path, bool logging) {
-    Json report{{"source","Papyrus.0.log"},{"loggingNow",logging},{"scope","Recorded lines, not live stacks"}};
-    std::ifstream stream(path, std::ios::binary | std::ios::ate);
-    if (!stream || stream.tellg() < 0) {
-        report["status"] = std::filesystem::exists(path) ? "unreadable" : "missing";
-        return report;
+// Both MCP clients read one snapshot. Never relay arbitrary text from a malformed reply.
+Json events(const Text& reply) {
+    constexpr auto invalid = "Incomplete diagnostic data. Check the installed scripts and DLL.";
+    const auto data = Json::parse(reply, nullptr, false);
+    require(data.is_object() && data.contains("lastRegression") && data.at("source") == "MMEExtensions.log" &&
+        data.at("loggingNow").is_boolean() && data.at("truncated").is_boolean() && data.at("writeFailed").is_boolean() &&
+        (data.at("status") == "sampled" || data.at("status") == "no_mme_lines"), invalid);
+    Json out{{"scope","This save session. Stack frames use a separate 1 MiB engine log sample."}};
+    require(data.at("engineAvailable").is_boolean() && data.at("startupAlerts").is_number_unsigned(), invalid);
+    out["engineAvailable"] = data.at("engineAvailable");
+    out["startupAlerts"] = data.at("startupAlerts");
+    for (auto key : {"source","status","loggingNow","truncated","writeFailed"}) out[key] = data.at(key);
+    for (auto key : {"session","mmeLines","nativeLines","papyrusLines","alarms","warnings","suppressed","armorDetections",
+                     "peakArmorDetectionsInOneSecond","trapEntries","confirmedReleases","phaseTimeouts"}) {
+        require(data.at(key).is_number_unsigned(), invalid);
+        out[key] = data.at(key);
     }
-    constexpr std::streamoff cap = 1024 * 1024;
-    const std::streamoff length = stream.tellg();
-    const auto size = std::min(cap + 1, length);
-    stream.seekg(length - size);
-    Text buffer(static_cast<size_t>(size), '\0');
-    stream.read(buffer.data(), size);
-    buffer.resize(static_cast<size_t>(stream.gcount()));
-    View window(buffer);
-    if (length > cap) {
-        const auto newline = window.find('\n');
-        window.remove_prefix(newline == View::npos ? window.size() : newline + 1);
-    }
-    report["truncated"] = length > cap;
-    std::error_code ec;
-    const auto modified = std::filesystem::last_write_time(path, ec);
-    if (!ec) report["logAgeSeconds"] = std::chrono::duration_cast<std::chrono::seconds>(
-        std::filesystem::file_time_type::clock::now() - modified).count();
-    Counts tags, frames, failures;
-    int entries = 0, releases = 0, detections = 0, peak = 0, burst = 0, lines = 0;
-    View second;
-    while (!window.empty()) {
-        auto end = window.find('\n');
-        auto line = window.substr(0,end);
-        window.remove_prefix(end == View::npos ? window.size() : end + 1);
-        if (line.ends_with('\r')) line.remove_suffix(1);
-        const auto frame = line.find("].");
-        if (frame < 205 && line.find_first_not_of(" \t") < frame) {
-            auto method = line.substr(frame+2, 145);
-            const auto stop = method.find('(');
-            if (stop != View::npos && method.substr(0,stop).find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.") == View::npos) {
-                auto key = lower(Text(method.substr(0,stop)));
-                if (key.starts_with("mme") && key.find('.') != Text::npos) ++frames[key];
-            }
-        }
-        const auto pos = line.find("] [MME");
-        if (pos > 41 || !line.starts_with('[')) continue;
-        const auto last = line.find("] ", pos+3);
-        if (last > pos+66) continue;
-        const auto tag = line.substr(pos+3, last-pos-3);
-        const auto detail = line.substr(last+2);
-        if (tag.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_. -") != View::npos) continue;
-        ++tags[Text(tag)];
-        ++lines;
-        if (tag == "MME Extensions Armor" && detail.starts_with("detected |")) {
-            const auto stamp = line.substr(1,pos-1);
-            if (second != stamp) { second = stamp; burst = 0; }
-            peak = std::max(peak, ++burst);
-            ++detections;
-        } else if (tag == "MME Dungeon Trap") {
-            if (detail.find(" | entry accepted |") != View::npos) ++entries;
-            if (detail.find(" | cleanup |") != View::npos && lower(Text(detail)).find("confirmed release=true") != Text::npos) ++releases;
-            const auto failed = detail.find(" | failure=");
-            if (failed != View::npos) {
-                auto reason = detail.substr(failed+11,80);
-                ++failures[Text(reason.substr(0,reason.find(" |")))];
-            }
+    for (auto key : {"busiestTags","loggedStackFrames","trapFailures","performance"}) {
+        auto& group = data.at(key);
+        require(group.is_object(), invalid);
+        out[key] = Json::object();
+        for (const auto& [label, value] : group.items()) {
+            require(label.size() <= 160 && label.find_first_of("\n\r\\/@") == Text::npos, invalid);
+            if (View(key) == "performance") {
+                require(value.is_object() && value.size() == 3 && value.at("count").is_number_unsigned() &&
+                    value.at("meanMs").is_number() && value.at("peakMs").is_number(), invalid);
+            } else require(value.is_number_unsigned(), invalid);
+            out[key][label] = value;
         }
     }
-    report["status"] = lines || !frames.empty() ? "sampled" : "no_mme_lines";
-    report["mmeLines"] = lines;
-    report["busiestTags"] = top(tags,8);
-    report["loggedStackFrames"] = top(frames,8);
-    report["armorDetections"] = detections;
-    report["peakArmorDetectionsInOneSecond"] = peak;
-    report["trapEntries"] = entries;
-    report["confirmedReleases"] = releases;
-    report["trapFailures"] = top(failures,5);
-    report["phaseTimeouts"] = failures["animation phase timeout"];
-    if (!logging || !lines) report["hint"] = "Enable Papyrus logging in Skyrim and MME before reproducing.";
-    return report;
+    const auto& last = data.at("lastRegression");
+    out["lastRegression"] = nullptr;
+    if (!last.is_null()) {
+        for (auto key : {"run","passed","failed","nativePassed","nativeFailed","elapsedMs"}) {
+            require(last.at(key).is_number_unsigned(), invalid);
+            out["lastRegression"][key] = last.at(key);
+        }
+        require(last.at("failures").is_array(), invalid);
+        for (const auto& id : last.at("failures")) {
+            require(id.is_string() && id.get_ref<const Text&>().size() <= 96 &&
+                id.get_ref<const Text&>().find_first_of("\n\r\\/@") == Text::npos, invalid);
+        }
+        out["lastRegression"]["failures"] = last.at("failures");
+    }
+    if (!data.at("loggingNow").get<bool>() || data.at("mmeLines") == 0)
+        out["hint"] = "Enable Diagnostic Logging before reproducing the problem for more detail.";
+    return out;
 }
 
-
-Json formatReply(const Text& name, const Json& args, const Strings& tasks, const Strings& replies, const std::filesystem::path& log) {
+Json formatReply(const Text& name, const Json& args, const Strings& tasks, const Strings& replies) {
     require(replies.size() * 3 == tasks.size() && !replies.empty(), "No complete reply. Check the game before retrying.");
     const Text& first = replies.front();
     if (name == "mme_mcm") {
@@ -613,13 +568,10 @@ Json formatReply(const Text& name, const Json& args, const Strings& tasks, const
             code == "unknown_operation" || code == "unknown_key" || code == "save_failed" || code == "read_only" ||
             code == "roster_unavailable")) return {{"error",code}};
     }
-    if (name == "mme_event_stats") {
-        require(lower(first) == "on" || lower(first) == "off", "Unknown logging state.");
-        return events(log,lower(first) == "on");
-    }
+    if (name == "mme_event_stats") return events(first);
     if (name == "mme_bug_report") {
         if (first.starts_with("path=") && first.size() > 5) return {{"saved",true},{"path",first.substr(5)}};
-        return {{"saved",false},{"error",first == "missing" ? "No Papyrus log. Enable Skyrim logging first." : "Export unconfirmed. Check the SKSE log."}};
+        return {{"saved",false},{"error",first == "needs_diagnostics" ? "Update the MME Extensions DLL." : "Export unconfirmed. Check the SKSE folder."}};
     }
     if (name == "mme_compare_actors") return {{"actor",fields(first)},{"other",fields(replies[1])}};
     if (name == "mme_list_settings") return listSettings(args,tasks,replies);
@@ -815,11 +767,11 @@ Strings Plan(Text name, View raw) {
     }
 }
 
-Text Finish(Text name, View raw, const Strings& replies, const std::filesystem::path& log) {
+Text Finish(Text name, View raw, const Strings& replies) {
     try {
         name = lower(name);
         auto args = arguments(name,raw);
-        return dump(formatReply(name,args,plan(name,args),replies,log));
+        return dump(formatReply(name,args,plan(name,args),replies));
     } catch (const std::invalid_argument& e) {
         return dump({{"error",e.what()}});
     } catch (...) {

@@ -52,10 +52,14 @@ String Function WriteActorState(Actor target, Bool includeJson, MilkQUEST knownM
     EndIf
     String leakText = ""
     If milkEnabled
-        If !target.Is3DLoaded() || MMEMilkLeakAPI.Manager() == None
+        MMEMilkLeaks service
+        If target.Is3DLoaded()
+            service = MMEMilkLeakAPI.Manager()
+        EndIf
+        If !service
             leakText = "Leaking status unavailable; do not assume leaking from fullness."
         Else
-            Int leakSource = MMEMilkLeakAPI.GetLeakSource(target)
+            Int leakSource = service.GetLeakSource(target)
             If leakSource == 1
                 leakText = "Currently leaking milk: a tracked milk-leak effect is active."
             ElseIf leakSource == 2
@@ -335,6 +339,10 @@ Function Refresh(Actor target) Global
     EndIf
     RefreshConfig()
     RefreshCurrent(target)
+    ; Direct changes already rebuilt this actor's snapshot.
+    If StorageUtil.GetIntValue(target, "MME.Prompt.Ready", 0) == 1
+        StorageUtil.SetFloatValue(target, "MME.Prompt.LastSweep", Utility.GetCurrentRealTime())
+    EndIf
 EndFunction
 
 ; Nearby scans read the settings once. Individual changes still read them on demand.
@@ -483,7 +491,14 @@ Float Function NextExpiry() Global
 EndFunction
 
 Function ExpireRecent() Global
+    Float deadlineDue = NextExpiry()
+    If deadlineDue <= 0.0
+        Return
+    EndIf
     Float now = Utility.GetCurrentRealTime()
+    If deadlineDue > now && deadlineDue <= now + 90.0
+        Return
+    EndIf
     Float next = 0.0
     Int index = StorageUtil.FormListCount(None, "MME.Prompt.Expiring")
     While index > 0

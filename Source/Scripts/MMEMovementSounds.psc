@@ -315,10 +315,20 @@ Function Configure(Actor target, Int baseRoute, Bool npc) Global
         count = 10
     EndIf
     Int session = MMEExtensionsNative.GetMovementSlapSession()
+    Bool polling = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMovementSoundPolling", 1) == 1
+    Bool traceEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
+    Int landingChoice = -1
+    If count == 10
+        landingChoice = Landing()
+    EndIf
+    Bool cached = StorageUtil.GetIntValue(None, cache + ".Session", -1) == session
+    If cached && api >= 4 && MMEExtensionsNative.RenewMovementAudio(target, baseRoute, landingChoice, polling, traceEnabled)
+        Return
+    EndIf
     Int[] choices = StorageUtil.IntListToArray(None, cache + ".Choices")
     Float[] gains = StorageUtil.FloatListToArray(None, cache + ".Gains")
     Float[] sneakGains = StorageUtil.FloatListToArray(None, cache + ".Sneak")
-    If StorageUtil.GetIntValue(None, cache + ".Session", -1) != session || choices.Length != count || gains.Length != count || sneakGains.Length != count
+    If !cached || choices.Length != count || gains.Length != count || sneakGains.Length != count
         choices = Utility.CreateIntArray(count)
         gains = Utility.CreateFloatArray(count)
         sneakGains = Utility.CreateFloatArray(count)
@@ -339,14 +349,15 @@ Function Configure(Actor target, Int baseRoute, Bool npc) Global
         StorageUtil.SetIntValue(None, cache + ".Session", session)
     EndIf
     If count == 10
-        choices[9] = Landing()
+        choices[9] = landingChoice
     EndIf
-    Bool polling = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enableMovementSoundPolling", 1) == 1
-    Bool traceEnabled = JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePapyrusTrace", 0) == 1
     MMEExtensionsNative.ConfigureMovementAudio(target, choices, gains, sneakGains, baseRoute, polling, traceEnabled)
 EndFunction
 
 Function Invalidate() Global
+    If MMEExtensionsNative.GetMovementAudioAPIVersion() >= 4
+        MMEExtensionsNative.InvalidateMovementAudio()
+    EndIf
     StorageUtil.UnsetIntValue(None, "MME.Movement.Config.Player.Session")
     StorageUtil.UnsetIntValue(None, "MME.Movement.Config.NPC.Session")
 EndFunction

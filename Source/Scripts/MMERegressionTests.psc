@@ -5,62 +5,82 @@ String Function RunAll() Global
     If !MMEDevQuickStart.Enabled()
         Return "Dev Quick Start is required."
     EndIf
-    Int[] soreness = MMENippleSorenessTests.RunSuite()
-    Int[] mimic = MMEMimicAlertTests.Run()
-    Int[] targets = MMETrapTargetTests.Run()
-    Int[] rescue = RunVendorRescueSuite()
-    Int[] drink = RunDrinkRaceSuite()
-    Int[] sounds = RunSoundSuite()
+    Int runId = 0
+    If MMELog.HasDiagnostics()
+        runId = MMEExtensionsNative.BeginNativeRegression()
+    EndIf
+    ; Bits 0-4 identify DLL bindings. Higher bits name the suites in NativeRegressionChecks.
+    Int[] counts = new Int[3]
+    AddSuite(counts, 5, MMENippleSorenessTests.RunSuite())
+    AddSuite(counts, 6, MMEMimicAlertTests.Run())
+    AddSuite(counts, 7, MMETrapTargetTests.Run())
+    AddSuite(counts, 8, RunVendorRescueSuite())
+    AddSuite(counts, 9, RunDrinkRaceSuite())
+    AddSuite(counts, 10, RunSoundSuite())
     MMEPatronEncounterController encounter = MMEPatronEncounterAPI.Get()
     Form[] noRoles = new Form[1]
-    Int patronFailures = 0
     ; A missing or incompatible method returns None. This fixture must return True.
-    If encounter == None || !encounter.MilkRole(None, None, noRoles)
-        patronFailures = 1
-        MMELog.MasterDiagnostic("[MME Regression] patron legacy menu call failed")
-    EndIf
-    Int[] travel = MMEFastTravelProductionTests.Run()
-    Int[] core = MMECoreTests.Run()
-    Int[] milkFX = MMEMilkFXTests.Run()
-    Int[] followers = MMEActorManagerTests.Run()
-    Int[] services = MMEPatronServiceTests.Run()
-    Int[] bottles = MMEBottleTests.Run()
-    Int failed = bottles[1] + services[1] + followers[1] + milkFX[1] + core[1] + travel[1] + patronFailures + sounds[1] + drink[1] + rescue[1] + soreness[1] + mimic[1] + targets[1]
-    Int total = bottles[0] + services[0] + followers[0] + milkFX[0] + core[0] + travel[0] + 1 + sounds[0] + drink[0] + rescue[0] + soreness[0] + mimic[0] + targets[0]
-    total += 1
-    If MMEFeedingChoice.Resolve("Random", False) != 0 || MMEFeedingChoice.Resolve("Original", True) != 0 || MMEFeedingChoice.Resolve("Shadowman", True) != 1 || MMEFeedingChoice.Resolve("Shadowman", False) != -1
-        failed += 1
-        MMELog.MasterDiagnostic("[MME Regression] breastfeeding scene selection failed")
-    EndIf
-    total += 1
-    If !MMESkyLinkMCMTests.Check()
-        failed += 1
-        MMELog.MasterDiagnostic("[MME Regression] MME menu settings check failed")
-    EndIf
-    total += 1
-    If !MMEStateTests.Check()
-        failed += 1
-        MMELog.MasterDiagnostic("[MME Regression] public state check failed")
-    EndIf
-    total += 1
-    If !MMEActionTests.Check()
-        failed += 1
-        MMELog.MasterDiagnostic("[MME Regression] action and actor query checks failed")
-    EndIf
-    total += 1
+    AddCheck(counts, 17, encounter != None && encounter.MilkRole(None, None, noRoles), "patron legacy menu call")
+    AddSuite(counts, 11, MMEFastTravelProductionTests.Run())
+    AddSuite(counts, 12, MMECoreTests.Run())
+    AddSuite(counts, 13, MMEMilkFXTests.Run())
+    AddSuite(counts, 14, MMEActorManagerTests.Run())
+    AddSuite(counts, 15, MMEPatronServiceTests.Run())
+    AddSuite(counts, 16, MMEBottleTests.Run())
+    Bool feeding = MMEFeedingChoice.Resolve("Random", False) == 0 && MMEFeedingChoice.Resolve("Original", True) == 0
+    AddCheck(counts, 18, feeding && MMEFeedingChoice.Resolve("Shadowman", True) == 1 && MMEFeedingChoice.Resolve("Shadowman", False) == -1, "breastfeeding scene selection")
+    AddCheck(counts, 19, MMESkyLinkMCMTests.Check(), "MME menu settings")
+    AddCheck(counts, 20, MMEStateTests.Check(), "public state")
+    AddCheck(counts, 21, MMEActionTests.Check(), "action and actor queries")
     ; The offline parser also checks exact JSON case.
-    If MMEActorPromptState.StatusFlags(True, False) != "\"milkEnabled\": true,\"armorEnabled\": false" || MMEActorPromptState.StatusFlags(False, True) != "\"milkEnabled\": false,\"armorEnabled\": true"
-        failed += 1
-        MMELog.MasterDiagnostic("[MME Regression] actor status flags did not match the settings")
+    Bool flags = MMEActorPromptState.StatusFlags(True, False) == "\"milkEnabled\": true,\"armorEnabled\": false"
+    AddCheck(counts, 22, flags && MMEActorPromptState.StatusFlags(False, True) == "\"milkEnabled\": false,\"armorEnabled\": true", "actor status flags")
+    Bool sweep = !MMEActorPromptState.SweepDue(39.9, 10.0) && MMEActorPromptState.SweepDue(40.0, 10.0)
+    AddCheck(counts, 23, sweep && MMEActorPromptState.SweepDue(1.0, 10.0), "nearby prompt refresh timing")
+
+    ; Require all 24 DLL checks and five live bindings, even when logging is off.
+    Int total = counts[0]
+    Int failed = counts[1]
+    Int[] dll = MMENativeTests.Run(runId)
+    Bool verified = runId > 0 && dll && dll.Length == 3 && dll[0] == 29 && dll[1] >= 0 && dll[1] <= dll[0]
+    If verified
+        verified = dll[2] >= 0 && dll[2] < 32 && MMEExtensionsNative.FinishNativeRegression(runId, total + dll[0], failed + dll[1], counts[2] + dll[2])
     EndIf
-    total += 1
-    If MMEActorPromptState.SweepDue(39.9, 10.0) || !MMEActorPromptState.SweepDue(40.0, 10.0) || !MMEActorPromptState.SweepDue(1.0, 10.0)
+    If !verified
+        total += 1
         failed += 1
-        MMELog.MasterDiagnostic("[MME Regression] nearby prompt refresh timing failed")
+        MMELog.Alarm("[MME Regression] Native checks incomplete. Check DLL and script versions.")
+    Else
+        total += dll[0]
+        failed += dll[1]
     EndIf
     String result = "Regression tests: " + (total - failed) + " passed, " + failed + " failed."
     MMELog.MasterDiagnostic("[MME Regression] " + result)
     Return result
+EndFunction
+
+Function AddSuite(Int[] counts, Int index, Int[] suite) Global
+    If !suite || suite.Length != 2 || suite[0] <= 0 || suite[0] > 10000 || suite[1] < 0 || suite[1] > suite[0]
+        MMELog.Alarm("[MME Regression] Missing or invalid suite " + index)
+        counts[0] = counts[0] + 1
+        counts[1] = counts[1] + 1
+    Else
+        counts[0] = counts[0] + suite[0]
+        counts[1] = counts[1] + suite[1]
+        If suite[1] == 0
+            Return
+        EndIf
+    EndIf
+    counts[2] = counts[2] + Math.LeftShift(1, index)
+EndFunction
+
+Function AddCheck(Int[] counts, Int index, Bool passed, String label) Global
+    counts[0] = counts[0] + 1
+    If !passed
+        counts[1] = counts[1] + 1
+        counts[2] = counts[2] + Math.LeftShift(1, index)
+        MMELog.MasterDiagnostic("[MME Regression] Failed " + label)
+    EndIf
 EndFunction
 
 Int[] Function RunDrinkRaceSuite() Global

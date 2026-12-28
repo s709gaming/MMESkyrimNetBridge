@@ -208,10 +208,116 @@ static void TestBlastReleases()
     assert(!shots.Claim(105,1,16));
 }
 
+static void TestJetContacts()
+{
+    MME::Spray::JetContacts contacts;
+    contacts.Record(1,42,1.f); // The first shot hits a wall.
+    contacts.Record(2,75,1.1f);
+    assert(contacts.Take(75,1.2f) == 2);
+    assert(contacts.Take(75,1.2f) == 0);
+    // A later, shorter shot can land first, even on the same actor.
+    contacts.Record(4,75,1.3f);
+    contacts.Record(3,75,1.4f);
+    assert(contacts.Take(75,1.5f) == 4);
+    assert(contacts.Take(75,1.5f) == 3);
+    contacts.Record(-5,75,1.6f);
+    assert(contacts.Take(75,1.6f) == -5);
+    assert(contacts.Take(75,1.6f) == 0);
+    contacts.Record(7,0,1.7f);
+    contacts.Record(8,0,1.8f);
+    assert(contacts.Take(75,1.9f) == 8);
+    assert(contacts.Take(75,2.0f) == 0);
+    contacts.Record(9,75,2.0f);
+    assert(!contacts.Take(75,3.1f));
+
+    // A short-lived missile with no surviving collidee. The Papyrus callback
+    // can be delayed well beyond the anonymous quarter-second fallback.
+    contacts.Record(10,0,4.f);
+    contacts.Confirm(75,4.032f);
+    assert(!contacts.Take(42,4.05f));
+    assert(contacts.Take(75,6.026f) == 10);
+    assert(!contacts.Take(75,6.026f));
+
+    // Effect first. An old miss and an unrelated wall are not the receipt.
+    contacts.Record(11,0,7.f);
+    contacts.Confirm(75,7.18f);
+    assert(!contacts.Take(75,7.19f));
+    contacts.Record(12,42,7.20f);
+    contacts.Record(-13,0,7.21f);
+    assert(contacts.Take(75,7.65f) == -13);
+    assert(contacts.Take(42,7.65f) == 12);
+    assert(!contacts.Take(75,7.65f));
+
+    // When two disappearances surround the event, pick the closer one.
+    contacts.Record(14,0,8.f);
+    contacts.Confirm(75,8.09f);
+    contacts.Record(15,0,8.10f);
+    assert(contacts.Take(75,8.6f) == 15);
+    assert(!contacts.Take(75,8.6f));
+
+    // A real collision with the named actor wins over a closer disappearance.
+    contacts.Record(16,75,9.f);
+    contacts.Record(17,0,9.05f);
+    contacts.Confirm(75,9.06f);
+    assert(contacts.Take(75,10.3f) == 16);
+    assert(!contacts.Take(75,10.3f));
+
+    // Both hands hit the same actor, with a poll on either side of the events.
+    contacts.Record(18,0,11.f);
+    contacts.Confirm(75,11.01f);
+    contacts.Confirm(75,11.05f);
+    contacts.Record(19,0,11.06f);
+    assert(contacts.Take(75,11.8f) == 18);
+    assert(contacts.Take(75,11.8f) == 19);
+    assert(!contacts.Take(75,11.8f));
+
+    contacts.Confirm(75,12.f);
+    contacts.Record(20,0,12.01f);
+    contacts.Record(21,0,12.05f);
+    contacts.Confirm(42,12.06f);
+    assert(contacts.Take(42,12.12f) == 21);
+    assert(contacts.Take(75,12.12f) == 20);
+    assert(!contacts.Take(42,12.12f));
+
+    // Stale or invalid confirmations cannot lengthen a later miss.
+    contacts.Confirm(75,13.f);
+    contacts.Confirm(0,13.49f);
+    contacts.Record(22,0,13.5f);
+    assert(!contacts.Take(75,13.76f));
+    contacts.Confirm(75,14.f);
+    contacts.Record(23,0,14.f);
+    assert(!contacts.Take(75,16.51f));
+    contacts.Confirm(75,17.f);
+    contacts = {};
+    contacts.Record(24,0,17.03f);
+    assert(!contacts.Take(75,17.5f));
+
+    // If polling never finds a matching receipt, retrying must not turn
+    // a stale miss into a hit once the pairing window expires.
+    contacts.Record(25,0,18.f);
+    contacts.Confirm(75,18.20f);
+    assert(!contacts.Take(75,18.21f));
+    assert(!contacts.Take(75,18.34f));
+    contacts.Record(26,42,19.f);
+    contacts.Confirm(75,19.01f);
+    assert(!contacts.Take(75,19.03f));
+    assert(contacts.Take(42,19.03f) == 26);
+
+    // Both queues stay bounded even if a listener stops draining them.
+    for (int n = 1; n <= 256; ++n) {
+        contacts.Record(n,75,20.f);
+        contacts.Confirm(75,20.f);
+    }
+    assert(contacts.recent.size() == 128 && contacts.effects.size() == 16);
+    assert(!contacts.Take(75,23.f));
+    assert(contacts.recent.empty() && contacts.effects.empty());
+}
+
 int main()
 {
     using namespace MME::Spray;
     TestFlow();
+    TestJetContacts();
     using MME::Spray::BlastPose;
     assert(BlastPose(0.f,0.f).scale == 0.f);
     assert(BlastPose(0.f,50.f).tip == 50.f);

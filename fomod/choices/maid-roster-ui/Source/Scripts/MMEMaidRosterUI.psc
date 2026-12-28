@@ -442,7 +442,10 @@ Function RefreshRoster()
     EndIf
     MMEActorManager manager = MMEActorManagerAPI.Get()
     String orderStamp = ""
+    Int orderRevision
+    Actor[] bySlot
     If manager && manager.Ready && manager.Controls
+        orderRevision = manager.Revision
         orderStamp = manager.Stamp()
     EndIf
     Int nextRevision = SnapshotRevision + 1
@@ -594,9 +597,15 @@ Function RefreshRoster()
                     Bool nearby = False
                     Int follower = 0
                     If takesOrders
-                        ; Read her slot once. Clicks still check the live roster and owner.
-                        follower = manager.FollowerSlot(candidate)
-                        If follower >= 0
+                        ; Build one index after the collection button is ready.
+                        If !bySlot
+                            bySlot = manager.FollowerSlots(orderRevision)
+                        EndIf
+                        If bySlot.Length && manager.CanReadRoster(orderRevision)
+                            follower = bySlot.Find(candidate)
+                            If follower < 0
+                                follower = 0
+                            EndIf
                             String owner = MMEFollowerCompatibility.Owner(candidate, MMEExtensionsNative.FollowerFacts(candidate, False))
                             If follower > 0 && manager.WorkToken(follower)
                                 order = "work"
@@ -622,7 +631,7 @@ Function RefreshRoster()
                     EndIf
                     String details = outside + "\"market\":" + market + ",\"kind\":" + MMEMilkCraze.MilkKind(economy, candidate) + ",\"blocked\":\"" + blocked + "\","
                     If candidate == playerRef
-                        details += "\"playerPatrons\":" + ((JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatrons", 0) == 1) as Int) + ","
+                        details += "\"playerPatrons\":" + ((JsonUtil.GetIntValue(Settings, "playerPatrons", 1) == 1) as Int) + ","
                     EndIf
                     rows += "{" + details + "\"token\":\"" + (nextRevision as String) + ":" + (rowCount as String) + "\",\"player\":" + playerJson + ",\"available\":" + availableJson + ",\"canOfferMilk\":" + (canOfferMilk as Int) + ",\"milkingMode\":" + (milkingMode as String) + ",\"modeReason\":\"" + Escape(modeReason) + "\",\"selfReason\":\"" + Escape(selfReason) + "\",\"name\":\"" + Escape(actorName) + "\",\"milk\":" + (currentMilk as String) + capacityJson + percentJson + lactacidJson + lactacidMaximumJson + arousalJson + ",\"nearby\":" + (nearby as Int) + ",\"order\":\"" + order + "\",\"status\":\"" + actorStatus + "\"}"
                     rowCount += 1

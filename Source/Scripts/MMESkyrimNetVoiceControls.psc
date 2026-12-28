@@ -63,7 +63,7 @@ Bool Function FullnessPoseEnabled(Actor candidate, Int crossing) Global
     EndIf
     String setting = "enableNPCHalfFullSelfMilkAnimation"
     If candidate == Game.GetPlayer()
-        If MMEExtensionsNative.MilkCastingReady(candidate)
+        If MMEExtensionsNative.PlayerAttackReady(candidate)
             Return False
         EndIf
         setting = "enablePlayerHalfFullSelfMilkAnimation"

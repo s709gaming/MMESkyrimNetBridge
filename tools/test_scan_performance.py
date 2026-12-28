@@ -23,12 +23,23 @@ class Performance(unittest.TestCase):
             self.assertIn(check, reject)
         self.assertEqual(scan.count('result.push_back(player)'), 1)
 
-    def test_drawn_milk_magic_prevents_only_the_player_fullness_pose(self):
+    def test_attack_guard_covers_empty_hands_and_transitions(self):
+        cpp = (ROOT/'src/MilkSpray.cpp').read_text(encoding='utf8')
+        guard = cpp.split('bool PlayerAttackReady(', 1)[1].split('}', 1)[0]
+        self.assertIn('actor && actor->IsPlayerRef()', guard)
+        self.assertIn('GetWeaponState() != RE::WEAPON_STATE::kSheathed', guard)
+        self.assertNotIn('GetEquipped', guard)
+        self.assertNotIn('PlayerMilkHands', guard)
+        self.assertIn('PlayerAttackReady(tag, actor) && PlayerMilkHands(actor)', cpp)
+        self.assertIn('PlayerAttackReady', source('ExtensionsNative'))
+        self.assertIn('"PlayerAttackReady"', (ROOT/'src/Plugin.cpp').read_text(encoding='utf8'))
+
+    def test_attack_stance_prevents_only_the_player_fullness_pose(self):
         code = translate('FullnessPoseEnabled', 'candidate,crossing', source('SkyrimNetVoiceControls'))
         for player, ready, crossing in product((False, True), (False, True), (1, 2)):
             actor = object()
             env = dict(Game=NS(GetPlayer=lambda: actor if player else None), JsonUtil=NS(GetIntValue=lambda *args: 1),
-                       MMEExtensionsNative=NS(MilkCastingReady=lambda who: ready))
+                       MMEExtensionsNative=NS(PlayerAttackReady=lambda who: ready))
             exec(code, env)
             self.assertEqual(env['FullnessPoseEnabled'](actor,crossing), not (player and ready))
 
@@ -37,13 +48,13 @@ class Performance(unittest.TestCase):
                                 ('ArmorReaction.PLAYER', True), ('Tentacle Effects', False), ('Preview', False)]:
             for drawn in (True, False):
                 events = []
-                env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda actor: drawn), StringUtil=NS(Find=str.find),
+                env = dict(MMEExtensionsNative=NS(PlayerAttackReady=lambda actor: drawn), StringUtil=NS(Find=str.find),
                            MMEAnimationSafety=NS(TryAcquire=lambda *_: True, GetResetBlockReason=lambda *_: '',
                                                 Release=lambda *_: events.append('release')),
                            Report=lambda *_: None, Quest=NS(GetQuest=lambda _: None), GetActorName=str,
                            UnlockMovement=lambda *_: events.append('unlock'),
                            Debug=NS(SendAnimationEvent=lambda actor, event: events.append(event)))
-                for name, args in [('YieldToCasting','target,owner'), ('AcquirePose','target,owner,requestLabel,diagnostic'),
+                for name, args in [('Incidental','owner'), ('YieldToAttack','target,owner'), ('AcquirePose','target,owner,requestLabel,diagnostic'),
                                    ('Reset','target,owner,requestLabel,diagnostic')]:
                     exec(translate(name, args, source('ReactionAnimation')), env)
                 skip = optional and drawn
@@ -53,13 +64,156 @@ class Performance(unittest.TestCase):
                 env['Reset']('player', owner, '', False)
                 self.assertEqual(events, ([] if skip else ['IdleForceDefaultState']) + ['unlock', 'release'])
 
+    def test_drawing_releases_only_incidental_movement(self):
+        for owner in ('', 'ArousalAnimation.female.2', 'FullnessAnimation.PLAYER.1', 'ArmorReaction.PLAYER',
+                      'Preview', 'Trap', 'Tentacle Effects', 'Exhaustion'):
+            events = []
+            env = dict(StringUtil=NS(Find=str.find),
+                       StorageUtil=NS(HasIntValue=lambda *_: True),
+                       MMEAnimationSafety=NS(GetOwner=lambda p: owner, Release=lambda p, o: events.append(o)),
+                       UnlockMovement=lambda p, o, label: events.append('unlock'))
+            exec(translate('Incidental','owner',source('ReactionAnimation')),env)
+            exec(translate('ReleaseForDraw','playerActor',source('ReactionAnimation')),env)
+            env['ReleaseForDraw']('player')
+            self.assertEqual(events, ['unlock',owner] if '.' in owner else [])
+
+    def test_draw_between_acquisition_and_movement_lock(self):
+        for owns, drawn, expected in [([False], False, []), ([True, False], False, [True, False]),
+                                       ([True, True], True, [True, False]), ([True, True], False, [True])]:
+            locks = []
+            actor = NS(SetDontMove=locks.append)
+            env = dict(Game=NS(GetPlayer=lambda: actor), StringUtil=NS(Find=str.find),
+                       MMEAnimationSafety=NS(Owns=lambda *_: owns.pop(0), Release=lambda *_: None),
+                       MMEExtensionsNative=NS(GetMovementSlapSession=lambda: 1, PlayerAttackReady=lambda _: drawn),
+                       StorageUtil=NS(SetIntValue=lambda *_: None, SetStringValue=lambda *_: None, FormListAdd=lambda *_: None),
+                       GetMovementActorListKey=str, GetPlayerMovementOwnerKey=str, GetActorName=str, Report=lambda *_: None,
+                       UnlockMovement=lambda target, owner, label: target.SetDontMove(False))
+            for name, args in [('Incidental','owner'), ('LockMovement','target,owner,requestLabel')]:
+                exec(translate(name, args, source('ReactionAnimation')), env)
+            env['LockMovement'](actor,'ArmorReaction.Player','armor')
+            self.assertEqual(locks, expected)
+
+    def test_draw_inside_movement_setup_and_interrupted_save_cleanup(self):
+        for timing in ('before_lock','after_lock','reload','legacy','missing_session'):
+            locks = []
+            owner = 'FullnessAnimation.PLAYER.11'
+            class Player:
+                pose = owner
+                def SetDontMove(self, locked):
+                    if locked and timing == 'before_lock':
+                        env['ReleaseForDraw'](self)
+                    locks.append(locked)
+                    if locked and timing == 'after_lock':
+                        env['ReleaseForDraw'](self)
+            actor, storage, session = Player(), Store(), 10
+            storage.HasIntValue = storage.HasFloatValue
+            storage.UnsetIntValue = storage.UnsetFloatValue
+            env = dict(Game=NS(GetPlayer=lambda: actor), StringUtil=NS(Find=str.find), StorageUtil=storage,
+                       MMEAnimationSafety=NS(GetOwner=lambda a:a.pose, Owns=lambda a,o:a.pose==o,
+                                           Release=lambda a,o:setattr(a,'pose','') if a.pose==o else None,
+                                           GetResetBlockReason=lambda *_:'external scene'),
+                       MMEExtensionsNative=NS(GetMovementSlapSession=lambda:session, PlayerAttackReady=lambda _:False),
+                       Quest=NS(GetQuest=lambda _:None), GetActorName=str, Report=lambda *_:None)
+            for name, args in [('Incidental','owner'), ('GetPlayerMovementOwnerKey',''), ('GetMovementActorListKey',''),
+                               ('UnlockMovement','target,owner,requestLabel'), ('LockMovement','target,owner,requestLabel'),
+                               ('ReleaseForDraw','playerActor'), ('Reset','target,owner,requestLabel,diagnostic'),
+                               ('RestorePlayerMovementIfNeeded','target,reason')]:
+                exec(translate(name, args, source('ReactionAnimation')),env)
+            env['LockMovement'](actor,owner,'pose')
+            if timing in ('reload','legacy','missing_session'):
+                env['RestorePlayerMovementIfNeeded'](actor,'same session')
+                self.assertEqual(locks, [True])
+                if timing == 'legacy':
+                    storage.FormListClear(None,env['GetMovementActorListKey']())
+                if timing in ('legacy','missing_session'):
+                    storage.UnsetIntValue(actor,'MMEExtensions.Reaction.MovementSession')
+                session += 1
+                env['RestorePlayerMovementIfNeeded'](actor,'after load')
+            self.assertEqual(locks, [True,False],timing)
+            self.assertEqual(storage.FormListCount(None,env['GetMovementActorListKey']()),0)
+            self.assertEqual(storage.values,{})
+            self.assertEqual(actor.pose,'')
+
+    def test_meter_refreshes_once_and_rejects_late_reads(self):
+        meter = (ROOT/'tools/player-milk-bar/MMEPlayerMilkBar.psc').read_text()
+        events = meter.replace('EndEvent','EndFunction').replace('Event ','Function ')
+        calls = []
+        updates = []
+        reads = []
+        native = NS(MilkBarRevision=lambda: 7, ResetMilkBar=calls.append,
+                    SyncMilkBar=lambda *args: calls.append(args) or True)
+        state = NS(CanRead=lambda who: True, Amount=lambda who: reads.append(who) or 0.,
+                   Capacity=lambda who: 4.)
+        env = dict(enabled=True, blocked=False, generation=1, digits=True, size=100, horizontal=0,
+                   offset=0, WidgetRoot='bar', Ready=True, ExtensionsController=True,
+                   Game=NS(GetPlayer=lambda:'player'), Utility=NS(IsInMenuMode=lambda: False),
+                   UI=NS(IsMenuOpen=lambda name:name=='HUD Menu',GetBool=lambda *_:True,GetFloat=lambda *_:0),
+                   MMEState=state, MMEAlertsController=NS(IsExtensionsEnabled=lambda: True),
+                   MMEExtensionsNative=native, MMELog=NS(IsDiagnosticEnabled=lambda:False,
+                                                       MasterDiagnostic=lambda *_:self.fail('meter logged while off')),
+                   RegisterForSingleUpdate=updates.append, Retry=lambda *args: updates.append(args))
+        import re
+        # The translator doesn't implement the VM's implicit string conversion.
+        events = re.sub(r'MMELog.MasterDiagnostic\(.*', 'MMELog.MasterDiagnostic()', events)
+        exec(translate('OnUpdate','',events),env)
+        env['OnUpdate']()
+        self.assertEqual(calls, [(7,'bar',0.,4.,[0,100,0,1,0,0,0,0])])
+        self.assertFalse(updates)
+        native.SyncMilkBar = lambda *_: False
+        env['OnUpdate']()
+        self.assertEqual(updates, [(1,False)])
+        env['enabled'] = False
+        env['OnUpdate']()
+        env.update(enabled=True,blocked=True)
+        env['OnUpdate']()
+        self.assertEqual(reads, ['player','player'])
+
+    def test_meter_ignores_repeated_gameplay_mode_events(self):
+        meter = (ROOT/'tools/player-milk-bar/MMEPlayerMilkBar.psc').read_text()
+        events = meter.replace('EndEvent','EndFunction').replace('Event ','Function ')
+        body = translate('HudModeChanged','eventName,mode,numArg,sender',events)
+        body = body.replace('sender):', 'sender):\n    global blocked')
+        calls = []
+        env = dict(enabled=True,blocked=False,RefreshSoon=lambda: calls.append('resume'),
+                   SuspendBar=lambda: calls.append('suspend'))
+        exec(body,env)
+        for mode in ['Default','Default','StealthMode','DialogueMode','DialogueMode','Default','Default']:
+            env['HudModeChanged']('SKIWF_hudModeChanged',mode,0,None)
+        self.assertEqual(calls,['suspend','resume'])
+
+    def test_meter_refreshes_on_player_cell_entry_and_lifecycle(self):
+        meter = (ROOT/'tools/player-milk-bar/MMEPlayerMilkBar.psc').read_text()
+        for event in ('MMEExt_BottleCellEntered','MMEExtensions_Lifecycle','MME_PlayerBarRefresh'):
+            self.assertIn(f'RegisterForModEvent("{event}", "RefreshPlayer")',meter)
+            self.assertIn(f'UnregisterForModEvent("{event}")',meter)
+        self.assertIn('retries -= 1',meter)
+        self.assertNotIn('RegisterForUpdate(',meter)
+
+    def test_hud_receives_global_cycle_and_only_the_players_milking(self):
+        meter = (ROOT/'tools/player-milk-bar/MMEPlayerMilkBar.psc').read_text()
+        quest = (ROOT/'Source/MMECompatibilityOverrides/MilkQUEST.psc').read_text()
+        self.assertIn('SendModEvent( "MME_MilkCycleComplete" )',quest)
+        events = meter.replace('EndEvent','EndFunction').replace('Event ','Function ')
+        updates = []
+        env = dict(enabled=True, Game=NS(GetPlayer=lambda:'player'),RegisterForSingleUpdate=updates.append,
+                   MMELog=NS(MasterDiagnostic=lambda *_:None))
+        exec(translate('MilkCycle','eventName,strArg,numArg,sender',events),env)
+        exec(translate('Milked','who,bottles,count,other',events),env)
+        env['MilkCycle']('MME_MilkCycleComplete','',0,'quest')
+        env['Milked']('npc',1,1,0)
+        self.assertEqual(updates, [0.05])
+        env['Milked']('player',1,1,0)
+        env['enabled']=False
+        env['MilkCycle']('MME_MilkCycleComplete','',0,'quest')
+        self.assertEqual(updates, [0.05,0.05])
+
     def test_drink_cannot_start_if_drawn_during_ownership_checks(self):
         code = translate('StartIdle', 'target,animationIdle,owner,holdMovement,label,idleLabel,diagnostic',
                          source('MinorAnimations'))
         for ready, expected in [([True], []), ([False, True], ['acquire','release']), ([False, False], ['acquire','play'])]:
             events = []
             actor = NS(PlayIdle=lambda _: events.append('play') or True)
-            env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda _: ready.pop(0)),
+            env = dict(MMEExtensionsNative=NS(PlayerAttackReady=lambda _: ready.pop(0)),
                        MMEAnimationSafety=NS(GetStartBlockReason=lambda *_: '', Release=lambda *_: events.append('release'),
                                             TryAcquire=lambda *_: events.append('acquire') or True),
                        Quest=NS(GetQuest=lambda _: None), Report=lambda *_: None, GetActorName=lambda _: 'player')
@@ -72,7 +226,7 @@ class Performance(unittest.TestCase):
         for ready, expected in [([True], []), ([False, True], ['stop']), ([False, False], ['stop','fallback'])]:
             events = []
             actor = NS(PlayIdle=lambda _: events.append('stop'))
-            env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda _: ready.pop(0)),
+            env = dict(MMEExtensionsNative=NS(PlayerAttackReady=lambda _: ready.pop(0)),
                        MMEAnimationSafety=NS(GetResetBlockReason=lambda *_: '', Release=lambda *_: events.append('release')),
                        Game=NS(GetFormFromFile=lambda *_: 1), Quest=NS(GetQuest=lambda _: None), Report=lambda *_: None,
                        ReleaseMovement=lambda *_: events.append('unlock'),
@@ -83,7 +237,7 @@ class Performance(unittest.TestCase):
 
     def test_arousal_keeps_sound_and_notification_without_a_pose_retry(self):
         events = []
-        env = dict(MMEExtensionsNative=NS(MilkCastingReady=lambda _: True),
+        env = dict(MMEExtensionsNative=NS(PlayerAttackReady=lambda _: True),
                    MMESkyrimNetVoiceControls=NS(DialogueBusy=lambda: False),
                    StorageUtil=NS(GetIntValue=lambda *_: 0), JsonUtil=NS(GetIntValue=lambda *_: 1),
                    GetSettingsFile=lambda: '', MMELog=NS(MasterDiagnostic=lambda *_: None),
@@ -167,10 +321,25 @@ EndFunction'''
                 env['Observe'](actors)
                 self.assertEqual(calls, [1]+[a for a in actors if a!=1])
 
+    def test_draw_listeners_are_renewed_on_existing_saves(self):
+        tracker = source('DrinkTracker')
+        for event in ('OnPlayerLoadGame', 'OnInit'):
+            self.assertIn('RegisterNativeDrink()', tracker.split('Event '+event+'(')[1].split('EndEvent')[0])
+        register = tracker.split('Function RegisterNativeDrink()')[1].split('EndFunction')[0]
+        for code in ('RegisterForActorAction(7)', 'RegisterForActorAction(8)', 'RegisterForControl("Ready Weapon")'):
+            self.assertIn(code, register)
+        self.assertIn('&& who == Game.GetPlayer()', tracker.split('Event OnActorAction')[1].split('EndEvent')[0])
+        action = tracker.split('Event OnControlDown')[1].split('EndEvent')[0]
+        self.assertIn('!Utility.IsInMenuMode()', action)
+        for guard in ('!MMEReactionAnimation.Incidental(hold)', '!MMEAnimationSafety.Owns(playerRef, hold)',
+                      'Game.IsFightingControlsEnabled()', '!MMEExtensionsNative.PlayerAttackReady(playerRef)'):
+            self.assertLess(action.index(guard), action.index('playerRef.DrawWeapon()'))
+        self.assertNotIn('RegisterForActorAction', source('AlertsPlayerEffect'))
+
     def test_prompt_fields_match_public_json_path(self):
         script = source('ActorPromptState').replace(' as Int','').replace('unavailable;', 'unavailable,')
         writer = translate('PublishActorState','target,includeJson',script)
-        writer += '\n'+translate('WriteActorState','target,includeJson,knownMilk,knownMaid',script)
+        writer += '\n'+translate('WriteActorState','target,includeJson,knownMilk,knownMaid',script.replace('MMEMilkLeaks service','service = None'))
         writer = writer.replace('"soreness_" + sorenessLevel', '"soreness_" + str(sorenessLevel)')
         public = translate('GetActorState','target',script)
         flags = translate('StatusFlags','milkEnabled,armorEnabled',script)
@@ -194,7 +363,7 @@ EndFunction'''
                        Quest=NS(GetQuest=lambda _:True), MMEArmorScript=NS(IsValidMilkMaid=lambda *_:maid),
                        MMEFollowerArmorRescue=NS(IsKnownAlly=lambda _:ally),
                        MMEForcedMilkDrink=NS(IsEligibleActor=lambda _:True),
-                       MMEMilkLeakAPI=NS(Manager=lambda:True,GetLeakSource=lambda _:1),
+                       MMEMilkLeakAPI=NS(Manager=lambda:NS(GetLeakSource=lambda _:1)),
                        MMENippleSoreness=NS(Enabled=lambda:sore,Level=lambda _:2,ApplyVisual=lambda *a:actions.append(a)),
                        MMENarrationText=NS(GetRaw=lambda *_:'text'),MMEThoughts=NS(RenderActorToken=lambda *_:'text'),
                        TraceSnapshot=lambda a,unused,m:actions.append(('trace',a,m)))
@@ -250,11 +419,108 @@ EndFunction'''
         self.assertLess(scan.index('If readableCount == 0'), scan.index('thresholds = GetNormalizedThresholds()'))
         self.assertLess(scan.index('thresholds = GetNormalizedThresholds()'), scan.index('readableCount += 1'))
 
+    def test_scan_skips_are_zero_even_if_the_pause_check_yields(self):
+        for folder, capacity, arousal in product((ROOT, ROOT/'fomod/choices/ostim-only'), (True, False), (True, False)):
+            script = source('AlertsController', folder)
+            sample = script.split('Function ScanNearbyMilkMaids(', 1)[1].split('Float afterArmor', 1)[1]
+            sample = 'Function TimeParts()\nFloat afterArmor' + sample.split('; Prompt maintenance', 1)[0] + 'EndFunction'
+            code = translate('TimeParts', 'processReactions,processArousalEffects', sample)
+            for value in ('(afterArmor - scanTime)', '(afterCapacity - afterArmor)', 'arousalSeconds'):
+                code = code.replace(' + ' + value, ' + str(' + value + ')')
+            clock, messages = NS(now=3.0), []
+            def spend(seconds):
+                clock.now += seconds
+                return seconds
+            env = dict(measure=True, nearbyActors=[], scanTime=2, activeStart=2, scanSession=5,
+                       CheckCapacityCrossings=lambda actors:spend(0.25),
+                       MMEArousalEffects=NS(ProcessScan=lambda *args:spend(0.5)),
+                       Utility=NS(GetCurrentRealTime=lambda:clock.now),
+                       MMELog=NS(Elapsed=lambda *args:spend(3.25), MasterDiagnostic=messages.append))
+            exec(code, env)
+            env['TimeParts'](capacity, arousal)
+            self.assertEqual(messages, [f'[MME Nearby] seconds | armor=1.0 | capacity={0.25 if capacity else 0.0} | arousal={0.5 if arousal else 0.0}'])
+
+    def test_balance_timing_ignores_pause_load_and_disabled_tracing(self):
+        code = translate('RunNearbyScan', '', source('AlertsController')).replace(
+            'def RunNearbyScan():', 'def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate, NextBalanceUpdate, NextBodyEffectsUpdate')
+        # Papyrus implicitly converts numbers to strings during concatenation.
+        for value in ('changed.__len__()', 'bodyChanged', 'reactions', 'batchElapsed'):
+            code = code.replace(' + ' + value, ' + str(' + value + ')')
+        for test in ('normal', 'pause', 'reload', 'off'):
+            with self.subTest(test=test):
+                samples, completed, timers = [], [], []
+                clock = NS(wall=10, active=5, session=4)
+                def drain(radius):
+                    clock.wall += 10 if test == 'pause' else .25
+                    clock.active += .25
+                    clock.session += test == 'reload'
+                    return []
+                native = NS(BeginNearbyScan=lambda:123, EndNearbyScan=completed.append,
+                            GetMovementSlapSession=lambda:clock.session, TakeMilkChanges=drain, TakeBodyChange=lambda:False)
+                env = dict(Utility=NS(GetCurrentRealTime=lambda:clock.wall), MMEExtensionsNative=native,
+                           ActiveTime=lambda:timers.append(True) or clock.active, NextBalanceUpdate=9,
+                           NextCapacityUpdate=20, NextArousalEffectUpdate=20, NextTentacleDiscovery=20,
+                           CapacityRequested=False, NearbyRange=2000)
+                exec(translate('CheckedTime','duration,played',source('Log')),env)
+                exec(translate('Elapsed','started,active,session',source('Log')),env)
+                env['MMELog'] = NS(IsDiagnosticEnabled=lambda:test!='off', ActiveTime=env['ActiveTime'],
+                                   Elapsed=env['Elapsed'], MasterDiagnostic=samples.append)
+                exec(code,env)
+                env['RunNearbyScan']()
+                self.assertEqual(completed,[123])
+                self.assertEqual(len(samples),1 if test == 'normal' else 0)
+                if samples: self.assertIn('elapsed seconds=0.25',samples[0])
+                if test == 'off': self.assertEqual(timers,[])
+
+    def test_balance_batch_never_enters_full_scan_or_steals_its_deadline(self):
+        for enabled,due,occupied in product((True,False),repeat=3):
+            with self.subTest(enabled=enabled,due=due,occupied=occupied):
+                code = translate('RunNearbyScan','',source('AlertsController'))
+                code = code.replace('def RunNearbyScan():','def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate, NextBalanceUpdate, NextBodyEffectsUpdate')
+                calls = []
+                people = ['first','second']
+                native = NS(BeginNearbyScan=lambda:0 if occupied else 123,
+                            TakeMilkChanges=lambda radius:calls.append(('take',radius)) or people,
+                            TakeBodyChange=lambda:calls.append('debt') or True,EndNearbyScan=calls.append)
+                body = NS(Reconcile=calls.append,GetUpdateInterval=lambda:15)
+                env = dict(Utility=NS(GetCurrentRealTime=lambda:100), NextBalanceUpdate=99, NextBodyEffectsUpdate=112,
+                           NextCapacityUpdate=(100 if due else 110) if enabled else 0, NextArousalEffectUpdate=120,
+                           MMEExtensionsNative=native, MMEBodyEffects=body, NearbyRange=2000,
+                           MMELog=NS(IsDiagnosticEnabled=lambda:False), CheckCapacityCrossings=calls.append,
+                           NextTentacleDiscovery=120, CapacityRequested=False, SettingsFile='test',
+                           ScanNearbyMilkMaids=lambda *args:calls.append(('room',args)),
+                           JsonUtil=NS(GetFloatValue=lambda file,key,default:default))
+                exec(code,env)
+                env['RunNearbyScan']()
+                self.assertEqual(env['NextBalanceUpdate'],99 if occupied else 0)
+                if occupied:
+                    self.assertEqual(calls,[])
+                    continue
+                expected=[('take',2000),'debt','milk changed']
+                if enabled:
+                    expected.append(('room',(False,True,False,False)) if due else people)
+                self.assertEqual(calls,expected+[123])
+                self.assertEqual(env['NextCapacityUpdate'],(115 if due else 110) if enabled else 0)
+                self.assertEqual(env['NextBodyEffectsUpdate'],115)
+
+    def test_expiry_ignores_quiet_ticks_but_handles_clock_rollback(self):
+        reads = []
+        writes = []
+        env = dict(StorageUtil=NS(FormListCount=lambda *a:reads.append(a) or 0,
+                                  SetFloatValue=lambda *args:writes.append(args)),
+                   Utility=NS(GetCurrentRealTime=lambda:100.0))
+        exec(translate('ExpireRecent','',source('ActorPromptState')),env)
+        for deadline in (0, 110, 190, 191, 95, 100):
+            env['NextExpiry'] = lambda:deadline
+            env['ExpireRecent']()
+        self.assertEqual(len(reads),3)
+        self.assertEqual(len(writes),3)
+
     def test_disabled_arousal_timer_does_not_scan_or_consume_capacity_work(self):
         code = translate('RunNearbyScan','',source('AlertsController'))
-        code = code.replace('def RunNearbyScan():','def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate')
+        code = code.replace('def RunNearbyScan():','def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate, NextBalanceUpdate')
         scans, releases, traces = [], [], []
-        env = dict(NextCapacityUpdate=115, NextArousalEffectUpdate=100, NextTentacleDiscovery=110,
+        env = dict(NextCapacityUpdate=115, NextArousalEffectUpdate=100, NextTentacleDiscovery=110, NextBalanceUpdate=0,
                    CapacityRequested=False, ScanNearbyMilkMaids=lambda *args:scans.append(args),
                    MMEExtensionsNative=NS(BeginNearbyScan=lambda:9,EndNearbyScan=releases.append),
                    MMELog=NS(IsDiagnosticEnabled=lambda:traces.append(True)), Utility=NS(GetCurrentRealTime=lambda:100),
@@ -272,7 +538,7 @@ EndFunction'''
     def test_room_owner_reserves_due_checks_and_keeps_one_late_event(self):
         for folder in (ROOT, ROOT/'fomod/choices/ostim-only'):
             code = translate('RunNearbyScan','',source('AlertsController',folder))
-            code = code.replace('def RunNearbyScan():','def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate')
+            code = code.replace('def RunNearbyScan():','def RunNearbyScan():\n    global CapacityRequested, NextCapacityUpdate, NextArousalEffectUpdate, NextBalanceUpdate')
             scans, releases = [], []
             def scan(*args):
                 scans.append(args)
@@ -281,7 +547,7 @@ EndFunction'''
                     self.assertEqual(env['NextCapacityUpdate'],115)
                     env['CapacityRequested']=True
                     env['RunNearbyScan']()
-            env = dict(NextCapacityUpdate=99, NextArousalEffectUpdate=100, NextTentacleDiscovery=110,
+            env = dict(NextCapacityUpdate=99, NextArousalEffectUpdate=100, NextTentacleDiscovery=110, NextBalanceUpdate=0,
                        CapacityRequested=False, SettingsFile='', ScanNearbyMilkMaids=scan,
                        MMEExtensionsNative=NS(BeginNearbyScan=lambda:int(len(releases)==len(scans)),EndNearbyScan=releases.append),
                        MMELog=NS(IsDiagnosticEnabled=lambda:False), Utility=NS(GetCurrentRealTime=lambda:100),
@@ -368,7 +634,8 @@ EndFunction'''
             writes.append((actor,key,value))
             data.values[actor,key]=value
         data.SetFloatValue = record
-        env = dict(StorageUtil=data, Enabled=lambda:enabled, Game=NS(GetPlayer=lambda:1),
+        gateReads = []
+        env = dict(StorageUtil=data, Enabled=lambda:gateReads.append(now) or enabled, Game=NS(GetPlayer=lambda:1),
                    Utility=NS(GetCurrentRealTime=lambda:now), AlarmOnce=lambda k,d:alarms.append(k))
         for name,args in [('CheckWatchdogs',''),('ResetWatchdogs',''),('EndCycle',''),
                           ('BeginCycle','hours'),('Trigger','target')]:
@@ -376,7 +643,11 @@ EndFunction'''
         for _ in range(120):
             env['CheckWatchdogs']()
         self.assertEqual(len(writes),2)
+        self.assertEqual(gateReads,[0])
         enabled=True
+        for _ in range(120):
+            env['CheckWatchdogs']()
+        self.assertEqual(gateReads,[0])
         env['BeginCycle'](1)
         env['Trigger'](1)
         now=301

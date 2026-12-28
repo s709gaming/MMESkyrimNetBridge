@@ -99,7 +99,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_search_filters_before_checking_optional_switches(self):
         request = AsyncMock(side_effect=[
-            "logging.papyrus", "toggle|Off|Off|Papyrus Logging|Off|On", "body",
+            "logging.papyrus", "toggle|Off|Off|Diagnostic Logging|Off|On", "body",
             "enableMilkLeaks~switch~1~Milk Leaks|enableMilkFullnessIdles~switch~1~Milk Idles",
             "switch|On|On|Milk Leaks|needs_leaks",
         ])
@@ -284,8 +284,8 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(names.count("get_quest_property_value"), 5)
 
     async def test_report_never_retries_or_claims_a_failed_export(self):
-        path = r"C:\Users\Example\Reports\MME-Papyrus-Report.log"
-        request = AsyncMock(side_effect=["missing", "export_failed", "path=" + path, "path=", TimeoutError()])
+        path = r"C:\Users\Example\Reports\MME-Bug-Report.log"
+        request = AsyncMock(side_effect=["needs_diagnostics", "export_failed", "path=" + path, "path=", TimeoutError()])
 
         @asynccontextmanager
         async def connect(_):
@@ -293,7 +293,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(menu, "connect", connect):
             server = menu.build_server(None)
-            for reason in ("Papyrus logging", "SKSE"):
+            for reason in ("DLL", "SKSE"):
                 _, report = await server.call_tool("mme_bug_report", {})
                 self.assertFalse(report["saved"])
                 self.assertIn(reason, report["reason"])
@@ -354,37 +354,26 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 await server.call_tool("mme_armor_status", {"actor": "00000000"})
             self.assertEqual(request.await_count, 4)
 
-    async def test_event_window_is_bounded_and_never_exports(self):
-        from tempfile import TemporaryDirectory
-        request = AsyncMock(return_value="Off")
+    async def test_event_stats_use_the_shared_game_snapshot_without_export(self):
+        report = dict(source="MMEExtensions.log", loggingNow=False, mmeLines=5, armorDetections=2,
+                      busiestTags={"Milk Jet": 2}, peakArmorDetectionsInOneSecond=2,
+                      confirmedReleases=1, phaseTimeouts=1, loggedStackFrames={},
+                      performance={"trade": dict(count=1, meanMs=7, peakMs=7)},
+                      lastRegression=dict(run=8, passed=402, failed=0, nativePassed=15, nativeFailed=0))
+        request = AsyncMock(return_value=json.dumps(report))
 
         @asynccontextmanager
         async def connect(_):
             yield request
 
-        with TemporaryDirectory() as d, patch.object(menu, "connect", connect):
-            path = menu.Path(d) / "Papyrus.0.log"
-            self.assertEqual(menu.event_summary(path, True)["status"], "missing")
-            path.write_bytes(b"")
-            self.assertEqual(menu.event_summary(path, True)["status"], "no_mme_lines")
-            trap = "[12/12/2026 - 04:17:53PM] [MME Dungeon Trap] actor=Private | "
-            armor = "[12/12/2026 - 04:17:53PM] [MME Extensions Armor] detected | actor=Private\n"
-            frame = "\t[MME_Quest (12345678)].MMEAlertsController.OnArmorEquipped() - line 50\n"
-            path.write_text(armor + "x" * 1048576 + "\n" + armor * 2 + frame * 3 +
-                            trap + "entry accepted | kind=1\n" +
-                            trap + "kind=1 | failure=animation phase timeout | phase=3\n" +
-                            trap + "cleanup | completed=False | confirmed release=TRUE\n")
-            with patch.object(menu, "papyrus_log", return_value=path):
-                _, report = await menu.build_server(None).call_tool("mme_event_stats", {})
-            request.assert_awaited_once_with("logging.papyrus", "get")
-            self.assertTrue(report["truncated"])
-            self.assertFalse(report["loggingNow"])
-            self.assertEqual(report["loggedStackFrames"], {"mmealertscontroller.onarmorequipped": 3})
-            self.assertEqual(report["armorDetections"], 2)
-            self.assertEqual(report["peakArmorDetectionsInOneSecond"], 2)
-            self.assertEqual(report["phaseTimeouts"], 1)
-            self.assertEqual(report["confirmedReleases"], 1)
-            self.assertNotIn("Private", str(report))
+        with patch.object(menu, "connect", connect):
+            server = menu.build_server(None)
+            _, result = await server.call_tool("mme_event_stats", {})
+            request.assert_awaited_once_with("mme_event_stats", "run_tool", "{}")
+            self.assertEqual(result, report)
+            request.return_value = "Off"
+            with self.assertRaises(Exception):
+                await server.call_tool("mme_event_stats", {})
 
     async def test_tools_check_readback_and_report_mismatches(self):
         request = AsyncMock(side_effect=["On", "OFF"])

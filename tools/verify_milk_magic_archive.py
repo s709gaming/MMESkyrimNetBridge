@@ -69,8 +69,15 @@ def require(ok, detail):
 def verify(archive):
     install = Installer(archive)
     read = lru_cache(maxsize=128)(archive.read)
+
+    @lru_cache(maxsize=8)
+    def bindings(path):
+        return read(path).lower()
+
     for path in install.index:
         require(PurePosixPath(path).stem not in {"mmespraylab", "mmespraytests", "mmebottlelab"}, path)
+        if path.endswith(".psc") and PurePosixPath(path).stem.startswith("mme") and not path.endswith("/mmelog.psc"):
+            require(b"debug.trace(" not in read(install.index[path]).lower(), (path, "bypasses shared writer"))
     spell_files = [n for n in install.index if n.startswith(MAGIC + "core/")]
     for suffix, expected in {".esp": 1, ".wav": 8, ".hkx": 762, ".dds": 2, ".nif": 9, ".yaml": 4}.items():
         require(sum(n.endswith(suffix) for n in spell_files) == expected, f"spell assets {suffix}")
@@ -105,24 +112,46 @@ def verify(archive):
             return read(files[key.casefold()][1])
 
         for asset in ("mme extensions - player milk bar.esp", "interface/exported/widgets/mmeextensions/playermilkbar.swf",
-                      "scripts/mmeplayermilkbar.pex", "scripts/mmeplayermilkbarmath.pex"):
+                      "scripts/mmeplayermilkbar.pex", "scripts/mmeplayermilkbarmath.pex",
+                      "scripts/mmeplayermilkbartests.pex"):
             require((asset in files) == hud, (context, asset))
+        runner = data("Scripts/MMERegressionTests.pex").lower()
+        require((b"mmeplayermilkbartests" in runner) == hud, (context, "HUD regression coverage"))
+        require(b"mmenativetests" in runner and b"runnativeregression" in data("Scripts/MMENativeTests.pex").lower(),
+                (context, "native regression coverage"))
+        native_api = bindings(files["scripts/mmeextensionsnative.pex"][1])
+        plugin = bindings(files["skse/plugins/mmeextensions.dll"][1])
+        for binding in (b"writediagnostic", b"diagnosticstats", b"beginnativeregression", b"runnativeregression",
+                        b"finishnativeregression", b"milkcastingready", b"milkcastready", b"milkneedsaid", b"milkvolleylimit",
+                        b"startmilkvolley", b"milkvolleyresult", b"aimmilkstream", b"milkspellpower"):
+            require(binding in native_api and binding in plugin, (context, binding))
         menu = data("Scripts/MMEAlertsMCM.pex")
         require(all(key in menu for key in (b"playerMilkBarX", b"playerMilkBarY")) == (magic or hud), (context, "HUD offsets"))
         if magic:
-            require(b"blastSpeed" in data("Scripts/MMESpraySettings.pex"), (context, "projectile speed"))
-            require(data("MMESprayTest.esp").count(b"MMEMilkLanceHit") == 2, (context, "projectile impacts"))
+            settings = data("Scripts/MMESpraySettings.pex")
+            for key in (b"blastSpeed", b"ammoMode", b"milkBudget", b"npcJetInterval", b"sprayCharacterPower",
+                        b"blastCharacterPower", b"npcSprayCharacterPower", b"npcBlastCharacterPower"):
+                require(key in settings, (context, key))
+            require(b"milkspellpower" in settings.lower(), (context, "spell preview"))
+            require(b"Power per Character Level" in menu and b"Milk Maid Level Bonus" in menu, (context, "spell power sliders"))
+            require(b"Shot Interval" in menu and b"{2} seconds" in menu, (context, "NPC Jet interval"))
+            require(b"Ammo Mode" in menu and b"Milk Budget" in menu and b"Progressive" in menu, (context, "NPC ammo menu"))
+            control = data("Scripts/MMESprayControl.pex").lower()
+            for binding in (b"milkvolleylimit", b"startmilkvolley", b"milkvolleyresult", b"aimmilkstream", b"milkspellpower"):
+                require(binding in control, (context, binding))
+            spells = data("MMESprayTest.esp")
+            require(spells.count(b"MMEMilkLanceHit") == 2, (context, "projectile impacts"))
+            require(spells.count(b"FULL\x09\x00Milk Jet\x00") == 4, (context, "Milk Jet spells and effects"))
+            require(b"Milk Jet - Player" in menu and b"Milk Jet - NPCs" in menu, (context, "Milk Jet menus"))
         require(("mmespraytest.esp" in files) == magic, context)
         require(("scripts/mmemaidrosterui.pex" in files) == roster, context)
         require(("scripts/mmespraycontrol.pex" in files) == magic, context)
         mesh = "meshes/mami/mmelance.nif"
         mist = "textures/mmeextensions/milkjetmist.dds"
-        require((mesh in files) == magic and (mist in files) == magic, (context, "Blast assets"))
+        require((mesh in files) == magic and (mist in files) == magic, (context, "Jet assets"))
         if magic:
             require(mist.replace("/", "\\").encode() in data(mesh).lower() and data(mist).startswith(b"DDS "),
-                    (context, "Blast mist texture"))
-        for path in ("SKSE/Plugins/MMEExtensions.dll", "Scripts/MMEExtensionsNative.pex"):
-            require(b"milkcastingready" in data(path).lower(), (context, path))
+                    (context, "Jet mist texture"))
         first_person = first.removeprefix(MAGIC + "core/")
         require(sum(key.startswith(first_person) and key.endswith(".hkx") for key in files) == (225 if magic else 0),
                 (context, "first-person clips"))
@@ -144,6 +173,10 @@ def verify(archive):
             dictionary = data(f"SKSE/Plugins/StorageUtilData/MMEAlerts/Localization/{locale}.json")
             strings = json.loads(dictionary)["strings"]
             require(bool(strings.get("Milk Magic")) == magic, (context, locale))
+            if magic:
+                for key in ("Ammo Mode", "Milk Budget", "Conservative", "Progressive", "Ammo Only", "Budget Only", "Unlimited",
+                            "Shot Interval", "{2} seconds", "Power per Character Level", "Milk Maid Level Bonus"):
+                    require(strings.get(key), (context, locale, key))
         for prompt in ("submodules/user_final_instructions/0790_mme_spray.prompt",
                        "components/context/component_recent_events.prompt"):
             key = (BUNDLE + "prompts/" + prompt).casefold()

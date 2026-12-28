@@ -146,6 +146,32 @@ class PatronPayment(unittest.TestCase):
   self.assertEqual(paid,[('one',50,4,20),('two',100,5,25)])
 
 class PatronPreview(unittest.TestCase):
+ def test_elsie_forms_reused_until_load_and_never_cached_across_load(self):
+  session=[1]
+  calls=[]
+  def resolve():
+   calls.append(session[0])
+   return [session[0]]
+  env=dict(ElsieSession=0,ElsieExclusions=None,ResolveElsieExclusions=resolve,
+           MMEExtensionsNative=NS(GetMovementSlapSession=lambda:session[0]))
+  code=translate('GetElsiePatronExclusions','',SOURCE.replace('Form[] exclusions =','Actor[] exclusions ='))
+  exec(code.replace('():\n','():\n    global ElsieSession, ElsieExclusions\n',1),env)
+  read=env['GetElsiePatronExclusions']
+  self.assertEqual([1],read())
+  self.assertEqual([1],read())
+  session[0]=2
+  self.assertEqual([2],read())
+  self.assertEqual([1,2],calls)
+  def interrupted():
+   session[0]=4
+   return [3]
+  session[0]=3
+  env['ResolveElsieExclusions']=interrupted
+  read()
+  self.assertEqual(2,env['ElsieSession'])
+  env['ResolveElsieExclusions']=resolve
+  self.assertEqual([4],read())
+
  def setUp(self):
   source=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronDialogue.psc').read_text()
   source=re.sub(r'\b(?:Cell|GlobalVariable|Quest|Form|ReferenceAlias|MMEPatronEncounterController) (\w+) =',r'Actor \1 =',source)
@@ -223,7 +249,7 @@ class PatronInvitation(unittest.TestCase):
    Game=NS(GetPlayer=lambda:self.player,GetDialogueTarget=lambda:self.listener,
            IsMovementControlsEnabled=lambda:True,IsFightingControlsEnabled=lambda:True),
    JsonUtil=NS(GetIntValue=lambda path,key,default:self.settings.get(key,default)),
-   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1,PatronPairFacts=lambda *_:1,PatronVisitorFacts=lambda visitor,radius:1 if self.player.GetDistance(visitor)<=radius else 4,PatronTown=lambda who:self.town,FollowerFacts=lambda *_:0),
+   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1,MilkLeakTime=lambda:self.now,PatronPairFacts=lambda *_:1,PatronVisitorFacts=lambda visitor,radius:1 if self.player.GetDistance(visitor)<=radius else 4,PatronTown=lambda who:self.town,FollowerFacts=lambda *_:0),
    MMEExtensionsAPI=NS(IsMilkMaid=lambda who:getattr(who,'maid',False)),
    StorageUtil=NS(GetIntValue=lambda who,key:getattr(who,'slot',0)),
    MMEFollowerCompatibility=NS(Owner=lambda who,facts:getattr(who,'owner','mme')),
@@ -252,15 +278,19 @@ class PatronInvitation(unittest.TestCase):
    code=translate(name,args,SOURCE)
    if fields:code=code.replace('):\n','):\n    global '+fields+'\n',1)
    exec(code,self.ns)
- def test_clock_replaces_one_real_time_timer_and_never_backfills(self):
+ def load_clock(self):
   alias=(Path(__file__).resolve().parents[1]/'Source/Scripts/MMEPatronEncounterPlayerAlias.psc').read_text()
-  alias=alias.replace('Event OnUpdate()', 'Function OnUpdate()').replace('EndEvent','EndFunction')
+  alias=alias.replace('Event On','Function On').replace('EndEvent','EndFunction')
   alias=alias.replace('MMEPatronEncounterController service =','Actor service =').replace(' as MMEPatronEncounterController','')
   self.ns.update(UnregisterForUpdate=lambda:self.calls.append('reset'),RegisterForSingleUpdate=self.calls.append,
                  buyer=None,searching=False,CheckBottles=lambda entering:False,
-                 GetOwningQuest=lambda:NS(TryVisitor=self.ns['TryVisitor']))
-  exec(translate('Schedule','',alias),self.ns)
-  exec(translate('OnUpdate','',alias),self.ns)
+                 wake=0,nextRoll=0,RegisterForModEvent=lambda *_:None,Visit=lambda room:self.calls.append('shop check'),
+                 GetOwningQuest=lambda:NS(SlotNumber=lambda:0,Recover=lambda:None,TryVisitor=self.ns['TryVisitor']))
+  for name in ('Schedule','OnUpdate','Listen','OnPlayerLoadGame'):
+   code=translate(name,'',alias).replace('):\n','):\n    global wake, searching, nextRoll\n',1)
+   exec(code,self.ns)
+ def test_clock_replaces_one_real_time_timer_and_never_backfills(self):
+  self.load_clock()
   self.ns['OnUpdate']()
   self.assertEqual(['reset',300,('request',self.player,None,6)],self.calls)
   self.calls.clear()
@@ -272,14 +302,57 @@ class PatronInvitation(unittest.TestCase):
    self.calls.clear();self.settings['playerPatronMinutes']=minutes
    self.ns['Schedule']()
    self.assertEqual(['reset',seconds],self.calls)
-  for master in ('enableMMEExtensions','enablePatronEncounters'):
+  for master in ('enableMMEExtensions','enablePatronEncounters','playerPatrons'):
    self.calls.clear();self.settings[master]=0
    self.ns['Schedule']();self.ns['OnUpdate']()
    self.assertEqual(['reset'],self.calls)
    self.settings[master]=1
   self.calls.clear();self.settings.clear()
   self.ns['Schedule']();self.ns['OnUpdate']()
-  self.assertEqual(['reset'],self.calls)
+  self.assertEqual(['reset',300,'reset',300,('request',self.player,None,6)],self.calls)
+ def test_saved_off_suppresses_entry_and_timed_offers_after_load(self):
+  self.load_clock()
+  self.settings.clear()
+  self.ns['CheckBottles']=lambda entering:self.calls.append('buyer check') or False
+  for value in (None,0,1):
+   self.calls.clear()
+   if value is not None:self.settings['playerPatrons']=value
+   self.ns['OnPlayerLoadGame']()
+   self.ns['OnUpdate']()
+   self.assertEqual(['reset'] if value==0 else ['reset',300,'shop check','reset',300,'buyer check',('request',self.player,None,6)],self.calls)
+ def test_automatic_walk_uses_bottle_cancellation_interval(self):
+  self.ns.update(Phase='inviting',LastLineAt=-1,RegisterForSingleUpdate=self.calls.append)
+  exec(translate('ScheduleEncounterUpdate','',SOURCE),self.ns)
+  for visitor,choice in ((True,-1),(False,-1),(True,0),(True,1)):
+   self.ns.update(VisitorOffer=visitor,Decision=choice)
+   self.ns['ScheduleEncounterUpdate']()
+  self.assertEqual([0.4,1,1,0.25],self.calls)
+ def test_draw_or_sneak_cancels_only_an_automatic_walk(self):
+  for action in ('IsWeaponDrawn','IsSneaking'):
+   with self.subTest(action=action):
+    self.calls.clear()
+    self.ns.update(Phase='idle',VisitorOffer=True)
+    self.assertEqual(7,self.ns['BeginInvitation'](self.customer))
+    self.ns['Game'].IsMovementControlsEnabled=lambda:False
+    self.ns['CheckInvitation']()
+    self.assertEqual('inviting',self.ns['Phase'])
+    setattr(self.player,action,lambda:True)
+    self.menu=True
+    self.ns['CheckInvitation']()
+    self.menu=False;self.talking=True
+    self.ns['CheckInvitation']()
+    self.assertEqual('inviting',self.ns['Phase'])
+    self.talking=False
+    self.ns['CheckInvitation']()
+    self.assertEqual('cancelled',self.ns['Phase'])
+    self.assertFalse(any(event[0]=='pair' for event in self.calls))
+    self.ns['Game'].IsMovementControlsEnabled=lambda:True
+    self.assertEqual(0,self.ns['TryVisitor']())
+    self.ns.update(Phase='idle',VisitorOffer=False)
+    self.assertEqual(7,self.ns['BeginInvitation'](self.customer))
+    self.ns['CheckInvitation']()
+    self.assertEqual('inviting',self.ns['Phase'])
+    setattr(self.player,action,lambda:False)
  def test_range_zero_suspends_timer_and_long_range_visitors_have_time_to_reach_player(self):
   limit=self.ns['MMEPatronInvitation'].ApproachRange
   self.assertEqual(2000,limit())
@@ -417,7 +490,7 @@ class PatronPreparation(unittest.TestCase):
   def approach():self.result.append(('approach',));self.ns['Phase']='approaching';self.ns['Deadline']=35
   self.ns=dict(WorkVisit=False,WorkWave=0,ServiceKind='feed',Observing=False,TraceBlockedPair=lambda feed:None,StillEligible=lambda:True,CompleteService=lambda:None,UpdatingEncounter=False,LastLineAt=-1,AutoEpisode=0,AutoEpoch=0,AutoFeedingObserved=False,ObserveStanding=lambda:None,TravelRunner=None,SampleTravel=lambda *args:None,EndTravelTiming=lambda reason:None,Phase='preparing',Maid=maid,Patron=patron,Owner='test',Epoch=1,Deadline=10,MaidPreparation=1,PatronPreparation=2,
    PatronFirst=False,Decision=-1,PlayerSource=False,PlayerReceives=False,DirectDialogue=False,Busy=lambda:self.ns['Phase']!='cancelled',Enabled=lambda:True,Safe=lambda a:True,CancelRequested=False,
-   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1),
+   MMEExtensionsNative=NS(GetMovementSlapSession=lambda:1,MilkLeakTime=lambda:self.now),
    MMEActorPreparation=NS(CheckReadiness=lambda a,o,n,social:-2 if self.reason[index(a)] else self.ready[index(a)],GetReadiness=lambda a,o,n:self.ready[index(a)]),
    Finish=finish,BeginApproach=approach,FeedingService=lambda:None,QueueApproachRetry=lambda *args:False,GetTravelScene=lambda:None,GetReplyScene=lambda:None,
    Utility=NS(GetCurrentRealTime=lambda:self.now),Alarm=lambda reason:self.result.append(('alarm',reason)),
@@ -432,7 +505,7 @@ class PatronPreparation(unittest.TestCase):
   self.ns.update(PairTicket=12,Math=NS(LogicalAnd=int.__and__))
   self.ns['MMEExtensionsNative'].PatronPairFacts=facts
   self.ns['MMEExtensionsNative'].PatronTravelFacts=travel
-  source=SOURCE.replace('Trace("completion confirmed before cancellation")','RecordLateCancel()').replace('Scene sourceScene','Actor sourceScene').replace('Scene customerScene','Actor customerScene').replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (Utility.GetCurrentRealTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
+  source=SOURCE.replace('Trace("completion confirmed before cancellation")','RecordLateCancel()').replace('Scene sourceScene','Actor sourceScene').replace('Scene customerScene','Actor customerScene').replace('Scene maidScene','Actor maidScene').replace('Scene patronScene','Actor patronScene').replace('Event OnUpdate()','Function OnUpdate()').replace('EndEvent','EndFunction').replace('MMEDebug feed','Actor feed').replace('Scene travel','Actor travel').replace('Scene reply','Actor reply').replace('Package hold','Actor hold').replace('If Phase == "settling_offer"'+chr(10)+'                Trace("timing | standing hold confirmed | seconds=" + (MMEExtensionsNative.MilkLeakTime() - (Deadline - 5.0)))'+chr(10)+'            EndIf'+chr(10)+'            If PlayerSource','If PlayerSource')
   exec(translate('Busy','',source),self.ns)
   exec(translate('ScheduleEncounterUpdate','',source),self.ns)
   for name,fields in [('OnUpdate','UpdatingEncounter'),('AdvanceEncounter','Phase, Deadline, FeedRequest, WorkWave')]:
@@ -839,6 +912,18 @@ class PatronPreparation(unittest.TestCase):
   self.ns['OnUpdate']()
   self.assertEqual('cancelled',self.ns['Phase'])
   self.assertFalse(any(entry[0]=='request' for entry in self.result))
+ def test_paused_final_line_keeps_its_active_time_budget(self):
+  self.ns.update(Phase='aftermath',AfterScene=NS(IsPlaying=lambda:True),
+                 ExpectedTurn=4,ActiveTurn=4,Deadline=40)
+  self.now=75
+  native=self.ns['MMEExtensionsNative']
+  native.MilkLeakTime=lambda:12
+  self.ns['OnUpdate']()
+  self.assertEqual('aftermath',self.ns['Phase'])
+  self.assertFalse(any(entry[0] in ('finish','alarm') for entry in self.result))
+  native.MilkLeakTime=lambda:41
+  self.ns['OnUpdate']()
+  self.assertIn(('finish',False,'phase timeout'),self.result)
  def test_dismissal_leaves_started_service_and_goodbye_intact(self):
   state=['started']
   employer=NS(OnDuty=lambda actor:self.fail('duty check after dispatch'),ConfirmWork=lambda wave:self.result.append(('wave',wave)))
@@ -949,7 +1034,7 @@ class PatronPreparation(unittest.TestCase):
   self.ns['Maid'].GetDistance=lambda other:260
   self.ns.update(Phase='approaching',Deadline=5.0)
   times=iter([4.99,5.01])
-  self.ns['Utility'].GetCurrentRealTime=lambda:next(times)
+  self.ns['MMEExtensionsNative'].MilkLeakTime=lambda:next(times)
   self.ns['OnUpdate']()
   self.assertEqual('approaching',self.ns['Phase'])
   self.assertEqual('tick',self.result[-1][0])
@@ -1033,7 +1118,7 @@ class PatronPreparation(unittest.TestCase):
    return key
   maid=NS(GetParentCell=lambda:1,GetDistance=lambda a:distance,HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False)
   patron=NS(GetParentCell=lambda:1,HasLOS=lambda a:visible,GetCurrentScene=lambda:None,IsInDialogueWithPlayer=lambda:False,SetDontMove=lambda hold:None,EvaluatePackage=lambda:None)
-  ns=dict(MMEExtensionsNative=NS(PatronTravelFacts=travel),StartTravelTiming=lambda actor,package:runners.append((actor,package)),Maid=maid,Patron=patron,Owner='test',NPCTravel=None,PlayerTravel=None,RequestedAt=0,PlayerSource=player,PatronFirst=reverse,SlotIndex=slot,PlayerReceives=False,DirectDialogue=False,
+  ns=dict(MMEExtensionsNative=NS(PatronTravelFacts=travel,MilkLeakTime=lambda:0),StartTravelTiming=lambda actor,package:runners.append((actor,package)),Maid=maid,Patron=patron,Owner='test',NPCTravel=None,PlayerTravel=None,RequestedAt=0,PlayerSource=player,PatronFirst=reverse,SlotIndex=slot,PlayerReceives=False,DirectDialogue=False,
    Game=NS(GetFormFromFile=form),MMEActorPreparation=NS(ReleaseFrameworkHold=lambda actor,owner:released.append(actor) or True,BeginPatronTravel=lambda *a:calls.append("run") or True),MMEAnimationSafety=NS(Owns=lambda *a:True),
    StorageUtil=NS(SetStringValue=lambda *a:None),Utility=NS(GetCurrentRealTime=lambda:0),Trace=lambda *a:None,
    BeginOffer=lambda:calls.append('offer'),ApproachGate=NS(SetValue=lambda x:None),ApproachScene=NS(Start=lambda:calls.append('travel')))

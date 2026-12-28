@@ -15,7 +15,7 @@ Event OnMilkReply(Form sourceActor, Form hitActor, Int session, Float ticket, St
         EndIf
         MMEAlertsSkyrimNet.MilkFact(caster,recipient,fact,5000)
     ElseIf MMELog.IsDiagnosticEnabled()
-        Debug.Trace("[Milk Spray] reply cancelled actor=" + recipient + " valid=" + valid + " age=" + age + " enabled=" + IsExtensionsEnabled() + " bridge=" + JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1))
+        MMELog.Diagnostic("[Milk Spray] reply cancelled actor=" + recipient + " valid=" + valid + " age=" + age + " enabled=" + IsExtensionsEnabled() + " bridge=" + JsonUtil.GetIntValue("/MMEAlerts/SkyrimNet","enabled",1))
     EndIf
     ; Discard an invalidated request without suppressing the next eligible cast.
     If ticket == StorageUtil.GetFloatValue(None,"MME.Spray.PendingReply",-1.0)

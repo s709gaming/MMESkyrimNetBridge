@@ -37,6 +37,12 @@ class Contracts(unittest.TestCase):
     # Inline the lookup performed when the caller has no membership snapshot.
     body=body.replace('MilkQUEST milk = knownMilk\n    Bool maid = knownMaid\n    If !milk\n        milk = Quest.', 'MilkQUEST milk = Quest.')
     body=body.replace('        maid = MMEArmorScript.IsValidMilkMaid(target, milk)\n    EndIf','    Bool maid = MMEArmorScript.IsValidMilkMaid(target, milk)')
+    # Expand the one per-actor leak lookup to compare the original public text.
+    lookup='MMEMilkLeaks service\n        If target.Is3DLoaded()\n            service = MMEMilkLeakAPI.Manager()\n        EndIf\n        If !service'
+    self.assertEqual(body.count('MMEMilkLeakAPI.Manager()'), 1)
+    self.assertIn(lookup,body)
+    body=body.replace(lookup,'If !target.Is3DLoaded() || MMEMilkLeakAPI.Manager() == None')
+    body=body.replace('service.GetLeakSource(target)','MMEMilkLeakAPI.GetLeakSource(target)')
     # Compare the public path, expanding the always-true formatting branch.
     body=re.sub(r'    String result = ""\n    If includeJson\n        result = ([^\n]+)\n    EndIf',r'    String result = \1',body)
     body=re.sub(r'^.*StorageUtil.Set(?:Int|String)Value\(target, "MME.Prompt.[^\n]+\n','',body,flags=re.M)

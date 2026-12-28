@@ -9,6 +9,10 @@
 #include "../include/MilkFXTriggers.h"
 #include "../include/MilkFXObserver.h"
 #include "../include/MilkSpray.h"
+#include "../include/MilkCover.h"
+#include "../include/MilkCombat.h"
+#include "../include/MilkSpellPower.h"
+#include "../include/MilkMagicRoom.h"
 #include "../include/ArousalFramework.h"
 #include "../include/PromptRefreshGate.h"
 #include "../include/SmartNarration.h"
@@ -19,6 +23,7 @@
 #include "../include/PatronEncounters.h"
 #include "../include/ShoutTargeting.h"
 #include "../include/MilkFullnessNative.h"
+#include "../include/PlayerMilkBar.h"
 #include "../include/MovementSoundPlayback.h"
 #include "../include/DwemerAttachmentRegistry.h"
 #include <SKSE/SKSE.h>
@@ -80,7 +85,10 @@ namespace MME::Feeding
 #include <RE/T/TESWaitStopEvent.h>
 #include <RE/U/UI.h>
 
-#include <spdlog/sinks/basic_file_sink.h>
+#include <spdlog/sinks/base_sink.h>
+#include <spdlog/details/null_mutex.h>
+#include "../include/Diagnostics.h"
+#include "../include/NativeRegression.h"
 
 #include <chrono>
 #include "../include/DialogueTrace.h"
@@ -235,7 +243,7 @@ namespace
         auto* bolt = RE::TESDataHandler::GetSingleton()->LookupForm<RE::BGSProjectile>(0x82B, "MMESprayTest.esp");
         if (!bolt) return false;
         bolt->data.speed = static_cast<float>(speed);
-        SKSE::log::info("[Milk Blast] projectile speed={}", speed);
+        SKSE::log::info("[Milk Jet] projectile speed={}", speed);
         return true;
     }
 
@@ -246,6 +254,58 @@ namespace
         auto& data = vm->GetVMRuntimeData();
         const RE::BSSpinLockGuard lock(data.currentVMTimeLock);
         return static_cast<float>(data.currentVMMenuModeTime) * 0.001F;
+    }
+
+    std::int32_t CheckMilkCast(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, bool pose, bool trace)
+    {
+        if (!MME::Spray::WaterSafe(caster, target)) return -2;
+        return pose ? MME::Spray::NpcPose(caster, trace) : 1;
+    }
+
+    std::int32_t MilkCastReady(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, bool held, bool checkPose, bool trace)
+    {
+        return MME::Combat::Ready(caster, target, held, checkPose, trace);
+    }
+
+    bool MilkNeedsAid(RE::StaticFunctionTag*, RE::Actor* player, RE::Actor* caster, std::vector<RE::Actor*> room, float threshold)
+    {
+        return MME::Combat::NeedsAid(player, caster, std::move(room), threshold);
+    }
+
+    float MilkSpellPower(RE::StaticFunctionTag*, std::int32_t level, std::int32_t maid, float baseValue,
+        std::int32_t perLevel, std::int32_t perMaid)
+    {
+        return MME::Combat::SpellPower(level, maid, baseValue, perLevel, perMaid);
+    }
+
+    std::int32_t MilkVolleyLimit(RE::StaticFunctionTag*, std::int32_t mode, std::int32_t limit, std::int32_t spent, float remaining, float cost, bool budgetEnabled)
+    {
+        return MME::Combat::Allow(mode, limit, spent, remaining, cost, budgetEnabled);
+    }
+
+    std::int32_t StartMilkVolley(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* enemy, std::int32_t maxShots, float damage, bool silly, bool trace, float sprayReach, bool pressure, float interval)
+    {
+        return MME::Combat::Start(caster, enemy, maxShots, damage, silly, trace, sprayReach, pressure, interval);
+    }
+
+    std::int32_t MilkVolleyResult(RE::StaticFunctionTag*, std::int32_t ticket, bool cancel)
+    {
+        return MME::Combat::Result(ticket, cancel);
+    }
+
+    void AimMilkStream(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target)
+    {
+        MME::Spray::AimStream(caster, target);
+    }
+
+    void MilkShotBlocked(RE::StaticFunctionTag*, RE::Actor* caster, RE::Actor* target, bool trace)
+    {
+        MME::Cover::Blocked(caster, target, MilkLeakTime(nullptr), trace);
+    }
+
+    void ClearMilkCover(RE::StaticFunctionTag*, RE::Actor* caster)
+    {
+        MME::Cover::Clear(caster);
     }
 
     // Separate from prompt refreshes. A concurrent leak request is dropped, never replayed.
@@ -277,6 +337,15 @@ namespace
 
     // One room at a time. The controller keeps outstanding deadlines and event requests.
     MME::PromptRefresh::Gate gNearbyScanGate;
+    MME::PromptRefresh::Gate gBodyGate;
+    std::int32_t BeginBodyUpdate(RE::StaticFunctionTag*)
+    {
+        return gBodyGate.Begin(0x14, gMovementSlapSession.load());
+    }
+    std::int32_t EndBodyUpdate(RE::StaticFunctionTag*, std::int32_t token, bool replay)
+    {
+        return gBodyGate.End(0x14, token, gMovementSlapSession.load(), replay);
+    }
     std::int32_t BeginNearbyScan(RE::StaticFunctionTag*)
     {
         return gNearbyScanGate.Begin(1, gMovementSlapSession.load());
@@ -296,7 +365,7 @@ namespace
         return gPromptRefreshGate.End(actor ? actor->GetFormID() : 0, token, gMovementSlapSession.load(), replay);
     }
 
-    std::atomic_bool gMasterTraceEnabled{false};
+    auto& gMasterTraceEnabled = MME::Diagnostics::enabled;
 
     // One synchronized VM call per paid player hit. Measure the change before
     // regeneration or a different caster can claim it on the next frame.
@@ -334,7 +403,7 @@ namespace
         result[3] = amount;
         if (log)
             SKSE::log::info("[Milk Magic] hit spell={} target={:08X} role={} hp={:.3f}/{:.3f} amount={:.3f} applyMs={:.3f}",
-                blast ? "Blast" : "Spray", target->GetFormID(), static_cast<int>(result[0]), before, result[2], amount,
+                blast ? "Jet" : "Spray", target->GetFormID(), static_cast<int>(result[0]), before, result[2], amount,
                 std::chrono::duration<double,std::milli>(Clock::now() - start).count());
         return result;
     }
@@ -443,7 +512,7 @@ namespace
         addVenue(0x0200C9, SocialVenueKind::kJarlResidence);  // Falkreath Jarl's Longhouse
         addVenue(0x01EB7D, SocialVenueKind::kJarlResidence);  // Winterhold Jarl's Longhouse
 
-        SKSE::log::info(
+        if (gMasterTraceEnabled.load()) SKSE::log::info(
             "social venue forms initialized: LocTypeInn={}, LocTypeCity={}, explicit locations={}",
             g_locTypeInn != nullptr, g_locTypeCity != nullptr, g_socialVenueForms.size());
     }
@@ -580,7 +649,7 @@ namespace
             venue.location
         };
         source->SendEvent(&event);
-        SKSE::log::info(
+        if (gMasterTraceEnabled.load()) SKSE::log::info(
             "social venue event sent: {} location {:08X}, kind {}",
             eventName, venue.location->GetFormID(), static_cast<std::uint32_t>(venue.kind));
     }
@@ -746,6 +815,7 @@ namespace
             activator
         };
         source->SendEvent(&event);
+        if (!gMasterTraceEnabled.load()) return;
         if (_stricmp(chestKind, "regular") == 0) {
             // Ordinary chests are common. Keep their native breadcrumb below
             // the production info threshold; Papyrus owns MCM-gated tracing.
@@ -791,6 +861,18 @@ namespace
         return (actor->GetPosition() - player->GetPosition()).SqrLength() <= 4000000.f;
     }
 
+    // One game-thread read per decision. Never reuse pose across actors or actions.
+    std::int32_t ActorPoseState(RE::StaticFunctionTag*, RE::Actor* actor)
+    {
+        if (!actor || actor->IsDeleted() || actor->IsDisabled() || !actor->Is3DLoaded()) return 0;
+        const auto* state = actor->AsActorState();
+        if (!state || state->IsUnconscious() || IsDeadOrDying(actor)) return 0;
+        if (actor->IsInCombat()) return 2;
+        if (actor->IsOnMount()) return 3;
+        const auto sit = state->GetSitSleepState();
+        return sit >= RE::SIT_SLEEP_STATE::kWantToSit && sit <= RE::SIT_SLEEP_STATE::kIsSitting ? 4 : 1;
+    }
+
     // Keep the order of the room snapshot. Papyrus also checks MME's stored level.
     std::vector<std::int32_t> RoomMaidFacts(RE::StaticFunctionTag*, std::vector<RE::Actor*> actors, RE::TESFaction* faction)
     {
@@ -799,6 +881,76 @@ namespace
         for (auto* actor : actors) {
             const bool ready = actor && actor->Is3DLoaded() && !actor->IsDisabled() && !IsDeadOrDying(actor);
             result.push_back(ready ? (faction && actor->IsInFaction(faction) ? 1 : 0) : -1);
+        }
+        return result;
+    }
+
+    // Compare only a room's worth of IDs. Equip events also invalidate identical replacements.
+    struct Outfit {
+        RE::FormID cell{}, armor{};
+        std::chrono::steady_clock::time_point checked;
+    };
+    std::mutex outfitMutex;
+    std::unordered_map<RE::FormID, Outfit> outfits;
+    void InvalidateOutfit(RE::FormID id)
+    {
+        std::scoped_lock lock(outfitMutex);
+        if (id) outfits.erase(id);
+        else outfits.clear();
+    }
+
+    std::vector<RE::Actor*> ChangedOutfits(RE::StaticFunctionTag*, std::vector<RE::Actor*> room)
+    {
+        using Clock = std::chrono::steady_clock;
+        const auto now = Clock::now();
+        std::vector<RE::Actor*> changed;
+        std::unordered_map<RE::FormID, Outfit> current;
+        for (auto* actor : room) {
+            if (!actor || !actor->Is3DLoaded() || actor->IsDisabled() || actor->IsDead()) continue;
+            const auto* cell = actor->GetParentCell();
+            const auto* armor = actor->GetWornArmor(RE::BIPED_MODEL::BipedObjectSlot::kBody);
+            current[actor->GetFormID()] = { cell ? cell->GetFormID() : 0, armor ? armor->GetFormID() : 0, now };
+        }
+        {
+            std::scoped_lock lock(outfitMutex);
+            for (auto* actor : room) {
+                if (!actor) continue;
+                const auto id = actor->GetFormID();
+                const auto entry = current.find(id);
+                if (entry == current.end()) continue;
+                const auto old = outfits.find(id);
+                auto& live = entry->second;
+                if (old == outfits.end() || old->second.cell != live.cell || old->second.armor != live.armor ||
+                    now - old->second.checked >= std::chrono::seconds(45)) {
+                    changed.push_back(actor);
+                } else live.checked = old->second.checked;
+            }
+            outfits.swap(current);
+        }
+        if (gMasterTraceEnabled.load())
+            SKSE::log::info("Outfit maintenance: checked {} of {} in {} us", changed.size(), room.size(),
+                std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - now).count());
+        return changed;
+    }
+
+    // Leaks use the original roster and radius, even across exterior cell boundaries.
+    std::vector<RE::Actor*> LeakWatchActors(RE::StaticFunctionTag*, std::vector<RE::Actor*> roster, float radius)
+    {
+        std::vector<RE::Actor*> result;
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !(radius >= 0)) return result;
+        const auto origin = player->GetPosition();
+        const auto* here = player->GetParentCell();
+        if (!here) return result;
+        std::unordered_set<RE::FormID> seen;
+        for (auto* actor : roster) {
+            if (!actor || !seen.insert(actor->GetFormID()).second || actor->IsDeleted() ||
+                !actor->Is3DLoaded() || actor->IsDead() || actor->IsDisabled() || actor->IsChild()) continue;
+            const auto* cell = actor->GetParentCell();
+            if (!cell || (cell != here && (cell->IsInteriorCell() || here->IsInteriorCell() ||
+                !player->GetWorldspace() || player->GetWorldspace() != actor->GetWorldspace()))) continue;
+            if (actor->GetPosition().GetDistance(origin) <= radius) result.push_back(actor);
+            if (result.size() == 128) break;
         }
         return result;
     }
@@ -1065,6 +1217,38 @@ namespace
         return actors;
     }
 
+    constexpr float kPatronPlayerRange = 2000.0f;
+    constexpr float kPatronMaidRange = 1500.0f;
+
+    bool UnavailablePatron(RE::Actor* actor, RE::TESFaction* excludedMaids)
+    {
+        const auto* state = actor->AsActorState();
+        return !state || actor->IsDisabled() || actor->IsDeleted() || actor->IsChild() ||
+            actor->IsInCombat() || actor->IsOnMount() || actor->GetCurrentScene() ||
+            state->IsUnconscious() || state->GetSitSleepState() >= RE::SIT_SLEEP_STATE::kWantToSleep ||
+            (excludedMaids && actor->IsInFaction(excludedMaids)) || MME::Patrons::Claimed(actor->GetFormID());
+    }
+
+    // One unsorted scan per wave. Hostility, preferences and ownership still require a live pair check.
+    std::vector<RE::Actor*> WorkersNearPatrons(RE::StaticFunctionTag* tag, std::vector<RE::Actor*> workers,
+                                             RE::TESFaction* excludedMaids)
+    {
+        auto nearby = GetNearbyActors(tag, kPatronPlayerRange);
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* npc = RE::TESForm::LookupByID<RE::BGSKeyword>(0x013794);
+        std::erase_if(nearby, [&](RE::Actor* actor) {
+            return actor == player || (npc && !actor->HasKeyword(npc)) || UnavailablePatron(actor, excludedMaids);
+        });
+        std::erase_if(workers, [&](RE::Actor* maid) {
+            if (!maid || maid->IsDeleted() || !maid->Is3DLoaded()) return true;
+            const auto origin = maid->GetPosition();
+            return std::none_of(nearby.begin(), nearby.end(), [&](RE::Actor* actor) {
+                return actor != maid && (actor->GetPosition() - origin).SqrLength() <= kPatronMaidRange * kPatronMaidRange;
+            });
+        });
+        return workers;
+    }
+
     std::vector<RE::Actor*> PatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded,
                                               RE::TESFaction* excludedMaids, float playerRadius, float maidRadius)
     {
@@ -1073,13 +1257,9 @@ namespace
         const auto origin = maid->GetPosition();
         auto* player = RE::PlayerCharacter::GetSingleton();
         std::erase_if(nearby, [&](RE::Actor* actor) {
-            if (actor == maid || actor == excluded || actor == player || MME::Patrons::Claimed(actor->GetFormID()) ||
-                (actor->GetPosition() - origin).SqrLength() > maidRadius * maidRadius) return true;
-            const auto* state = actor->AsActorState();
-            return !state || actor->IsDisabled() || actor->IsDeleted() || actor->IsChild() ||
-                actor->IsInCombat() || actor->IsOnMount() || actor->GetCurrentScene() ||
-                state->IsUnconscious() || state->GetSitSleepState() >= RE::SIT_SLEEP_STATE::kWantToSleep ||
-                (excludedMaids && actor->IsInFaction(excludedMaids)) ||
+            return actor == maid || actor == excluded || actor == player ||
+                (actor->GetPosition() - origin).SqrLength() > maidRadius * maidRadius ||
+                UnavailablePatron(actor, excludedMaids) ||
                 actor->IsHostileToActor(maid) || maid->IsHostileToActor(actor);
         });
         std::stable_sort(nearby.begin(), nearby.end(), [&](const auto* a, const auto* b) {
@@ -1090,7 +1270,7 @@ namespace
 
     std::vector<RE::Actor*> GetPatronCandidates(RE::StaticFunctionTag* tag, RE::Actor* maid, RE::Actor* excluded, RE::TESFaction* excludedMaids)
     {
-        return PatronCandidates(tag, maid, excluded, excludedMaids, 2000.0f, 1500.0f);
+        return PatronCandidates(tag, maid, excluded, excludedMaids, kPatronPlayerRange, kPatronMaidRange);
     }
 
     std::vector<RE::Actor*> PlayerPatronsInRange(RE::StaticFunctionTag* tag, RE::Actor* player, RE::Actor* excluded,
@@ -1387,18 +1567,6 @@ namespace
         return RE::BSFixedString("failure details unavailable for this request token");
     }
 
-    void SendMaidMorphTrace(const std::shared_ptr<MaidMorphRequest>& request, const std::string& detail)
-    {
-        auto actor = request->actor.get();
-        if (!actor || request->session != gMovementSlapSession.load()) return;
-        if (auto source = SKSE::GetModCallbackEventSource()) {
-            SKSE::ModCallbackEvent event{
-                RE::BSFixedString("MMEExtensions_MaidBodyTrace"),
-                RE::BSFixedString("token=" + std::to_string(request->token) + " | " + detail), 0.0F, actor.get()};
-            source->SendEvent(&event); // Papyrus gates this through the master logging toggle.
-        }
-    }
-
     void FinishMaidMorphs(const std::shared_ptr<MaidMorphRequest>& request, bool success, const std::string& reason = "")
     {
         auto actor = request->actor.get();
@@ -1435,7 +1603,7 @@ namespace
                     return;
                 }
                 request_->phase = request_->names.empty() ? MaidMorphPhase::Refresh : MaidMorphPhase::Set;
-                if (request_->names.empty()) request_->verified = "cleanup readback verified | owned key absent";
+                if (gMasterTraceEnabled.load() && request_->names.empty()) request_->verified = "cleanup readback verified | owned key absent";
                 break;
             case MaidMorphPhase::Set:
                 request_->phase = MaidMorphPhase::Readback;
@@ -1447,7 +1615,7 @@ namespace
                         " | expected=" + std::to_string(expected) + " | actual=" + (result.IsFloat() ? std::to_string(result.GetFloat()) : "non-float"));
                     return;
                 }
-                request_->verified += " " + std::string(request_->names[request_->index].c_str()) + "=" + std::to_string(result.GetFloat());
+                if (gMasterTraceEnabled.load()) request_->verified += " " + std::string(request_->names[request_->index].c_str()) + "=" + std::to_string(result.GetFloat());
                 ++request_->index;
                 request_->phase = request_->index < request_->names.size() ? MaidMorphPhase::Set : MaidMorphPhase::Refresh;
                 break;
@@ -1477,7 +1645,9 @@ namespace
                 return;
             }
             if (request->phase == MaidMorphPhase::Done) {
-                SendMaidMorphTrace(request, request->names.empty() ? request->verified : "apply readback verified |" + request->verified);
+                if (gMasterTraceEnabled.load())
+                    SKSE::log::info("[MME Extensions Body] actor={:08X} token={} {}{}", actor->GetFormID(),
+                        request->token, request->names.empty() ? "" : "apply readback verified |", request->verified);
                 FinishMaidMorphs(request, true);
                 return;
             }
@@ -1487,7 +1657,8 @@ namespace
             RE::BSFixedString key(MaidMorphKey);
             switch (request->phase) {
             case MaidMorphPhase::Clear:
-                if (!request->normalized.empty()) SendMaidMorphTrace(request, "name normalization |" + request->normalized);
+                if (gMasterTraceEnabled.load() && !request->normalized.empty())
+                    SKSE::log::info("[MME Extensions Body] token={} name normalization |{}", request->token, request->normalized);
                 function = "ClearBodyMorphKeys";
                 args = RE::MakeFunctionArguments(std::move(ref), std::move(key));
                 break;
@@ -1576,9 +1747,7 @@ namespace
     {
         std::vector<std::string> values;
         for (const auto& part : replies) values.emplace_back(part.c_str());
-        const auto directory = SKSE::log::log_directory();
-        const auto log = directory ? directory->parent_path() / "Logs" / "Script" / "Papyrus.0.log" : std::filesystem::path{};
-        return MME::Tools::Finish(name.c_str(), arguments.c_str(), values, log).c_str();
+        return MME::Tools::Finish(name.c_str(), arguments.c_str(), values).c_str();
     }
 
     std::int32_t MilkFXTriggers(RE::StaticFunctionTag*, std::int32_t index, std::int32_t state)
@@ -1588,44 +1757,18 @@ namespace
         return MME::MilkFX::access("Data/SKSE/Plugins/MilkFX.ini", *directory / "MilkFX_Tuning.ini", index, state);
     }
 
-    RE::BSFixedString ExportPapyrusLog(RE::StaticFunctionTag*)
-    {
-        static std::mutex exportMutex;
-        static std::string lastFailure;
-        const std::lock_guard lock(exportMutex);
-        try {
-            const auto skseDirectory = SKSE::log::log_directory();
-            if (!skseDirectory) {
-                throw std::runtime_error("Skyrim Documents directory unavailable");
-            }
-            const auto source = skseDirectory->parent_path() / "Logs" / "Script" / "Papyrus.0.log";
-            if (!std::filesystem::exists(source)) {
-                return "missing";
-            }
+    bool DiagnosticsEnabled(RE::StaticFunctionTag*) { return MME::Diagnostics::Enabled(); }
 
-            const auto directory = *skseDirectory / "MME Extensions Diagnostics";
-            std::filesystem::create_directories(directory);
-            const auto report = directory / "MME-Papyrus-Report.log";
-            const auto temporary = directory / "MME-Papyrus-Report.tmp";
-            try {
-                std::filesystem::copy_file(source, temporary, std::filesystem::copy_options::overwrite_existing);
-                std::filesystem::rename(temporary, report);
-            } catch (...) {
-                std::error_code ignored;
-                std::filesystem::remove(temporary, ignored);
-                throw;
-            }
-            lastFailure.clear();
-            const auto utf8 = report.u8string();
-            return reinterpret_cast<const char*>(utf8.c_str());
-        } catch (const std::exception& failure) {
-            if (lastFailure != failure.what()) {
-                lastFailure = failure.what();
-                SKSE::log::error("[MME Bug Report] Export failed: {}", lastFailure);
-            }
-            return "";
-        }
+    bool WriteDiagnostic(RE::StaticFunctionTag*, RE::BSFixedString text, std::int32_t severity, bool alarm)
+    {
+        if (alarm || MME::Diagnostics::Enabled())
+            MME::Diagnostics::Write(MME::Diagnostics::Origin::Papyrus, text.c_str(), severity, alarm);
+        return true;
     }
+
+    RE::BSFixedString DiagnosticStats(RE::StaticFunctionTag*) { return MME::Diagnostics::Stats().c_str(); }
+    RE::BSFixedString DiagnosticSummary(RE::StaticFunctionTag*) { return MME::Diagnostics::Summary().c_str(); }
+    RE::BSFixedString ExportPapyrusLog(RE::StaticFunctionTag*) { return MME::Diagnostics::Export().c_str(); }
 
     const char* SavedMasterLoggingState()
     {
@@ -1649,8 +1792,10 @@ namespace
 
     void ReportMasterLoggingState(RE::StaticFunctionTag*, bool enabled, RE::BSFixedString reason)
     {
-        if (!gMasterTraceEnabled.exchange(enabled) && enabled) gLastArousalKind.store(-2);
-        SKSE::log::info("MME master Papyrus logging={} | {}", enabled ? "ON" : "OFF", reason.c_str());
+        if (enabled && !gMasterTraceEnabled.load()) gLastArousalKind.store(-2);
+        MME::Diagnostics::SetEnabled(enabled);
+        spdlog::default_logger()->set_level(enabled ? spdlog::level::info : spdlog::level::warn);
+        if (enabled) SKSE::log::info("[MME Settings] Diagnostic Logging enabled | {}", reason.c_str());
     }
 
     bool IsBossTrapChest(RE::StaticFunctionTag*, RE::TESObjectREFR* chest)
@@ -1660,7 +1805,7 @@ namespace
 
     void ReportBossChestLoggingSetting(RE::StaticFunctionTag*, RE::BSFixedString chest, bool enabled)
     {
-        SKSE::log::info("boss chest settings: chest={} | MME master Papyrus logging={}", chest.c_str(), enabled ? "ON" : "OFF");
+        if (enabled && gMasterTraceEnabled.load()) SKSE::log::info("[MME Boss Chest] settings: chest={}", chest.c_str());
     }
     bool SelectCreationEffects(RE::StaticFunctionTag*, RE::EffectSetting* spell, RE::EffectSetting* potion)
     {
@@ -1695,6 +1840,11 @@ namespace
         vm->RegisterFunction("ToolCatalog", "MMEExtensionsNative", ToolCatalog);
         vm->RegisterFunction("PlanTool", "MMEExtensionsNative", PlanTool);
         vm->RegisterFunction("FinishTool", "MMEExtensionsNative", FinishTool);
+        MME::NativeRegression::Register(vm);
+        vm->RegisterFunction("DiagnosticsEnabled", "MMEExtensionsNative", DiagnosticsEnabled, true);
+        vm->RegisterFunction("WriteDiagnostic", "MMEExtensionsNative", WriteDiagnostic, true);
+        vm->RegisterFunction("DiagnosticStats", "MMEExtensionsNative", DiagnosticStats);
+        vm->RegisterFunction("DiagnosticSummary", "MMEExtensionsNative", DiagnosticSummary);
         vm->RegisterFunction("ExportPapyrusLog", "MMEExtensionsNative", ExportPapyrusLog);
         vm->RegisterFunction("Localize", "MMEExtensionsNative", Localize);
         vm->RegisterFunction("ReloadLocalization", "MMEExtensionsNative", ReloadLocalization);
@@ -1709,12 +1859,17 @@ namespace
         vm->RegisterFunction("PlayerPatronsInRange", "MMEExtensionsNative", PlayerPatronsInRange);
         vm->RegisterFunction("PatronPool", "MMEExtensionsNative", PatronPool);
         vm->RegisterFunction("GetPatronCandidates", "MMEExtensionsNative", GetPatronCandidates);
+        vm->RegisterFunction("WorkersNearPatrons", "MMEExtensionsNative", WorkersNearPatrons);
         vm->RegisterFunction("NearbyServiceActor", "MMEExtensionsNative", NearbyServiceActor);
+        vm->RegisterFunction("ActorPoseState", "MMEExtensionsNative", ActorPoseState);
         vm->RegisterFunction("RoomMaidFacts", "MMEExtensionsNative", RoomMaidFacts);
+        vm->RegisterFunction("MilkMagicRoom", "MMEExtensionsNative", MME::Spray::MilkMagicRoom);
         vm->RegisterFunction("CollectMilk", "MMEExtensionsNative", CollectMilk);
         vm->RegisterFunction("BottleStock", "MMEExtensionsNative", BottleStock);
         vm->RegisterFunction("BottleTradeTotals", "MMEExtensionsNative", BottleTradeTotals, true);
         vm->RegisterFunction("PlayCollectionSound", "MMEExtensionsNative", PlayCollectionSound);
+        vm->RegisterFunction("ChangedOutfits", "MMEExtensionsNative", ChangedOutfits);
+        vm->RegisterFunction("LeakWatchActors", "MMEExtensionsNative", LeakWatchActors);
         vm->RegisterFunction("GetNearbyActors", "MMEExtensionsNative", GetNearbyActors<false>);
         vm->RegisterFunction("GetNearbyServiceActors", "MMEExtensionsNative", GetNearbyActors<true>);
         vm->RegisterFunction("GetShoutActors", "MMEExtensionsNative", GetShoutActors);
@@ -1728,7 +1883,7 @@ namespace
         vm->RegisterFunction("GetParentTopic", "MMEExtensionsNative", GetParentTopic);
         vm->RegisterFunction("IsPlayerMovingOnFoot", "MMEExtensionsNative", IsPlayerMovingOnFoot);
         vm->RegisterFunction("IsActorMovingOnFoot", "MMEExtensionsNative", IsActorMovingOnFoot);
-        vm->RegisterFunction("GetMovementAudioAPIVersion", "MMEExtensionsNative", MME::MovementPlayback::APIVersion);
+        vm->RegisterFunction("GetMovementAudioAPIVersion", "MMEExtensionsNative", MME::MovementPlayback::APIVersion, true);
         vm->RegisterFunction("GetMovementSoundIDs", "MMEExtensionsNative", MME::MovementPlayback::SoundIDs);
         vm->RegisterFunction("GetMovementSoundIDsForPace", "MMEExtensionsNative", MME::MovementPlayback::SoundIDsForPace);
         vm->RegisterFunction("GetMovementSoundNames", "MMEExtensionsNative", MME::MovementPlayback::SoundNames);
@@ -1740,7 +1895,18 @@ namespace
         vm->RegisterFunction("WatchMilkImpacts", "MMEExtensionsNative", MME::MovementPlayback::WatchImpacts);
         vm->RegisterFunction("TrackSpray", "MMEExtensionsNative", MME::Spray::Track);
         vm->RegisterFunction("BeginMilkMageOrders", "MMEExtensionsNative", MME::Spray::BeginMageOrders);
+        vm->RegisterFunction("BeginMilkMageMovement", "MMEExtensionsNative", MME::Spray::BeginMageMovement);
         vm->RegisterFunction("BeginMilkMage", "MMEExtensionsNative", MME::Spray::BeginMage);
+        vm->RegisterFunction("CheckMilkCast", "MMEExtensionsNative", CheckMilkCast);
+        vm->RegisterFunction("MilkCastReady", "MMEExtensionsNative", MilkCastReady);
+        vm->RegisterFunction("MilkNeedsAid", "MMEExtensionsNative", MilkNeedsAid);
+        vm->RegisterFunction("MilkSpellPower", "MMEExtensionsNative", MilkSpellPower, true);
+        vm->RegisterFunction("MilkVolleyLimit", "MMEExtensionsNative", MilkVolleyLimit);
+        vm->RegisterFunction("StartMilkVolley", "MMEExtensionsNative", StartMilkVolley);
+        vm->RegisterFunction("MilkVolleyResult", "MMEExtensionsNative", MilkVolleyResult);
+        vm->RegisterFunction("AimMilkStream", "MMEExtensionsNative", AimMilkStream);
+        vm->RegisterFunction("MilkShotBlocked", "MMEExtensionsNative", MilkShotBlocked);
+        vm->RegisterFunction("ClearMilkCover", "MMEExtensionsNative", ClearMilkCover);
         vm->RegisterFunction("RearmMilkMage", "MMEExtensionsNative", MME::Spray::RearmMage);
         vm->RegisterFunction("WatchMilkCombat", "MMEExtensionsNative", MME::Spray::WatchCombat);
         vm->RegisterFunction("TakeSpraySeconds", "MMEExtensionsNative", MME::Spray::TakeSeconds);
@@ -1754,6 +1920,7 @@ namespace
         vm->RegisterFunction("NextMilkBlast", "MMEExtensionsNative", MME::Spray::NextBlast, true);
         vm->RegisterFunction("MilkBlastHand", "MMEExtensionsNative", MME::Spray::BlastHand, true);
         vm->RegisterFunction("MilkBlastPartner", "MMEExtensionsNative", MME::Spray::BlastPartner, true);
+        vm->RegisterFunction("TakeMilkJetContact", "MMEExtensionsNative", MME::Spray::TakeJetContact);
         vm->RegisterFunction("FireMilkLance", "MMEExtensionsNative", MME::Spray::Lance);
         vm->RegisterFunction("AimMilkAttack", "MMEExtensionsNative", MME::Spray::Aim);
         vm->RegisterFunction("MilkAttackResult", "MMEExtensionsNative", MME::Spray::Result);
@@ -1762,6 +1929,7 @@ namespace
         vm->RegisterFunction("TakeMilkHit", "MMEExtensionsNative", MME::Spray::TakeHit);
         vm->RegisterFunction("SprayHands", "MMEExtensionsNative", MME::Spray::Hands);
         vm->RegisterFunction("MilkCastingReady", "MMEExtensionsNative", MME::Spray::MilkCastingReady);
+        vm->RegisterFunction("PlayerAttackReady", "MMEExtensionsNative", MME::Spray::PlayerAttackReady);
         vm->RegisterFunction("PlayerMilkHit", "MMEExtensionsNative", PlayerMilkHit);
         vm->RegisterFunction("StartMilkReaction", "MMEExtensionsNative", MME::Spray::StartReaction);
         vm->RegisterFunction("ClaimMilkPush", "MMEExtensionsNative", MME::Spray::ClaimPush);
@@ -1771,10 +1939,13 @@ namespace
         vm->RegisterFunction("SprayKnock", "MMEExtensionsNative", MME::Spray::Knock);
         vm->RegisterFunction("PlaceSprayPuddle", "MMEExtensionsNative", MME::MovementPlayback::SprayPuddle);
         vm->RegisterFunction("PlaceMilkPuddle", "MMEExtensionsNative", MME::MovementPlayback::Puddle);
+        vm->RegisterFunction("RenewMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Renew, true);
+        vm->RegisterFunction("InvalidateMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Invalidate, true);
         vm->RegisterFunction("ConfigureMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Configure);
         vm->RegisterFunction("RemoveMovementAudio", "MMEExtensionsNative", MME::MovementPlayback::Remove);
-        vm->RegisterFunction("GetMovementAudioInstance", "MMEExtensionsNative", MME::MovementPlayback::Instance);
+        vm->RegisterFunction("GetMovementAudioInstance", "MMEExtensionsNative", MME::MovementPlayback::Instance, true);
         MME::Fullness::Register(vm);
+        MME::PlayerMilkBar::Register(vm, gMasterTraceEnabled);
         vm->RegisterFunction("IsOrdinaryMimicChest", "MMEExtensionsNative", MME::MimicSafety::Ordinary);
         vm->RegisterFunction("SetMimicPathSprint", "MMEExtensionsNative", MME::MimicSafety::SetPathSprint);
         vm->RegisterFunction("IsSafeMimicChest", "MMEExtensionsNative", MME::MimicSafety::Eligible);
@@ -1798,6 +1969,8 @@ namespace
         vm->RegisterFunction("BeginMilkLeak", "MMEExtensionsNative", BeginMilkLeak);
         vm->RegisterFunction("EndMilkLeak", "MMEExtensionsNative", EndMilkLeak);
         vm->RegisterFunction("IsArousalCandidate", "MMEExtensionsNative", IsArousalCandidate);
+        vm->RegisterFunction("BeginBodyUpdate", "MMEExtensionsNative", BeginBodyUpdate, true);
+        vm->RegisterFunction("EndBodyUpdate", "MMEExtensionsNative", EndBodyUpdate, true);
         vm->RegisterFunction("BeginNearbyScan", "MMEExtensionsNative", BeginNearbyScan);
         vm->RegisterFunction("EndNearbyScan", "MMEExtensionsNative", EndNearbyScan);
         vm->RegisterFunction("BeginActorPromptRefresh", "MMEExtensionsNative", BeginActorPromptRefresh);
@@ -1928,6 +2101,7 @@ namespace
     class LifecycleEventSink final :
         public RE::BSTEventSink<RE::BGSActorCellEvent>,
         public RE::BSTEventSink<RE::TESCombatEvent>,
+        public RE::BSTEventSink<RE::TESDeathEvent>,
         public RE::BSTEventSink<RE::TESWaitStopEvent>,
         public RE::BSTEventSink<RE::TESSleepStopEvent>,
         public RE::BSTEventSink<RE::TESActorLocationChangeEvent>,
@@ -1938,6 +2112,8 @@ namespace
         public RE::BSTEventSink<RE::TESActivateEvent>,
         public RE::BSTEventSink<RE::MenuOpenCloseEvent>
     {
+        RE::FormID playerJetEffect{};
+
     public:
         static LifecycleEventSink* GetSingleton()
         {
@@ -1947,14 +2123,18 @@ namespace
 
         void Register()
         {
-            // One singleton observes all engine sources. The sink never performs
-            // gameplay or calls Papyrus directly; it only emits ModCallbackEvents.
+            auto* files = RE::TESDataHandler::GetSingleton();
+            if (files && files->LookupModByName("MMESprayTest.esp")) {
+                if (auto* effect = files->LookupForm<RE::EffectSetting>(0x827, "MMESprayTest.esp"))
+                    playerJetEffect = effect->GetFormID();
+            }
             auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
             if (auto* player = RE::PlayerCharacter::GetSingleton()) {
                 player->AsBGSActorCellEventSource()->AddEventSink(this);
             }
             holder->AddEventSink<RE::TESCellFullyLoadedEvent>(MME::MimicSafety::CellSink::Get());
             holder->AddEventSink<RE::TESCombatEvent>(this);
+            holder->AddEventSink<RE::TESDeathEvent>(this);
             holder->AddEventSink<RE::TESWaitStopEvent>(this);
             holder->AddEventSink<RE::TESSleepStopEvent>(this);
             holder->AddEventSink<RE::TESActorLocationChangeEvent>(this);
@@ -1965,6 +2145,15 @@ namespace
             holder->AddEventSink<RE::TESActivateEvent>(this);
             RE::UI::GetSingleton()->AddEventSink<RE::MenuOpenCloseEvent>(this);
             SKSE::log::info("Lifecycle event sinks registered");
+        }
+
+        RE::BSEventNotifyControl ProcessEvent(
+            const RE::TESDeathEvent* event, RE::BSTEventSource<RE::TESDeathEvent>*) override
+        {
+            if (event && event->dead && event->actorDying.get() == RE::PlayerCharacter::GetSingleton()) {
+                MME::PlayerMilkBar::Reset();
+            }
+            return RE::BSEventNotifyControl::kContinue;
         }
 
         // A shop can share its parent location with the street. Only the player
@@ -2047,6 +2236,11 @@ namespace
             RE::BSTEventSource<RE::TESMagicEffectApplyEvent>*) override
         {
             if (!event || !event->target) {
+                return RE::BSEventNotifyControl::kContinue;
+            }
+
+            if (playerJetEffect && event->magicEffect == playerJetEffect && event->caster && event->caster->IsPlayerRef()) {
+                MME::Spray::ConfirmJetEffect(event->target->As<RE::Actor>());
                 return RE::BSEventNotifyControl::kContinue;
             }
 
@@ -2138,7 +2332,10 @@ namespace
                 actor != RE::PlayerCharacter::GetSingleton()) {
                 SendPotionEvent(actor, item);
             } else if (actor && item && item->GetFormType() == RE::FormType::Armor) {
-                SendArmorEvent(actor, item->As<RE::TESObjectARMO>(), event->equipped);
+                auto* armor = item->As<RE::TESObjectARMO>();
+                if (armor && armor->GetSlotMask().any(RE::BIPED_MODEL::BipedObjectSlot::kBody))
+                    InvalidateOutfit(actor->GetFormID());
+                SendArmorEvent(actor, armor, event->equipped);
             }
             return RE::BSEventNotifyControl::kContinue;
         }
@@ -2188,21 +2385,27 @@ namespace
         }
     };
 
-    void InitializeLogging()
+    class DiagnosticSink final : public spdlog::sinks::base_sink<spdlog::details::null_mutex>
     {
-        const auto logDirectory = SKSE::log::log_directory();
-        if (!logDirectory) {
-            SKSE::stl::report_and_fail("Unable to locate the SKSE log directory");
+        // Diagnostics orders both sources under the same lock.
+        void sink_it_(const spdlog::details::log_msg& message) override
+        {
+            const int severity = message.level >= spdlog::level::err ? 2 : (message.level >= spdlog::level::warn ? 1 : 0);
+            MME::Diagnostics::Write(MME::Diagnostics::Origin::Native,
+                {message.payload.data(), message.payload.size()}, severity, severity > 0);
         }
+        void flush_() override {}
+    };
 
-        const auto logPath = *logDirectory / "MMEExtensions.log";
-        const auto logger = std::make_shared<spdlog::logger>(
-            "global log",
-            std::make_shared<spdlog::sinks::basic_file_sink_mt>(logPath.string(), true));
-
-        spdlog::set_default_logger(logger);
-        spdlog::set_level(spdlog::level::info);
-        spdlog::flush_on(spdlog::level::info);
+    void InitializeLogging(const SKSE::LoadInterface* skse)
+    {
+        const auto runtime = "DLL " + SKSE::GetPluginVersion().string() + " | runtime " + skse->RuntimeVersion().string();
+        MME::Diagnostics::Initialize(SKSE::log::log_directory().value_or(std::filesystem::path{}), runtime);
+        spdlog::set_default_logger(std::make_shared<spdlog::logger>("MME", std::make_shared<DiagnosticSink>()));
+        const auto saved = std::string_view(SavedMasterLoggingState());
+        ReportMasterLoggingState(nullptr, saved == "ON", "startup");
+        if (saved.starts_with("unknown")) SKSE::log::warn("[MME Settings] {}", saved);
+        if (gMasterTraceEnabled.load()) SKSE::log::info("[MME Startup] {}", runtime);
     }
 
     // Preserve the winning guard dialogue, including its voice and translations.
@@ -2248,17 +2451,24 @@ namespace
             gSkippedArmorEvents.store(0);
             gSkippedSkins.store(0);
             MME::ActorPreparation::Reset();
+            InvalidateOutfit(0);
             MME::Fullness::Reset();
+            MME::PlayerMilkBar::Reset();
             MME::Spray::Reset();
+            MME::Cover::Reset();
+            MME::Combat::Reset();
             MME::MilkFXObserver::Reset();
             MME::MovementPlayback::Reset();
             MME::DwemerAttachments::Invalidate();
             MME::FittingReply::Reset();
             MME::FollowerTrade::Reset();
             gMovementSlapSession.fetch_add(1);
+            MME::NativeRegression::Reset();
+            MME::Diagnostics::BeginSession(GetMovementSlapSession(nullptr));
             MME::Patrons::Reset(gMovementSlapSession.load());
             gMilkLeakGate.Reset(gMovementSlapSession.load());
             gNearbyScanGate.Reset(gMovementSlapSession.load());
+            gBodyGate.Reset(gMovementSlapSession.load());
             gSmartNarration.Reset();
             gPromptRefreshGate.Reset(gMovementSlapSession.load());
             MME::LockProtection::ResetSession();
@@ -2291,16 +2501,11 @@ bool MME::IsCreatureSkin(std::uint32_t actor, const RE::TESObjectARMO* armor)
 
 SKSEPluginLoad(const SKSE::LoadInterface* skse)
 {
-    InitializeLogging();
-    SKSE::Init(skse);
+    // CommonLib's default logger truncates the file even when diagnostics are off.
+    SKSE::Init(skse, SKSE::InitInfo{ .log = false });
+    InitializeLogging(skse);
 
     SKSE::GetMessagingInterface()->RegisterListener(OnSKSEMessage);
     SKSE::GetPapyrusInterface()->Register(RegisterPapyrus);
-    const auto* savedLogging = SavedMasterLoggingState();
-    gMasterTraceEnabled.store(std::string_view(savedLogging) == "ON");
-    SKSE::log::info("MME master Papyrus logging={} | startup (saved setting)", savedLogging);
-    SKSE::log::info("MME Extensions native bridge loaded");
-    SKSE::log::info("Runtime version: {}", skse->RuntimeVersion().string());
-    SKSE::log::info("Runtime family: {}", REL::Module::IsVR() ? "VR" : (REL::Module::IsAE() ? "AE" : "SE"));
     return true;
 }

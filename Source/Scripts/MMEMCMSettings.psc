@@ -43,6 +43,9 @@ String Function SaveNumber(Bool logging, Int number, String origin) Global
     String field = "chestEventPoolChance"
     Int fallback = 10
     If logging
+        If !MMELog.HasDiagnostics()
+            Return "needs_diagnostics"
+        EndIf
         If number != 0 && number != 1
             Return "invalid"
         EndIf
@@ -61,35 +64,35 @@ String Function SaveNumber(Bool logging, Int number, String origin) Global
             Else
                 JsonUtil.UnsetIntValue(file, field)
             EndIf
+            MMELog.Alarm("[MME Settings] Save failed | field=" + field)
             Return "save_failed"
-        EndIf
-        If logging
-            MMEExtensionsNative.ReportMasterLoggingState(number == 1, "MME settings")
-        EndIf
-        If MMELog.IsDiagnosticEnabled()
-            If logging
-                MMELog.MasterDiagnostic("[MME Settings] Papyrus Logging turned on via " + origin)
-            Else
-                MMELog.MasterDiagnostic("[MME Settings] Chest Trap Chance changed from " + previous + "% to " + number + "% via " + origin)
-            EndIf
         EndIf
     EndIf
     If logging
+        If MMELog.IsDiagnosticEnabled() != (number == 1)
+            MMEExtensionsNative.ReportMasterLoggingState(number == 1, origin)
+        EndIf
         Return SwitchText(number == 1)
+    EndIf
+    If MMELog.IsDiagnosticEnabled() && previous != number
+        MMELog.MasterDiagnostic("[MME Settings] Chest Trap Chance changed from " + previous + "% to " + number + "% via " + origin)
     EndIf
     Return number as String
 EndFunction
 
 ; The export replaces the same local report as the Troubleshooting button.
 String Function ExportReport(String origin) Global
-    MMELog.MasterDiagnostic("[MME Bug Report] Export requested via " + origin)
+    ; Older DLLs copy the entire game log. Never export those private details.
+    If !MMELog.HasDiagnostics()
+        Return "needs_diagnostics"
+    EndIf
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Bug Report] Export requested via " + origin)
+    EndIf
     String path = MMEExtensionsNative.ExportPapyrusLog()
-    If path == "missing"
-        Return "missing"
-    ElseIf path == ""
+    If path == "" || path == "missing"
         Return "export_failed"
     EndIf
-    MMELog.MasterDiagnostic("[MME Bug Report] Export saved")
     Return "path=" + path
 EndFunction
 
@@ -162,6 +165,11 @@ String Function Request(String settingKey, String operation, String value, Strin
         Return MMESupport.Dispatch(settingKey, operation, value)
     ElseIf StringUtil.Find(settingKey, "original.") == 0 && (operation == "get" || operation == "describe" || operation == "set" || operation == "choices" || operation == "type" || operation == "default" || operation == "help")
         Return MMEOriginalControls.Request(settingKey, operation, value)
+    ElseIf operation == "event_stats" && origin == "Tool"
+        If !MMELog.HasDiagnostics()
+            Return "needs_diagnostics"
+        EndIf
+        Return MMEExtensionsNative.DiagnosticStats()
     ElseIf operation == "bug_report"
         If value != "export"
             Return "invalid"
@@ -260,7 +268,7 @@ String Function Request(String settingKey, String operation, String value, Strin
             EndIf
             Return SaveNumber(True, (value == "On") as Int, origin)
         ElseIf operation == "help"
-            Return "Troubleshoot > Papyrus Logging. Record MME activity now. Turn it off after testing."
+            Return "Troubleshoot > Diagnostic Logging. Record script and native activity in MMEExtensions.log. Turn it off after testing."
         ElseIf operation == "choices"
             Return "Off|On"
         ElseIf operation == "type"

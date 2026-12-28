@@ -19,6 +19,7 @@ from mcp.types import ToolAnnotations
 QUEST = {"quest_editor_id": "MMEAlertDebugQuest", "script_name": "MMEAlertsMCM"}
 ERRORS = {
     "not_ready": "Wait for the MME quest and menu to finish starting.",
+    "needs_diagnostics": "Update the MME Extensions DLL to use diagnostics.",
     "needs_ostim": "OStim must be available to change this setting.",
     "needs_arousal": "An arousal framework is required for this switch.",
     "needs_idles": "The Milk Fullness Idles add-on is missing.",
@@ -119,7 +120,7 @@ async def connect(server):
             answer = await dispatch(session, key, operation, value)
             if not isinstance(answer, str) or not answer:
                 raise RuntimeError("No setting returned. Check the installed MME version.")
-            if answer.casefold() in ERRORS:
+            if answer.casefold() in ERRORS and operation != "bug_report":
                 raise ValueError(ERRORS[answer.casefold()])
             return answer
 
@@ -375,71 +376,6 @@ def page_entries(page, text):
     return entries
 
 
-def papyrus_log():
-    # Match Skyrim's Documents folder, including redirected Windows profiles.
-    import winreg
-    import os
-    key = r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as folders:
-        documents = os.path.expandvars(winreg.QueryValueEx(folders, "Personal")[0])
-    if not Path(documents).is_absolute():
-        raise ValueError("Cannot locate the local Documents folder.")
-    return Path(documents) / "My Games/Skyrim Special Edition/Logs/Script/Papyrus.0.log"
-
-
-def event_summary(path, logging_on):
-    """Read a bounded sample only when asked. Never return log lines or player names."""
-    from collections import Counter
-    from datetime import datetime, timezone
-    import os
-
-    report = dict(loggingNow=logging_on, source="Papyrus.0.log", scope="Recorded lines, not live stacks")
-    try:
-        with path.open("rb") as stream:
-            meta = os.fstat(stream.fileno())
-            start = max(0, meta.st_size - 1024 * 1024)
-            stream.seek(max(0, start - 1))
-            data = stream.read(meta.st_size - stream.tell())
-    except FileNotFoundError:
-        return dict(report, status="missing", hint="Enable Skyrim Papyrus logging and reproduce the issue.")
-    except OSError:
-        return dict(report, status="unreadable")
-    if start:
-        data = data.partition(b"\n")[2]
-    report.update(modifiedUTC=datetime.fromtimestamp(meta.st_mtime, timezone.utc).isoformat(),
-                  truncated=bool(start))
-    tags, armor, failures, frames = Counter(), Counter(), Counter(), Counter()
-    entries = releases = timeouts = 0
-    for line in data.decode("utf-8-sig", errors="replace").splitlines():
-        match = re.match(r"^\[([^\]]{1,40})\] \[(MME[\w ._-]{0,60})\] (.*)", line)
-        if not match:
-            # Stack dumps can show callbacks that never reached a diagnostic trace.
-            frame = re.match(r"^\s*\[[^\]]{1,200}\]\.(mme\w{1,70}\.\w{1,80})\(", line, re.I)
-            if frame:
-                frames[frame[1].lower()] += 1
-            continue
-        stamp, tag, detail = match.groups()
-        tags[tag] += 1
-        if tag == "MME Extensions Armor" and detail.startswith("detected |"):
-            armor[stamp] += 1
-        elif tag == "MME Dungeon Trap":
-            entries += " | entry accepted |" in detail
-            releases += " | cleanup |" in detail and "confirmed release=true" in detail.lower()
-            if " | failure=" in detail:
-                reason = detail.split(" | failure=", 1)[1].split(" |", 1)[0]
-                failures[reason[:80]] += 1
-                timeouts += reason == "animation phase timeout"
-    report.update(status="sampled" if tags or frames else "no_mme_lines", mmeLines=sum(tags.values()),
-                  loggedStackFrames=dict(frames.most_common(8)),
-                  busiestTags=dict(tags.most_common(8)), armorDetections=sum(armor.values()),
-                  peakArmorDetectionsInOneSecond=max(armor.values(), default=0),
-                  trapEntries=entries, confirmedReleases=releases, phaseTimeouts=timeouts,
-                  trapFailures=dict(failures.most_common(5)))
-    if not logging_on or not tags:
-        report["hint"] = "Counts may be incomplete. Enable Papyrus Logging in MME and Skyrim before reproducing."
-    return report
-
-
 # These hints appear next to each input in the MCP client.
 IncludeCooldowns = Annotated[bool, Field(description="Show when SkyrimNet actions become available again.")]
 IncludeFeatures = Annotated[bool, Field(description="Show enabled add-ons and features.")]
@@ -579,22 +515,22 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_diagnostics() -> dict[str, Any]:
-        """Check MME without making repairs. Logs the check only when Papyrus logging is on."""
+        """Check MME without making repairs. Logs the check only when Diagnostic Logging is on."""
         async with menu() as request:
             return health(fields(await request("-", "check")))
 
     @mcp.tool(annotations=ACTION)
     async def mme_bug_report() -> dict[str, Any]:
-        """Replace the local MME report with the full Papyrus log. Reproduce the problem with logging on first. Review before sharing. Nothing is sent."""
+        """Save a local MME bug report. Review it before sharing. Nothing is sent."""
         try:
             async with menu() as request:
                 reply = await request("-", "bug_report", "export")
         except TimeoutError as exc:
             raise TimeoutError("Export unconfirmed. Check the local report before trying again.") from exc
-        if reply == "missing":
-            return dict(saved=False, reason="Enable Skyrim Papyrus logging, restart and reproduce first.")
-        if reply == "export_failed":
-            return dict(saved=False, reason="Export failed. Check the MME Extensions SKSE log.")
+        if reply == "needs_diagnostics":
+            return dict(saved=False, reason="Update the MME Extensions DLL.")
+        if reply in ("missing", "export_failed"):
+            return dict(saved=False, reason="Export failed. Check the SKSE folder.")
         if not reply.startswith("path=") or not reply[5:].strip():
             raise RuntimeError("No report path was confirmed. Check the local report before retrying.")
         return dict(saved=True, path=reply[5:])
@@ -619,16 +555,8 @@ def build_server(server):
 
     @mcp.tool(annotations=READ)
     async def mme_event_stats() -> dict[str, Any]:
-        """Count MME script, armor and trap activity in the last 1 MiB of the Papyrus log. For live scripts use SkyLink stack_report."""
-        async with menu() as request:
-            logging_on = await request("logging.papyrus", "get")
-        if logging_on.lower() not in ("on", "off"):
-            raise RuntimeError("Could not read MME Papyrus Logging.")
-        try:
-            path = papyrus_log()
-        except (ImportError, OSError, ValueError):
-            return dict(status="unavailable", reason="Run this tool on the Skyrim SE Windows PC.")
-        return event_summary(path, logging_on.lower() == "on")
+        """Read native and script counts, timings and the last regression results. For live scripts use SkyLink stack_report."""
+        return await support("mme_event_stats")
 
     @mcp.tool(annotations=READ)
     async def mme_roster(group: RosterGroup = "maids", offset: RosterOffset = 0, include_summary: Annotated[bool, Field(description="Show milk, capacity, pain and Lactacid together.")] = False) -> dict[str, Any]:

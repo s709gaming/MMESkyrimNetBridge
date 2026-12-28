@@ -41,6 +41,7 @@ class MenuSettings(unittest.TestCase):
         self.assertIn(("Normal", "Close / Normal / Far", "This save"), [r[4:] for r in rows if r[1] == "general.followDistance"])
         self.assertIn(("general.essentialFollowers", "This save"), [(row[1], row[-1]) for row in rows])
         self.assertIn(("general.followerControls", "This save"), [(row[1], row[-1]) for row in rows])
+        self.assertEqual([r[4] for r in rows if r[1] == "prostitution.playerPatrons"], ["On"])
 
     def test_patron_settings_wake_scheduler_after_changed_save(self):
         catalog = script("MMEMenuCatalog")
@@ -49,6 +50,7 @@ class MenuSettings(unittest.TestCase):
         self.assertEqual(request.count(wake), 1)
         menu = script("MMEAlertsMCM")
         self.assertIn('MMEMenuCatalog.Request("general.enablePatronEncounters", "flip", "", "MCM")', menu)
+        self.assertIn('MMEMenuCatalog.Request("prostitution.playerPatrons", "set", "On", "MCM")', menu)
         master = menu.split('JsonUtil.SetIntValue(SettingsFile, "enableMMEExtensions", value)', 1)[1].split('EndEvent', 1)[0]
         self.assertIn('SendModEvent("MMEExt_PlayerPatronsChanged")', master)
         self.assertLess(request.index("If current == value"), request.index("If !SavePreference("))
@@ -109,6 +111,8 @@ class MenuSettings(unittest.TestCase):
         jobs = []
         host = NS(QueueSettings=lambda *args: jobs.append(args) or "queued", SettingsResult=lambda ticket: ticket)
         env = dict(MMEExtensionsAPI=NS(GetToolCatalog=lambda: "catalog", RunTool=lambda name, args: (name, args)),
+                   MMELog=NS(HasDiagnostics=lambda: True), MMEExtensionsNative=NS(DiagnosticStats=lambda: "snapshot"),
+                   StringUtil=NS(Find=str.find),
                    MMEActions=NS(Host=lambda: host), MMESupport=NS(Dispatch=lambda *args: args),
                    MMEOriginalControls=NS(Page=lambda: "original controls"))
         exec(translate("Request", "settingKey,operation,value,origin", code), env)
@@ -123,6 +127,9 @@ class MenuSettings(unittest.TestCase):
                 args = ("player", operation, "-")
                 self.assertEqual(env["Request"](*args, origin), "invalid")
                 self.assertEqual(env["Request"](*args, "Tool"), args)
+        self.assertEqual(env["Request"]("-", "event_stats", "-", "Tool"), "snapshot")
+        env["MMELog"].HasDiagnostics = lambda: False
+        self.assertEqual(env["Request"]("-", "event_stats", "-", "Tool"), "needs_diagnostics")
         self.assertEqual(jobs, [])
         for operation in ("preview_group", "apply_group"):
             self.assertEqual(env["Request"]("preset", operation, "1quiet", "Tool"), "queued")
@@ -149,13 +156,13 @@ class MenuSettings(unittest.TestCase):
         from types import SimpleNamespace as NS
         from test_tentacle_tiers import translate
 
-        for result, expected in [("missing", "missing"), ("", "export_failed"), ("C:/report.log", "path=C:/report.log")]:
+        for result, expected in [(None, "needs_diagnostics"), ("missing", "export_failed"), ("", "export_failed"), ("C:/report.log", "path=C:/report.log")]:
             calls = []
-            env = dict(MMELog=NS(MasterDiagnostic=lambda message: None),
+            env = dict(MMELog=NS(HasDiagnostics=lambda: result is not None, IsDiagnosticEnabled=lambda: False),
                        MMEExtensionsNative=NS(ExportPapyrusLog=lambda: calls.append("export") or result))
             exec(translate("ExportReport", "origin", script("MMEMCMSettings")), env)
             self.assertEqual(expected, env["ExportReport"]("SkyLink"))
-            self.assertEqual(calls, ["export"])
+            self.assertEqual(calls, ["export"] if result is not None else [])
 
     def test_trap_snapshot_handles_motion_and_cleanup(self):
         from types import SimpleNamespace as NS
@@ -225,6 +232,47 @@ class MenuSettings(unittest.TestCase):
         self.assertIn('"chestEventPoolChance", 10', script("MMEChestEventPool"))
         self.assertIn('"chestEventPoolChance", 10', core)
         self.assertIn('"' + '|'.join(map(str, range(0, 101, 5))) + '"', core)
+
+    def test_master_toggle_is_saved_before_native_switch(self):
+        from types import SimpleNamespace as NS
+        from test_tentacle_tiers import translate
+
+        state = {"live": False, "saves": 0, "fail": False}
+        trace, sent = [], []
+
+        def save(file, compact):
+            state["saves"] += 1
+            return not state["fail"]
+
+        def publish(enabled, source):
+            self.assertEqual(enabled, bool(state.get("enablePapyrusTrace", 0)))
+            state["live"] = enabled
+            sent.append((enabled, source))
+
+        env = dict(
+            JsonUtil=NS(HasIntValue=lambda file, key: key in state, SetIntValue=lambda file, key, value: state.update({key:value}),
+                        GetIntValue=lambda file, key, fallback: state.get(key, fallback), Save=save,
+                        UnsetIntValue=lambda file, key: state.pop(key)),
+            MMELog=NS(HasDiagnostics=lambda:True, IsDiagnosticEnabled=lambda:state["live"], GetSettingsFile=lambda:"file",
+                      Alarm=trace.append, MasterDiagnostic=trace.append),
+            MMEExtensionsNative=NS(ReportMasterLoggingState=publish), SwitchText=lambda value: "On" if value else "Off")
+        exec(translate("SaveNumber", "logging, number, origin", script("MMEMCMSettings").replace(" as String", "")), env)
+        change = env["SaveNumber"]
+        state["fail"] = True
+        self.assertEqual(change(True, 1, "MCM"), "save_failed")
+        self.assertNotIn("enablePapyrusTrace", state)
+        self.assertFalse(state["live"])
+        self.assertEqual(sent, [])
+        state["fail"] = False
+        self.assertEqual(change(True, 1, "MCM"), "On")
+        self.assertEqual(change(True, 1, "MCM"), "On")
+        state["live"] = False
+        self.assertEqual(change(True, 1, "Tool"), "On")
+        self.assertEqual(state["saves"], 2)
+        self.assertEqual(change(True, 0, "Tool"), "Off")
+        self.assertEqual(sent, [(True,"MCM"), (True,"Tool"), (False,"Tool")])
+        self.assertEqual(len(trace), 1)
+        self.assertIn("Save failed", trace[0])
 
     def test_save_failure_and_silent_reads(self):
         for name, unchanged, rollback in (

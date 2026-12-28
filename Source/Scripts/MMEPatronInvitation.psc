@@ -12,7 +12,7 @@ Int Function ApproachRange() Global
 EndFunction
 
 Bool Function Enabled() Global
-    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatrons", 0) == 1 && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePatronEncounters", 1) == 1 && MMEAlertsController.IsExtensionsEnabled() && ApproachRange() > 0
+    Return JsonUtil.GetIntValue("/MMEAlerts/Settings", "playerPatrons", 1) == 1 && JsonUtil.GetIntValue("/MMEAlerts/Settings", "enablePatronEncounters", 1) == 1 && MMEAlertsController.IsExtensionsEnabled() && ApproachRange() > 0
 EndFunction
 
 Bool Function SafePlayer(Actor player) Global

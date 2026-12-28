@@ -49,7 +49,7 @@ class PromptRetries(unittest.TestCase):
   def begin(target):
    self.attempts.append(target)
    return -1 if target in self.busy else 1
-  storage=NS(FormListAdd=add,FormListCount=lambda *_:len(self.pending),
+  storage=NS(GetIntValue=lambda actor,key,d:int(actor in self.done),FormListAdd=add,FormListCount=lambda *_:len(self.pending),
    FormListShift=lambda *_:self.pending.pop(0) if self.pending else None,
    SetFloatValue=lambda owner,key,value:deadlines.update({key:value}),
    GetFloatValue=lambda owner,key,default:deadlines.get(key,default),

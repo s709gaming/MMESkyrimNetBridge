@@ -28,7 +28,7 @@ The first choice identifies the service. When an NPC qualifies, the box lists el
 
 SkyrimNet reads the raw response when generating speech and recording dialogue. A quest alias in the response can reach it as literal markup. On desktop Skyrim, `FittingReply.cpp` uses MinHook to intercept CommonLib's `TESTopicInfo::GetResponseList`. Only MME's 27 confirmation records are tracked. The nine third-person responses get the wearer's display name on the transient text, leaving the plugin and save unchanged. VR and a failed hook use the complete, unnamed lines in the plugin.
 
-With master tracing on, match the speaker, wearer and ticket in Papyrus.0.log with the first read in MMEExtensions.log. Skyrim and SkyrimNet can read one line separately. An unread request can retry speech once. It never repeats the gear change. Verify the final name in SkyrimNet.log under background dialogue and TTS. A conversation log entry does not guarantee long-term memory.
+With Diagnostic Logging on, match the script and native lines by ticket in MMEExtensions.log. Skyrim and SkyrimNet can read one line separately. An unread request can retry speech once. It never repeats the gear change. Verify the final name in SkyrimNet.log under background dialogue and TTS. A conversation log entry does not guarantee long-term memory.
 
 Dwemer installations alternate two replies per artisan. A retry keeps the same line. A tagged garment goes straight to final validation and the native identity check. Untagged clothing still gets its own ID. With tracing on, compare picker preparation and commit times separately from the time spent choosing and speaking.
 

@@ -1,6 +1,11 @@
 #include "../include/ToolBridge.h"
+#include "../include/Diagnostics.h"
+#include "../include/NativeRegressionChecks.h"
 #include "../include/MilkFXTriggers.h"
 #include <nlohmann/json.hpp>
+#ifdef NDEBUG
+#error The tool bridge checks require assertions.
+#endif
 #include <cassert>
 #include <fstream>
 #include <iostream>
@@ -15,7 +20,7 @@ Json run(std::string name, const Json& args, Strings replies, const std::string&
     auto plan = Plan(name, args.dump());
     if (plan.size() != replies.size()*3) std::cerr << name << ": " << plan.at(0) << '\n';
     assert(plan.size() == replies.size()*3 && plan[1] == operation);
-    auto result = Json::parse(Finish(name,args.dump(),replies,"sample.log"));
+    auto result = Json::parse(Finish(name,args.dump(),replies));
     if (result.contains("error")) std::cerr << name << ": " << result << '\n';
     assert(!result.contains("error"));
     exercised.insert(name);
@@ -27,12 +32,58 @@ void reject(std::string name, std::string args) {
     assert(tasks.size() == 1 && Json::parse(tasks.front()).contains("error"));
 }
 
-int main(int argc, char** argv) {
-    // Optional replay against an existing log, without copying or changing it.
-    if (argc == 2) {
-        std::cout << Finish("mme_event_stats","{}",{"On"},argv[1]) << '\n';
-        return 0;
-    }
+void checkDiagnosticSnapshot() {
+    namespace fs = std::filesystem;
+    using namespace MME::Diagnostics;
+    using MME::NativeRegression::bindingCount;
+    constexpr int native = MME::NativeRegression::expected + bindingCount;
+    const auto folder = fs::current_path() / ("bridge-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    assert(fs::create_directory(folder));
+    Initialize(folder, "test");
+    BeginSession(1);
+    auto read = [] { return run("mme_event_stats", Json::object(), {Stats()}, "event_stats"); };
+    Write(Origin::Papyrus,"[Milk Show] disabled");
+    auto off = read();
+    assert(!off["engineAvailable"] && off["startupAlerts"] == 0);
+    assert(!off["writeFailed"] && !off["loggingNow"] && off["lastRegression"].is_null() && off["mmeLines"] == 0);
+    assert(off.contains("hint") && fs::is_empty(folder));
+
+    SetEnabled(true);
+    Write(Origin::Native,"Player Milk Bar sent=true queueMs=1.25");
+    Write(Origin::Papyrus,"[Milk Spray] hit actor=Private");
+    Write(Origin::Papyrus,"[MME Dungeon Trap] test | failure=animation phase timeout | actor=Private");
+    Write(Origin::Papyrus,"[MME Dungeon Trap] test | cleanup | confirmed release=TRUE");
+    Write(Origin::Papyrus,"[MME Extensions Armor] detected | actor=Private");
+    auto stats = read();
+    assert(stats["phaseTimeouts"]==1 && stats["confirmedReleases"]==1 && stats["peakArmorDetectionsInOneSecond"]==1);
+    assert(stats["nativeLines"]==1 && stats["papyrusLines"]==4 && stats["performance"]["meterQueue"]["meanMs"]==1.25);
+    assert(stats["busiestTags"]["Milk Spray"]==1 && stats["mmeLines"]==5 && !stats.contains("hint"));
+    assert(!stats.dump().contains("Private") && !stats["writeFailed"]);
+    SetEnabled(false);
+
+    // Two failures, one in the live bindings and one in a Papyrus suite.
+    MME::NativeRegression::Session tests;
+    const auto id = tests.Begin();
+    assert(tests.Run(id).at(3) == 0);
+    const auto result = tests.Finish(id, native + 3, 2, 1 | (1 << bindingCount));
+    assert(result.at("failures").size()==2 && result.at("nativeFailed")==1);
+    RecordRegression(result.dump());
+    Write(Origin::Native,"[Milk Jet] disabled");
+    auto done = read();
+    assert(done["lastRegression"] == result && done["mmeLines"] == 5 && !done["loggingNow"]);
+    BeginSession(2);
+    assert(read()["lastRegression"].is_null());
+    fs::remove(folder / "MMEExtensions.log");
+    fs::remove(folder);
+
+    for (auto bad : {"On","{}","not-json"})
+        assert(Json::parse(Finish("mme_event_stats","{}",{bad})).contains("error"));
+    stats["busiestTags"]["Milk Spray"] = "Private";
+    const auto badStats = Json::parse(Finish("mme_event_stats","{}",{stats.dump()}));
+    assert(badStats.contains("error") && !badStats.dump().contains("Private"));
+}
+
+int main() {
     auto catalog = Json::parse(Catalog());
     const auto notices = catalog.at("notifications").get<std::string>();
     assert(notices.find("Do not repeat") != std::string::npos && notices.find("90 characters") != std::string::npos);
@@ -223,7 +274,7 @@ int main(int argc, char** argv) {
     run("mme_armor_status",empty,{"chestArmorId=-2|armorLocked=True"},"armor_status");
     assert(run("mme_regression",yes,{"Regression tests: 138 passed, 0 failed."},"regression")["total"] == 138);
     assert(run("mme_bug_report",yes,{"path=C:/report.log"},"bug_report")["saved"] == true);
-    assert(Json::parse(Finish("mme_bug_report",yes.dump(),{"missing"},{}))["saved"] == false);
+    assert(Json::parse(Finish("mme_bug_report",yes.dump(),{"missing"}))["saved"] == false);
     Json setting{{"key","traps.chestChance"}};
     assert(run("mme_get_setting",setting,{"percent|5|10|Chance|0|5|10"},"describe")["choices"].size()==3);
     setting["confirm"]=true;
@@ -237,13 +288,9 @@ int main(int argc, char** argv) {
     pages.resize(14,"field~switch~1~Milk");
     auto listed=run("mme_list_settings",{{"search","milk"}},pages,"describe");
     assert(listed["count"]==11 && listed["next"]==10);
-    assert(Json::parse(Finish("mme_regression",yes.dump(),{"Regression tests: 0 passed, 0 failed."},{})).contains("error"));
-    assert(Json::parse(Finish("mme_scene_status",Json{{"request_id",ticket}}.dump(),{"stage=accepted|requestId=different"},{})).contains("error"));
-    std::ofstream("sample.log") << "[T] [MME Dungeon Trap] actor=X | kind=1 | failure=animation phase timeout | phase=3\n"
-        "[T] [MME Dungeon Trap] actor=X | cleanup | completed=False | confirmed release=TRUE\n"
-        "[T] [MME Extensions Armor] detected | actor=Private\n[T] [MME Extensions Armor] detected | actor=Private\n";
-    auto stats=run("mme_event_stats",empty,{"On"},"get");
-    assert(stats["phaseTimeouts"]==1 && stats["confirmedReleases"]==1 && stats["peakArmorDetectionsInOneSecond"]==2);
+    assert(Json::parse(Finish("mme_regression",yes.dump(),{"Regression tests: 0 passed, 0 failed."})).contains("error"));
+    assert(Json::parse(Finish("mme_scene_status",Json{{"request_id",ticket}}.dump(),{"stage=accepted|requestId=different"})).contains("error"));
+    checkDiagnosticSnapshot();
     for (auto bad : {"NaN","inf","-0.02","0.045","0.03extra","3e-2",".","1.01"})
         assert(!ValueAllowed(bad,"range|-0.01|1|0.01|rate"));
     assert(ValueAllowed("-0.01","range|-0.01|1|0.01|rate"));
@@ -269,7 +316,7 @@ int main(int argc, char** argv) {
     reject("mme_settings_apply",R"({"mode":"undo","items":"wrong","confirm":true})");
     assert(SameValue("0.075","0.075000") && SameValue("75.000000","75") && SameValue("On","ON"));
     assert(!SameValue("","0") && !SameValue("0.074","0.075000") && !SameValue("invalid","0"));
-    assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"},{})).at("error")=="invalid");
+    assert(Json::parse(Finish("mme_set_setting",setting.dump(),{"INVALID","5"})).at("error")=="invalid");
     run("mme_settings_result",{{"ticket","g2.4"}},{"stage=running|ticket=g2.4"},"group_result");
     assert(run("mme_mcm",Json::object(),{"ready"},"mcm_index")["count"] == 365);
     auto minimum = run("mme_mcm",{{"action","get"},{"key","prostitution.bottleMinimum"}},

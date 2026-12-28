@@ -44,7 +44,7 @@ def render(speaker, kind, source, target, data, mode=None, template=cue):
               '{% set render_mode = "' + mode + '" %}\n')
     body = preview('render-template-preview',
                    dict(actorUUID=speaker['uuid'], content=prefix + template))['renderedContent'].strip()
-    assert not any(w in body for w in ('Milk Lance', 'Milk Blast', 'scald', 'burn', 'hot milk', "'s breast hits", 'magic', 'spell', ' casts ')), body
+    assert not any(w in body for w in ('Milk Lance', 'Milk Jet', 'Milk Blast', 'scald', 'burn', 'hot milk', "'s breast hits", 'magic', 'spell', ' casts ')), body
     if body and 'one short, panicked line' not in body:
         assert body.count(tone) == 1, body
     rendered += 1
@@ -162,7 +162,7 @@ for caster, patient, witness in [(player, first, second), (first, second, player
         check_role(text, role)
         expected = f"{who} blasts {whom} with breast milk." if caster['isPlayer'] else f"{spray} blast {whom}."
         assert expected in text and directions[3] not in text, text
-    # A Blast hit must not borrow an unrelated Spray result on the same actor.
+    # A Jet hit must not borrow an unrelated Spray result on the same actor.
     raw = dict(hit, weapon_id=weapon + 36)
     for state in (hit_state(2), hit_state(4, ticket=11, kind='Blast'), hit_state(3, kind='Blast')):
         text = render(patient, 'hit', caster, patient, raw, template=state)
@@ -215,7 +215,7 @@ late = render(second,'hit',first,second,show_hit,template=booked.replace('set bo
 assert 'playful Milk Show' in late and 'stray' not in late and 'asked' not in late, late
 check_intent(late, 0)
 for event in (f"{first['name']} hit {second['name']} with Milk Spray.",
-              f"{first['name']} hit {second['name']} with Milk Blast.",
+              f"{first['name']} hit {second['name']} with Milk Jet.",
               f"{first['name']} squeezes her breasts. Twin jets of milk hit {second['name']}.",
               f"{first['name']} squeezes her breasts. A high-pressure burst of milk hits {second['name']}."):
     panic = dict(narration=f"{event} Terrified by the breast milk, {second['name']} turned and fled.")

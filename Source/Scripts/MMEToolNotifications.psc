@@ -95,7 +95,7 @@ Function Setting(String settingKey, String value) Global
     ElseIf settingKey == "feeding.animation"
         caption = "Breastfeeding Animation"
     ElseIf settingKey == "logging.papyrus"
-        caption = "Papyrus Logging"
+        caption = "Diagnostic Logging"
     ElseIf settingKey == "traps.chestChance"
         caption = "Chest Trap Chance"
         unit = "%"

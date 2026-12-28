@@ -121,7 +121,15 @@ def collect(jobs, out, timeout, omitted, archive=None):
     def save():
         pending = summary.with_suffix(".tmp")
         pending.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        pending.replace(summary)
+        # On Windows a reader can briefly deny replacement of the open report.
+        for delay in (0.02, 0.05, 0.1, 0.2, 0):
+            try:
+                pending.replace(summary)
+                break
+            except PermissionError as error:
+                if not delay or getattr(error, "winerror", None) not in (5, 32):
+                    raise
+                time.sleep(delay)
 
     save()
     for name, command in jobs:

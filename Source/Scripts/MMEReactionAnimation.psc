@@ -25,19 +25,30 @@ EndFunction
 ; Armor introductions can play for anyone, including non-Maids. Keep the usual scene,
 ; restraint and movement checks.
 Bool Function StartPresentationKneeling(Actor target, String owner, String requestLabel, Bool diagnostic) Global
+    Return StartPresentationKneelingResult(target, owner, requestLabel, diagnostic) == 1
+EndFunction
+
+; -1 blocks the whole presentation, 0 allows the story alone, 1 starts the pose.
+Int Function StartPresentationKneelingResult(Actor target, String owner, String requestLabel, Bool diagnostic) Global
     If target == None
         Report(diagnostic, requestLabel, "rejected: actor missing")
-        Return False
+        Return -1
     EndIf
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String blocked = MMEAnimationSafety.GetStartBlockReason(target, milkController, True)
     If blocked != ""
         Report(diagnostic, requestLabel, "rejected: " + blocked)
-        Return False
+        Return -1
     EndIf
     If !MMEAnimationSafety.TryAcquire(target, owner)
         Report(diagnostic, requestLabel, "rejected: ownership acquisition failed")
-        Return False
+        Return -1
+    EndIf
+    ; Recheck after the safety calls in case the player drew during setup.
+    If YieldToAttack(target, owner)
+        MMEAnimationSafety.Release(target, owner)
+        Report(diagnostic, requestLabel, "story only: player in attack stance")
+        Return 0
     EndIf
     Debug.SendAnimationEvent(target, "ZaZAPCHorFd")
     ; Presentation kneeling must hold both players and NPCs. Without this,
@@ -45,15 +56,35 @@ Bool Function StartPresentationKneeling(Actor target, String owner, String reque
     ; down animation remains active.
     LockMovement(target, owner, requestLabel)
     Report(False, requestLabel, "presentation Kneeling started: ZaZAPCHorFd on " + GetActorName(target))
-    Return True
+    Return 1
 EndFunction
 
 ; Only incidental poses yield. Traps, scenes and the pose preview own their cleanup.
-Bool Function YieldToCasting(Actor target, String owner) Global
-    If !MMEExtensionsNative.MilkCastingReady(target)
+Bool Function YieldToAttack(Actor target, String owner) Global
+    If !MMEExtensionsNative.PlayerAttackReady(target)
         Return False
     EndIf
+    Return Incidental(owner)
+EndFunction
+
+Bool Function Incidental(String owner) Global
     Return StringUtil.Find(owner, "ArousalAnimation.") == 0 || StringUtil.Find(owner, "FullnessAnimation.") == 0 || StringUtil.Find(owner, "ArmorReaction.") == 0
+EndFunction
+
+; The pose timer may still be waiting when the player draws.
+Function ReleaseForDraw(Actor playerActor) Global
+    String owner = MMEAnimationSafety.GetOwner(playerActor)
+    If owner != "" && Incidental(owner)
+        ; Don't remove a lock marker until SetDontMove has actually run.
+        Bool locked = StorageUtil.HasIntValue(playerActor, "MMEExtensions.Reaction.MovementSession")
+        If locked
+            UnlockMovement(playerActor, owner, "Player drew during pose")
+        EndIf
+        MMEAnimationSafety.Release(playerActor, owner)
+        If !locked && StorageUtil.HasIntValue(playerActor, "MMEExtensions.Reaction.MovementSession")
+            UnlockMovement(playerActor, owner, "Player drew during setup")
+        EndIf
+    EndIf
 EndFunction
 
 Bool Function AcquirePose(Actor target, String owner, String requestLabel, Bool diagnostic) Global
@@ -62,9 +93,9 @@ Bool Function AcquirePose(Actor target, String owner, String requestLabel, Bool 
         Return False
     EndIf
     ; A queued pose can outlive its original eligibility check.
-    If YieldToCasting(target, owner)
+    If YieldToAttack(target, owner)
         MMEAnimationSafety.Release(target, owner)
-        Report(diagnostic, requestLabel, "skipped: Milk Magic drawn")
+        Report(diagnostic, requestLabel, "skipped: player in attack stance")
         Return False
     EndIf
     Return True
@@ -178,8 +209,8 @@ Function Reset(Actor target, String owner, String requestLabel, Bool diagnostic)
     ; event when nothing else adopted the actor; always release our own lock.
     MilkQUEST milkController = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     String blocked = MMEAnimationSafety.GetResetBlockReason(target, milkController, owner)
-    If blocked == "" && YieldToCasting(target, owner)
-        blocked = "Milk Magic drawn"
+    If blocked == "" && YieldToAttack(target, owner)
+        blocked = "player in attack stance"
     EndIf
     If blocked == ""
         Debug.SendAnimationEvent(target, "IdleForceDefaultState")
@@ -205,10 +236,21 @@ Function LockMovement(Actor target, String owner, String requestLabel) Global
     If target == None || owner == ""
         Return
     EndIf
-    StorageUtil.SetIntValue(target, "MMEExtensions.Reaction.MovementSession", MMEExtensionsNative.GetMovementSlapSession())
+    Bool incidentalPlayer = target == Game.GetPlayer() && Incidental(owner)
+    If incidentalPlayer && !MMEAnimationSafety.Owns(target, owner)
+        Return
+    EndIf
+    Int session = MMEExtensionsNative.GetMovementSlapSession()
     StorageUtil.SetStringValue(target, GetPlayerMovementOwnerKey(), owner)
     StorageUtil.FormListAdd(None, GetMovementActorListKey(), target, False)
     target.SetDontMove(True)
+    StorageUtil.SetIntValue(target, "MMEExtensions.Reaction.MovementSession", session)
+    ; A draw can release the pose before the movement lock is ready.
+    If incidentalPlayer && (!MMEAnimationSafety.Owns(target, owner) || MMEExtensionsNative.PlayerAttackReady(target))
+        UnlockMovement(target, owner, requestLabel)
+        MMEAnimationSafety.Release(target, owner)
+        Return
+    EndIf
     Report(False, requestLabel, "movement locked for reaction hold | actor=" + GetActorName(target) + " | owner=" + owner)
 EndFunction
 

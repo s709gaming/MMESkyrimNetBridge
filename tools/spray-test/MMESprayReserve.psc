@@ -70,7 +70,7 @@ Bool Function Consume(Actor who, Form bottle, Bool logging) Global
         Return false
     EndIf
     If logging
-        Debug.Trace("[Milk Magic] reserve consumed actor=" + who + " bottle=" + bottle + " before=" + before + " after=" + after)
+        MMELog.Diagnostic("[Milk Magic] reserve consumed actor=" + who + " bottle=" + bottle + " before=" + before + " after=" + after)
     EndIf
     Return true
 EndFunction

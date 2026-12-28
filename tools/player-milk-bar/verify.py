@@ -5,6 +5,25 @@ import sys
 import widget
 from movie import run, var
 
+def check_controls(files):
+    menu = files['Source/Scripts/MMEAlertsMCM.psc'].decode('utf-8-sig')
+    widget_source = files['Source/Scripts/MMEPlayerMilkBar.psc'].decode('utf-8-sig')
+    def body(name):
+        return menu.split('Function ' + name + '()', 1)[1].split('EndFunction', 1)[0]
+    general = body('DrawGeneralPage')
+    assert general.index('Dashboard & Notifications') < general.index('MCPNotifications') < general.index('DrawPlayerMilkBar()') < general.index('Sound Effects')
+    assert 'DrawPlayerMilkBar()' not in body('DrawBodyPage')
+    meter = body('DrawPlayerMilkBar')
+    assert 'GetModByName("MME Extensions - Player Milk Bar.esp") == 255' in meter
+    assert meter.index('Return 0') < meter.index('AddToggleOptionST')
+    # The forwarded production settings begin at the next free row on the right.
+    panel = general.split('SetCursorPosition(1)', 1)[1]
+    assert panel.count('Add') == 9
+    assert 'DrawGeneralColumns(Self, 10, 9 + meterRows)' in panel
+    assert meter.count('Add') == 5 and 'Return 5' in meter
+    assert menu.count('JsonUtil.GetIntValue(SettingsFile, "playerMilkBar", 1)') == 3
+    assert 'JsonUtil.GetIntValue(file, "playerMilkBar", 1) == 1' in widget_source
+
 def check(path):
     with ZipFile(path) as archive:
         assert archive.testzip() is None
@@ -19,6 +38,7 @@ def check(path):
         required.update((script,'Source/Scripts/'+name+'.psc'))
         assert files[script].startswith(bytes.fromhex('fa57c0de'))
     assert required==set(files), set(files)^required
+    check_controls(files)
     meter=files['Scripts/MMEPlayerMilkBar.pex'].lower()
     assert b'::ready_var' not in meter and b'::widgetroot_var' not in meter
     runner=files['Scripts/MMERegressionTests.pex']

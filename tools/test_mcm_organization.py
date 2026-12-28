@@ -82,7 +82,7 @@ assert assignments['regressionOption'] == 'DrawTroubleshootPage'
 assert assignments['femaleVoiceOption'] == assignments['soundsOption']
 assert assignments['feedingAnimationOption'] == 'DrawMilkDrinkingPage'
 assert assignments['smartNarrationOption'] == 'DrawSkyrimNetPage'
-assert len(assignments) == 250
+assert len(assignments) == 251
 assert 'DrawDebugPage' not in MCM and 'Verbose Papyrus Logging' not in MCM
 trouble = builders['DrawTroubleshootPage']
 regular, gated = trouble.split('If MMEDevQuickStart.Enabled()', 1)
@@ -93,7 +93,8 @@ assert options(regular) == {
     'diagnosticGateStatusOption', 'papyrusTraceOption', 'createBugReportOption', 'narrationReloadOption',
     'flushSpecialArmorOption', 'timedArmorReleaseOption', 'timedNPCArmorReleaseOption',
 }
-assert options(gated) == options(gated.split('EndIf', 1)[0]) == {'regressionOption'}
+assert options(gated) == options(gated.split('EndIf', 1)[0]) == {'regressionOption', 'diagnosticSummaryOption'}
+assert 'If MMELog.HasDiagnostics()' in gated
 runner = MCM.split('String Function RunDeveloperRegression(', 1)[1].split('EndFunction', 1)[0]
 assert runner.index('If !MMEDevQuickStart.Enabled()') < runner.index('If regressionRunning') < runner.index('MMERegressionTests.RunAll()')
 assert 'RunDeveloperRegression(True)' in MCM and 'Return RunDeveloperRegression()' in MCM
@@ -230,7 +231,7 @@ for page, text in builders.items():
 print(f'PASS: 12 pages including shared Prostitution and follower controls, {len(assignments)} named controls plus nine movement-route bindings; ownership and troubleshooting')
 
 # Players should be able to find the setting named in each hint.
-for setting in ('Allow Milk Maids to Find Patrons', 'Sound Volume', 'Papyrus Logging',
+for setting in ('Allow Milk Maids to Find Patrons', 'Sound Volume', 'Diagnostic Logging',
                 'Create Bug Report'):
     assert re.search(r'Add\w+Option\("' + re.escape(setting) + '"', MCM), setting
     assert re.search(r'SetInfoText\("[^"]*' + re.escape(setting), MCM), setting

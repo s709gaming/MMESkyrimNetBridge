@@ -1,15 +1,19 @@
-🥛 Milk Mod Economy EXTENSIONS
+# 🥛 Milk Mod Economy EXTENSIONS
 
-Release status: 2.1.0 Beta\
+Release status: 2.1.0\
 Main requirement: Milk Mod Economy (and its requirements)
 
 📥 [Download on LoversLab](https://www.loverslab.com/files/file/50820-mme-milk-mod-economy-extensions/) · [GitHub releases](https://github.com/s709gaming/MMESkyrimNetBridge/releases) · [Modder’s guide](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/docs/index.md)
 
-> On GitHub, install the **MME.Extensions…zip** under Assets. GitHub’s automatic source archives lack the compiled mod. This README follows development on `main`. See the [published beta notes](https://github.com/s709gaming/MMESkyrimNetBridge/releases/tag/v2.1.0-beta) for what’s in the download.
+> On GitHub, install the **MME.Extensions…zip** under Assets. GitHub’s automatic source archives lack the compiled mod.
 
 ✅ Skyrim SE/AE runtime 1.7.104 is supported!
 
 📚 **[Full Requirements & Recommended Setup](https://github.com/s709gaming/MMESkyrimNetBridge/blob/main/REQUIREMENTS.md)**
+
+> 💖 **Highly Recommended — [Predator's MME Milk Harness v3 (BHUNP & CBBE 3BA)](https://www.loverslab.com/files/file/38359-mme-milk-harness-v3-bhunp-cbbe_3ba/)**
+>
+> Give your Milk Maids a much better-looking Milking Cuirass! Easily one of my favorite additions to MME. If you're going to spend half your adventures hooked up to a pair of milk pumps, you might as well look fabulous doing it!
 
 # 🥛 How Does Milk Mod Economy Work?
 
@@ -25,7 +29,11 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 - **🥛 Got Milk?** Drink it, sell it, or serve it straight from the source! Drinking milk makes your titties grow, gets you horny, and triggers your favorite arousal mod's effects. Must be something in the milk!
 
+- **🪄 Lactomancy:** Weaponize your milk supply! Jet enemies, heal allies and give the College of Winterhold something to argue about for the next century!
+
 - **💋 Intimate Services:** Offer breastfeeding, private milk shows, or something a little more personal. There's more than one way to milk a customer!
+
+- **🪙 Supply and Demand:** Customers can approach you and your Milk Maids for intimate services or buy bottled milk directly from you. Business is booming, and so are your busts!
 
 - **🐄 Your Dairy Empire:** Recruit Milk Maid followers, dress them up, put them to work, and manage your growing dairy empire through Magelight UI. Time to milk those profits!
 
@@ -81,7 +89,7 @@ Main requirement: Milk Mod Economy (and its requirements)
 - **(NEW)** Automatic milking occurs roughly 2 hours after reaching 100% capacity.
 - **(NEW)** Milk Maids can automatically milk themselves after a long fast travel trip. Who can stand all that bouncing?
 
-### 💰 How to Sell Milk & Services
+### 💰 How to Buy & Sell Milk and Services
 
 **🥛 Selling Bottled Milk**
 
@@ -89,17 +97,21 @@ Main requirement: Milk Mod Economy (and its requirements)
 - **⚗️ Alchemists:** Buy supernatural milk.
 - **🍺 Innkeepers:** Buy racial milk.
 - **🌾 Farmers:** Buy regular milk.
+- **🍼 Individual Buyers:** NPCs may approach you to purchase a single bottle.
+- **📦 Wholesale Buyers:** Merchants in town buildings and at Khajiit camps may approach you to purchase your entire stock. Finally, someone who appreciates buying in bulk!
 - **🎙️ Skyrim.Net:** Use voice chat to convince a willing buyer to purchase ALL your bottled milk. Put that silver tongue to work!
 
-**💋 Selling Fresh from the Source**
+**💋 Buying & Selling Fresh from the Source**
 
-- **💬 Hey There!** Personally approach a potential customer and offer a taste of your milk through dialogue.
+- **👄 Feeling Thirsty?** Ask a Milk Maid **“Got anything milky on tap?”** to enjoy a little breastfeeding yourself. Two taps, no waiting!
+- **💬 Hey There!** Personally approach a potential customer and offer your services through dialogue.
+- **🛎️ Patrons Approach Me:** Let customers approach you for intimate services and bottled milk. This is on by default under **MCM → Prostitution**. Sheathe your weapons and spells to receive offers. Apparently, a drawn sword is bad for business!
 - **🔍 Find a Patron:** Use Magelight UI to send a Milk Maid looking for a nearby paying customer.
 - **📍 Work Here:** Assign a Milk Maid through dialogue or Magelight UI to stay nearby and automatically solicit customers.
-- **🎙️ Skyrim.Net:** Encourage a Milk Maid to find a patron, set up shop, or hand over her earnings through conversation.
+- **🎙️ Skyrim.Net:** Request breastfeeding, offer your services, or encourage a Milk Maid to find a patron, set up shop, or hand over her earnings through conversation.
 - **🪙 Collect Gold:** Use Magelight UI to collect gold from individual Milk Maids or everyone at once. Time to milk those profits!
 
-> 💡 Working Milk Maids automatically earn one customer's pay at midnight, even while you're away. Customize services, prices, and bonuses under **MCM → Prostitution**.
+> 💡 Working Milk Maids automatically earn one customer's pay at midnight, even while you're away. Customize services, prices, customer approaches and bonuses under **MCM → Prostitution**.
 
 ---
 
@@ -118,26 +130,55 @@ Main requirement: Milk Mod Economy (and its requirements)
 ## 🐄 Milk Maid Followers
 
 - 👣 **Follow Me:** Choose **Hey there!** to invite Milk Maids on a milky adventure, even if they aren’t normally followers!
-- 🐄 **Roster Size:** Following, waiting and working Milk Maids share one limit. The published 2.1.0 Beta supports 10. The development build supports 19.
+- 🐄 **Roster Size:** Up to 19 Milk Maids can follow you, wait or work across Skyrim. We’re going to need a bigger barn!
 - 🛋️ **Wait Here:** Let your Milk Maids wander nearby and make themselves comfortable until you ask them to follow again. Even those melons deserve a little downtime!
 - 👗 **Trading:** Exchange items and manage your Milk Maids’ wardrobes, including their default clothing.
 - 🛡️ **Essential Followers:** Keep your followers safe with optional Essential protection, enabled by default. Precious cargo should be handled with care!
-- ⚔️ **Combat Behavior:** Milk Maids stay out of combat and cower during battle. With OAR and Milk Fullness Idles enabled, they'll clutch their precious assets instead. You watch their backs. They've got the front covered!
+- ⚔️ **Combat Behavior:** Choose whether your Milk Maids stay out of combat or put their newfound Lactomancy skills to work. Even peaceful followers can help heal wounded allies!
 - 👣 **Follow Distance:** Choose how closely your Milk Maids follow you. They'll even catch up if they fall too far behind!
 - 🤝 **Follower Compatibility:** Milk Maids respect movement orders from Nether's Follower Framework and SeverActions.
 
-## 💋 Milk Maid Prostitution
+## 🪄 Lactomancy
 
+Milk Maids can draw on their milk reserves to cast **Milk Spray** and **Milk Jet** to damage enemies or heal allies, or cast **Milk Aid** (NPC only) to heal allies. Milk Spray and Milk Jet grow stronger with Milk Maid level and character level. The College of Winterhold is still debating whether this counts as Destruction, Restoration or Animal Husbandry!
+
+> Requires **Open Animation Replacer (OAR)** and **powerofthree’s Papyrus Extender**. Magelight UI is required for extra options for individual Milk Maids.
+
+- 📖 **Learning Lactomancy:** Select Milk Magic during installation and enable **Learn Milk Magic** under **MCM → Milk Magic**. Congratulations! You’re officially a dairy wizard!
+- 💦 **Milk Spray:** Hold to unleash a steady stream of milk that damages enemies and heals allies. Think flamethrower, but with two nozzles and a sell-by date!
+  - 🍌 **Slipping:** Enemies hit by Milk Spray have a chance to slip on the milk. Whoever said there’s no use crying over spilled milk clearly never landed on their tailbone!
+- 🎯 **Milk Jet:** Fire a mighty jet of milk that damages enemies or heals allies from afar. That bandit on the watchtower thought he was out of range. So did the cow in the next field!
+  - 💥 **High Pressure:** When a Milk Maid’s milk supply reaches full capacity, Milk Jet can send enemies flying backward. Here’s hoping that bandit has a good ten feet of solid ground behind him. Oh, that’s a cliff.
+- 😱 **Milk Fear:** Enemies hit by Milk Spray or Milk Jet have a chance to flee in terror. There’s nothing more terrifying than watching your best friend drown in milk on dry land!
+- 💚 **Milk Aid** (NPC only): Milk Maids can give an injured ally a quick burst of healing. We kept the instructions simple for Skyrim’s AI. Find a friend. Apply milk. Repeat as needed!
+- 📈 **Milk Maid Progression:** Every unit of your own milk spent on spells earns one point toward your next Milk Maid level. The same goes for your Milk Maids. Even missed shots count! That poor tree never stood a chance.
+- 🩹 **Combat Roles:** Use Magelight to choose which Milk Maids attack, heal or do both. Even peaceful followers can rush to the aid of a fallen ally. Conscientious objectors can still be first responders!
+- 🎯 **Ammo & Milk Budget:** Choose how many spells your Milk Maids can cast or how much milk they can spend per fight. By default, they'll reserve 75% of their milk for later. No sense emptying both barrels on the first skeever when you've got a whole dungeon to clear!
+- 🍼 **Emergency Milk Reserves:** Drink a bottle in combat to cast without spending milk for **30 seconds**. A Milk Maid who runs dry can do the same once per fight. Always pack a spare pair of pints!
+- 🤪 **Silly Mode:** Let a Milk Maid ignore milk costs, stamina, ammo and regular spell cooldowns in combat. Somewhere in Skyrim, a dragon just reconsidered landing.
+- 🛡️ **Armor Settings:** Choose whether each Milk Maid keeps her shirt on, takes it off just long enough to cast or leaves it off while a milk spell is equipped. Your blacksmith would like to remind you that those little holes in chainmail don’t always line up!
+- 🛡️ **Wearing a Milk Cuirass:** A Milking Cuirass or milking fitting reduces the milk cost of your spells by **75%** by default. That’s four times the mileage on a single tank, and you’ve got two! Want something prettier? Check out [Predator's MME Milk Harness v3](https://www.loverslab.com/files/file/38359-mme-milk-harness-v3-bhunp-cbbe_3ba/)!
+- 🎛️ **Customization:** Fine-tune damage, healing, milk costs and cooldowns in the Milk Magic MCM. Choose how much experience you earn in Restoration for healing and Destruction for damage, or turn experience off entirely. Who knew a pair of jugs needed a control panel the size of a Dwemer ruin?
+- 🤖 **Skyrim.Net:** NPCs are now aware of your milk-spraying powers and can react accordingly. You can even ask a Milk Maid for some… *special services.* 😉
+- 💧 **Special Effects:** Milk Spray and Milk Jet leave puddles of milk behind and can arouse targets outside of combat. The innkeeper asked you to stop soaking the customers. The customers asked her to mind her own business!
+
+## 💋 Milk Maid Prostitution & Milk Trade
+
+- 🪙 **Milk Demand:** NPCs can now approach you or your fellow Milk Maids for erotic milking services. You supply the milk. They supply the demand. The guards would like you to supply a towel.
+- 💬 **Dialogue Variety:** With a randomized opening and five possible lines at each of five turns, the three standard services offer **9,375 possible dialogue combinations** in all. Same two jugs, fresh sales pitch!
 - 🛎️ **Patron Services:** Customize the chances of each service under **MCM → Prostitution**. Set any service to 0% to disable it!
   - 🥛 **Breastfeeding:** Serve fresh milk straight from the source!
   - 👀 **Milk Show:** Give your patrons a private milking demonstration. Look, but don't touch!
+    - 💦 **Playful Milk Shows:** Set the chance that you or a Milk Maid will give a patron a ten-second Milk Spray during a Milk Show. Front row seats are now officially in the splash zone!
   - ❤️ **Sex:** For customers who prefer the full course meal!
+- 🍼 **Bottled Milk Sales:** Individual buyers can approach you for a single bottle, while merchants in town buildings and at Khajiit camps can offer to buy your entire stock. For once, when a merchant asks to see your goods, you can keep your shirt on!
 - 🔍 **Find a Patron:** Send a Milk Maid to find a nearby paying customer through Magelight UI.
 - 📍 **Work Here:** Assign Milk Maids to work at their current location through dialogue or Magelight UI. Friendly service is just around the corner!
 - 💰 **Service Fees:** Customize your rates and earn more with each Milk Maid level.
 - 🎯 **Patron Preferences:** Adjust the chances of finding male or female customers and whether other Milk Maids can become patrons.
+- ⏳ **Customer Approaches:** Customize how often customers approach, how far away they can notice you and whether they approach you outside towns.
 - 🪙 **Daily Earnings:** Working Milk Maids automatically earn one customer's pay at midnight, even without an encounter.
-- 📈 **Milk Market Bonuses:** Earn extra gold during periods of high demand and matching Milk Crazes. Both bonuses stack!
+- 📈 **Milk Market Bonuses:** Earn extra gold from personal services and bottled milk offers during periods of high demand and matching Milk Crazes. Both bonuses stack!
 
 ## 🤖 Skyrim.Net Integration
 
@@ -183,8 +224,9 @@ Main requirement: Milk Mod Economy (and its requirements)
 - 📋 **Milk Maid Roster:** See how horny and milky your busty livestock are, along with their current assignments and market bonuses!
 - 🥛 **Quick Actions:** Milk yourself, give NPCs milk, enable automatic milking, or send a Milk Maid looking for a thirsty patron.
 - 🧲 **Follower Management:** Ask your Milk Maids to follow, wait, work, or teleport directly to you. That's what we call animal magnetism!
+- 🪄 **Lactomancy Management:** Customize individual Milk Maids’ combat roles, ammo restrictions, emergency reserves, armor preferences and Silly Mode. Every dairy queen deserves a personalized battle plan!
 - 💰 **Collect Gold:** Empty an individual Milk Maid's purse or collect everyone's gold at once. Yes, that includes their personal savings!
-- 🍼 **Collect All Milk:** Move the bottles your Milk Maids are carrying into your inventory in one click. Available in the development build.
+- 🍼 **Collect All Milk:** Collect the milk bottles your Milk Maids are carrying with one click in Magelight. Finally, a milk run you can do sitting down!
 - 📖 **Milk Market Ledger:** Track local demand, active Milk Crazes, remaining days, and working Milk Maids across Skyrim. Keeping the books has never been so rewarding!
 - 🧠 **AI Instructions:** Customize how lewd your Milk Maids behave through editable Skyrim.Net instructions.
 - 💬 **Custom Messages:** Rewrite naughty in-game messages to suit your personal tastes!
@@ -217,9 +259,16 @@ Main requirement: Milk Mod Economy (and its requirements)
 
 > [BodySlide](https://www.nexusmods.com/skyrimspecialedition/mods/201) | [SLIF NG](https://www.nexusmods.com/skyrimspecialedition/mods/192276?tab=description)
 
+- 🥛 **Player Milk Bar:** Track your milk supply above the compass. Select **Player Milk Bar** during installation, then customize it under **MCM → General → Dashboard & Notifications**. Enabled by default. Requires SkyUI. Yes, those girls can go over 100%!
 - 🍑 BodySlide scaling makes Milk Maids progressively more voluptuous as they level up.
 - 🍈 Optional movement speed and carry-weight penalties reflect the burden of your growing assets.
 - 👏 Customize the delicious sounds of your bouncing assets while walking, running, sprinting and jumping!
+
+### 💧 Milk Leaks
+
+- Milk Maids can drip after milking or spring a leak when staggered or knocked back.
+- Customize leak duration, impact cooldowns and how long milk puddles stick around.
+- Compatible with Milk FX for glorious 3D spurts and drips. Someone get the Bannered Mare a mop!
 
 ### 🙈 Breast-Covering Animations
 
@@ -321,6 +370,8 @@ Main requirement: Milk Mod Economy (and its requirements)
 - NPCs casually drink milk in inns, towns, cities, and palace dining areas.
 - Milk Maids may develop cravings and help themselves.
 - Unique NPCs are prioritized, with amusing notifications accompanying their indulgence.
+- 🍲 **Survival Compatibility:** MME milk can satisfy hunger in Survival Mode and quench thirst with SunHelm. A balanced diet starts with a balanced pair!
+- 🥛 **Cooking:** With the MME Hearthfire plugin enabled, convert any MME milk variety into Hearthfire milk jugs at a cooking pot. Finally, a recipe with one ingredient that even I can follow!
 
 ## 🧙 Reversing Milk Maid Progression
 

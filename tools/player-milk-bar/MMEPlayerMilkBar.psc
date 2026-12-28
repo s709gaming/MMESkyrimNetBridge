@@ -2,16 +2,11 @@ Scriptname MMEPlayerMilkBar extends SKI_WidgetBase
 Quest Property ExtensionsController Auto
 String file = "/MMEAlerts/Settings"
 Bool enabled
-Bool visible
-Bool eligible
 Bool digits
 Float size
 Float offset
 Float horizontal
-Float lastAmount = -1.0
-Float lastMax = -1.0
-Float reviewAt
-Float warnAt
+Int retries
 Bool warned
 Bool blocked
 Int generation
@@ -32,8 +27,10 @@ Event OnGameReload()
     blocked = False
     RegisterForModEvent("SKIWF_hudModeChanged", "HudModeChanged")
     RegisterForModEvent("MME_PlayerBarSettings", "RefreshSettings")
-    RegisterForModEvent("MME_MilkCycleComplete", "MilkCycle")
-    RegisterForModEvent("MME_MilkingDone", "Milked")
+    RegisterForModEvent("MMEExtensions_RosterSettings", "RefreshSettings")
+    RegisterForMenu("HUD Menu")
+    RegisterForMenu("Sleep/Wait Menu")
+    RegisterForMenu("MessageBoxMenu")
     RegisterForMenu("Dialogue Menu")
     RegisterForMenu("Journal Menu")
     RegisterForMenu("Loading Menu")
@@ -51,13 +48,17 @@ EndEvent
 
 Event HudModeChanged(String eventName, String mode, Float numArg, Form sender)
     ; Leave unknown gameplay modes available to other HUD mods.
-    blocked = mode == "DialogueMode" || mode == "InventoryMode" || mode == "MenuMode" || mode == "CinematicMode" || mode == "Disabled"
+    Bool hide = mode == "DialogueMode" || mode == "InventoryMode" || mode == "MenuMode" || mode == "CinematicMode" || mode == "Disabled"
+    If hide == blocked
+        Return
+    EndIf
+    blocked = hide
     If enabled
-        generation += 1
         If blocked
-            HideBar()
+            SuspendBar()
+        Else
+            RefreshSoon()
         EndIf
-        RegisterForSingleUpdate(0.1)
     EndIf
 EndEvent
 
@@ -71,35 +72,44 @@ Event RefreshSettings(String eventName, String strArg, Float numArg, Form sender
 EndEvent
 
 Function Configure()
-    generation += 1
-    UnregisterForUpdate()
-    HideBar()
-    enabled = JsonUtil.GetIntValue(file, "playerMilkBar", 0) == 1 && MMEAlertsController.IsExtensionsEnabled()
-    MMELog.MasterDiagnostic("[MME Player Milk Bar] enabled=" + enabled + " ready=" + Ready)
+    SuspendBar()
+    enabled = JsonUtil.GetIntValue(file, "playerMilkBar", 1) == 1 && MMEAlertsController.IsExtensionsEnabled()
+    If MMELog.IsDiagnosticEnabled()
+        MMELog.MasterDiagnostic("[MME Player Milk Bar] enabled=" + enabled + " ready=" + Ready)
+    EndIf
     If enabled
+        RegisterForModEvent("MME_MilkCycleComplete", "MilkCycle")
+        RegisterForModEvent("MME_MilkingDone", "Milked")
+        RegisterForModEvent("MMEExt_BottleCellEntered", "RefreshPlayer")
+        RegisterForModEvent("MMEExtensions_Lifecycle", "RefreshPlayer")
+        RegisterForModEvent("MME_PlayerBarRefresh", "RefreshPlayer")
         digits = JsonUtil.GetIntValue(file, "playerMilkBarDigits", 1) == 1
         size = JsonUtil.GetIntValue(file, "playerMilkBarScale", 100)
         horizontal = JsonUtil.GetIntValue(file, "playerMilkBarX", 0)
         offset = JsonUtil.GetIntValue(file, "playerMilkBarY", 0)
-        reviewAt = 0.0
-        warnAt = Utility.GetCurrentRealTime() + 15.0
-        RegisterForSingleUpdate(0.1)
+        RefreshSoon()
+    Else
+        UnregisterForModEvent("MME_MilkCycleComplete")
+        UnregisterForModEvent("MME_MilkingDone")
+        UnregisterForModEvent("MMEExt_BottleCellEntered")
+        UnregisterForModEvent("MMEExtensions_Lifecycle")
+        UnregisterForModEvent("MME_PlayerBarRefresh")
     EndIf
 EndFunction
 
-Function HideBar()
-    If Ready && visible
-        UI.InvokeBool("HUD Menu", WidgetRoot + ".showBar", False)
-    EndIf
-    visible = False
-    lastAmount = -1.0
-    lastMax = -1.0
+Function SuspendBar()
+    generation += 1
+    UnregisterForUpdate()
+    MMEExtensionsNative.ResetMilkBar()
 EndFunction
 
 Event OnMenuOpen(String menuName)
     If enabled
-        generation += 1
-        HideBar()
+        If menuName == "HUD Menu"
+            RefreshSoon()
+        Else
+            SuspendBar()
+        EndIf
     EndIf
 EndEvent
 
@@ -107,13 +117,30 @@ Event OnMenuClose(String menuName)
     If menuName == "Journal Menu"
         Configure()
     ElseIf enabled
-        reviewAt = 0.0
-        RegisterForSingleUpdate(0.1)
+        If menuName == "HUD Menu"
+            SuspendBar()
+        Else
+            RefreshSoon()
+        EndIf
     EndIf
 EndEvent
 
+Event RefreshPlayer(String eventName, String reason, Float numArg, Form sender)
+    If enabled
+        MMELog.MasterDiagnostic("[MME Player Milk Bar] refresh=" + eventName + " " + reason)
+        RefreshSoon()
+    EndIf
+EndEvent
+
+Function RefreshSoon()
+    retries = 15
+    RegisterForSingleUpdate(0.1)
+EndFunction
+
 Event MilkCycle(String eventName, String strArg, Float numArg, Form sender)
-    If enabled && sender == Game.GetPlayer()
+    ; MilkQUEST sends one completion event for the entire roster.
+    If enabled
+        MMELog.MasterDiagnostic("[MME Player Milk Bar] production complete")
         RegisterForSingleUpdate(0.05)
     EndIf
 EndEvent
@@ -125,71 +152,57 @@ Event Milked(Form who, Int bottles, Int count, Int other)
 EndEvent
 
 Event OnUpdate()
+    If !enabled || blocked
+        Return
+    EndIf
     Int ticket = generation
-    If enabled
-        Float delay = SamplePlayer(ticket)
-        If enabled && generation == ticket
-            RegisterForSingleUpdate(delay)
-        EndIf
+    Int revision = MMEExtensionsNative.MilkBarRevision()
+    If Utility.IsInMenuMode() || !UI.IsMenuOpen("HUD Menu") || UI.IsMenuOpen("Dialogue Menu") || UI.IsMenuOpen("Loading Menu")
+        Return
     EndIf
-EndEvent
-
-Float Function SamplePlayer(Int ticket)
-    If blocked || Utility.IsInMenuMode() || !UI.IsMenuOpen("HUD Menu") || UI.IsMenuOpen("Dialogue Menu") || UI.IsMenuOpen("Loading Menu")
-        HideBar()
-        Return 0.5
+    If !Ready || !UI.GetBool("HUD Menu", WidgetRoot + ".initialized")
+        Retry(ticket, True)
+        Return
     EndIf
-    Float now = Utility.GetCurrentRealTime()
-    If !Ready || ((!visible || now >= reviewAt) && !UI.GetBool("HUD Menu", WidgetRoot + ".initialized"))
-        visible = False
-        If !warned && now > warnAt
-            warned = True
-            Debug.Trace("[MME Player Milk Bar] SkyUI registration failed. Check SkyUI and mmeextensions/PlayerMilkBar.swf", 2)
-        EndIf
-        Return 1.0
-    EndIf
+    ; A cast can settle while the VM is reading the player's role or layout.
     Actor playerRef = Game.GetPlayer()
-    If now >= reviewAt
-        eligible = ExtensionsController && MMEAlertsController.IsExtensionsEnabled() && MMEState.CanRead(playerRef)
-        reviewAt = now + 2.0
-    EndIf
-    If !eligible || !playerRef || playerRef.IsDead()
-        HideBar()
-        Return 2.0
-    EndIf
-    Float amount = MMEState.Amount(playerRef)
-    Float maximum = MMEState.Capacity(playerRef)
-    If ticket != generation || !enabled
-        Return 0.25
-    EndIf
-    If amount < 0.0 || maximum <= 0.0
-        HideBar()
-        Return 1.0
-    EndIf
-    If MMEPlayerMilkBarMath.Changed(visible, amount, maximum, lastAmount, lastMax)
-        Float[] args = new Float[8]
-        args[0] = MMEPlayerMilkBarMath.Percent(amount, maximum)
+    Float amount = -1.0
+    Float maximum = -1.0
+    Float[] args = new Float[8]
+    If ExtensionsController && MMEAlertsController.IsExtensionsEnabled() && MMEState.CanRead(playerRef)
+        amount = MMEState.Amount(playerRef)
+        maximum = MMEState.Capacity(playerRef)
         args[1] = size
         args[2] = offset
         args[5] = horizontal
-        ; SkyUI insets its container independently of the HUD dimensions.
         args[6] = UI.GetFloat("HUD Menu", "_root.WidgetContainer._x")
         args[7] = UI.GetFloat("HUD Menu", "_root.WidgetContainer._y")
         If digits
             args[3] = 1.0
         EndIf
-        If !visible || lastMax != maximum
-            args[4] = 1.0
-        EndIf
-        If ticket == generation
-            UI.InvokeFloatA("HUD Menu", WidgetRoot + ".setMilk", args)
-            lastAmount = amount
-            lastMax = maximum
-            visible = True
-            If ticket != generation
-                HideBar()
-            EndIf
+    EndIf
+    If enabled && ticket == generation
+        If !MMEExtensionsNative.SyncMilkBar(revision, WidgetRoot, amount, maximum, args)
+            Retry(ticket, False)
+        ElseIf MMELog.IsDiagnosticEnabled()
+            MMELog.MasterDiagnostic("[MME Player Milk Bar] sampled=" + amount + "/" + maximum)
         EndIf
     EndIf
-    Return 0.25
+EndEvent
+
+; Only late SkyUI registration and racing writes need another attempt.
+Function Retry(Int ticket, Bool waitingForWidget)
+    If ticket == generation && enabled
+        If retries > 0
+            retries -= 1
+            If waitingForWidget
+                RegisterForSingleUpdate(1.0)
+            Else
+                RegisterForSingleUpdate(0.1)
+            EndIf
+        ElseIf waitingForWidget && !warned
+            warned = True
+            MMELog.Alarm("[MME Player Milk Bar] SkyUI registration failed. Check SkyUI and mmeextensions/PlayerMilkBar.swf", 2)
+        EndIf
+    EndIf
 EndFunction

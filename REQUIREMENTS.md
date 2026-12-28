@@ -39,6 +39,23 @@ Follow MME's own requirements, which generally include:
 
 ## 2. Optional Content for Specific Features
 
+### 💖 Predator's MME Milk Harness v3 (Highly Recommended)
+
+[Download on LoversLab — BHUNP & CBBE 3BA](https://www.loverslab.com/files/file/38359-mme-milk-harness-v3-bhunp-cbbe_3ba/)
+
+A gorgeous alternative to the original MME Milking Cuirass. Highly recommended for anyone who wants their Milk Maids to look as good as they perform!
+
+- Available for BHUNP and CBBE 3BA.
+- Build the appropriate harness in BodySlide using your preferred body preset.
+- Follow the author's installation instructions and requirements.
+- Completely optional.
+
+### Alternative 3BA Milk Cuirass
+
+[MME milk harness / cuirass BodySlide files](https://www.loverslab.com/topic/156760-milk-mod-economy-mme-cbbebhunp3ba-leseae-new-milk-harness-body-slide/)
+
+An alternative for 3BA users who prefer the original Milking Cuirass design but want to avoid an odd body shape while wearing it.
+
 ### Milk Fullness Idles
 
 [Open Animation Replacer (OAR)](https://www.nexusmods.com/skyrimspecialedition/mods/92109) **3.2.1 or newer** is required for the optional breast-covering poses. Select **Milk Fullness Idles** in the installer. If you use an older version of OAR, leave this option unchecked.
@@ -50,12 +67,6 @@ Follow MME's own requirements, which generally include:
 - [Hermaeus Mora Priestess Armor](https://www.nexusmods.com/skyrimspecialedition/mods/49677)
 
 These armor options **do not require the Devious Devices mod** merely for the trapped-chest armor feature.
-
-### 3BA Milk Cuirass
-
-[MME milk harness / cuirass BodySlide files](https://www.loverslab.com/topic/156760-milk-mod-economy-mme-cbbebhunp3ba-leseae-new-milk-harness-body-slide/)
-
-Recommended for 3BA users to avoid an odd body shape while wearing the milk cuirass.
 
 ## 3. Breast Scaling & Physics (Recommended)
 

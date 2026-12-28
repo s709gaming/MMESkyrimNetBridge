@@ -38,7 +38,8 @@ static int check_milk_prompts(const char* roles, const char* recent)
     };
     for (std::string kind : {"Spray", "Blast"}) {
         storage.clear();
-        std::string spell = "Milk " + kind;
+        // The saved result keys predate the spell's rename.
+        std::string spell = kind == "Blast" ? "Milk Jet" : "Milk Spray";
         std::string target = "Lydia/MME." + kind + ".";
         storage["Ada/MME." + kind + ".Active"] = 7;
         storage[target + "Cast"] = 6;
@@ -48,7 +49,8 @@ static int check_milk_prompts(const char* roles, const char* recent)
         check(render("Ada", spell), "you healed Lydia", "friendly mischief");
         check(render("Lydia", spell), "Ada's healing", "surprise");
         check(render("Delphine", spell), "personal treatment", "you healed");
-        check(render("Ada", kind == "Blast" ? "Milk Spray" : "Milk Blast"), "Leave its purpose", "healed");
+        if (kind == "Blast") check(render("Lydia", "Milk Blast"), "Ada's healing", "surprise");
+        check(render("Ada", kind == "Blast" ? "Milk Spray" : "Milk Jet"), "Leave its purpose", "healed");
         storage[target + "Result"] = 1;
         check(render("Ada", spell), "You meant every drop", "healed");
         check(render("Lydia", spell), "cheeky comeback", "healing");
@@ -63,12 +65,15 @@ static int check_milk_prompts(const char* roles, const char* recent)
     check(render("Lydia", "Ada squeezes her left breast. A jet of milk heals Lydia's wounds.", true),
           "Ada's healing", "surprise");
     json events = json::array();
-    for (std::string label : {"Milk Spray", "Milk Blast", "Milk Spray Aid", "Milk Show", "Milk Spray Trap", "Firebolt"})
+    for (std::string label : {"Milk Spray", "Milk Jet", "Milk Blast", "Milk Spray Aid", "Milk Show", "Milk Jet Trap", "Milk Spray Trap", "Firebolt"})
         events.push_back({{"source_uuid","Ada"}, {"type","hit"}, {"line","Ada hit Lydia with " + label + " (recently)"}});
     auto text = env.render(history, {{"scene", {{"short_lived_events", events}}}});
-    for (std::string label : {"Milk Spray", "Milk Blast", "Milk Spray Aid", "Milk Show"})
+    for (std::string label : {"Milk Spray", "Milk Jet", "Milk Spray Aid", "Milk Show"})
         check(text, "splashed Lydia with " + label + " (recently)", "healed");
     check(text, "hit Lydia with Milk Spray Trap", "splashed Lydia with Firebolt");
+    check(text, "hit Lydia with Milk Jet Trap", "with Milk Blast (");
+    const std::string jetHit = "splashed Lydia with Milk Jet (recently)";
+    if (text.find(jetHit) == text.rfind(jetHit)) throw std::runtime_error("Queued Milk Jet hit was lost");
     std::cout << "PASS: Milk Magic roles, cast isolation, delayed replies, audience and recent events\n";
     return 0;
 }

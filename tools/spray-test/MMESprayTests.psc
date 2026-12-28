@@ -93,6 +93,69 @@ String Function Outfit() Global
     Return "armorMode=" + MMESprayWardrobe.Mode(p) + " body=" + body + " copy=" + p.GetWornItemId(4) + " policy=" + policy + " blastCost=" + price + " leak=" + MMEMilkLeakAPI.IsLeaking(p)
 EndFunction
 
+String Function VolleyChecks() Global
+    ; Four shots left by count, two by milk. Progressive uses the larger allowance.
+    If MMEExtensionsNative.MilkVolleyLimit(0,6,2,1.0,0.5,true) != 2 || MMEExtensionsNative.MilkVolleyLimit(0,6,6,1.0,0.5,true) != 0
+        Return "Conservative ammo failed"
+    EndIf
+    If MMEExtensionsNative.MilkVolleyLimit(1,6,2,1.0,0.5,true) != 4 || MMEExtensionsNative.MilkVolleyLimit(1,6,6,1.0,0.5,true) != 2
+        Return "Progressive ammo failed"
+    EndIf
+    If MMEExtensionsNative.MilkVolleyLimit(2,6,2,0.0,0.5,true) != 4 || MMEExtensionsNative.MilkVolleyLimit(2,20,0,0.0,0.5,true) != 6
+        Return "Ammo Only or burst cap failed"
+    EndIf
+    If MMEExtensionsNative.MilkVolleyLimit(3,6,6,0.375,0.125,true) != 3 || MMEExtensionsNative.MilkVolleyLimit(3,6,0,0.49,0.5,true) != 0
+        Return "Budget Only fractional cost failed"
+    EndIf
+    If MMEExtensionsNative.MilkVolleyLimit(4,6,6,0.0,0.5,true) != 6 || MMEExtensionsNative.MilkVolleyLimit(3,6,6,0.0,0.0,true) != 6
+        Return "Unlimited or free casts failed"
+    EndIf
+    If MMEExtensionsNative.MilkVolleyLimit(0,6,5,0.0,0.5,false) != 1 || MMEExtensionsNative.MilkVolleyLimit(1,6,5,5.0,0.5,false) != 1 || MMEExtensionsNative.MilkVolleyLimit(3,6,6,0.0,0.5,false) != 6
+        Return "Disabled Milk Budget failed"
+    EndIf
+    Return ""
+EndFunction
+
+; Check the installed native calculation without changing a save or casting a spell.
+String Function ScalingChecks() Global
+    If MMESpraySettings.Key(74) != "sprayCharacterPower" || MMESpraySettings.Key(76) != "blastCharacterPower" || MMESpraySettings.Key(78) != "npcSprayCharacterPower" || MMESpraySettings.Key(80) != "npcBlastCharacterPower"
+        Return "Character power keys failed"
+    EndIf
+    If MMESpraySettings.Initial(74) != 40 || MMESpraySettings.Initial(76) != 70 || MMESpraySettings.Initial(78) != 20 || MMESpraySettings.Initial(80) != 35
+        Return "Character power defaults failed"
+    EndIf
+    Int slot = 74
+    While slot <= 81
+        If MMESpraySettings.Low(slot) != 0 || MMESpraySettings.High(slot) != 200 || MMESpraySettings.StepSize(slot) != 5
+            Return "Power range failed " + slot
+        EndIf
+        If slot % 2 == 1 && MMESpraySettings.Initial(slot) != 50
+            Return "Milk Maid bonus default failed " + slot
+        EndIf
+        slot += 1
+    EndWhile
+    If MMESpraySettings.Scale(1,0,8,40,50) != 8.0 || MMESpraySettings.Scale(0,-1,20,70,50) != 20.0 || MMESpraySettings.Scale(100,20,20,0,0) != 20.0
+        Return "Base power or unknown levels failed"
+    EndIf
+    If MMESpraySettings.Scale(100,10,0,200,200) != 0 || MMESpraySettings.Scale(100,10,-1,40,50) != 0
+        Return "Disabled damage or healing gained power"
+    EndIf
+    ; At level 11 both bases gain four points before the Maid bonus.
+    If MMESpraySettings.Scale(11,10,8,40,50) != 18.0 || MMESpraySettings.Scale(11,10,2,40,50) != 9.0
+        Return "Custom base or bonus order failed"
+    EndIf
+    If Math.Abs(MMESpraySettings.Scale(60,10,8,40,50) - 47.4) > 0.001 || Math.Abs(MMESpraySettings.Scale(60,10,20,70,50) - 91.95) > 0.001
+        Return "Player Spray or Jet power failed"
+    EndIf
+    If Math.Abs(MMESpraySettings.Scale(60,10,4,20,50) - 23.7) > 0.001 || Math.Abs(MMESpraySettings.Scale(60,10,10,35,50) - 45.975) > 0.001
+        Return "NPC Spray or Jet power failed"
+    EndIf
+    If Math.Abs(MMESpraySettings.Scale(100,20,8,40,50) - 95.2) > 0.001 || Math.Abs(MMESpraySettings.Scale(100,20,20,70,50) - 178.6) > 0.001
+        Return "Uncapped power failed"
+    EndIf
+    Return ""
+EndFunction
+
 String Function Regression() Global
     Quest mages = Game.GetFormFromFile(0x840,"MMESprayTest.esp") as Quest
     FormList orders = Game.GetFormFromFile(0x841,"MMESprayTest.esp") as FormList
@@ -101,6 +164,32 @@ String Function Regression() Global
     EndIf
     If MMEMageAliases.Owns(Game.GetPlayer())
         Return "Player assigned an NPC package"
+    EndIf
+    ; A local snapshot exercises Form[] matching without teaching anyone.
+    Actor[] room = new Actor[2]
+    room[1] = Game.GetPlayer()
+    Form[] trained = new Form[2]
+    trained[0] = mages
+    If MMEExtensionsNative.MilkMagicRoom(room,trained,0.5).Length != 1
+        Return "Matched a missing caster"
+    EndIf
+    trained[1] = room[1]
+    Int[] roomResult = MMEExtensionsNative.MilkMagicRoom(room,trained,0.5)
+    If roomResult.Length != 2 || roomResult[1] != 1
+        Return "Missed the trained caster"
+    EndIf
+    If MMEExtensionsNative.CheckMilkCast(None,room[1],false,false) != -2
+        Return "Accepted a missing caster"
+    EndIf
+    ; On dry ground the player passes the water check, never the NPC pose check.
+    Int waterGate = MMEExtensionsNative.CheckMilkCast(room[1],None,false,false)
+    Int poseGate = MMEExtensionsNative.CheckMilkCast(room[1],None,true,false)
+    If room[1].IsSwimming()
+        If waterGate != -2 || poseGate != -2
+            Return "Water must block casting before the pose check"
+        EndIf
+    ElseIf waterGate != 1 || poseGate != -1
+        Return "Dry-ground target or NPC pose check failed"
     EndIf
     If MMESprayWardrobe.Reason(0,3,false,false) != 5 || MMESprayWardrobe.Reason(0,1,false,false) || MMESprayWardrobe.Reason(0,4,false,false)
         Return "Fitting protection failed"
@@ -134,21 +223,25 @@ String Function Regression() Global
     If MMESprayWardrobe.MilkPrice(10,-1,0) != 1.0 || MMESprayWardrobe.MilkPrice(10,-1,100) != 0 || MMESprayWardrobe.MilkPrice(10,-2,75) != 1.0 || MMESprayWardrobe.MilkPrice(10,0,100) != 1.0
         Return "Cuirass discount boundaries failed"
     EndIf
-    If MMESpraySettings.Scale(1,0,8,70,50) != 8.0 || MMESpraySettings.Scale(100,20,25,0,0) != 25.0
-        Return "Base strength failed"
+    String scalingError = ScalingChecks()
+    If scalingError != ""
+        Return scalingError
     EndIf
     If MMESpraySettings.Outcome(0,0) != 0 || MMESpraySettings.Outcome(0.2,0.3) != 0 || MMESpraySettings.Outcome(1,0,false) != 1 || MMESpraySettings.Outcome(0.8,0.1) != 2
         Return "Outcome failed"
     EndIf
     Spell lance = MMESprayRoster.Lance(Game.GetPlayer())
     If !lance || lance.GetNthEffectMagicEffect(0).GetAssociatedSkill() != "Restoration"
-        Return "Player Blast school failed"
+        Return "Player Jet school failed"
     EndIf
     MagicEffect attack = Game.GetFormFromFile(0x829,"MMESprayTest.esp") as MagicEffect
     If !attack || attack.GetAssociatedSkill() != "Destruction"
-        Return "NPC Blast school failed"
+        Return "NPC Jet school failed"
     EndIf
     Spell spray = MMESprayRoster.Jet(Game.GetPlayer())
+    If spray != MMESprayRoster.SpraySpell(Game.GetPlayer()) || lance != MMESprayRoster.JetSpell(Game.GetPlayer()) || spray == lance
+        Return "Legacy spell assignments changed"
+    EndIf
     EquipSlot either = Game.GetForm(0x13F44) as EquipSlot
     If !either || !spray || spray.GetEquipType() != either || !lance || lance.GetEquipType() != either
         Return "Player spells must allow either hand"
@@ -156,31 +249,22 @@ String Function Regression() Global
     If MMESpraySettings.Initial(33) != 10 || MMESpraySettings.Initial(39) != 10 || MMESpraySettings.Initial(3) != 5 || MMESpraySettings.Initial(4) != 10
         Return "Player milk or stamina costs failed"
     EndIf
-    If MMESpraySettings.Initial(34) != 8 || MMESpraySettings.Initial(36) != 80 || MMESpraySettings.Initial(40) != 25 || MMESpraySettings.Initial(42) != 120
+    If MMESpraySettings.Initial(34) != 8 || MMESpraySettings.Initial(36) != 80 || MMESpraySettings.Initial(40) != 20 || MMESpraySettings.Initial(42) != 120
         Return "Player damage defaults failed"
     EndIf
-    If MMESpraySettings.Initial(35) != 8 || MMESpraySettings.Initial(37) != 40 || MMESpraySettings.Initial(41) != 25 || MMESpraySettings.Initial(43) != 60
+    If MMESpraySettings.Initial(35) != 8 || MMESpraySettings.Initial(37) != 40 || MMESpraySettings.Initial(41) != 20 || MMESpraySettings.Initial(43) != 60
         Return "Player healing defaults changed"
     EndIf
-    If MMESpraySettings.Initial(22) != 1 || MMESpraySettings.Initial(23) != 5 || MMESpraySettings.Initial(24) != 5 || MMESpraySettings.Initial(49) != 5
+    If MMESpraySettings.Initial(22) != 1 || MMESpraySettings.Initial(23) != 5 || MMESpraySettings.Initial(24) != 5 || MMESpraySettings.Initial(49) != 3 || MMESpraySettings.Initial(73) != 3 || MMESpraySettings.Initial(82) != 3
         Return "NPC costs changed"
     EndIf
-    If MMESpraySettings.Initial(72) != 4 || MMESpraySettings.Initial(47) != 13 || MMESpraySettings.Initial(48) != 60 || MMESpraySettings.Initial(55) != 100
+    If MMESpraySettings.Initial(72) != 4 || MMESpraySettings.Initial(47) != 10 || MMESpraySettings.Initial(48) != 60 || MMESpraySettings.Initial(55) != 100
         Return "NPC damage defaults changed"
-    EndIf
-    If MMESpraySettings.Scale(100,10,0,25,50) != 0 || MMESpraySettings.Scale(1,-1,25,25,50) != 25
-        Return "Zero or unknown mastery scaling failed"
-    EndIf
-    If Math.Abs(MMESpraySettings.Scale(60,10,8,70,50) - 61.56) > 0.01 || Math.Abs(MMESpraySettings.Scale(60,10,25,25,50) - 92.8125) > 0.01
-        Return "Expert level scaling failed"
-    EndIf
-    If Math.Abs(MMESpraySettings.Scale(100,20,8,70,50) - 126.88) > 0.01 || Math.Abs(MMESpraySettings.Scale(100,20,25,25,50) - 173.75) > 0.01
-        Return "Uncapped scaling failed"
     EndIf
     If MMESpraySettings.Rate(16,80,60) != 70 || MMESpraySettings.Rate(50,120,60) != 25 || MMESpraySettings.Rate(16,80,1) != 0
         Return "Legacy scaling conversion failed"
     EndIf
-    If MMESpraySettings.Initial(69) != 30 || MMESpraySettings.Initial(70) != 15 || MMESpraySettings.Initial(71) != 300 || MMESpraySettings.Initial(83) != 1
+    If MMESpraySettings.Initial(69) != 60 || MMESpraySettings.Initial(70) != 30 || MMESpraySettings.Initial(71) != 300 || MMESpraySettings.Initial(83) != 1
         Return "Magic timing defaults failed"
     EndIf
     If !Game.GetFormFromFile(0x84D,"MMESprayTest.esp") || !Game.GetFormFromFile(0x84E,"MMESprayTest.esp")
@@ -217,8 +301,8 @@ String Function Regression() Global
     If MMESpraySettings.Key(85) != "narrationChance" || MMESpraySettings.Initial(85) != 50 || MMESpraySettings.Low(85) != 0 || MMESpraySettings.High(85) != 100 || MMESpraySettings.StepSize(85) != 5 || MMESpraySettings.Write(85,3) || MMESpraySettings.Write(85,105)
         Return "Narration chance bounds failed"
     EndIf
-    If MMESpraySettings.Initial(56) != 3 || MMESprayRoster.Ammo(None) || MMESprayRoster.Ammo(Game.GetPlayer()) || MMESprayRoster.ChooseAmmo(Game.GetPlayer(),0) || MMESprayRoster.ChooseAmmo(None,1)
-        Return "Ammo defaults or actor guard failed"
+    If MMESprayRoster.Ammo(None) || MMESprayRoster.Ammo(Game.GetPlayer()) || MMESprayRoster.ChooseAmmo(Game.GetPlayer(),0) || MMESprayRoster.ChooseAmmo(None,1)
+        Return "Ammo actor guard failed"
     EndIf
     ; Exercise the same one-winner claim without changing a live cooldown.
     String probe = "MMESpray.TestVoiceClaim"
@@ -241,10 +325,10 @@ String Function Regression() Global
     If MMESpraySettings.Initial(19) != 30 || MMESpraySettings.Low(19) != 5 || MMESpraySettings.High(19) != 60 || MMESpraySettings.StepSize(19) != 1
         Return "Healing interval failed"
     EndIf
-    If MMESpraySettings.Initial(50) != 24 || MMESpraySettings.Initial(51) != 6 || MMESpraySettings.Initial(52) != 24 || MMESpraySettings.Initial(53) != 6 || MMESpraySettings.Initial(54) != 5
+    If MMESpraySettings.Initial(50) != 15 || MMESpraySettings.Initial(51) != 5 || MMESpraySettings.Initial(52) != 15 || MMESpraySettings.Initial(53) != 5 || MMESpraySettings.Initial(54) != 5
         Return "Helper timing failed"
     EndIf
-    If MMESprayAssist.Delay(24,0) != 24 || MMESprayAssist.Delay(5,30) != 5 || MMESprayAssist.Delay(0,10) != 5
+    If MMESprayAssist.Delay(15,0) != 15 || MMESprayAssist.Delay(5,30) != 5 || MMESprayAssist.Delay(0,10) != 5
         Return "Fixed or minimum delay failed"
     EndIf
     If MMESpraySettings.Initial(13) != 10 || MMESpraySettings.Low(13) != 5 || MMESpraySettings.High(13) != 300 || MMESpraySettings.StepSize(13) != 5
@@ -252,8 +336,8 @@ String Function Regression() Global
     EndIf
     i = 0
     While i < 5
-        Float roll = MMESprayAssist.Delay(24,6)
-        If roll < 18 || roll > 30
+        Float roll = MMESprayAssist.Delay(15,5)
+        If roll < 10 || roll > 20
             Return "Cooldown out of range"
         EndIf
         Int pool = 1
@@ -272,8 +356,11 @@ String Function Regression() Global
     If !Game.GetFormFromFile(0x822,"MMESprayTest.esp") || MMESprayAssist.BurstAmount(0) != 40 || MMESprayAssist.BurstAmount(100) != 80
         Return "NPC burst failed"
     EndIf
-    If MMESprayAssist.HoldSeconds(true,false,false) != 7.5 || MMESprayAssist.HoldSeconds(false,false,false) != 3.1 || MMESprayAssist.HoldSeconds(true,true,false) != 3.1 || MMESprayAssist.HoldSeconds(true,false,true) != 3.1
-        Return "Sustained combat stream changed a normal cast, splash or heal"
+    If MMESprayAssist.HoldSeconds(true,false,false) != 7.0 || MMESprayAssist.HoldSeconds(false,false,false) != 7.0
+        Return "Offensive Spray duration failed"
+    EndIf
+    If MMESprayAssist.HoldSeconds(true,true,false) != 3.1 || MMESprayAssist.HoldSeconds(true,false,true) != 3.1 || MMESprayAssist.HoldSeconds(false,true,false) != 3.1 || MMESprayAssist.HoldSeconds(false,false,true) != 3.1
+        Return "Aid or playful splash duration failed"
     EndIf
     If MMESpraySettings.Initial(20) != 1 || MMESpraySettings.Initial(21) != 60 || MMESpraySettings.Low(21) != 5 || MMESpraySettings.High(21) != 60 || MMESpraySettings.StepSize(21) != 5
         Return "Stagger interval failed"
@@ -284,8 +371,18 @@ String Function Regression() Global
     If MMESprayReserve.GraceLeft(105,102,1,1) != 3 || MMESprayReserve.GraceLeft(105,104,1,1) != 1 || MMESprayReserve.GraceLeft(105,105,1,1) || MMESprayReserve.GraceLeft(105,106,1,1) || MMESprayReserve.GraceLeft(105,101,1,2)
         Return "Reserve combat grace boundaries failed"
     EndIf
-    If MMESpraySettings.Initial(56) != 3 || MMESpraySettings.Low(56) != 1 || MMESpraySettings.High(56) != 10 || MMESpraySettings.StepSize(56) != 1 || MMESpraySettings.Initial(57) != 0
+    If MMESpraySettings.Initial(56) != 6 || MMESpraySettings.Low(56) != 1 || MMESpraySettings.High(56) != 20 || MMESpraySettings.StepSize(56) != 1 || MMESpraySettings.Initial(57) != 0
         Return "Combat defaults failed"
+    EndIf
+    If MMESpraySettings.Key(89) != "ammoMode" || MMESpraySettings.Initial(89) != 3 || MMESpraySettings.Low(89) != 0 || MMESpraySettings.High(89) != 4 || MMESpraySettings.StepSize(89) != 1 || MMESpraySettings.Write(89,5)
+        Return "Ammo Mode bounds failed"
+    EndIf
+    If MMESpraySettings.Key(90) != "milkBudget" || MMESpraySettings.Initial(90) != 25 || MMESpraySettings.Low(90) != 0 || MMESpraySettings.High(90) != 100 || MMESpraySettings.StepSize(90) != 5 || MMESpraySettings.Write(90,3) || MMESpraySettings.Write(90,105)
+        Return "Milk Budget bounds failed"
+    EndIf
+    String volleyError = VolleyChecks()
+    If volleyError != ""
+        Return volleyError
     EndIf
     If MMESprayRoster.Silly(Game.GetPlayer()) || MMESprayRoster.Duty(Game.GetPlayer()) || MMESpraySettings.Low(57) != 0 || MMESpraySettings.High(57) != 1
         Return "NPC combat boundaries failed"
@@ -299,7 +396,10 @@ String Function Regression() Global
     If MMESpraySettings.Key(87) != "cuirassEfficiency" || MMESpraySettings.Initial(87) != 75 || MMESpraySettings.Low(87) != 0 || MMESpraySettings.High(87) != 100 || MMESpraySettings.StepSize(87) != 5 || MMESpraySettings.Write(87,1) || MMESpraySettings.Write(87,105)
         Return "Cuirass efficiency bounds failed"
     EndIf
-    If MMESpraySettings.Count() != 89 || MMESpraySettings.Initial(88) != 2500 || MMESpraySettings.StepSize(88) != 100 || MMESpraySettings.Write(88,2550) || MMESpraySettings.Initial(86) != 50 || MMESpraySettings.Write(86,51) || MMESpraySettings.Write(88,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,11) || MMESpraySettings.Write(57,2)
+    If MMESpraySettings.Key(91) != "npcJetInterval" || MMESpraySettings.Initial(91) != 2 || MMESpraySettings.Low(91) != 1 || MMESpraySettings.High(91) != 8 || MMESpraySettings.StepSize(91) != 1 || MMESpraySettings.Write(91,0) || MMESpraySettings.Write(91,9)
+        Return "NPC Jet Shot Interval bounds failed"
+    EndIf
+    If MMESpraySettings.Count() != 92 || MMESpraySettings.Initial(88) != 2500 || MMESpraySettings.StepSize(88) != 100 || MMESpraySettings.Write(88,2550) || MMESpraySettings.Initial(86) != 50 || MMESpraySettings.Write(86,51) || MMESpraySettings.Write(88,1) || MMESpraySettings.Write(59,101) || MMESpraySettings.Write(60,24) || MMESpraySettings.Initial(59) != 1 || MMESpraySettings.Initial(60) != 25 || MMESpraySettings.Write(29,2) || MMESpraySettings.Write(56,0) || MMESpraySettings.Write(56,21) || MMESpraySettings.Write(57,2)
         Return "Spray setting bounds failed"
     EndIf
     If MMESpraySettings.Key(14) != "volume" || MMESpraySettings.Initial(14) != 100 || MMESpraySettings.Low(14) != 0 || MMESpraySettings.High(14) != 100 || MMESpraySettings.StepSize(14) != 5
@@ -332,6 +432,12 @@ String Function Regression() Global
     If MMESprayControl.PressureReady(3.999,4.0,100) || !MMESprayControl.PressureReady(4.0,4.0,100) || MMESprayControl.PressureReady(4.0,0.0,100) || !MMESprayControl.PressureReady(2.0,4.0,50)
         Return "High Pressure threshold failed"
     EndIf
+    If MMESprayControl.LevelsEarned(99.75,1,50,10,true) != 0 || MMESprayControl.LevelsEarned(100.25,1,50,10,true) != 1
+        Return "Spell progression threshold failed"
+    EndIf
+    If MMESprayControl.LevelsEarned(250.0,1,50,-1,true) != 2 || MMESprayControl.LevelsEarned(250.0,1,50,2,true) != 1 || MMESprayControl.LevelsEarned(50.0,0,50,10,false) != 0
+        Return "Spell progression cap or Lactacid failed"
+    EndIf
     If MMESprayAssist.BurstAmount(50,60,2) != 120.0 || MMESpraySettings.Initial(31) != 40 || MMESpraySettings.Initial(32) != 1
         Return "Burst tuning failed"
     EndIf
@@ -362,6 +468,10 @@ String Function Regression() Global
             If mine[i] != v || theirs[i] != MMESpraySettings.Read(i + 20)
                 Return "Wrong caster for " + MMESpraySettings.Key(i)
             EndIf
+        ElseIf i >= 89 && i <= 91
+            If mine[i] != 0 || theirs[i] != v
+                Return "NPC setting misrouted " + MMESpraySettings.Key(i)
+            EndIf
         ElseIf (i >= 14 && i <= 16) || i >= 59
             If mine[i] != v || theirs[i] != v
                 Return "Shared setting differs for " + MMESpraySettings.Key(i)
@@ -372,5 +482,5 @@ String Function Regression() Global
         EndIf
         i += 1
     EndWhile
-    Return "OK power=" + MMESpraySettings.Power(Game.GetPlayer()) + " range=" + MMESpraySettings.Read(1)
+    Return "OK power=" + MMESpraySettings.Power(Game.GetPlayer()) + " range=" + MMESpraySettings.Read(1) + " castGate=" + waterGate + "/" + poseGate
 EndFunction

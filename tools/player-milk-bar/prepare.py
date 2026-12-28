@@ -7,15 +7,19 @@ out=Path(sys.argv[1])
 out.mkdir(exist_ok=True,parents=True)
 base=root/'Source/Scripts'
 menu=(Path(sys.argv[2])/'MMEAlertsMCM.psc').read_text(encoding='utf-8-sig')
-assert menu.count('Function DrawBodyPage()')==1 and 'DrawPlayerMilkBar()' not in menu
-menu=menu.replace('Function DrawBodyPage()', 'Function DrawBodyPage()\n    DrawPlayerMilkBar()')
+# General draws the original MME controls at fixed rows below our settings.
+sound='    AddHeaderOption(MMELocalization.Text("Sound Effects"))'
+columns='MMEOriginalSettings.DrawGeneralColumns(Self, 10, 9)'
+assert menu.count(sound)==menu.count(columns)==1 and 'DrawPlayerMilkBar()' not in menu
+menu=menu.replace(sound, '    Int meterRows = DrawPlayerMilkBar()\n'+sound)
+menu=menu.replace(columns, 'MMEOriginalSettings.DrawGeneralColumns(Self, 10, 9 + meterRows)')
 settings=[
- ('playerMilkBar','Player Milk Bar',0,'Show your milk above the compass when you are a Milk Maid or Milk Slave.',None),
+ ('playerMilkBar','Player Milk Bar',1,'Show your milk above the compass when you are a Milk Maid or Milk Slave.',None),
  ('playerMilkBarDigits','Show Percentage',1,'Show your milk percentage in the middle of the bar. Overfilled milk can exceed 100%.',None),
  ('playerMilkBarScale','Milk Bar Size',100,'Change the size of the entire meter, including the number.',(60,140,5,'{0}%')),
  ('playerMilkBarX','Milk Bar X Offset',0,'Move left with negative values or right with positive values. Zero centers the bar.',(-960,960,1,'{0}')),
  ('playerMilkBarY','Milk Bar Y Offset',0,'Move the meter down with positive values or up with negative values. The screen edge limits movement.',(-20,1080,1,'{0}'))]
-draw=['Function DrawPlayerMilkBar()', '    If Game.GetModByName("MME Extensions - Player Milk Bar.esp") == 255', '        Return', '    EndIf', '    AddHeaderOption(MilkBarLabel(0))']
+draw=['Int Function DrawPlayerMilkBar()', '    If Game.GetModByName("MME Extensions - Player Milk Bar.esp") == 255', '        Return 0', '    EndIf']
 handlers=[]
 for i,(key,label,default,help,slider) in enumerate(settings):
     state='HUD'+key
@@ -46,11 +50,11 @@ for i,(key,label,default,help,slider) in enumerate(settings):
     EndEvent
 EndState
 ''')
-draw.extend(['EndFunction','''Function SaveBarPreference(String prefName, Int setting)
+draw.extend([f'    Return {len(settings)}', 'EndFunction','''Function SaveBarPreference(String prefName, Int setting)
     If MMEMenuCatalog.SavePreference(SettingsFile, prefName, False, setting)
         SendModEvent("MME_PlayerBarSettings")
     Else
-        Debug.Trace("[MME Player Milk Bar] Could not save " + prefName, 2)
+        MMELog.Alarm("[MME Player Milk Bar] Could not save " + prefName, 2)
     EndIf
 EndFunction
 '''])
@@ -71,7 +75,7 @@ handlers.extend(['    Return ""','EndFunction'])
 for script in here.glob('MME*.psc'):
     shutil.copyfile(script,out/script.name)
 runner=(base/'MMERegressionTests.psc').read_text(encoding='utf-8-sig')
-anchor='    Int[] bottles = MMEBottleTests.Run()'
+anchor='    AddSuite(counts, 16, MMEBottleTests.Run())'
 assert runner.count(anchor)==1
-runner=runner.replace(anchor,anchor+'\n    Int[] hud = MMEPlayerMilkBarTests.Run()').replace('Int failed = bottles','Int failed = hud[1] + bottles').replace('Int total = bottles','Int total = hud[0] + bottles')
+runner=runner.replace(anchor,anchor+'\n    AddSuite(counts, 24, MMEPlayerMilkBarTests.Run())')
 (out/'MMERegressionTests.psc').write_text(runner,encoding='utf-8')

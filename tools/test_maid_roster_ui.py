@@ -12,6 +12,7 @@ class RosterContracts(unittest.TestCase):
   mcm=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text(encoding='utf-8-sig');self.assertFalse(re.search(r'\bMagelight\.|\bMMEMaidRosterUI\b',re.sub(r'"(?:\\.|[^"\\])*"|;[^\n]*','',mcm)), 'Core MCM must not call optional UI types');self.assertIn('MMEExtensions_RosterOpen',mcm);self.assertIn('maidRosterMigration160',mcm);self.assertIn('AddKeyMapOption',mcm)
  def test_player_offers_are_a_preference(self):
   source=(CHOICE/'Source/Scripts/MMEMaidRosterUI.psc').read_text(encoding='utf-8-sig')
+  self.assertIn('JsonUtil.GetIntValue(Settings, "playerPatrons", 1) == 1',source)
   click=source.split('Event OnActionClick(',1)[1].split('EndEvent',1)[0]
   toggle=click.split('If parts[2] == "offers_on" || parts[2] == "offers_off"',1)[1].split('If !isOrder',1)[0]
   self.assertLess(click.index('rowToken[0] != (SnapshotRevision as String)'),click.index('parts[2] == "offers_on"'))

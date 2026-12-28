@@ -38,7 +38,7 @@ def _fade(samples, start, end):
 
 
 def _balance(samples, rate, start, stop):
-    # Blast uses the opening second. Keep its natural attack and limit the
+    # Jet uses the opening second. Keep its natural attack and limit the
     # change to about 6 dB. Some clips also have a loud hit after the loop.
     attack = _rms(samples[:rate])
     loop = _rms(samples[start:stop])

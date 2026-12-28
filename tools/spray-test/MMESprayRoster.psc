@@ -130,7 +130,16 @@ Bool Function Eligible(Actor who) Global
     Return who && !who.IsDeleted() && !who.IsDead() && !who.IsChild() && who.GetActorBase().GetSex() == 1
 EndFunction
 
+; Saved scripts call Jet for the stream and Lance for the single shot.
 Spell Function Jet(Actor who) Global
+    Return SpraySpell(who)
+EndFunction
+
+Spell Function Lance(Actor who) Global
+    Return JetSpell(who)
+EndFunction
+
+Spell Function SpraySpell(Actor who) Global
     If who == Game.GetPlayer()
         Return Game.GetFormFromFile(0x804,"MMESprayTest.esp") as Spell
     EndIf
@@ -138,7 +147,10 @@ Spell Function Jet(Actor who) Global
 EndFunction
 
 MMESprayControl Function Control(Actor who) Global
-    MagicEffect effect = Game.GetFormFromFile(0x803,"MMESprayTest.esp") as MagicEffect
+    Return ActiveControl(who, Game.GetFormFromFile(0x803,"MMESprayTest.esp") as MagicEffect)
+EndFunction
+
+MMESprayControl Function ActiveControl(Actor who, MagicEffect effect) Global
     If effect && who
         ActiveMagicEffect[] live = PO3_SKSEFunctions.GetActiveMagicEffects(who, effect)
         If live.Length
@@ -148,7 +160,7 @@ MMESprayControl Function Control(Actor who) Global
     Return None
 EndFunction
 
-Spell Function Lance(Actor who) Global
+Spell Function JetSpell(Actor who) Global
     If who == Game.GetPlayer()
         Return Game.GetFormFromFile(0x828,"MMESprayTest.esp") as Spell
     EndIf
@@ -176,8 +188,8 @@ Function Apply(Actor who, Bool learn) Global
         Return
     EndIf
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
-    Spell shot = Jet(who)
-    Spell bolt = Lance(who)
+    Spell shot = SpraySpell(who)
+    Spell bolt = JetSpell(who)
     If !bolt || !training || !shot
         MMELog.Alarm("[Milk Magic] cannot teach actor=" + who + " missing spell")
         Return
@@ -303,43 +315,57 @@ Bool Function Choose(Actor who, Int choice) Global
     If who != Game.GetPlayer()
         Return HasLoadout(who)
     EndIf
-    Return who.HasSpell(Jet(who)) == learn && who.HasSpell(Lance(who)) == learn
+    Return who.HasSpell(SpraySpell(who)) == learn && who.HasSpell(JetSpell(who)) == learn
 EndFunction
 
 Bool Function HasLoadout(Actor who) Global
     Bool attack = Trained(who) || (TemporarySpells(who))
-    Return who.HasSpell(Jet(who)) == (attack || Trained(who,true)) && who.HasSpell(Lance(who)) == attack
+    Return who.HasSpell(SpraySpell(who)) == (attack || Trained(who,true)) && who.HasSpell(JetSpell(who)) == attack
 EndFunction
 
 ; Only visit trained Maids in the shared room scan.
 Function Observe(Actor[] nearby) Global
-    Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
-    If !i
+    ; GetNearbyActors puts the player first. Only NPCs can be in Taught.
+    If nearby.Length < 2
         Return
     EndIf
-    ; GetNearbyActors starts with the player. Check wounds once per small room.
-    Bool healthy = nearby.Length > 1 && nearby.Length <= i * 4 && !Game.GetPlayer().IsInCombat()
-    Int n = nearby.Length
-    Float threshold
-    If healthy
-        threshold = MMESprayAssist.Threshold()
+    Form[] taught = StorageUtil.FormListToArray(None,"MMESpray.Taught")
+    If !taught.Length
+        Return
     EndIf
-    While healthy && n > 0
-        n -= 1
-        If nearby[n] && MMESprayAssist.NeedsAid(nearby[n],threshold)
-            healthy = false
-        EndIf
-    EndWhile
-    While i > 0
-        i -= 1
-        Actor a = StorageUtil.FormListGet(None,"MMESpray.Taught",i) as Actor
-        If a && nearby.Find(a) >= 0
-            MMESprayControl stream = Control(a)
+    Int[] matches = MMEExtensionsNative.MilkMagicRoom(nearby,taught,MMESprayAssist.Threshold())
+    If matches.Length < 2
+        Return
+    EndIf
+    Bool healthy = matches[0] == 0
+    MagicEffect effect = Game.GetFormFromFile(0x803,"MMESprayTest.esp") as MagicEffect
+    Int i = 1
+    While i < matches.Length
+        Int slot = matches[i]
+        If slot >= 0 && slot < nearby.Length
+            MMESprayControl stream = ActiveControl(nearby[slot],effect)
             If stream
                 stream.Consider(nearby,healthy)
             EndIf
         EndIf
+        i += 1
     EndWhile
+EndFunction
+
+; The player can gain or lose Maid status while still holding the spell.
+Function CheckPlayer(Actor playerRef) Global
+    If MMESprayWardrobe.Mode(playerRef) == 2
+        Spell right = playerRef.GetEquippedSpell(1)
+        Spell left = playerRef.GetEquippedSpell(0)
+        If !right && !left
+            Return
+        EndIf
+        Spell spray = SpraySpell(playerRef)
+        Spell bolt = JetSpell(playerRef)
+        If (right && (right == spray || right == bolt)) || (left && (left == spray || left == bolt))
+            MMESprayWardrobe.UpdateCaster(playerRef)
+        EndIf
+    EndIf
 EndFunction
 
 Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
@@ -357,15 +383,8 @@ Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
         EndWhile
     EndIf
     Actor playerRef = Game.GetPlayer()
-    ; The player can gain or lose Maid status while still holding the spell.
-    If !afterLoad && MMESprayWardrobe.Mode(playerRef) == 2
-        Spell right = playerRef.GetEquippedSpell(1)
-        Spell left = playerRef.GetEquippedSpell(0)
-        Spell spray = Jet(playerRef)
-        Spell blast = Lance(playerRef)
-        If (right && (right == spray || right == blast)) || (left && (left == spray || left == blast))
-            MMESprayWardrobe.UpdateCaster(playerRef)
-        EndIf
+    If !afterLoad
+        CheckPlayer(playerRef)
     EndIf
     Bool automatic = StorageUtil.GetIntValue(playerRef,"MMESpray.teach",0) == 1 || StorageUtil.GetIntValue(playerRef,"MMESpray.silly",0) == 1
     Int i = StorageUtil.FormListCount(None,"MMESpray.Taught")
@@ -387,6 +406,8 @@ Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
         EndIf
     EndWhile
     Spell training = Game.GetFormFromFile(0x805,"MMESprayTest.esp") as Spell
+    Spell npcSpray
+    Spell npcJet
     i = maids.Length
     While i > 0
         i -= 1
@@ -410,7 +431,12 @@ Function Refresh(Bool afterLoad = false, Bool defaultsChanged = false) Global
             Else
                 ; Temporary training only changes the loadout of a non-attacker.
                 attack = attack || TemporarySpells(a)
-                If a.HasSpell(Jet(a)) != (attack || aidOnly) || a.HasSpell(Lance(a)) != attack
+                ; The player is excluded above. Resolve NPC forms once per pass.
+                If !npcSpray
+                    npcSpray = SpraySpell(a)
+                    npcJet = JetSpell(a)
+                EndIf
+                If a.HasSpell(npcSpray) != (attack || aidOnly) || a.HasSpell(npcJet) != attack
                     Apply(a,true)
                 EndIf
             EndIf

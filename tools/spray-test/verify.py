@@ -11,6 +11,7 @@ native_bytes = native.read_bytes()
 data = (root/'MMESprayTest.esp').read_bytes()
 offset = 0
 records = {}
+magic_records = {}
 groups = 0
 while offset < len(data):
     kind, size, flags, form, _, version = unpack_from('<4s5I', data, offset)
@@ -20,9 +21,11 @@ while offset < len(data):
         offset += 24
         continue
     assert version == 44 and flags == 0 and form not in records
+    if kind in (b'MGEF', b'SPEL'):
+        magic_records[form-0x1000800] = data[offset+24:offset+24+size]
     if form in (0x1000827, 0x1000828, 0x1000829, 0x100082a):
         body = data[offset+24:offset+24+size]
-        assert b'FULL\x0b\x00Milk Blast\x00' in body
+        assert b'FULL\x09\x00Milk Jet\x00' in body
         if kind == b'SPEL':
             assert b'high-pressure burst of milk' in body
             assert b'MMESpraySpell'+str(form-0x1000800).encode()+b'\0' in body
@@ -154,12 +157,19 @@ assert (root/'Meshes/MaMi/MaMi_MilkStreamProjectile_01.nif').exists()
 clips = list(root.rglob('*.hkx'))
 assert clips and all(p.read_bytes()[16] == 8 for p in clips)
 print(f'{record_count} new records, no overrides, {len(clips)} 64-bit clips')
-# Only the player changes equip slots. Keep both NPC spell records intact.
-for idx, equip, magnitude in [(4,0x13f44,8),(33,0x13f45,4),(40,0x13f44,25),(42,0x13f44,13)]:
-    start = data.index(f'MMESpraySpell{idx}\0'.encode())
-    record = data[start:data.index(b'EFIT',start)+10]
-    assert b'ETYP\x04\x00'+pack('<I',equip) in record
-    assert unpack_from('<f',record,len(record)-4)[0] == magnitude
+# The listed base is for the spell menu. Only the hit code can change Health.
+for idx, effect, equip, magnitude in [(4,1,0x13f44,8),(33,32,0x13f45,4),(40,39,0x13f44,20),
+                                     (42,41,0x13f44,10),(34,35,None,8)]:
+    record, visual = magic_records[idx], magic_records[effect]
+    if equip:
+        assert b'ETYP\x04\x00'+pack('<I',equip) in record
+    assert record.count(b'EFID') == record.count(b'EFIT') == 1
+    assert b'EFID\x04\x00'+pack('<I',0x1000800+effect)+b'EFIT\x0c\x00'+pack('<fII',magnitude,0,0) in record
+    assert b'KWDA' not in record and b'KWDA' not in visual
+    field = visual.index(b'DATA\x98\x00') + 6
+    assert unpack_from('<I',visual,field+16)[0] == 0xffffffff  # No resistance modifier.
+    assert unpack_from('<II',visual,field+64) == (1,0xffffffff)  # Script with no primary actor value.
+    assert unpack_from('<I',visual,field+88)[0] == 0xffffffff
 assert b'MMESprayHit' not in data and data.count(b'MMEMilkLanceHit') == 2 and data.count(b'VMAD') == 3
 assert data.count(b'EFID\x04\x00' + (0x1000801).to_bytes(4, 'little')) == 1
 # Keep ordinary movement outside the drawn spell. First person also covers spell draw and sheathe.
@@ -282,7 +292,7 @@ assert page.count('si = sprayIDs.Find(option)')==5
 assert page.count(' = AddToggleOption(MMELocalization.Text("Friendly Stagger")')==1
 assert 'MMESpraySettings.Reach(' not in page
 assert 'Reach(amount)' in settings and 'Reach(Read(1))' in settings
-for i in range(89):
+for i in range(92):
     if i==2: continue
     assert page.count(f'sprayIDs[{i}] =')==1
     assert settings.count(f'If i == {i}\n') >= 6
@@ -290,7 +300,21 @@ assert 'Pages[12] = MMELocalization.Text("Troubleshoot ")' in page
 for i in (33,39,49,73,82):
     assert f'MMESpraySettings.Read({i}) * 0.1' in page or (f'choice{i} = MMESpraySettings.Read({i})' in page and f'choice{i} * 0.1' in page)
 assert 'value *= 10.0' in page and 'SetSliderDialogInterval(0.1)' in page
-for binding in (b'TakeSpraySeconds', b'TakeSprayHands', b'ProbeSprayHand', b'StopMilkHand',
+for i in (74,76,78,80):
+    assert f'sprayIDs[{i}] = AddSliderOption(MMELocalization.Text("Power per Character Level"), MMESpraySettings.Read({i}) * 0.01, "{{2}}")' in page
+    assert f'sprayIDs[{i+1}] = AddSliderOption(MMELocalization.Text("Milk Maid Level Bonus"), MMESpraySettings.Read({i+1}) * 0.1, "{{1}}%")' in page
+assert 'SetSliderDialogRange(0.0,2.0)' in page and 'SetSliderDialogInterval(0.05)' in page
+assert 'value *= 100.0' in page and 'SetSliderDialogInterval(0.5)' in page
+assert 'ChangeMilkSetting(si, MMESpraySettings.ResetValue(si))' in page
+assert 'ChangeMilkSetting(si, Math.Floor(value + 0.5))' in page
+refresh = page.split('Function ChangeMilkSetting(')[1].split('EndFunction')[0]
+assert 'Float[] preview = MMESpraySettings.Preview(Game.GetPlayer())' in refresh
+assert not re.search(r'(?i)Float\[\]\s+\w+\s*=\s*None\b', refresh)
+assert 'If !sprayPage || CurrentPage != Pages[5]' in refresh
+assert refresh.count('SetSliderOptionValue(sprayIDs[si]') == 3
+for i in range(4):
+    assert f'SetTextOptionValueST(MilkEstimate(preview[{i}]),true,"MilkEstimate{i}")' in refresh
+for binding in (b'MilkSpellPower', b'TakeSpraySeconds', b'TakeSprayHands', b'ProbeSprayHand', b'StopMilkHand',
                 b'PlayerMilkHit', b'StartMilkReaction', b'ClaimMilkPush', b'MMESpray_Reaction',
                 b'ListenSprayFrames', b'NextSprayFrame', b'TakeSprayHit', b'CancelSprayFrame',
                 b'MMESpray_PlayerFlow', b'NextMilkBlast', b'MilkBlastHand', b'MilkBlastPartner', b'MMESpray_PlayerBurst'):
@@ -301,10 +325,26 @@ for export in (b'AimMilkAttack',b'MilkAttackResult',b'ProbeMilkHit',b'MilkHitRea
     assert export in native_bytes
 assert 'sprayArmorMenu = AddMenuOption(' in page and page.count('option == sprayArmorMenu') == 4
 assert 'SetMenuDialogOptions(MilkArmorLabels())' in page and 'SetMenuDialogStartIndex(MMESpraySettings.ArmorMode())' in page
-assert 'MMESpraySettings.SetArmorMode(index)' in page and 'MMESpraySettings.SetArmorMode(1)' in page
+assert 'MMESpraySettings.SetArmorMode(index)' in page and 'MMESpraySettings.SetArmorMode(0)' in page
 assert 'StorageUtil.SetIntValue(None,"MMESpray.Strip",mode)' in settings and 'MMESprayWardrobe.Refresh()' in settings
 assert 'If name == "armor"' in settings and 'Return keys + "ammo armor"' in settings
-print('Verified seven paired range variants, 89 settings, Body Armor menu and page routing')
+assert 'StorageUtil.GetIntValue(None,"MMESpray.Strip",0)' in settings
+assert 'sprayIDs[89] = AddMenuOption(' in page and page.count('option == sprayIDs[89]') == 2
+assert 'SetMenuDialogOptions(MilkAmmoLabels())' in page and 'SetMenuDialogDefaultIndex(MMESpraySettings.Initial(89))' in page
+assert 'MMESpraySettings.Write(89,index)' in page
+for i,label in enumerate(('Conservative','Progressive','Ammo Only','Budget Only','Unlimited')):
+    assert f'labels[{i}] = MMELocalization.Text("{label}")' in page
+for i,condition in ((56,'choice89 == 3 || choice89 == 4'),(90,'choice89 == 2 || choice89 == 4')):
+    slider = page.split(f'sprayIDs[{i}] = AddSliderOption(')[1].splitlines()[0]
+    assert condition in slider and 'OPTION_FLAG_DISABLED' in slider
+assert 'choice90 == 0 && choice89 < 2' in page and 'choice90 == 0 && choice89 == 3' in page
+assert 'If Read(27) != Initial(27)' in settings and 'If !StorageUtil.HasIntValue(p,settingKey)' in settings
+assert page.index('Text("Milk Jet - NPCs")') < page.index('sprayIDs[91] = AddSliderOption(') < page.index('sprayIDs[88] = AddSliderOption(')
+assert 'MMESpraySettings.Read(91) * 0.25, MMELocalization.Text("{2} seconds")' in page
+assert 'SetSliderDialogRange(0.25,2.0)' in page and 'SetSliderDialogInterval(0.25)' in page
+assert 'SetSliderDialogDefaultValue(MMESpraySettings.Initial(si) * 0.25)' in page
+assert 'Quarter-seconds (2 = 0.50 seconds)' in settings
+print('Verified seven paired range variants, 92 settings, Body Armor, Ammo Mode, Shot Interval and page routing')
 
 # Enrich existing turns independently of the opt-in forced reply.
 cue = Path(__file__).with_name('0790_mme_spray.prompt')
@@ -327,7 +367,7 @@ assert 'React with amusement to the spectacle unfolding before you.' in hit
 assert context.count('Find a fresh way to make someone chuckle') == 1
 assert 'get_scene_context' not in context
 assert 'source_id = triggeringEvent.originatingActor' in context and ' with Milk Spray (' in context
-assert ' with Milk Blast (' in context and 'Milk Lance' not in context
+assert ' with Milk Jet (' in context and 'Milk Lance' not in context
 bridge=Path(__file__).with_name('outcome.inc').read_text()
 assert 'Int hands = 0' in bridge and '(kind == 0 || kind == 1) && caster == Game.GetPlayer()' in bridge
 for part in ('her left breast', 'her right breast', 'A jet of milk', 'Twin high-pressure bursts of milk'):
@@ -344,7 +384,7 @@ assert 'If speak && resultCode >= 1 && resultCode <= 7' in bridge
 assert 'If resultCode < 7 && reaction != ""' in bridge, 'Keep HUD jokes out of fear and fall narration'
 assert 'slipped on breast milk sprayed by ' in bridge and 'A high-pressure jet of breast milk from ' in bridge
 assert 'outcome != 8' in hit
-assert all('A high-pressure burst of milk' in s and 'fired Milk Blast at' not in s for s in (bridge,context))
+assert all('A high-pressure burst of milk' in s and 'fired Milk Jet at' not in s for s in (bridge,context))
 for outcome in (2,4,5):
     assert f'ElseIf resultCode == {outcome}\n        lifetime = 30000' in bridge
 assert bridge.count('lifetime = 30000') == 3
@@ -389,7 +429,7 @@ assert 'Return holding && PO3_SKSEFunctions.GetActorState(owner) == 0' in hold
 assert 'ControlsEnabled()' not in hold and 'Return PO3_SKSEFunctions.GetActorState(owner) == 6' in hold
 assert 'dx*dx + dy*dy > 1024.0' in control and 'showX = owner.GetPositionX()' in control
 assert 'holding && moved && ReadyForShow(patron) && DirectedHold()' in control
-assert 'If !hasTraining' in start_show and 'If !hasJet' in start_show
+assert 'If !hasTraining' in start_show and 'If !hasSpray' in start_show
 encounter = (Path(__file__).resolve().parents[2]/'Source/Scripts/MMEPatronEncounterController.psc').read_text()
 route = encounter.split('Bool Function BeginShow()',1)[1].split('EndFunction')[0]
 assert '!PlayerSource' not in route and 'MMEPatronOptions.SelectSplash(available, chance, roll)' in route
@@ -414,7 +454,7 @@ assert 'watching the Milk Show {{ recipient }} requested from {{ caster }}' in c
 show = control.split('Function BeginShow(')[1].split('Bool Function ReadyToCast(')[0]
 assert 'deadline = firstJet + 10.0' in show and 'MMESprayAssist.Probe(owner,patron' in show
 assert 'complete && confirmedSplash' in show and 'AbortShow' in control
-assert show.count('MME_Storage.changeMilkCurrent(owner,-1.0,false)') == 1
+assert show.count('PaySpellMilk(1.0)') == 1
 assert show.count('SprayOutcome(owner,patron,6,speak,4,reaction)') == 1
 assert show.index('confirmedSplash = MMESprayAssist.Probe') < show.index('SprayOutcome(') < show.index('Function FinishShow(')
 assert all(effect not in show for effect in ('Hit(', 'Burst(', 'Spend(', 'Stamina', 'Recharge(', 'CountCast(', 'React('))
@@ -422,7 +462,7 @@ tick = show.split('Function UpdateShow()')[1].split('EndFunction')[0]
 finish = show.split('Function FinishShow(')[1].split('EndFunction')[0]
 assert tick.index('>= deadline') < tick.index('StopFlow(false,true)') < tick.index('HoldingShow(patron)')
 assert 'FreeToHelp()' not in tick and 'If remaining <= 0.0' in show
-assert finish.index('HoldingShow(patron)') < finish.index('MMESprayAssist.Probe(') < finish.index('ReturnHands()') < finish.index('MME_Storage.changeMilkCurrent')
+assert finish.index('HoldingShow(patron)') < finish.index('MMESprayAssist.Probe(') < finish.index('ReturnHands()') < finish.index('PaySpellMilk(1.0)')
 assert 'room = None' not in control
 assert control.index('If !PrepareBody()') < control.index('PO3_SKSEFunctions.CastEx(owner,channel,aim,owner,0)')
 assert 'owner.SetRestrained(true)' in control and 'owner.SetRestrained(false)' in control
@@ -460,7 +500,7 @@ assert 'patchAt = now + reactionPeriod' in control
 assert 'GetWornItemId(4)' in control and 'EquipItemById' in control
 assert stop.index('Dress()') < stop.index('AfterSpray(')
 assert control.count('RequestLeak(') == 1
-assert 'options.Length != 89' in control and 'MMESpraySettings.Read(16)' in bridge
+assert 'options.Length != 92' in control and 'MMESpraySettings.Read(16)' in bridge
 assert control.count('loopID = PlayStream()') == 2 and 'castSession == MMEExtensionsNative.GetMovementSlapSession()' in stop
 assert stop.index('loopID = -1') < stop.index('If current && instance >= 0') < stop.index('Sound.StopInstance(instance)')
 assert 'Bool leak = flowed && current' in stop and 'If current\n        AwardXP()' in stop
@@ -468,7 +508,11 @@ assert 'stream.Recover()' in settings and 'MMESprayRoster.Control(p)' in setting
 assist = control.split('Function Assist()')[1].split('EndFunction')[0]
 assert assist.index('pendingSession != MMEExtensionsNative.GetMovementSlapSession()') < assist.index('MMESprayAssist.Pick')
 assert 'UnregisterForUpdate()' in control.split('Function CancelSpray()')[1].split('EndFunction')[0]
-assert control.index('Utility.Wait(0.38)') < control.index('!ReadyToCast(buying)') < control.index('PO3_SKSEFunctions.CastEx(owner,channel')
+pose = control.split('Function PoseCast(')[1].split('EndFunction')[0]
+assert pose.index('IdleStaticPoseBStart') < pose.index('If playful || showTicket') < pose.index('Utility.Wait(0.38)') < pose.index('MilkCastReady(owner,aim,true,true')
+assert 'While poseResult == 0 && steps < 5' in pose and 'Return poseResult == 1' in pose
+directed = control.split('Function LaunchDirected(')[1].split('EndFunction')[0]
+assert directed.index('!PoseCast(session,false)') < directed.index('!ReadyToCast(buying)') < directed.index('PO3_SKSEFunctions.CastEx(owner,channel')
 assert 'MMESprayAssist.Wounded(owner,patient,' in control
 claim = bridge.split('Function TryMilkReply(')[1].split('EndFunction')[0]
 assert claim.index('IntListAdd') < claim.index('SubmitMilkReply(') < claim.index('IntListRemove')
@@ -512,9 +556,26 @@ plugin = (Path(__file__).resolve().parents[2]/'src/Plugin.cpp').read_text()
 impact = plugin.split('std::vector<float> PlayerMilkHit(',1)[1].split('\n    }',1)[0]
 assert impact.index('session != GetMovementSlapSession') < impact.index('target->IsChild()') < impact.index('target->DoDamage(amount, player, false)')
 assert impact.index('enemy && before <= 0.f') < impact.index('target->DoDamage') < impact.index('RestoreActorValue(health, amount)') < impact.index('result[2] = values->GetActorValue')
+assert 'const float amount = units * (enemy ? harm : aid);' in impact
+assert impact.count('->DoDamage(') == impact.count('->RestoreActorValue(') == 1
+assert control.count('RestoreActorValue("Health"') == 1 and 'patient.RestoreActorValue("Health",amount)' in control
+feedback = control.split('Function Glow(')[1].split('EndFunction')[0]
+assert 'effect.Play(patient,duration)' in feedback and '.Cast(' not in feedback and 'RestoreActorValue' not in feedback
 assert 'target->IsHostileToActor(player) || player->IsHostileToActor(target)' in impact
 assert 'blast && enemy && amount == 0.f' in impact and 'if (enemy && amount > 0.f)' in impact
-assert b'MilkCastingReady' in native_bytes
+assert b'MilkCastingReady' in native_bytes and b'SetMilkBlastSpeed' in native_bytes
+# Both hands of an NPC volley share the player's projectile setting and one contact.
+speed = plugin.split('bool SetMilkBlastSpeed(')[1].split('\n    }')[0]
+assert '0x82B' in speed and 'bolt->data.speed' in speed
+assert 'SetMilkBlastSpeed(amount)' in settings and 'SetMilkBlastSpeed(Read(88))' in settings
+assert 'volleyBolt = files->LookupForm<RE::BGSProjectile>(0x82B,' in native
+pair = native.split('int VolleyShot(')[1].split('\n    }')[0]
+assert 'volleyBolt->data.speed' in pair and 'flight.points = {left->world.translate,right->world.translate}' in pair
+assert 'BreastMagic L' in pair and 'BreastMagic R' in pair
+combat = (Path(__file__).resolve().parents[2]/'src/MilkCombat.cpp').read_text()
+contact = combat.split('void Impact(')[1].split('\n    }')[0]
+assert contact.count('->DoDamage(') == 1 and contact.index('flights.erase(') < contact.index('->DoDamage(') < contact.index('!v.notified')
+assert 'MME_VolleyHit_' in contact and 'v.pressure ? 1.f : 0.f' in contact
 for block in (hit, bolt_hit):
     assert block.count('PlayerMilkHit(') == 1 and block.index('PlayerMilkHit(') < block.index('FinishHit(') < block.index('QueueReaction(')
     assert 'Utility.Wait' not in block
@@ -532,7 +593,7 @@ assert 'Bool playerCast = frame[0] != 0' in spend and 'frame = None' not in spen
 assert 'npcFrame = new Int[1]' in control and 'Spend(seconds,finished,npcFrame)' in control
 assert 'If !struck && lostShot' in spend and 'lostShot = !struck' in spend
 assert spend.index('Float charge = seconds') < spend.index('billedSeconds += seconds') < spend.index('Hit(struck,seconds)')
-assert 'If !playerCast\n            RegisterForSingleUpdate(0.2)' in spend
+assert 'If !playerCast\n            RegisterForSingleUpdate(0.25)' in spend
 assert 'TakeSprayHands(' not in control and 'ProbeSprayHand(' not in control
 frame = control.split('Function ApplyPlayerFrame(')[1].split('EndFunction')[0]
 assert 'handMs = frame[1] + frame[2]' in frame and 'finished = frame[3] == 0' in frame
@@ -550,7 +611,7 @@ assert 'RegisterForModEvent("MMESpray_PlayerFlow","PlayerFlow")' in control
 assert 'MMEExtensionsNative.ListenSprayFrames(true)' in control and 'MMEExtensionsNative.ListenSprayFrames(false)' in control
 player = control.split('Function RunPlayer(')[1].split('EndFunction')[0]
 assert player.index('NextSprayFrame()') < player.index('ApplyPlayerFrame(frame)') < player.index('processingPlayer = false') < player.index('AfterSpray()')
-assert player.index('NextMilkBlast()') < player.index('MilkBlastPartner(ticket)') < player.index('TakeMilkHit(ticket)') < player.index('FireLance(None,hand,partner > 0,releaseSession)') < player.index('processingPlayer = false') < player.index('FinishBlast(')
+assert player.index('NextMilkBlast()') < player.index('MilkBlastPartner(ticket)') < player.index('TakeMilkHit(ticket)') < player.index('FireLance(None,hand,partner > 0,releaseSession,ticket,partner)') < player.index('processingPlayer = false') < player.index('FinishBlast(')
 assert 'Min(now - last, 0.5)' not in control
 assert control.count('Hit(struck,seconds)') == 1 and 'MMESprayAssist.Probe(owner,intended' in control
 assert 'If playful && (owner.IsInCombat()' in hit and 'MMESprayAssist.Playmate(owner,target' in control
@@ -569,9 +630,12 @@ assert "MMESprayWardrobe.Mode(owner) == 2 && HoldingMagic() && MMESprayWardrobe.
 assert "If (held || active) && !MMESprayWardrobe.Eligible(owner)" in control
 assert wardrobe.index("MMESprayWardrobe.Locked(owner,body)") < wardrobe.index("If reasonCode < 0")
 refresh = Path(__file__).with_name('MMESprayRoster.psc').read_text().split('Function Refresh(')[1]
+assert "boltTickets = None" not in control and "reportAt = None" not in control
 assert 'Wants(' not in refresh and refresh.count('Trained(a') == 2
 assert 'maids.Find(known) < 0' in refresh and 'Apply(known,false)' in refresh
 assert '|| !Eligible(a)' in refresh and 'If taught' in refresh and 'Apply(a,false)' in refresh
+assert refresh.index('a != playerRef') < refresh.index('If !npcSpray') < refresh.index('npcJet = JetSpell(a)')
+assert 'a.HasSpell(npcSpray) != (attack || aidOnly) || a.HasSpell(npcJet) != attack' in refresh
 assert 'attack || TemporarySpells(a)' in refresh and 'attack || aidOnly' in refresh
 generated = (gen/'MMEAlertsController.psc').read_text()
 assert generated.count("MMESprayWardrobe.Refresh(true)") == 3
@@ -593,13 +657,35 @@ assert 'MMESprayRoster.Choose' in ui and 'NPCs Learn Milk Magic' in page
 assert 'MMESprayAssist.Delay(' in control and 'owner.InterruptCast()' in control
 assert 'StartAttackDelay(false)' in control
 lance = control.split('Function FireLance(')[1].split('EndFunction')[0]
-assert lance.index('If playerCast') < lance.index('If HasReserve()') < lance.index('If options[47] <= 0') < lance.index('If !playerCast && !Allowed(bottle != None,true)') < lance.index('!PrepareBody()') < lance.index('CountCast("Lance")')
-assert assist.index('If options[47] <= 0') < assist.index('RearmMilkMage(owner,enemy)')
-assert lance.index('AimAttack(owner,enemy,false') < lance.index('!PrepareBody()') < lance.index('AimAttack(owner,enemy,true')
-assert lance.index('AimAttack(owner,enemy,true') < lance.index('StartAttackDelay(true)') < lance.index('changeMilkCurrent(')
-assert lance.index('available = MME_Storage.getMilkCurrent(owner)') < lance.index('changeMilkCurrent(') < lance.index('QueueBlast(hand,available)')
-assert 'LanceHit(' not in lance and 'QueueBlast(3 - hand,available)' in lance
-assert 'LanceHit(victim as Actor,' in control and 'If available >= cost * 2' in lance
+assert lance.index('If playerCast') < lance.index('If HasReserve()') < lance.index('If options[47] <= 0') < lance.index('If !playerCast && !Allowed(bottle != None,true)') < lance.index('!PrepareBody()') < lance.index('CountCast("Lance",1,sillyFight)')
+assert assist.index('MilkNeedsAid(') < assist.index('MMESprayAssist.Pick(') < assist.index('StartStream(target,true,false)') < assist.index('FireLance(enemy)')
+assert assist.index('!owner.HasLOS(enemy)') < assist.index('owner.GetDistance(enemy) > reach') < assist.index('If options[47] > 0') < assist.index('FireLance(enemy)')
+volley = control.split('Function FireVolley(')[1].split('EndFunction')[0]
+assert lance.index('AimAttack(owner,enemy,false') < lance.index('!PrepareBody()') < lance.index('FireVolley(enemy,cost,bottle,available)') < lance.index('Return launched')
+assert lance.index('!ShotsAllowed(cost)') < lance.index('StartAttackDelay(true)') < lance.index('PaySpellMilk(cost)')
+assert volley.index('ShotsAllowed(cost)') < volley.index('If count < 1') < volley.index('TakeHands(enemy,bolt)') < volley.index('PoseCast(session,true)') < volley.index('StartMilkVolley(')
+assert volley.index('StartMilkVolley(') < volley.index('MilkVolleyResult(ticket,cancel)') < volley.index('If fired <= 0') < volley.index('StartAttackDelay(true)') < volley.index('CountCast("Lance",fired,rapid)')
+assert 'Math.Floor((available + 0.00001) / cost)' in volley and 'cost * fired' in volley
+assert 'rapid != sillyFight' in volley and 'session != MMEExtensionsNative.GetMovementSlapSession()' in volley
+assert 'MilkNeedsAid(' in volley and 'MMESprayAssist.Pick(' in volley
+assert 'RegisterForModEvent("MME_VolleyHit_" + owner.GetFormID(),"VolleyHit")' in control
+volley_hit = control.split('Event VolleyHit(')[1].split('EndEvent')[0]
+assert volley.index('PressureReady(available,MMEState.Capacity(owner),options[65])') < volley.index('StartMilkVolley(') < volley.index('reach,pressure,options[91] * 0.25)')
+assert volley_hit.index('value > 0') < volley_hit.index('TryKnock(target,9)') < volley_hit.index('TryFear(') < volley_hit.index('SprayImpact(') < volley_hit.index('BlastOutcome(')
+assert 'DamageActorHealth(' not in volley_hit and 'PaySpellMilk(' not in volley_hit
+assert lance.index('available = MME_Storage.getMilkCurrent(owner)') < lance.index('PaySpellMilk(cost)') < lance.index('QueueBlast(hand,available,ticket,paired)')
+assert lance.index('burstCapacity = MMEState.Capacity(owner)') < lance.index('PaySpellMilk(cost)')
+assert 'PaySpellMilk(charge,true)' in spend and control.count('PaySpellMilk(') == 5
+assert volley.index('If fired <= 0') < volley.index('PaySpellMilk(bill)') < volley.index('RecordCost(bill)')
+assert lance.index('PaySpellMilk(cost)') < lance.index('RecordCost(cost)')
+assert 'LanceHit(' not in lance and 'QueueBlast(3 - hand,available,partner)' in lance
+assert 'TakeMilkJetContact(recipient)' in control and 'slot = boltTickets.Find(ticket)' in control
+assert 'LookupForm<RE::EffectSetting>(0x827, "MMESprayTest.esp")' in plugin
+assert 'event->magicEffect == playerJetEffect && event->caster && event->caster->IsPlayerRef()' in plugin
+assert 'MME::Spray::ConfirmJetEffect(event->target->As<RE::Actor>())' in plugin
+assert 'contacts.Confirm(handle,now)' in native and 'contacts = {};' in native
+assert lance.index('QueueBlast(hand,available,ticket,paired)') < lance.index('[Milk Jet] fired caster=')
+assert 'LanceHit(recipient,boltSupply[slot],hands,' in control and 'If available >= cost * 2' in lance
 tail = control.split('Function FinishBlast(')[1].split('EndFunction')[0]
 assert tail.index('Utility.Wait(remaining)') < tail.index('StopBlast(session,endSound,instance)')
 assert player.index('MilkLeakTime() >= blastEnd') < player.index('StopBlast(') < player.index('NextSprayFrame()')
@@ -618,26 +704,32 @@ for key in ('MME.Blast.Active', 'MME.Blast.Cast', 'MME.Blast.Result'):
     assert key in context and key in blast_fact
 assert 'Game.AdvanceSkill("Restoration"' in control and 'Game.AdvanceSkill("Destruction"' in control
 assert hit.index('If foe') < hit.index('If lost > 0 && impact') < hit.index('MMEExtensionsNative.SprayImpact(')
-assert control.count('MMEExtensionsNative.SprayImpact(') == 5
+assert control.count('MMEExtensionsNative.SprayImpact(') == 6
 assert 'MMEExtensionsNative.TrackSpray(owner,channel,logging)' in control
 assert 'MMEExtensionsNative.TrackSpray(owner,None,logging)' in control
+assert 'MMESpray.knockCooldown", 60)' in settings
 assert 'MMESpray.staggerDelay", 60)' in settings and 'MMESpray.stagger", 1)' in settings
-for binding in (b'WatchMilkCombat', b'BeginMilkMage', b'BeginMilkMageOrders', b'RearmMilkMage'):
+for binding in (b'WatchMilkCombat', b'BeginMilkMage', b'BeginMilkMageOrders', b'BeginMilkMageMovement', b'RearmMilkMage',
+                b'MilkCastReady', b'MilkNeedsAid', b'MilkVolleyLimit', b'StartMilkVolley',
+                b'MilkVolleyResult', b'AimMilkStream'):
     assert binding in native_bytes
     assert binding in (root/'Scripts/MMEExtensionsNative.pex').read_bytes()
-assert control.count('WatchMage()') == 3 and 'BeginMilkMageOrders(owner,ordinaryShield,logging,reach,options[47] > 0)' in control
+assert control.count('WatchMage()') == 3 and 'BeginMilkMageMovement(owner,ordinaryShield,logging,reach,options[47] > 0)' in control
 assert control.index('ordinaryShield.GetSlotMask() != 512') < control.index('ClassifyArmorQuiet(milk,ordinaryShield,owner)') < control.index('        WatchMage()')
 assert 'If checkCover || owner.IsInCombat()' in retry
-assert control.count('CountCast("') == 3 and 'CountCast(' not in spend
-assert 'Return !costsAmmo || HasAmmo(options[56],buying)' in control and 'GetCombatState() != 0' in control
+assert control.count('CountCast("') == 4 and 'CountCast(' not in spend
+assert 'StorageUtil.AdjustIntValue(owner,"MMESpray.FightCasts",count)' in control
+allowed = control.split('Function Allowed(')[1].split('EndFunction')[0]
+assert 'If !costsAmmo || (buying && inFight)' in allowed and 'GetCombatState() != 0' in control
+assert allowed.index('options[49] && options[73] && options[82] && !FreeCuirass()') < allowed.index('ShotsAllowed(0.0001)') < allowed.index('ShotsAllowed(0.0)')
 assert assist.index('MMESprayAssist.Pick(') < assist.index('If mageOrders') < assist.index('FireLance(enemy)')
 assert control.index('MMEMageAliases.Stop(owner)') < control.index('MMESprayAssist.ReturnItem(owner,savedRight')
 assert 'inFight && duty == 2 && playerFighting' in control and 'If !helper && !fighting && !sharedFight' in control
 assert 'If resuming && sillyFight && !support' in control
 assert 'If healthyRoom && !inFight && !sillyFight && graceUntil <= 0 && owner.GetCombatState() == 0' in control
 assert 'If updateOrders && mageOrders && sillyFight && !switching' in control
-assert assist.index('owner.GetLinkedRef(orderKey) != enemy') < assist.index('RearmMilkMage(owner,enemy)') < assist.index('StartStream(enemy,false,false)')
-assert 'If retriedEnemy != enemy' in assist and 'rapid != sillyFight' in assist
+assert 'RearmMilkMage(' not in assist and 'rapid != sillyFight' in assist
+assert assist.index('If !sillyFight') < assist.index('owner.GetEquippedSpell(1)') < assist.index('StartStream(enemy,false,false)')
 assert 'support || !owner.IsInCombat()' in assist and 'MMESprayRoster.Duty(owner) != 2' in lance
 assert 'holding && battleCast' in control and 'sillyFight && !battleCast' in control
 assert 'RegisterForModEvent("MMEExt_CombatChanged","PlayerCombat")' in control and 'If !Game.GetPlayer().IsInCombat() || active || pending' in control
@@ -659,29 +751,46 @@ assert 'AddItem(' not in reserve and 'EquipItem(' not in reserve
 flow = control.split('Function BeginFlow(')[1].split('EndFunction')[0]
 assert flow.index('npc && !PO3_SKSEFunctions.IsCasting(owner,channel)') < flow.index('Recharge(bottle)') < flow.index('Burst(aim,maid)')
 aid_body = control.split('Function Burst(')[1].split('EndFunction')[0]
-assert aid_body.index('If restored <= 0') < aid_body.index('CountCast("Aid")') < aid_body.index('Glow(patient)')
+assert aid_body.index('If restored <= 0') < aid_body.index('CountCast("Aid",1,sillyFight)') < aid_body.index('Glow(patient)')
 assert 'Glow(target,true)' in control and 'EndHealingFX(current)' in control
 assert 'If waiveMilk || sillyFight' in flow and 'If sillyFight\n        staminaCost = 0' in flow
-assert lance.index('available <= 0') < lance.index('AimAttack(owner,enemy,true') < lance.index('Recharge(bottle)') < lance.index('CountCast("Lance")')
+assert lance.index('available <= 0') < lance.index('AimAttack(owner,enemy,false') < lance.index('Return launched') < lance.index('Recharge(bottle)') < lance.index('CountCast("Lance",1,sillyFight)')
+assert volley.index('If fired <= 0') < volley.index('Recharge(bottle)') < volley.index('CountCast("Lance",fired,rapid)')
 assert '(!fueled || !HasReserve())' in control.split('Function Spend(')[1].split('EndFunction')[0]
 purchase = control.split('Function Recharge(')[1].split('EndFunction')[0]
 assert purchase.index('reserveBlocked = true') < purchase.index('MMESprayReserve.Consume(') < purchase.index('fueled = true') < purchase.index('MMESprayNotices.Reserve(')
 assert control.count('StorageUtil.UnsetIntValue(owner,"MMESpray.Fueled")') == 1
-assert 'Return spent < limit || HasReserve() || !MMESprayRoster.Ammo(owner)' in control
-assert 'If !sillyFight && !HasAmmo(StorageUtil.GetIntValue(playerRef,"MMESpray.combatLimit",3)) && !CanTryReserve()' in control
+admit = control.split('Function ShotsAllowed(')[1].split('EndFunction')[0]
+assert 'sillyFight || (!inFight && graceUntil <= 0) || HasReserve() || !MMESprayRoster.Ammo(owner)' in admit
+assert 'remaining = fightCapacity * options[90] * 0.01 - fightSpent' in admit
+assert 'MilkVolleyLimit(options[89],options[56],spent,remaining,cost,options[90] > 0)' in admit
+assert 'If !inFight' in admit and 'StorageUtil.GetIntValue(owner,"MMESpray.FightCasts",0)' in admit
+plan = control.split('Function PlanStream(')[1].split('EndFunction')[0]
+assert '!options[90] || options[89] == 2 || options[89] == 4' in plan
+assert plan.index('options[89] == 1 && spent < options[56]') < plan.index('streamLimit = fightCapacity * options[90] * 0.01 - fightSpent')
+assert flow.index('!PrepareBody()') < flow.index('!PlanStream(') < flow.index('!LaunchDirected(')
+assert flow.index('!LaunchDirected(') < flow.index('If assisting && !playful && !showTicket && !mending') < flow.index('AimMilkStream(owner,aim)')
+assert spend.index('!playerCast && streamLimit >= 0') < spend.index('charge = streamLimit - billedMilk') < spend.index('PaySpellMilk(charge,true)')
+assert 'RecordCost(billedMilk)' in stop and 'RecordCost(' not in spend
 assert 'If !Allowed(false,kindCode != 4) && !CanTryReserve()' in control
 assert 'If !sillyFight && !Allowed(false,true) && !CanTryReserve()' in control
 assert flow.index('Bool buying = empty && !waiveMilk && bottle != None') < flow.index('If npc && !Allowed(buying,!playful)') < flow.index('!PrepareBody()')
 assert lance.index('bottle = ReserveBottle()') < lance.index('!Allowed(bottle != None,true)') < lance.index('!PrepareBody()')
 fight = control.split('Function CheckFight()')[1].split('EndFunction')[0]
 assert fight.index('RemainingGrace()') < fight.index('If !helper && !fighting && !sharedFight') < fight.index('inFight = false') < fight.index('graceUntil = MMEExtensionsNative.MilkLeakTime() + 5.0')
-assert 'If graceUntil <= 0' in control.split('Function HasAmmo(')[1].split('EndFunction')[0]
+capture = control.split('Function CaptureBudget(')[1].split('EndFunction')[0]
+assert capture.index('GetFloatValue(owner,"MMESpray.FightCapacity")') < capture.index('If fightCapacity <= 0') < capture.index('MMEState.Capacity(owner)') < capture.index('SetFloatValue(owner,"MMESpray.FightCapacity"')
+assert 'fightSpent = StorageUtil.GetFloatValue(owner,"MMESpray.FightSpent")' in capture
+clear = control.split('Function ClearBudget(')[1].split('EndFunction')[0]
+assert 'ClearBudget()' in control.split('Function RemainingGrace(')[1].split('EndFunction')[0]
+assert all(f'owner,"MMESpray.{key}"' in clear for key in ('FightCasts','FightCapacity','FightSpent','Fueled'))
+assert fight.index('ElseIf !inFight') < fight.index('CaptureBudget()') < fight.index('ClearGrace()')
 assert 'ElseIf (inFight || graceUntil > 0) && (kind == "Aid" || kind == "Lance" || (kind == "Spray" && !playful)) && MMESprayRoster.Ammo(owner)' in control
 assert fight.index('ElseIf !inFight') < fight.index('reserveBlocked = credit != 0') < fight.index('ClearGrace()')
 assert 'If savedSession == session && untilTime > now' in reserve
 assert 'RegisterFor' not in fight and 'Utility.Wait' not in fight
 assert 'fightAlly = target' in retry and 'fightEnemy = shotTarget' in lance
-assert 'If inFight && (used || reserveBlocked) && !support && !fighting && !playerFighting && PartyStillFighting()' in control
+assert 'If inFight && (sillyFight || used || fightSpent > 0 || reserveBlocked) && !support && !fighting && !playerFighting && PartyStillFighting()' in control
 assert 'MMESprayRoster.ChooseReserve(student,reserveChoice)' in ui
 assert all(label in ui for label in ('ammo_on','ammo_off','MMESprayRoster.Ammo(candidate)','MMESprayRoster.ChooseAmmo(student,'))
 print('Verified reserve bottle priority, launch guards, shared fight credit and NPC preferences')
@@ -689,13 +798,19 @@ print('Verified reserve bottle priority, launch guards, shared fight credit and 
 # Check all three consumers against the same indices and legacy saves.
 import json
 keys = re.findall(r'Return "([^"]+)"',settings.split('Function Key(Int i)')[1].split('EndFunction')[0])
-assert len(set(keys)) == len(keys) == 89
-assert keys[69:] == 'knockCooldown reserveDuration rescueCooldown npcSprayBase npcAidCost sprayCharacterBonus sprayMaidBonus blastCharacterBonus blastMaidBonus npcSprayCharacterBonus npcSprayMaidBonus npcBlastCharacterBonus npcBlastMaidBonus npcSprayCost playerReserve fearDuration narrationChance healThreshold cuirassEfficiency blastSpeed'.split()
+assert len(set(keys)) == len(keys) == 92
+assert keys[69:] == 'knockCooldown reserveDuration rescueCooldown npcSprayBase npcAidCost sprayCharacterPower sprayMaidBonus blastCharacterPower blastMaidBonus npcSprayCharacterPower npcSprayMaidBonus npcBlastCharacterPower npcBlastMaidBonus npcSprayCost playerReserve fearDuration narrationChance healThreshold cuirassEfficiency blastSpeed ammoMode milkBudget npcJetInterval'.split()
 assert '15.0 * strength / 100.0' in control and 'delay = options[69]' in control
-assert 'options[72],options[78],options[79]' in control and 'options[47],options[80],options[81]' in control
-assert '1,options[76],options[77]' in lance and '1,options[74],options[75]' in flow
-assert 'burstHarm = options[40] * multiplier' in lance and 'burstAid = options[41] * multiplier' in lance
-assert 'PlayerMilkHit(target,burstHarm,burstAid,units,shotSession,true,logging)' in burst
+assert 'MMEExtensionsNative.MilkSpellPower(' in settings.split('Function Scale(')[1].split('EndFunction')[0]
+assert 'MMESpraySettings.Scale(' not in control
+for block, slots in ((flow,[(72,78),(34,74),(35,74)]), (lance,[(40,76),(41,76),(47,80)]), (volley,[(47,80)])):
+    calls = re.findall(r'MMEExtensionsNative\.MilkSpellPower\([^,\n]+,[^,\n]+,([^\n]+)\)',block)
+    assert calls == [f'options[{base}],options[{bonus}],options[{bonus+1}]' for base,bonus in slots], calls
+assert lance.rindex('MilkSpellPower(') < lance.index('PaySpellMilk(cost)')
+assert volley.index('MilkSpellPower(') < volley.index('StartMilkVolley(owner,enemy,count,damage,')
+assert all('MilkSpellPower(' not in block for block in (hit,bolt_hit,volley_hit,spend))
+assert 'PlayerMilkHit(target,shotHarm,shotAid,units,shotSession,true,logging)' in burst
+assert 'boltHarm[slot],boltAid[slot],boltCapacity[slot]' in control
 assert keys[39:50] == 'lanceCost lanceDamage lanceHeal lanceMax lanceMaxHeal lanceCap lanceBonus lanceLimit npcLance npcLancePeak npcLanceCost'.split()
 assert keys[50:64] == 'npcSprayDelay npcSprayVariation npcLanceDelay npcLanceVariation healVariation npcSprayDamage combatLimit silly reserve fearChance reactionMatch fearCooldown fearNarration fearNarrationDelay'.split()
 assert keys[64:69] == 'highPressure pressureFullness pressureStrength slipChance slipCooldown'.split()
@@ -705,10 +820,14 @@ assert 'If amount != -1 && !Write(i, amount)' in settings
 assert 'SplitDefaults(p)' in settings.split('Function Write(')[1].split('StorageUtil.SetIntValue')[0]
 assert 'SplitDefaults(p)' in settings.split('Function Sync()')[1].split('EndFunction')[0]
 snap = settings.split('Function Snapshot(')[1]
-assert 'sprayIDs.Length != 89' in page and 'values = new Int[89]' in snap
-for i,default in enumerate((1,100,100,1,300),64):
+assert 'sprayIDs.Length != 92' in page and 'values = new Int[92]' in snap
+for i,default in (*enumerate((1,100,100,1,300),64),(70,30),(73,3),(82,3)):
     assert f'values[{i}] = StorageUtil.GetIntValue(p, "MMESpray.{keys[i]}", {default})' in snap.split('If npc')[0]
 npc,player = snap.split('If npc')[1].split('Else')
+assert 'values[88] = StorageUtil.GetIntValue(p, "MMESpray.blastSpeed", 2500)' in snap.split('If npc')[0]
+for slot,default in ((49,3),(50,15),(51,5),(52,15),(53,5),(56,6),(89,3),(90,25),(91,2)):
+    assert f'values[{slot}] = StorageUtil.GetIntValue(p, "MMESpray.{keys[slot]}", {default})' in npc
+    assert f'values[{slot}] =' not in player and f'values[{slot}] =' not in snap.split('If npc')[0]
 for slot,other in zip([2,3,4,5,6,7,20],range(22,29)):
     assert f'Inherit(p,"MMESpray.{keys[slot]}","MMESpray.{keys[other]}")' in settings
     if slot in (2,5,6,7):
@@ -719,10 +838,12 @@ for i in (2,5,6,7,22,25,26,27,36,37,38,42,43,44,45,46,48,55):
     assert f'values[{i}] =' not in snap and f'options[{i}]' not in control, keys[i]
 assert 'Snapshot(playerRef,owner != playerRef)' in control
 consider = control.split('Function Consider(')[1].split('EndFunction')[0]
-assert 'ReadOptions()' not in consider and 'CanHeal(owner)' in consider and 'CanAttack(owner)' in consider
+assert consider.index('CanHeal(owner)') < consider.index('CanAttack(owner)') < consider.index('ReadOptions(false)') < consider.index('!Allowed(false,true)') < consider.index('pending = true')
 assert all(f'MilkEstimate(preview[{i}])' in page for i in range(4))
 assert all(f'MilkEstimate{i}' in page for i in range(4))
-assert 'Estimated output based on your current levels and settings.' in page
+for i,channel in enumerate(('Damage','Healing','Damage','Healing')):
+    preview_tip = page.split(f'State MilkEstimate{i}\n')[1].split('EndState')[0]
+    assert channel in preview_tip and 'Milk Maid level' in preview_tip and 'one hand' in preview_tip
 assert 'now >= nextHeal' in assist and 'now < nextAssist' in assist
 assert 'GetDistance(enemy) > reach' in assist and '7.68' in assist
 assert control.index('(aidCast && !options[30])') < control.index('If !PrepareBody()')
@@ -731,8 +852,8 @@ assert hit.index('If options[30]') < hit.index('aid = healPower') < hit.index('P
 assert hit.index('If !hands || !options[30]') < hit.index('Float change = resolved[2] - resolved[1]')
 draw = page.split('Function DrawSpray()')[1]
 headings = re.findall(r'AddHeaderOption\(MMELocalization.Text\("([^"]+)"',draw)
-assert headings[:12] == ['General','NPC Combat','Milk Spray - Player','Milk Spray - NPCs','Milk Blast - Player','Milk Blast - NPCs','Healing','Emergency Milk Reserves','Stagger','Fear','Friendly Reactions','SkyrimNet'], headings[:12]
-assert draw.index('sprayIDs[67]') < draw.index('Milk Blast - Player') < draw.index('sprayIDs[69]') < draw.index('Text("Healing")') < draw.index('sprayIDs[86]')
+assert headings[:12] == ['General','NPC Combat','Milk Spray - Player','Milk Spray - NPCs','Milk Jet - Player','Milk Jet - NPCs','Healing','Emergency Milk Reserves','Stagger','Fear','Friendly Reactions','SkyrimNet'], headings[:12]
+assert draw.index('sprayIDs[67]') < draw.index('Milk Jet - Player') < draw.index('sprayIDs[69]') < draw.index('Text("Healing")') < draw.index('sprayIDs[86]')
 assert 'If hp < lowest' in aiming and 'If !rapid || ally.IsBleedingOut()' not in aiming
 assert 'health < 1.0 && (health <= threshold' in aiming and 'MMESpray.healThreshold",50' in aiming
 assert 'Shared Knockback' not in draw and 'SetSliderDialogInterval(0.5)' in page

@@ -19,7 +19,7 @@ class Contracts(unittest.TestCase):
   s=read('Source/Scripts/MMEActorPromptState.psc')
   for token in ['RegisterForUpdate','AddSpell','ForceRef','SetActorValue','DirectNarration','getMilkMaximum(','getMilkCurrent(']:self.assertNotIn(token,s)
   s+=read('Source/Scripts/MMEArmorContext.psc')
-  for token in ['MMEArmorScript.IsValidMilkMaid(target, milk)','ClassifyOriginalArmorInternal(milk, worn, "actor prompt", target, True)','ClassifyCustomArmor(worn)','GetDwemerPresentationProfile(worn)','MMEMilkLeakAPI.Manager() == None','MMEMilkLeakAPI.GetLeakSource(target)']:self.assertIn(token,s)
+  for token in ['MMEArmorScript.IsValidMilkMaid(target, milk)','ClassifyOriginalArmorInternal(milk, worn, "actor prompt", target, True)','ClassifyCustomArmor(worn)','GetDwemerPresentationProfile(worn)','service = MMEMilkLeakAPI.Manager()','If !service','service.GetLeakSource(target)']:self.assertIn(token,s)
   self.assertNotRegex(s,r'StorageUtil\.(?:Set|Unset|Adjust)\w+Value\([^\n]*"MME\.MilkMaid\.')
   self.assertIn('MMELog.MasterDiagnostic',s);self.assertIn('MMELog.Alarm',s);self.assertNotIn('Debug.Notification',s)
  def test_ally_gear_never_grants_milk_status(self):

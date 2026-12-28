@@ -70,7 +70,7 @@ def effect(idx, name, flags):
     if ability or idx in (39,41):
         script = b'MMESprayControl' if ability else b'MMEMilkLanceHit'
         body += sub('VMAD',pack('<4H',5,2,1,len(script))+script+b'\0\0\0')
-    display = 'Milk Blast' if idx in (39,41) else name
+    display = 'Milk Jet' if idx in (39,41) else name
     return rec('MGEF',idx,body+sub('FULL',display)+sub('DATA',data)+sub('DNAM',''))
 
 def spell(idx, name, effects):
@@ -86,7 +86,7 @@ def spell(idx, name, effects):
     body += sub('DESC','' if ability else desc)
     body += sub('SPIT',pack('<9I',0,1,int(ability),0,0 if ability else (1 if lance else 2),0 if ability else 2,0,0,6400 if lance else 0))
     for i in effects:
-        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',{4:8,33:4,40:25,42:13,5:0}.get(idx,8),0,0))
+        body += sub('EFID',base+i)+sub('EFIT',pack('<fII',{4:8,33:4,40:20,42:10,5:0}.get(idx,8),0,0))
     return rec('SPEL',idx,body)
 
 from mage_package import packages
@@ -134,7 +134,7 @@ effects += rec('MGEF',77,sub('EDID','MMESprayReserveEffect')+sub('FULL',title)+
                sub('DATA',reserve)+sub('DNAM','Milk spells consume no milk for <dur> seconds. Both tanks are back in business!'))
 impact += rec('SPEL',78,sub('EDID','MMESprayReserveSpell')+sub('OBND',bytes(12))+sub('FULL',title)+
               sub('SPIT',pack('<9I',0,1,0,0,1,0,0,0,0))+
-              sub('EFID',base+77)+sub('EFIT',pack('<fII',0,0,15)))
+              sub('EFID',base+77)+sub('EFIT',pack('<fII',0,0,30)))
 model = Path('MaMi/MaMi_MilkStreamProjectile_01.nif')
 from dual import twin_stream
 (out/'Meshes'/model.parent).mkdir(parents=True,exist_ok=True)
@@ -153,7 +153,7 @@ for i, percent in enumerate(range(50,201,25)):
     visual += sub('DATA',pack('<Ifff8Iff4IfffII',0x80200,0,1000,1,*([0]*8),.05,0,0,0,0,0,10,0,.3,0,0))
     jets += rec('PROJ',70+i,visual+sub('NAM1','')+sub('VNAM',1))
 effects += effect(39,'Lance',0x1C10) + effect(41,'LanceAttack',0x1C10)
-lances = spell(40,'Milk Blast',[39]) + spell(42,'Milk Blast',[41])
+lances = spell(40,'Milk Jet',[39]) + spell(42,'Milk Jet',[41])
 blast = model.with_name('MMELance.nif')
 art = Path(__file__).with_name('blast')
 shutil.copyfile(art/blast.name, out/'Meshes'/blast)
@@ -161,7 +161,7 @@ texture = out/'Textures/MMEExtensions/MilkJetMist.dds'
 texture.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(art/texture.name, texture)
 proj = sub('EDID','MMELanceJet')+sub('OBND',bytes(12))+sub('MODL',str(blast))
-# A zero-force missile carries the visual. The native release ray still owns the hit.
+# Skyrim resolves the zero-force missile on impact. The release ray only guides aim.
 proj += sub('DATA',pack('<HHfff8Iff4IfffII',0,1,0,2500,6400,*([0]*8),.05,0,0,0,0,0,10,0,.25,0,0))
 jets += rec('PROJ',43,proj+sub('NAM1','')+sub('VNAM',1))
 effects += effect(69,'Performance',0x1C10)

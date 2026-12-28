@@ -32,6 +32,27 @@ class Coverage(unittest.TestCase):
         self.assertGreater(len(expected), 0)
         self.assertEqual(sorted(expected - covered), [], "Connect new tests to build-package.ps1")
 
+    def test_summary_retries_a_windows_reader_lock_only_briefly(self):
+        busy = PermissionError("report is open")
+        busy.winerror = 5
+        with tempfile.TemporaryDirectory() as directory, patch("run_regression.time.sleep") as sleep:
+            out = Path(directory)
+            replace = Path.replace
+            attempts = []
+            def transient(source, destination):
+                attempts.append(destination)
+                if len(attempts) == 1:
+                    raise busy
+                return replace(source, destination)
+            with patch.object(Path, "replace", transient), redirect_stdout(io.StringIO()):
+                collect([("ok", [sys.executable, "-c", "print(1)"])], out, 10, [])
+            self.assertTrue(json.loads((out / "summary.json").read_text())["complete"])
+            sleep.assert_called_once_with(0.02)
+            with patch.object(Path, "replace", side_effect=busy) as locked:
+                with self.assertRaises(PermissionError):
+                    collect([("ok", [sys.executable, "-c", "print(1)"])], out, 10, [])
+                self.assertEqual(locked.call_count, 5)
+
     def test_master_has_no_missing_or_duplicate_logs(self):
         names = [name for name, _ in suites(ROOT, ARCHIVE, sys.executable, "powershell.exe")]
         self.assertEqual(len(names), len(set(names)))
@@ -142,6 +163,12 @@ class LiveProbe(unittest.IsolatedAsyncioTestCase):
         self.calls = []
         self.setting = {True: "0.06", False: "0.06"}
         self.total = 138
+        self.native = 29
+        self.logging = False
+        self.last = None
+        self.stale = False
+        self.events = 0
+        self.noisy = False
 
     @asynccontextmanager
     async def connect(self, server):
@@ -153,8 +180,16 @@ class LiveProbe(unittest.IsolatedAsyncioTestCase):
             if key == "mme_mcm":
                 self.assertEqual(json.loads(text), {"action":"get", "key":"original.MilkGenValue"})
                 return json.dumps(dict(key="original.MilkGenValue", current=self.setting[bool(server)]))
+            if key == "mme_event_stats":
+                return json.dumps(dict(session=4, loggingNow=self.logging, source="MMEExtensions.log",
+                                       writeFailed=False, performance={}, lastRegression=self.last,
+                                       mmeLines=self.events, nativeLines=self.events, papyrusLines=0))
             if key == "mme_regression":
                 self.assertEqual(json.loads(text), {"confirm": True})
+                if not self.stale:
+                    self.last = dict(run=1 + (self.last or {}).get("run", 0), passed=self.total, failed=0,
+                                     nativePassed=self.native, nativeFailed=0, elapsedMs=500, failures=[])
+                self.events += int(self.noisy)
                 return json.dumps(dict(stage="passed", passed=self.total, failed=0, total=self.total))
             self.assertIn(key, ("mme_armor_status", "mme_troubleshoot"))
             return json.dumps(dict(id="00000014", loaded=True))
@@ -163,11 +198,30 @@ class LiveProbe(unittest.IsolatedAsyncioTestCase):
     async def test_read_only_by_default_and_disagrees_on_stale_reply(self):
         with redirect_stdout(io.StringIO()):
             await check_both(self.connect, "SkyLink", False)
-            self.assertEqual(len(self.calls), 8)
+            self.assertEqual(len(self.calls), 10)
             self.assertFalse(any(key == "mme_regression" for _, key, _, _ in self.calls))
             self.setting[False] = "0.09"
             with self.assertRaisesRegex(ValueError, "disagree on setting"):
                 await check_both(self.connect, "SkyLink", False)
+
+    async def test_only_enabled_diagnostics_can_grow_across_a_run(self):
+        with redirect_stdout(io.StringIO()):
+            self.noisy = True
+            with self.assertRaisesRegex(ValueError, "logging off"):
+                await check_both(self.connect, "SkyLink", True)
+            self.logging = True
+            await check_both(self.connect, "SkyLink", True)
+
+    async def test_rejects_stale_or_missing_native_results(self):
+        with redirect_stdout(io.StringIO()):
+            await check_both(self.connect, "SkyLink", True)
+            self.stale = True
+            with self.assertRaisesRegex(ValueError, "stale or incomplete"):
+                await check_both(self.connect, "SkyLink", True)
+            self.stale = False
+            self.native = 0
+            with self.assertRaisesRegex(ValueError, "stale or incomplete"):
+                await check_both(self.connect, "SkyLink", True)
 
     async def test_explicit_regression_checks_both_routes_and_rejects_empty_results(self):
         with redirect_stdout(io.StringIO()):

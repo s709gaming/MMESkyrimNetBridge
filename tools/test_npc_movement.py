@@ -1,6 +1,7 @@
 """Execute production NPC playback logic with mocked engine/audio boundaries."""
 from pathlib import Path
 from types import SimpleNamespace as NS
+from unittest.mock import Mock, call
 import re,sys,unittest
 from test_tentacle_tiers import translate, ActorSnapshot
 R=Path(__file__).resolve().parents[1]
@@ -113,6 +114,18 @@ class Playback(unittest.TestCase):
   a=self.actor();self.native_instance=41;self.update(a);self.update(a)
   self.assertEqual(self.store.get(a,'MME.MovementNPC.Instance'),41)
   self.assertEqual(len(self.notices),1);self.assertEqual(self.plays,[])
+ def test_unchanged_lease_does_not_rewrite_npc_state(self):
+  a=self.actor(); self.native_instance=41
+  self.store.SetIntValue=Mock(wraps=self.store.put)
+  for _ in range(8):self.update(a)
+  self.assertEqual(self.store.SetIntValue.call_args_list,[
+   call(a,'MME.MovementNPC.Session',1),call(a,'MME.MovementNPC.Instance',41)])
+  self.assertEqual(len(self.configured),8)
+  self.assertEqual(len(self.notices),1)
+  self.native_instance=-1; self.update(a)
+  self.store.SetIntValue.assert_called_with(a,'MME.MovementNPC.Instance',-1)
+  self.native_instance=42; self.update(a)
+  self.assertEqual(len(self.notices),2)
  def test_saved_handle_is_not_treated_as_current_playback(self):
   a=self.actor();self.store.put(a,'MME.MovementNPC.Instance',99);self.store.put(a,'MME.MovementNPC.Session',0)
   self.update(a);self.assertEqual(self.store.get(a,'MME.MovementNPC.Instance'),-1);self.assertEqual(self.stops,[])

@@ -45,8 +45,7 @@ outside the release. The current package includes the integrated JSON/MCM change
 
 ## Diagnostics and verification
 
-Readiness-state changes use the master Papyrus logging switch. Repeated actor
-entry/result/completion details require master and verbose logging. Invalid actor
+Diagnostic Logging records readiness changes and actor checks. Invalid actor
 and out-of-range results produce one alarm per failure category. Normal absence,
 startup unready state and nonpregnancy are not alarms.
 
@@ -68,5 +67,5 @@ and the original MO2 activation restored after the test.
 ## Developer checks
 
 The optional compatibility patch supplies the Estrus test functions. They are no
-longer available in the menu. For troubleshooting, enable Papyrus Logging and
+longer available in the menu. For troubleshooting, enable Diagnostic Logging and
 check the log for the result. Sending an event alone does not confirm pregnancy.

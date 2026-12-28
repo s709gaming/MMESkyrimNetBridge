@@ -53,6 +53,11 @@ Int[] Function Inventory(MilkQUEST source) Global
     If !source || !source.EconFlag || !source.MilkFlag || !source.MilkE || source.MilkPriceMod < 1 || source.TimesMilkedMult < 1
         Return None
     EndIf
+    Return SafeStock(source)
+EndFunction
+
+; Manual sales use the same quest, jug and Lactacid exclusions as walk-up offers.
+Int[] Function SafeStock(MilkQUEST source) Global
     FormList[] kinds = new FormList[5]
     kinds[0] = source.MME_Milk_Basic
     kinds[1] = source.MME_Milk_Race

@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <deque>
 #include <tuple>
@@ -169,6 +170,95 @@ namespace MME::Spray
             if (!handle || Seen(handle)) return false;
             recent[cursor++ % recent.size()] = handle;
             return true;
+        }
+    };
+
+    // Impact events name the victim, never the hand. Bind each observed
+    // collision to its release ticket, including two hands on one missile.
+    struct JetContacts
+    {
+        static constexpr float pairWindow = .125f;
+        static constexpr float fallbackWindow = .25f;
+        static constexpr float confirmedLifetime = 2.5f;
+        struct Contact {
+            int ticket;
+            unsigned target;
+            float at;
+            bool confirmed{};
+        };
+        struct Effect { unsigned target; float at; };
+        std::deque<Contact> recent;
+        std::deque<Effect> effects;
+
+        // Polling and the effect event can arrive in either order. Wait until
+        // a receipt is needed or the nearby frames have all been observed.
+        void Prune(float now, bool taking = false)
+        {
+            std::erase_if(effects,[&](const Effect& effect) {
+                const bool expired = now - effect.at > pairWindow;
+                if (!taking && !expired) return false;
+                Contact* best = nullptr;
+                std::tuple<bool,float> bestRank{};
+                for (auto& hit : recent) {
+                    if (hit.confirmed || (hit.target && hit.target != effect.target)) continue;
+                    const float distance = std::abs(hit.at - effect.at);
+                    if (distance > pairWindow) continue;
+                    // A known victim beats an anonymous disappearance, then
+                    // choose the closest poll, preferring the newest on ties.
+                    const auto rank = std::tuple{!hit.target,distance};
+                    if (best && rank > bestRank) continue;
+                    best = &hit;
+                    bestRank = rank;
+                }
+                // Keep an unmatched effect until an older anonymous miss can
+                // no longer be claimed through the fallback.
+                if (!best) return now - effect.at > fallbackWindow;
+                best->target = effect.target;
+                best->confirmed = true;
+                return true;
+            });
+            std::erase_if(recent,[now](const Contact& hit) {
+                return now - hit.at > (hit.confirmed ? confirmedLifetime : 1.f);
+            });
+        }
+
+        void Confirm(unsigned target, float now)
+        {
+            if (!target) return;
+            Prune(now);
+            if (effects.size() == 16) effects.pop_front();
+            effects.push_back({target,now});
+        }
+
+        void Record(int ticket, unsigned target, float now)
+        {
+            Prune(now);
+            if (recent.size() == 128) recent.pop_front();
+            recent.push_back({ticket,target,now});
+        }
+
+        int Take(unsigned target, float now)
+        {
+            if (!target) return 0;
+            Prune(now,true);
+            auto match = recent.end();
+            for (auto it = recent.begin(); it != recent.end(); ++it) {
+                if (it->target == target) {
+                    match = it;
+                    break;
+                }
+                // Some missiles disappear before the next game frame. The
+                // freshest disappearance is better evidence than an old miss.
+                if (!it->target && now - it->at <= fallbackWindow) match = it;
+            }
+            if (match == recent.end()) return 0;
+            if (!match->target) {
+                for (const auto& effect : effects)
+                    if (effect.target == target) return 0;
+            }
+            const int ticket = match->ticket;
+            recent.erase(match);
+            return ticket;
         }
     };
 

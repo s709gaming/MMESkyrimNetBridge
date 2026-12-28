@@ -6,9 +6,15 @@ namespace MME::Spray
     void Initialize(std::atomic_bool&);
     void Reset();
     void Track(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*, bool);
+    void AimStream(RE::Actor* caster, RE::Actor* target);
+    // Main thread. A positive receipt produces one asynchronous Combat::Impact.
+    int VolleyShot(RE::Actor* caster, RE::Actor* enemy, bool trace);
     void BeginMageOrders(RE::StaticFunctionTag*, RE::Actor*, RE::TESObjectARMO*, bool, float, bool);
+    void BeginMageMovement(RE::StaticFunctionTag*, RE::Actor*, RE::TESObjectARMO*, bool, float, bool);
     void BeginMage(RE::StaticFunctionTag*, RE::Actor*, RE::TESObjectARMO*, bool, float);
     bool IsMageShield(RE::Actor*, RE::TESObjectARMO*);
+    int NpcPose(RE::Actor* caster, bool trace);
+    bool WaterSafe(RE::Actor* caster, RE::Actor* target);
     void RearmMage(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*);
     void WatchCombat(RE::StaticFunctionTag*, RE::Actor*, bool, bool);
     void Lance(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, bool);
@@ -28,8 +34,11 @@ namespace MME::Spray
     int NextBlast(RE::StaticFunctionTag*);
     int BlastHand(RE::StaticFunctionTag*, int);
     int BlastPartner(RE::StaticFunctionTag*, int);
+    void ConfirmJetEffect(RE::Actor* target);
+    int TakeJetContact(RE::StaticFunctionTag*, RE::Actor*);
     std::uint32_t PlayerMilkHands(RE::Actor*);
     bool MilkCastingReady(RE::StaticFunctionTag*, RE::Actor*);
+    bool PlayerAttackReady(RE::StaticFunctionTag*, RE::Actor*);
     int Hands(RE::StaticFunctionTag*, RE::Actor*, RE::SpellItem*);
     float Impact(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, bool);
     int Fear(RE::StaticFunctionTag*, RE::Actor*, RE::Actor*, int, int, bool);

@@ -190,16 +190,39 @@ class Tests(unittest.TestCase):
   self.assertLess(S.index('item.ShowSelectedPair()'),S.index('HoldPreparation(item)',S.index('item.ShowSelectedPair()')));self.assertNotIn('shader.Play',W.split('Function OnRequestStarted()')[1]);self.assertIn('shader.Play(SourceActor, 5.0)',W);self.assertIn('shader.Play(DrinkerActor, 5.0)',W)
   self.assertNotIn('shader.Play',S);self.assertNotIn('UnequipAll',S+W)
 class PreparationSafety(unittest.TestCase):
+ def test_native_pose_is_one_game_thread_read_per_decision(self):
+  native=(R/'src/Plugin.cpp').read_text()
+  self.assertIn('RegisterFunction("ActorPoseState", "MMEExtensionsNative", ActorPoseState);',native)
+  body=native.split('std::int32_t ActorPoseState(',1)[1].split('\n    }',1)[0]
+  for check in ('!actor','IsDisabled()', '!actor->Is3DLoaded()', 'IsUnconscious()', 'IsDeadOrDying(actor)',
+                'IsInCombat()) return 2', 'IsOnMount()) return 3','kWantToSit','kIsSitting ? 4 : 1'):
+   self.assertIn(check,body)
+  source=(R/'Source/Scripts/MMEAnimationSafety.psc').read_text()
+  for name in ('GetPreparationSafetyReason','ExternalResetBlockReason'):
+   decision=source.split('Function '+name+'(',1)[1].split('EndFunction',1)[0]
+   self.assertEqual(decision.count('MMEExtensionsNative.ActorPoseState(target)'),1)
+   self.assertNotIn('target.Is',decision)
+
  def test_sitting_exception_never_bypasses_frameworks_or_restraints(self):
   source=(R/'Source/Scripts/MMEAnimationSafety.psc').read_text()
-  for block in ['', 'combat', 'mount', 'MME', 'SexLab', 'OStim', 'DD', 'owner']:
-   actor=NS(IsDead=lambda:False,IsDisabled=lambda:False,IsUnconscious=lambda:False,Is3DLoaded=lambda:True,IsInCombat=lambda:block=='combat',IsOnMount=lambda:block=='mount',GetSitState=lambda:3)
+  for block in ['', 'unavailable', 'combat', 'mount', 'MME', 'SexLab', 'OStim', 'DD', 'owner']:
+   actor=NS(pose={'unavailable':0,'combat':2,'mount':3}.get(block,4))
    milk=NS(SexLab=NS(IsActorActive=lambda a:block=='SexLab'))
    ns=dict(IsBasicActivityOwner=lambda owner:False,GetOwner=lambda a:'other' if block=='owner' else '',IsMMEMilking=lambda *a:block=='MME',MMEOStimIntegration=NS(IsActorInScene=lambda a:block=='OStim'),MMEAlertsController=NS(IsDhlpSuspended=lambda:False,IsFreeArmAnimationBlocked=lambda a:block=='DD'),Game=NS(GetPlayer=lambda:None))
+   ns['MMEExtensionsNative']=NS(ActorPoseState=lambda target:target.pose)
    exec(translate('GetPreparationSafetyReason','target, milkController, requireFreeArms, allowSitting, allowBasicOwner, expectedOwner',source),ns)
    self.assertEqual(ns['GetPreparationSafetyReason'](actor,milk,True,True,False,'')=='',block=='')
    self.assertNotEqual(ns['GetPreparationSafetyReason'](actor,milk,True,False,False,''),'')
   self.assertIn('GetStartBlockReason(Actor target, MilkQUEST milkController, Bool requireFreeArms = True) Global',source)
+
+ def test_native_pose_checked_again_before_reset(self):
+  source=(R/'Source/Scripts/MMEAnimationSafety.psc').read_text()
+  actor=NS(pose=1)
+  ns=dict(MMEExtensionsNative=NS(ActorPoseState=lambda a:a.pose),IsMMEMilking=lambda *args:False,
+          MMEOStimIntegration=NS(IsActorInScene=lambda a:False),Game=NS(GetPlayer=lambda:None))
+  exec(translate('ExternalResetBlockReason','target,milkController',source),ns)
+  for actor.pose,expected in enumerate(['actor unavailable','','combat took control','mount took control','sit state took control']):
+   self.assertEqual(ns['ExternalResetBlockReason'](actor,None),expected)
 
 class StripSafety(unittest.TestCase):
  def run_check(self,protected=False,framework=True,ostim=True,locked=False,present=True):

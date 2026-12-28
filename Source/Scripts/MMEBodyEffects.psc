@@ -34,31 +34,63 @@ Float Function GetUpdateInterval() Global
 EndFunction
 
 Function Reconcile(String source = "unspecified") Global
-    Actor player = Game.GetPlayer()
+    UpdatePenalties(Game.GetPlayer(), source, False)
+EndFunction
+
+Function ClearOwnedEffects(Actor player, String source = "unspecified") Global
+    UpdatePenalties(player, source, True)
+EndFunction
+
+; A spell payment and an MME cycle can arrive together. Apply each delta only once.
+Function UpdatePenalties(Actor player, String source, Bool clear) Global
+    Int token = MMEExtensionsNative.BeginBodyUpdate()
+    If token <= 0
+        Return
+    EndIf
+    If clear
+        RemovePenalties(player, source)
+    Else
+        ApplyPenalties(player, source)
+    EndIf
+    If MMEExtensionsNative.EndBodyUpdate(token, True) == 1
+        ApplyPenalties(player, "overlapping changes")
+        Int result = MMEExtensionsNative.EndBodyUpdate(token, False)
+        ; A disable during the replay leaves no periodic repair timer.
+        If result == 2 && (!MMEAlertsController.IsExtensionsEnabled() || !IsAnyFeatureEnabled())
+            token = MMEExtensionsNative.BeginBodyUpdate()
+            If token > 0
+                ApplyPenalties(player, "final settings")
+                MMEExtensionsNative.EndBodyUpdate(token, False)
+            EndIf
+        EndIf
+    EndIf
+EndFunction
+
+Function ApplyPenalties(Actor player, String source) Global
     If player == None
         AlarmOnce("player", "reconcile failed; player unavailable | source=" + source)
         Return
     EndIf
 
     If JsonUtil.GetIntValue(SettingsFile(), "enableMMEExtensions", 1) != 1
-        ClearOwnedEffects(player, source + "; Extensions disabled")
+        RemovePenalties(player, source + "; Extensions disabled")
         Return
     EndIf
 
     MilkQUEST controller = Quest.GetQuest("MME_MilkQUEST") as MilkQUEST
     If controller == None
-        ClearOwnedEffects(player, source + "; MME controller unavailable")
+        RemovePenalties(player, source + "; MME controller unavailable")
         AlarmOnce("controller", "MME controller unavailable; custom body penalties were removed")
         Return
     EndIf
     If !MMEArmorScript.IsMMEMilkMaid(player, controller)
-        ClearOwnedEffects(player, source + "; player is not a Milk Maid")
+        RemovePenalties(player, source + "; player is not a Milk Maid")
         Return
     EndIf
 
     Float maximum = MME_Storage.getMilkMaximum(player)
     If maximum <= 0.0
-        ClearOwnedEffects(player, source + "; invalid capacity")
+        RemovePenalties(player, source + "; invalid capacity")
         AlarmOnce("capacity", "MME returned an invalid maximum milk capacity; custom body penalties were removed")
         Return
     EndIf
@@ -111,23 +143,29 @@ Function Reconcile(String source = "unspecified") Global
     ApplyOwnedModifier(player, "SpeedMult", SpeedOwnedKey(), speedPenalty)
     ApplyOwnedModifier(player, "CarryWeight", WeightOwnedKey(), carryPenalty)
     RefreshDisplayEffects(player, speedPenalty, carryPenalty)
-    Trace("reconciled | milk=" + current + "/" + maximum + " | fullness=" + fullness + "% | tier=" + tier + " | speed=" + speedPenalty + "% | carry=" + carryPenalty + " | source=" + source)
+    If MMELog.IsDiagnosticEnabled()
+        Trace("reconciled | milk=" + current + "/" + maximum + " | fullness=" + fullness + "% | tier=" + tier + " | speed=" + speedPenalty + "% | carry=" + carryPenalty + " | source=" + source)
+    EndIf
 EndFunction
 
 Function ApplyOwnedModifier(Actor player, String actorValue, String keyName, Float requestedPenalty) Global
     Float previousPenalty = StorageUtil.GetFloatValue(None, keyName, 0.0)
-    If previousPenalty > 0.0
-        player.ModActorValue(actorValue, previousPenalty)
+    If previousPenalty == requestedPenalty
+        Return
     EndIf
+    ; Only adjust our share. Other mods can modify the same actor value.
+    If previousPenalty < 0.0
+        previousPenalty = 0.0
+    EndIf
+    player.ModActorValue(actorValue, previousPenalty - requestedPenalty)
     If requestedPenalty > 0.0
-        player.ModActorValue(actorValue, 0.0 - requestedPenalty)
         StorageUtil.SetFloatValue(None, keyName, requestedPenalty)
     Else
         StorageUtil.UnsetFloatValue(None, keyName)
     EndIf
 EndFunction
 
-Function ClearOwnedEffects(Actor player, String source = "unspecified") Global
+Function RemovePenalties(Actor player, String source) Global
     If player == None
         Return
     EndIf
@@ -143,7 +181,9 @@ Function ClearOwnedEffects(Actor player, String source = "unspecified") Global
     EndIf
     RefreshDisplayEffects(player, 0.0, 0.0)
     If previousSpeed > 0.0 || previousWeight > 0.0
-        Trace("owned penalties removed | speed=" + previousSpeed + " | carry=" + previousWeight + " | source=" + source)
+        If MMELog.IsDiagnosticEnabled()
+            Trace("owned penalties removed | speed=" + previousSpeed + " | carry=" + previousWeight + " | source=" + source)
+        EndIf
     EndIf
 EndFunction
 
@@ -167,21 +207,31 @@ Function RefreshOneDisplay(Actor player, Int localFormID, String displayName, St
         If player.HasSpell(displayAbility)
             player.RemoveSpell(displayAbility)
         EndIf
-        StorageUtil.UnsetFloatValue(None, displayKey)
         If previousMagnitude > 0.0
-            Trace(displayName + " display removed | previous=" + previousMagnitude)
+            StorageUtil.UnsetFloatValue(None, displayKey)
+            If MMELog.IsDiagnosticEnabled()
+                Trace(displayName + " display removed | previous=" + previousMagnitude)
+            EndIf
         EndIf
         Return
     EndIf
 
-    If magnitudeChanged || !player.HasSpell(displayAbility)
-        If player.HasSpell(displayAbility)
+    Bool equipped = player.HasSpell(displayAbility)
+    ; Spell records can outlive a save. Repair a stale display without touching other modifiers.
+    If !magnitudeChanged && equipped
+        Float shown = displayAbility.GetNthEffectMagnitude(0)
+        magnitudeChanged = shown < (magnitude - 0.001) || shown > (magnitude + 0.001)
+    EndIf
+    If magnitudeChanged || !equipped
+        If equipped
             player.RemoveSpell(displayAbility)
         EndIf
         displayAbility.SetNthEffectMagnitude(0, magnitude)
         If player.AddSpell(displayAbility, False)
             StorageUtil.SetFloatValue(None, displayKey, magnitude)
-            Trace(displayName + " display updated | magnitude=" + magnitude)
+            If MMELog.IsDiagnosticEnabled()
+                Trace(displayName + " display updated | magnitude=" + magnitude)
+            EndIf
         Else
             AlarmOnce("display-add-" + localFormID, displayName + " display ability could not be added")
         EndIf

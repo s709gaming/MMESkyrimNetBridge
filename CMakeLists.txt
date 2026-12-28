@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     MMEExtensions
-    VERSION 0.5.0
+    VERSION 0.6.0
     DESCRIPTION "Native lifecycle bridge for MME Extensions"
     LANGUAGES C CXX
 )
@@ -50,7 +50,7 @@ add_commonlibsse_plugin(
     AUTHOR "MMEAlert contributors"
     VERSION ${PROJECT_VERSION}
     USE_ADDRESS_LIBRARY
-    SOURCES src/MilkSpray.cpp src/MilkFXObserver.cpp src/FollowerTrade.cpp src/FittingReply.cpp src/FeedingEvidence.cpp src/ActorPreparation.cpp src/PatronEncounters.cpp src/MilkSurvival.cpp src/MilkFullnessState.cpp src/MilkIdleConditions.cpp src/OARConditionAPI.cpp src/MovementSoundPlayback.cpp src/Plugin.cpp src/ToolBridge.cpp src/NarrationStore.cpp src/LockProtection.cpp src/DwemerAttachmentRegistry.cpp
+    SOURCES src/Diagnostics.cpp src/NativeRegression.cpp src/MilkMagicRoom.cpp src/MilkSpray.cpp src/MilkCover.cpp src/MilkCombat.cpp src/MilkFXObserver.cpp src/FollowerTrade.cpp src/FittingReply.cpp src/FeedingEvidence.cpp src/ActorPreparation.cpp src/PatronEncounters.cpp src/MilkSurvival.cpp src/MilkFullnessState.cpp src/PlayerMilkBar.cpp src/MilkIdleConditions.cpp src/OARConditionAPI.cpp src/MovementSoundPlayback.cpp src/Plugin.cpp src/ToolBridge.cpp src/NarrationStore.cpp src/LockProtection.cpp src/DwemerAttachmentRegistry.cpp
 )
 
 target_compile_features(MMEExtensions PRIVATE cxx_std_23)

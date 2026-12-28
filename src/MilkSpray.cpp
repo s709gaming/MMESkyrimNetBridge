@@ -1,4 +1,8 @@
 #include "../include/MilkSpray.h"
+#include "../include/NpcSpray.h"
+#include "../include/MilkCover.h"
+#include "../include/MilkCombat.h"
+#include "../include/VolleyFlight.h"
 #include "../include/BlastPose.h"
 #include "../include/PlayerCasting.h"
 #include <SKSE/SKSE.h>
@@ -8,9 +12,12 @@
 #include <RE/E/ExtraLocationRefType.h>
 #include <RE/B/bhkPickData.h>
 #include <RE/B/bhkWorld.h>
+#include <RE/B/BSModelDB.h>
+#include <RE/B/BSTimer.h>
 #include <RE/T/TESHavokUtilities.h>
 #include <algorithm>
 #include <chrono>
+#include <climits>
 #include <cmath>
 #include <deque>
 #include <mutex>
@@ -32,6 +39,7 @@ namespace MME::Spray
         RE::Actor* actor{};
         RE::FormID reference{};
         int layer{};
+        bool stopped{};
     };
     struct Crosshair
     {
@@ -53,6 +61,9 @@ namespace MME::Spray
         Frames frames;
         std::mutex meterGate;
         std::atomic_bool busy{}, queued{};
+        RE::BGSProjectile* volleyBolt{};
+        bool PollVolleys(float now);
+        void ClearVolleys();
         RE::SpellItem* impactSpell{};
         RE::SpellItem* fearSpell{};
         RE::BGSListForm* bosses{};
@@ -180,6 +191,18 @@ namespace MME::Spray
         Node* Find(Node* root, const char* name)
         {
             return root ? root->GetObjectByName(RE::BSFixedString(name)) : nullptr;
+        }
+
+        // Keep the water line, obstruction ray and projectile on the same target.
+        Point TorsoPoint(RE::Actor* actor)
+        {
+            auto* root = actor->Get3D(false);
+            if (auto* spine = Find(root,"NPC Spine2 [Spn2]")) return spine->world.translate;
+            if (actor->AsActorState()->IsFlying()) {
+                for (auto bone : {"NPC Spine1 [Spn1]", "NPC Spine [Spn0]", "NPC Pelvis [Pelv]"})
+                    if (auto* spine = Find(root,bone)) return spine->world.translate;
+            }
+            return actor->GetPosition() + Point(0,0,actor->GetHeight() * .55f);
         }
 
         // The body may change when armor comes off. Keep only two weighted
@@ -320,9 +343,28 @@ namespace MME::Spray
             bool ready{};
         };
 
+        void PlaceBolt(Node* node, Point origin, Point forward, BoltPose pose)
+        {
+            const auto side = forward.UnitCross(std::abs(forward.z) < .999f ? Point(0,0,1) : Point(1,0,0));
+            const auto up = side.Cross(forward);
+            const RE::NiMatrix3 rotation(
+                Point(side.x,forward.x,up.x),
+                Point(side.y,forward.y,up.y),
+                Point(side.z,forward.z,up.z));
+            const auto& parent = node->parent->world;
+            node->local.translate = parent.Invert() * (origin + forward * pose.tip);
+            node->local.rotate = parent.rotate.Transpose() * rotation;
+            node->local.scale = pose.scale / parent.scale;
+            node->SetAppCulled(false);
+            RE::NiUpdateData data{};
+            node->Update(data);
+        }
+
         struct Stream
         {
             RE::ActorHandle actor;
+            RE::ActorHandle follow{};
+            bool obstructed{};
             RE::SpellItem* channel{};
             RE::NiPointer<Node> body, root;
             std::array<Tip,2> tips{};
@@ -397,8 +439,7 @@ namespace MME::Spray
                 return {};
             }
 
-            // Blast keeps the engine release handle for hitscan. Only the two
-            // initially hidden mesh halves move, along the original shot rays.
+            // Move the Jet meshes while Skyrim handles the missile collision.
             float flightSpeed{ 2500.f };
             float flightStart{ -1.f };
             int visibleHands{ 3 };
@@ -419,7 +460,7 @@ namespace MME::Spray
                     left.reset(Find(model,"MME Blast L"));
                     right.reset(Find(model,"MME Blast R"));
                     if (!left || !right) {
-                        SKSE::log::warn("[Milk Blast] missing bolt nodes for {:08X}",a->GetFormID());
+                        SKSE::log::warn("[Milk Jet] missing bolt nodes for {:08X}",a->GetFormID());
                         return false;
                     }
                 }
@@ -435,7 +476,7 @@ namespace MME::Spray
                     flightStart = now;
                     if (auto* base = p->GetBaseObject()->As<RE::BGSProjectile>()) flightSpeed = base->data.speed;
                     if (trace && logging->load())
-                        SKSE::log::info("[Milk Blast] visual actor={:08X} mask={} speed={}",a->GetFormID(),nozzles,flightSpeed);
+                        SKSE::log::info("[Milk Jet] visual actor={:08X} mask={} speed={}",a->GetFormID(),nozzles,flightSpeed);
                 }
                 ++hits;
                 bool visible = false;
@@ -450,21 +491,9 @@ namespace MME::Spray
                     const float range = forward.Unitize();
                     const auto pose = BlastPose(now - flightStart,6400.f,flightSpeed);
                     if (pose.scale <= 0.f) continue;
-                    const auto side = forward.UnitCross(std::abs(forward.z) < .999f ? Point(0,0,1) : Point(1,0,0));
-                    const auto up = side.Cross(forward);
-                    const RE::NiMatrix3 rotation(
-                        Point(side.x,forward.x,up.x),
-                        Point(side.y,forward.y,up.y),
-                        Point(side.z,forward.z,up.z));
-                    const auto& parent = node->parent->world;
-                    node->local.translate = parent.Invert() * (origin + forward * pose.tip);
-                    node->local.rotate = parent.rotate.Transpose() * rotation;
-                    node->local.scale = pose.scale / parent.scale;
-                    node->SetAppCulled(false);
-                    RE::NiUpdateData data{};
-                    node->Update(data);
+                    PlaceBolt(node,origin,forward,pose);
                     if (hits == 1 && trace && logging->load())
-                        SKSE::log::info("[Milk Blast] bolt shot={:08X} side={} range={:.1f} hidden={}/{} tipError={:.2f}",
+                        SKSE::log::info("[Milk Jet] bolt shot={:08X} side={} range={:.1f} hidden={}/{} tipError={:.2f}",
                             shot.native_handle(),i,range,node->GetAppCulled(),model->GetAppCulled(),
                             node->world.translate.GetDistance(origin + forward * pose.tip));
                     visible = true;
@@ -508,6 +537,14 @@ namespace MME::Spray
                         model?model->name.c_str():"-",l!=nullptr,r!=nullptr,points[0].z,points[1].z,head?head->world.translate.z:0.f,points[0].GetDistance(points[1]));
                 }
                 if (!l || !r || !l->parent || !r->parent) return;
+                if (follow && !obstructed) {
+                    auto target = follow.get();
+                    if (!target || target->IsDead() || !target->Is3DLoaded()) follow = {};
+                    else {
+                        aim = TorsoPoint(target.get());
+                        aimUntil = now + .1f;
+                    }
+                }
                 if (!hits) sample = now;
                 ++hits;
                 // If a replacement mesh lacks the strip name, overlap the two
@@ -649,6 +686,40 @@ namespace MME::Spray
 
         std::vector<Stream> playerBursts;
         BlastHistory blastHistory;
+        struct JetFlight {
+            RE::ProjectileHandle handle;
+            int ticket;
+            float start;
+        };
+        std::vector<JetFlight> playerFlights;
+        JetContacts contacts;
+
+        // Flight can outlast the visual. Only the game thread touches missiles.
+        void PollJetContacts(float now)
+        {
+            std::erase_if(playerFlights,[now](const JetFlight& flight) {
+                if (now - flight.start > 66.f) return true;
+                unsigned target{};
+                if (auto p = flight.handle.get()) {
+                    auto& data = p->GetProjectileRuntimeData();
+                    for (auto* impact : data.impacts) {
+                        if (!impact) continue;
+                        target = impact->collidee.native_handle();
+                        if (target) break;
+                    }
+                    using Flags = RE::Projectile::Flags;
+                    if (!target && !data.flags.any(Flags::kDestroyed,Flags::kProcessedImpacts)) return false;
+                }
+                {
+                    std::scoped_lock lock(aimGate);
+                    contacts.Record(flight.ticket,target,now);
+                }
+                if (logging && logging->load())
+                    SKSE::log::info("[Milk Jet] contact ticket={} missile={:08X} targetHandle={:08X} flightMs={:.1f}",
+                        flight.ticket,flight.handle.native_handle(),target,1000.f * (now - flight.start));
+                return true;
+            });
+        }
         struct ReleaseFrame
         {
             Stream snapshot;
@@ -681,7 +752,7 @@ namespace MME::Spray
         {
             auto& frame = release.capture;
             const auto& s = frame.snapshot;
-            std::array<int,2> counts{};
+            std::array<std::deque<RE::ProjectileHandle>,2> missiles;
             for (const auto& shot : frame.arrivals) {
                 auto& burst = playerBursts.emplace_back(s);
                 burst.shot = shot.handle;
@@ -702,24 +773,29 @@ namespace MME::Spray
                             data.velocity = direction * data.velocity.Length();
                     }
                 }
-                if (mask & 1) ++counts[0];
-                if (mask & 2) ++counts[1];
+                if (mask & 1) missiles[0].push_back(shot.handle);
+                if (mask & 2) missiles[1].push_back(shot.handle);
                 if (s.trace && logging->load())
-                    SKSE::log::info("[Milk Blast] player shot={:08X} mask={} delay={:.3f}",burst.shot.native_handle(),mask,now - s.start);
+                    SKSE::log::info("[Milk Jet] player shot={:08X} mask={} delay={:.3f}",burst.shot.native_handle(),mask,now - s.start);
             }
             int available = 0;
             {
                 std::scoped_lock lock(aimGate);
                 PruneTickets(now);
-                while (counts[0] || counts[1]) {
+                while (!missiles[0].empty() || !missiles[1].empty()) {
                     int first = 0;
                     for (int i = 0; i < 2; ++i) {
-                        if (!counts[i]) continue;
-                        --counts[i];
+                        if (missiles[i].empty()) continue;
+                        const auto missile = missiles[i].front();
+                        missiles[i].pop_front();
                         const int ticket = NewProbe(now,player);
                         if (!ticket) continue;
                         probes[ticket] = {frame.targets[i],now,true,1 << i,0};
                         if (first) probes[first].partner = ticket;
+                        if (first && playerFlights.back().handle.native_handle() == missile.native_handle())
+                            playerFlights.back().ticket = -first;
+                        else
+                            playerFlights.push_back({missile,ticket,now});
                         first = ticket;
                         blastTickets.push_back(ticket);
                         available |= 1 << i;
@@ -798,6 +874,8 @@ namespace MME::Spray
             RE::BGSKeyword* order{};
             float reach{768.f}, nextAim{};
             bool allowLance{true};
+            bool directed{};
+            float regroup{};
             RE::ActorHandle target{};
         };
         std::unordered_map<RE::FormID,Guard> guards;
@@ -841,6 +919,7 @@ namespace MME::Spray
         void ReleaseOrders(const Guard& g)
         {
             if (auto a = g.actor.get()) {
+                Cover::Clear(a.get());
                 for (auto* key : {mageTarget,nearOrder,farOrder})
                     if (key && a->GetLinkedRef(key)) a->extraList.SetLinkedRef(nullptr,key);
                 if (!g.controller || !mageStyle) return;
@@ -878,7 +957,14 @@ namespace MME::Spray
             if (now < g.next) return true;
             g.next = now + .05f;
             auto a = g.actor.get();
-            if (!a || a->IsDead() || a->IsDisabled() || !a->Is3DLoaded() || !a->IsInCombat()) return false;
+            if (!a || a->IsDead() || a->IsDisabled() || !a->Is3DLoaded()) return false;
+            // Scripted attacks briefly drop the combat target. Leave their pose
+            // and equipment alone until the attack has released the actor.
+            if (a->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kRestrained) {
+                if (g.directed) g.regroup = now + 2.f;
+                return true;
+            }
+            if (!a->IsInCombat()) return g.directed && now < g.regroup;
             // Select from the combat override list only on a change. Skyrim
             // keeps aiming the current spell without repeated equipment calls.
             const auto target = a->GetActorRuntimeData().currentCombatTarget;
@@ -887,18 +973,29 @@ namespace MME::Spray
                 g.nextAim = now + .55f;
                 const auto foe = target.get();
                 RE::BGSKeyword* choice = nullptr;
-                if (foe && foe.get()!=a.get() && !foe->IsDead() && !foe->IsChild() && !foe->AsActorState()->IsBleedingOut()) {
+                bool blocked = false;
+                if (foe && foe.get()!=a.get() && !foe->IsDead() && !foe->IsChild() && !foe->AsActorState()->IsBleedingOut() &&
+                    !foe->IsDisabled() && foe->Is3DLoaded()) {
                     const float distance = a->GetDistance(foe.get());
                     // Test the stream's actual line, including enemies behind the
                     // caster. A facing-dependent LOS check can prevent the turn.
                     if (distance <= 6400.f && (distance <= g.reach || g.allowLance) && a->IsHostileToActor(foe.get()) &&
-                        ResolveHit(a.get(),foe.get(),6400.f,false) == target)
-                        choice = distance <= g.reach ? nearOrder : farOrder;
+                        WaterSafe(a.get(),foe.get())) {
+                        blocked = ResolveHit(a.get(),foe.get(),6400.f,false) != target;
+                        if (!blocked) choice = distance <= g.reach ? nearOrder : farOrder;
+                    }
                 }
+                if (blocked) Cover::Blocked(a.get(),foe.get(),now,g.trace);
+                else Cover::Clear(a.get());
                 if (choice != g.order || target != g.target) {
                     if (g.order && choice != g.order) a->extraList.SetLinkedRef(nullptr,g.order);
-                    if (target != g.target) a->extraList.SetLinkedRef(foe.get(),mageTarget);
-                    if (choice) a->extraList.SetLinkedRef(foe.get(),choice);
+                    // Stop Travel at the caster when a shot opens. Let it close
+                    // on the enemy again when terrain blocks the line of fire.
+                    if (g.directed || target != g.target)
+                        a->extraList.SetLinkedRef(g.directed && choice ? a.get() : foe.get(),mageTarget);
+                    // Keep the Travel target, but never start a parallel UseMagic
+                    // package while the controller owns the pose and release.
+                    if (choice && !g.directed) a->extraList.SetLinkedRef(foe.get(),choice);
                     g.target = target;
                     g.order = choice;
                     a->EvaluatePackage();
@@ -1005,7 +1102,7 @@ namespace MME::Spray
         {
             RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const*, RE::BSTEventSource<RE::InputEvent*>*) override
             {
-                if ((busy || reacting) && !queued.exchange(true)) {
+                if ((busy || reacting || Combat::Active()) && !queued.exchange(true)) {
                     SKSE::GetTaskInterface()->AddTask([generation = epoch.load()] {
                         if (epoch == generation && !RE::UI::GetSingleton()->GameIsPaused()) {
                             const float now = Now();
@@ -1013,6 +1110,7 @@ namespace MME::Spray
                             FrameOrigins origins;
                             if (trackingPlayer) UpdateJets(player,now,&origins);
                             if (!releases.pending.empty()) FindReleases(player,now);
+                            if (!playerFlights.empty()) PollJetContacts(now);
                             std::erase_if(playerBursts,[player,now](Stream& s) {
                                 if (player && player->Is3DLoaded() && now - s.start < 66.f && s.FlyBlast(player,now)) return false;
                                 s.HideBlast();
@@ -1026,6 +1124,8 @@ namespace MME::Spray
                                 return false;
                             });
                             if (reacting) TickReactions(now);
+                            if (Combat::Active()) Combat::Tick(now);
+                            const bool flying = PollVolleys(now);
                             std::erase_if(checks,[now](auto& check) {
                                 auto target = check.victim.get();
                                 if (!target) return true;
@@ -1046,12 +1146,12 @@ namespace MME::Spray
                                 if (a && a->Is3DLoaded() && elapsed < 66.f && s.FlyBlast(a.get(),now)) return false;
                                 s.HideBlast();
                                 if (s.trace && logging->load())
-                                    SKSE::log::info("[Milk Blast] actor={:08X} paired frames={}/{} seconds={:.3f}",
+                                    SKSE::log::info("[Milk Jet] actor={:08X} paired frames={}/{} seconds={:.3f}",
                                         item.first,s.hits,s.frames,elapsed);
                                 return true;
                             });
-                            busy = trackingPlayer || !releases.pending.empty() || !playerBursts.empty() ||
-                                !streams.empty() || !checks.empty() || !guards.empty() || !blasts.empty();
+                            busy = trackingPlayer || !releases.pending.empty() || !playerBursts.empty() || !playerFlights.empty() ||
+                                !streams.empty() || !checks.empty() || !guards.empty() || !blasts.empty() || flying;
                         }
                         queued = false;
                     });
@@ -1088,6 +1188,8 @@ namespace MME::Spray
                      files->LookupForm<RE::SpellItem>(0x822,"MMESprayTest.esp"),
                      files->LookupForm<RE::SpellItem>(0x836,"MMESprayTest.esp") };
         npcLance = files->LookupForm<RE::SpellItem>(0x82A,"MMESprayTest.esp");
+        volleyBolt = files->LookupForm<RE::BGSProjectile>(0x82B,"MMESprayTest.esp");
+        if (!volleyBolt) SKSE::log::warn("[Milk Jet] missing projectile 082B. Install the matching Milk Magic plugin.");
         playerLance = files->LookupForm<RE::SpellItem>(0x828,"MMESprayTest.esp");
         if (const auto* defaults = RE::BGSDefaultObjectManager::GetSingleton())
             rightHand = defaults->GetObject<RE::BGSEquipSlot>(RE::DEFAULT_OBJECT::kRightHandEquip);
@@ -1112,6 +1214,8 @@ namespace MME::Spray
         for (auto& burst : playerBursts) burst.HideBlast();
         for (auto& entry : blasts) entry.second.HideBlast();
         playerBursts.clear();
+        playerFlights.clear();
+        ClearVolleys();
         blastHistory = {};
         releases.pending.clear();
         streams.clear();
@@ -1123,6 +1227,7 @@ namespace MME::Spray
         meter = {};
         frames.Clear();
         blastTickets.clear();
+        contacts = {};
         evidence.active = false;
         evidence.counts.clear();
         evidence.shields.clear();
@@ -1138,6 +1243,34 @@ namespace MME::Spray
         shotAlarm = false;
         probes.clear();
         probeAlarm = false;
+    }
+
+    int NpcPose(RE::Actor* caster, bool trace)
+    {
+        if (!caster || caster->IsPlayerRef() || caster->IsDeleted() || caster->IsDisabled()) return -1;
+        auto* root = caster->Get3D(false);
+        auto* l = Find(root,"BreastMagic L");
+        auto* r = Find(root,"BreastMagic R");
+        auto* lh = Find(root,"NPC L Hand [LHnd]");
+        auto* rh = Find(root,"NPC R Hand [RHnd]");
+        const float left = l && lh ? l->world.translate.GetDistance(lh->world.translate) : -1.f;
+        const float right = r && rh ? r->world.translate.GetDistance(rh->world.translate) : -1.f;
+        const float scale = root ? root->world.scale : 0.f;
+        const float separation = l && r ? l->world.translate.GetSquaredDistance(r->world.translate) : 0.f;
+        const int state = PoseState(left,right,scale,separation);
+        if (trace && logging && logging->load())
+            SKSE::log::info("[Milk Spray] NPC pose actor={:08X} hands={:.1f}/{:.1f} scale={:.2f} state={}",
+                caster->GetFormID(),left,right,scale,state);
+        return state;
+    }
+
+    bool WaterSafe(RE::Actor* caster, RE::Actor* target)
+    {
+        if (!caster || caster->AsActorState()->IsSwimming()) return false;
+        const auto clear = [](RE::Actor* actor) {
+            return AboveWater(actor->GetWaterHeight(),actor->GetPositionZ(),[actor] { return TorsoPoint(actor).z; });
+        };
+        return clear(caster) && (!target || clear(target));
     }
 
     bool Origin(RE::Actor* actor, Point& point)
@@ -1195,6 +1328,22 @@ namespace MME::Spray
         });
     }
 
+    void AimStream(RE::Actor* caster, RE::Actor* target)
+    {
+        if (!caster || caster->IsPlayerRef() || !target || target == caster) return;
+        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(), aim=target->GetHandle(), generation=epoch.load()] {
+            if (generation != epoch) return;
+            auto a = actor.get();
+            if (!a) return;
+            auto it = streams.find(a->GetFormID());
+            if (it == streams.end() || it->second.actor != actor || it->second.channel != channels[1]) return;
+            it->second.follow = aim;
+            it->second.obstructed = false;
+            if (it->second.trace && logging && logging->load())
+                SKSE::log::info("[Spray] tracking actor={:08X} targetHandle={:08X}",a->GetFormID(),aim.native_handle());
+        });
+    }
+
     bool IsMageShield(RE::Actor* a, RE::TESObjectARMO* armor)
     {
         if (!mageStyle || !armor || !a || !armor->IsShield()) return false;
@@ -1203,10 +1352,10 @@ namespace MME::Spray
         return it != evidence.shields.end() && it->second == armor->GetFormID();
     }
 
-    static void Watch(RE::Actor* caster, bool enabled, bool trace, RE::FormID shield, float reach = 768.f, bool allowLance = true)
+    static void Watch(RE::Actor* caster, bool enabled, bool trace, RE::FormID shield, float reach = 768.f, bool allowLance = true, bool directed = false)
     {
         if (!caster || !logging || caster->IsPlayerRef()) return;
-        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),enabled,trace,shield,reach,allowLance,generation=epoch.load()] {
+        SKSE::GetTaskInterface()->AddTask([actor=caster->GetHandle(),enabled,trace,shield,reach,allowLance,directed,generation=epoch.load()] {
             if (generation != epoch) return;
             auto a = actor.get();
             if (!a) return;
@@ -1220,6 +1369,12 @@ namespace MME::Spray
             }
             if (!channels[1] || !a->IsInCombat() || a->IsChild() || a->IsDead() || !a->Is3DLoaded()) return;
             auto [it,added] = guards.try_emplace(id,Guard{actor,trace});
+            if (directed && (added || !it->second.directed)) {
+                for (auto* key : {nearOrder,farOrder})
+                    if (key && a->GetLinkedRef(key)) a->extraList.SetLinkedRef(nullptr,key);
+                it->second.order = nullptr;
+            }
+            it->second.directed = directed;
             it->second.reach = reach;
             it->second.allowLance = allowLance;
             if (shield) {
@@ -1248,6 +1403,7 @@ namespace MME::Spray
             if (generation != epoch) return;
             auto a = actor.get();
             if (!a || !a->IsInCombat() || !a->Is3DLoaded() || a->IsDead()) return;
+            if (a->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kRestrained) return;
             const auto id = a->GetFormID();
             auto it = guards.find(id);
             if (it == guards.end() || streams.contains(id)) return;
@@ -1281,19 +1437,23 @@ namespace MME::Spray
     }
 
 
+    void BeginMageMovement(RE::StaticFunctionTag*, RE::Actor* caster, RE::TESObjectARMO* ordinaryShield, bool trace, float reach, bool allowLance)
+    {
+        Watch(caster,true,trace,ordinaryShield && ordinaryShield->IsShield() &&
+            ordinaryShield->GetSlotMask().underlying() == static_cast<std::uint32_t>(RE::BIPED_MODEL::BipedObjectSlot::kShield) ? ordinaryShield->GetFormID() : 0, reach, allowLance, true);
+    }
+
+
     static bool Attack(RE::Actor* a, RE::Actor* b, bool lance, bool trace)
     {
         if (!a || !b || a->IsDead() || b->IsDead() || a->IsChild() || b->IsChild() ||
             a->AsActorState()->IsBleedingOut() || b->AsActorState()->IsBleedingOut() || !a->IsHostileToActor(b)) return false;
         // Confirm the first obstacle and launch on the same frame.
-        if (ResolveHit(a,b,6400.f,trace).get().get() != b) return false;
+        if (!WaterSafe(a,b) || ResolveHit(a,b,6400.f,trace).get().get() != b) return false;
         if (!lance) return true;
         Point start;
         if (!Origin(a,start)) return false;
-        auto* aim = Find(b->Get3D(false),"NPC Spine2 [Spn2]");
-        auto end = b->GetPosition();
-        end.z += b->GetHeight()*.55f;
-        if (aim) end = aim->world.translate;
+        const auto end = TorsoPoint(b);
         const auto diff = end - start;
         const float range = diff.Length();
         if (!(range > 0.f && range <= 6400.f)) return false;
@@ -1317,7 +1477,7 @@ namespace MME::Spray
             burst->second.aimUntil = burst->second.start + 1.f;
         }
         if (trace && logging && logging->load())
-            SKSE::log::info("[Milk Blast] {:08X} -> {:08X} range={:.1f} shot={:08X}",a->GetFormID(),b->GetFormID(),range,shot.native_handle());
+            SKSE::log::info("[Milk Jet] {:08X} -> {:08X} range={:.1f} shot={:08X}",a->GetFormID(),b->GetFormID(),range,shot.native_handle());
         return true;
     }
 
@@ -1350,7 +1510,9 @@ namespace MME::Spray
             std::scoped_lock lock(aimGate);
             auto it = shots.find(ticket);
             if (it == shots.end()) return; // cancelled or game reloaded
-            it->second = Attack(source.get().get(),victim.get().get(),lance,trace) ? 1 : -1;
+            auto actor = source.get();
+            it->second = (!lance || NpcPose(actor.get(), trace) == 1) &&
+                Attack(actor.get(),victim.get().get(),lance,trace) ? 1 : -1;
         });
         return ticket;
     }
@@ -1381,14 +1543,222 @@ namespace MME::Spray
             auto* ref = RE::TESHavokUtilities::FindCollidableRef(*hit.rootCollidable);
             if (ref != caster) {
                 return { point, ref ? ref->As<RE::Actor>() : nullptr, ref ? ref->GetFormID() : 0u,
-                         static_cast<int>(hit.rootCollidable->GetCollisionLayer()) };
+                         static_cast<int>(hit.rootCollidable->GetCollisionLayer()), true };
             }
             // Some outfits use a different collision group from their wearer.
             auto direction = to - point;
             if (direction.Unitize() < 1.f) break;
             from = point + direction;
         }
-        return { from };
+        return { from, nullptr, 0, 0, true };
+    }
+
+    namespace
+    {
+        RE::CFilter ShotFilter(RE::Actor* caster)
+        {
+            RE::CFilter own{}, filter{};
+            caster->GetCollisionFilterInfo(own);
+            filter.SetSystemGroup(own.GetSystemGroup());
+            filter.SetCollisionLayer(RE::COL_LAYER::kProjectile);
+            return filter;
+        }
+
+        // A flying skeleton's spine can sit outside its Havok body. Try the
+        // body center on an empty ray, never past a wall or another actor.
+        Contact DirectedPick(RE::bhkWorld* world, RE::Actor* caster, RE::Actor* target, RE::CFilter filter,
+                             Point origin, Point& aim, float reach)
+        {
+            const bool flying = target->AsActorState()->IsFlying();
+            const auto cast = [&](Point point) -> Contact {
+                auto direction = point - origin;
+                const float distance = direction.Unitize();
+                if (!(distance > .01f)) return {origin};
+                const float length = (std::min)(reach, distance + (flying ? 96.f : 0.f));
+                return Pick(world,caster,filter,origin,origin + direction * length);
+            };
+            auto hit = cast(aim);
+            if (flying && !hit.stopped) {
+                aim = target->GetPosition() + Point(0,0,target->GetHeight() * .55f);
+                hit = cast(aim);
+            }
+            return hit;
+        }
+
+        // A single swept path owns both strips. A visual cannot run the
+        // legacy projectile's Papyrus hit script or pay a second time.
+        struct VolleyFlight
+        {
+            int ticket{};
+            RE::ActorHandle caster{}, enemy{};
+            RE::bhkWorld* launchWorld{}; // Identity only. The engine owns this world.
+            RE::CFilter filter{};
+            RE::NiPointer<RE::NiNode> model;
+            std::array<RE::NiPointer<Node>,2> strips;
+            Pair points{};
+            Point start{}, direction{};
+            float speed{}, launched{}, age{}, travel{}, impactAge{-1.f};
+            unsigned frames{};
+            bool trace{};
+
+            void Detach()
+            {
+                if (model && model->parent) model->parent->DetachChild(model.get());
+            }
+
+            bool Attach(RE::NiNode* base, RE::NiNode* parent)
+            {
+                RE::NiPointer<RE::NiObject> clone(base->Clone());
+                if (!clone || !clone->AsNode()) return false;
+                model.reset(clone->AsNode());
+                strips[0].reset(Find(model.get(),"MME Blast L"));
+                strips[1].reset(Find(model.get(),"MME Blast R"));
+                for (auto& strip : strips) {
+                    if (!strip || !strip->parent) return false;
+                    strip->SetAppCulled(true);
+                    strip->GetFlags().set(Node::Flag::kAlwaysDraw);
+                }
+                RE::NiTransform placement{};
+                placement.translate = start;
+                model->local = parent->world.Invert() * placement;
+                model->GetFlags().set(Node::Flag::kAlwaysDraw);
+                model->SetAppCulled(false);
+                parent->AttachChild(model.get(),true);
+                RE::NiUpdateData data{};
+                model->Update(data);
+                return true;
+            }
+
+            bool Update(float now, float step)
+            {
+                auto a = caster.get();
+                auto b = enemy.get();
+                auto* cell = a ? a->GetParentCell() : nullptr;
+                auto* world = cell ? cell->GetbhkWorld() : nullptr;
+                if (!model->parent || !world || world != launchWorld || !b || !a->Is3DLoaded() || !b->Is3DLoaded() ||
+                    !b->GetParentCell() || b->GetParentCell()->GetbhkWorld() != world ||
+                    (impactAge < 0.f && (a->IsDead() || b->IsDead() || a->IsDisabled() || b->IsDisabled())) ||
+                    now < launched || now - launched > 66.f) {
+                    if (impactAge < 0.f) Combat::Impact(ticket,nullptr);
+                    if (trace && logging->load()) SKSE::log::info("[Milk Jet] ticket={} expired or lost actor age={:.3f}",ticket,age);
+                    return false;
+                }
+                age += step;
+                if (impactAge < 0.f) {
+                    const float next = (std::min)(VolleyReach,age * speed);
+                    if (!(next > travel)) return true;
+                    const auto hit = Pick(world,a.get(),filter,start + direction * travel,start + direction * next);
+                    travel = hit.stopped ? start.GetDistance(hit.point) : next;
+                    if (hit.stopped || next >= VolleyReach) {
+                        impactAge = age;
+                        const bool landed = hit.actor == b.get() && WaterSafe(a.get(),b.get());
+                        if (trace && logging->load())
+                            SKSE::log::info("[Milk Jet] ticket={} {} first={:08X}/{} flying={} distance={:.1f} age={:.3f}",
+                                ticket,landed ? "contact" : "miss",hit.reference,hit.layer,b->AsActorState()->IsFlying(),travel,age);
+                        Combat::Impact(ticket,landed ? b.get() : nullptr);
+                    }
+                }
+                const auto pose = VolleyTrail(travel,age,impactAge);
+                if (!(pose.scale > 0.f)) return false;
+                for (unsigned i = 0; i < 2; ++i) {
+                    auto* node = strips[i].get();
+                    if (!node->parent || !(node->parent->world.scale > .001f)) continue;
+                    PlaceBolt(node,points[i],direction,pose);
+                }
+                if (++frames == 1 && trace && logging->load())
+                    SKSE::log::info("[Milk Jet] ticket={} paired={} span={:.1f} tipError={:.2f}/{:.2f}",ticket,
+                        !model->GetAppCulled() && !strips[0]->GetAppCulled() && !strips[1]->GetAppCulled(),
+                        strips[0]->world.translate.GetDistance(strips[1]->world.translate),
+                        strips[0]->world.translate.GetDistance(points[0] + direction * travel),
+                        strips[1]->world.translate.GetDistance(points[1] + direction * travel));
+                return true;
+            }
+        };
+
+        int nextVolleyTicket{};
+        RE::NiPointer<RE::NiNode> volleyModel;
+        bool missingVolleyModel{};
+        std::vector<VolleyFlight> volleyFlights;
+
+        bool PollVolleys(float now)
+        {
+            if (volleyFlights.empty()) return false;
+            const float step = RE::BSTimer::GetSingleton()->delta;
+            std::erase_if(volleyFlights,[now,step](VolleyFlight& flight) {
+                if (flight.Update(now,step)) return false;
+                flight.Detach();
+                return true;
+            });
+            return !volleyFlights.empty();
+        }
+
+        void ClearVolleys()
+        {
+            for (auto& flight : volleyFlights) flight.Detach();
+            volleyFlights.clear();
+            volleyModel.reset();
+            missingVolleyModel = false;
+        }
+    }
+
+    int VolleyShot(RE::Actor* caster, RE::Actor* enemy, bool trace)
+    {
+        if (!caster || !enemy || caster->IsPlayerRef() || !volleyBolt || !logging || missingVolleyModel) return 0;
+        auto* root = caster->Get3D(false);
+        auto* cell = caster->GetParentCell();
+        auto* world = cell ? cell->GetbhkWorld() : nullptr;
+        if (!root || !root->parent || !world || !enemy->GetParentCell() || enemy->GetParentCell()->GetbhkWorld() != world) return 0;
+        auto* left = Find(root,"BreastMagic L");
+        auto* right = Find(root,"BreastMagic R");
+        if (!left || !right) return 0;
+        VolleyFlight flight;
+        flight.launchWorld = world;
+        flight.filter = ShotFilter(caster);
+        flight.points = {left->world.translate,right->world.translate};
+        flight.start = (flight.points[0] + flight.points[1]) * .5f;
+        auto aim = TorsoPoint(enemy);
+        const auto contact = DirectedPick(world,caster,enemy,flight.filter,flight.start,aim,VolleyReach);
+        if (contact.actor != enemy) {
+            if (trace && logging->load())
+                SKSE::log::info("[Milk Jet] blocked actor={:08X} enemy={:08X} flying={} first={:08X}/{}",
+                    caster->GetFormID(),enemy->GetFormID(),enemy->AsActorState()->IsFlying(),contact.reference,contact.layer);
+            return 0;
+        }
+        flight.speed = std::clamp(volleyBolt->data.speed,100.f,5000.f);
+        Point velocity{};
+        enemy->GetLinearVelocity(velocity);
+        const auto offset = aim - flight.start;
+        const float speedSq = velocity.SqrLength();
+        float lead = LeadTime(offset.SqrLength(),offset.Dot(velocity),speedSq,flight.speed);
+        bool leadBlocked = false;
+        // A diving dragon can be visible while its predicted position is underground.
+        // Reuse the clear torso ray if a meaningful lead would hit cover or an ally.
+        if (lead > 0.f && speedSq * lead * lead > 32.f * 32.f) {
+            const auto ahead = Pick(world,caster,flight.filter,flight.start,aim + velocity * lead);
+            leadBlocked = ahead.stopped && ahead.actor != enemy;
+            if (leadBlocked) lead = 0.f;
+        }
+        flight.direction = lead > 0.f ? offset + velocity * lead : offset;
+        if (!(flight.direction.Unitize() > .01f)) return 0;
+        if (!volleyModel) RE::BSModelDB::Demand("meshes\\MaMi\\MMELance.nif",volleyModel,{});
+        if (!volleyModel || !flight.Attach(volleyModel.get(),root->parent)) {
+            missingVolleyModel = true;
+            SKSE::log::warn("[Milk Jet] actor={:08X} cannot launch paired jets. Check MaMi/MMELance.nif.",caster->GetFormID());
+            return 0;
+        }
+        if (nextVolleyTicket == INT_MAX) nextVolleyTicket = 0;
+        const int ticket = ++nextVolleyTicket;
+        flight.ticket = ticket;
+        flight.trace = trace;
+        flight.launched = Now();
+        flight.caster = caster->GetHandle();
+        flight.enemy = enemy->GetHandle();
+        if (trace && logging->load())
+            SKSE::log::info("[Milk Jet] ticket={} speed={:.0f} flying={} pitch={:.1f} velocity={:.1f} lead={:.3f} strips=2 leadBlocked={}",
+                ticket,flight.speed,enemy->AsActorState()->IsFlying(),std::asin(flight.direction.z) * 57.29578f,velocity.Length(),lead,leadBlocked);
+        volleyFlights.push_back(std::move(flight));
+        busy = true;
+        return ticket;
     }
 
     static RE::ActorHandle ResolveHit(RE::Actor* caster, RE::Actor* intended, float reach, bool trace, int hand, Stream* burst, Crosshair* shared)
@@ -1410,15 +1780,11 @@ namespace MME::Spray
             origin = caster->GetPosition();
             origin.z += caster->GetHeight() * .68f;
         }
-        RE::CFilter own{}, filter{};
-        caster->GetCollisionFilterInfo(own);
-        filter.SetSystemGroup(own.GetSystemGroup());
-        filter.SetCollisionLayer(RE::COL_LAYER::kProjectile);
+        auto filter = ShotFilter(caster);
         Point aim;
         Contact view{};
         if (intended) {
-            auto* spine = Find(intended->Get3D(false),"NPC Spine2 [Spn2]");
-            aim = spine ? spine->world.translate : intended->GetPosition() + Point(0,0,intended->GetHeight() * .55f);
+            aim = TorsoPoint(intended);
         } else {
             auto* camera = RE::PlayerCamera::GetSingleton();
             if (!camera || !camera->cameraRoot) return {};
@@ -1445,7 +1811,8 @@ namespace MME::Spray
         if (!(distance > .01f)) return {};
         // Extend a camera hit slightly inside its surface to avoid a grazing miss.
         const float length = (std::min)(reach,distance + (view.actor ? 3.f : 0.f));
-        const auto contact = Pick(world,caster,filter,origin,origin + direction * length);
+        const auto contact = intended && !caster->IsPlayerRef() && intended->AsActorState()->IsFlying() ?
+            DirectedPick(world,caster,intended,filter,origin,aim,reach) : Pick(world,caster,filter,origin,origin + direction * length);
         if (shared) shared->distance = origin.GetDistance(contact.point);
         auto* actor = contact.actor;
         if (actor && ((intended && actor != intended) || actor == caster || actor->IsDead() ||
@@ -1466,6 +1833,8 @@ namespace MME::Spray
                 stream.handAim[index] = contact.point;
                 stream.handAimUntil[index] = burst ? burst->start + 1.f : now + .45f;
             } else {
+                if (stream.follow && intended && stream.follow == intended->GetHandle())
+                    stream.obstructed = actor != intended;
                 stream.aim = contact.point;
                 stream.aimUntil = now + .45f;
             }
@@ -1499,7 +1868,9 @@ namespace MME::Spray
                         directed=intended != nullptr, ticket, reach, trace, hand, generation=epoch.load()] {
             if (generation != epoch) return;
             const auto a = source.get(), b = aim.get();
-            auto result = directed && !b ? RE::ActorHandle{} : ResolveHit(a.get(),b.get(),reach,trace,hand);
+            // The same probe also serves player casts, paid shows and playful sprays.
+            const bool submerged = a && b && !a->IsPlayerRef() && !WaterSafe(a.get(),b.get()) && a->IsHostileToActor(b.get());
+            auto result = (directed && !b) || submerged ? RE::ActorHandle{} : ResolveHit(a.get(),b.get(),reach,trace,hand);
             if (hand) {
                 // After release only the last target can receive its paid fraction.
                 auto& previous = lastJetHit[hand - 1];
@@ -1551,6 +1922,36 @@ namespace MME::Spray
         if (it == probes.end()) return 0;
         const int partner = it->second.partner;
         return partner && std::erase(blastTickets,partner) ? partner : 0;
+    }
+
+    // Skyrim may discard the missile before its next frame. Keep the actual
+    // recipient until the effect script can claim this paid shot.
+    void ConfirmJetEffect(RE::Actor* target)
+    {
+        if (!target || target->IsPlayerRef()) return;
+        const auto handle = target->GetHandle().native_handle();
+        const float now = Now();
+        {
+            std::scoped_lock lock(aimGate);
+            contacts.Confirm(handle,now);
+        }
+        if (logging && logging->load())
+            SKSE::log::info("[Milk Jet] effect target={:08X} targetHandle={:08X}",target->GetFormID(),handle);
+    }
+
+    int TakeJetContact(RE::StaticFunctionTag*, RE::Actor* target)
+    {
+        if (!target) return 0;
+        const auto handle = target->GetHandle().native_handle();
+        const float now = Now();
+        int ticket;
+        {
+            std::scoped_lock lock(aimGate);
+            ticket = contacts.Take(handle,now);
+        }
+        if (ticket && logging && logging->load())
+            SKSE::log::info("[Milk Jet] matched ticket={} target={:08X} targetHandle={:08X}",ticket,target->GetFormID(),handle);
+        return ticket;
     }
 
     bool HitReady(RE::StaticFunctionTag*, int ticket)
@@ -1645,11 +2046,16 @@ namespace MME::Spray
                (milk(actor->GetEquippedObject(false)) ? 2u : 0u);
     }
 
-    bool MilkCastingReady(RE::StaticFunctionTag*, RE::Actor* actor)
+    bool PlayerAttackReady(RE::StaticFunctionTag*, RE::Actor* actor)
     {
-        // Draw and sheathe clips also own the hands, even between casts.
-        return PlayerMilkHands(actor) != 0 &&
+        // Raised fists and draw transitions also need control of the hands.
+        return actor && actor->IsPlayerRef() &&
                actor->AsActorState()->GetWeaponState() != RE::WEAPON_STATE::kSheathed;
+    }
+
+    bool MilkCastingReady(RE::StaticFunctionTag* tag, RE::Actor* actor)
+    {
+        return PlayerAttackReady(tag, actor) && PlayerMilkHands(actor) != 0;
     }
 
     int Hands(RE::StaticFunctionTag*, RE::Actor* actor, RE::SpellItem* spell)

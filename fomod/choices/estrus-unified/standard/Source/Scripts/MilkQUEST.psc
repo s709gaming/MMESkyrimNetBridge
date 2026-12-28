@@ -544,6 +544,20 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
         MMECoreFixes.Fault("production", akActor, "Travel time exceeds the poll interval")
         skipped = PapyrusUtil.ClampInt(skipped, 0, t)
     EndIf
+    Bool traceCycle = MMELog.IsDiagnosticEnabled()
+    Float cycleStart
+    Float activeStart
+    Int cycleSession
+    Float producedAt
+    Float storedAt
+    Float sizedAt
+    Float buffsAt
+    If traceCycle
+        cycleSession = MMEExtensionsNative.GetMovementSlapSession()
+        activeStart = MMELog.ActiveTime()
+        cycleStart = Utility.GetCurrentRealTime()
+    EndIf
+
 	Float MilkTick
 	Float MilkTickCycle
 	Float PainTick
@@ -572,17 +586,18 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 
 	Bool IsMilkingArmor = false
 	Bool IsBabyArmor = false
-	String MaidName = akActor.GetLeveledActorBase().GetName()
+	String armorName
 
 	Form maidArmor = akActor.GetWornForm(Armor.GetMaskForSlot(32))
 
 	; Apply potion changes once per update, even after a long trip.
-	if 	StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.BreastBaseModPotion") != 0
-		if 	StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.BreastBaseModPotion") > 0
+	Float potionChange = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.BreastBaseModPotion")
+	if potionChange != 0
+		if potionChange > 0
 			BreastBaseMod += 0.01
 			if Utility.RandomInt(0, 100) <= 25
 				if StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen") == 0
-					debug.Notification(MaidName + MMELocalization.Text("'s breasts has started lactating."))
+					debug.Notification(akActor.GetLeveledActorBase().GetName() + MMELocalization.Text("'s breasts has started lactating."))
 					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
 					AddMilkFx(akActor, 1)
 					If MMEAlertsController.IsExtensionsEnabled()
@@ -592,7 +607,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 					EndIf
 				else
 					StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.MilkGen", MMECoreFixes.PotionGain())
-					debug.Notification(MaidName + MMELocalization.Text("'s lactation has increased."))
+					debug.Notification(akActor.GetLeveledActorBase().GetName() + MMELocalization.Text("'s lactation has increased."))
 
 				endif
                 MaidMilkGen = StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.MilkGen")
@@ -601,7 +616,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 				endif
 			endif
 			StorageUtil.AdjustFloatValue(akActor, "MME.MilkMaid.BreastBaseModPotion", -0.01)
-		elseif 	StorageUtil.GetFloatValue(akActor, "MME.MilkMaid.BreastBaseModPotion") < 0
+		elseif potionChange < 0
 			BreastBaseMod -= 0.01
 			if Utility.RandomInt(0, 100) <= 25 && BreastRows > 1
 				StorageUtil.SetFloatValue(akActor,"MME.MilkMaid.AdjustBreastRow", -1)
@@ -713,6 +728,10 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 		PainCnt = 0
 	endif
 
+    If traceCycle
+        producedAt = Utility.GetCurrentRealTime()
+    EndIf
+
 	if akActor.IsNearPlayer()
 		RemoveMilkFx1(akActor)
 		RemoveMilkFx2(akActor)
@@ -723,16 +742,17 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	endif
 
 	if maidArmor != None
+		armorName = maidArmor.GetName()
 		if MMEItemAttachments.GetClassFast(akActor, maidArmor as Armor) == 1\
 		|| maidArmor == MilkCuirass\
 		|| maidArmor == MilkCuirassFuta\
-		|| StringUtil.Find(maidArmor.getname(), "Milk" ) >= 0\
-		|| StringUtil.Find(maidArmor.getname(), "Cow" ) >=0
+		|| StringUtil.Find(armorName, "Milk" ) >= 0\
+		|| StringUtil.Find(armorName, "Cow" ) >=0
 			IsMilkingArmor = true
 		endif
 	endif
 
-	If Plugin_BeeingFemale
+	If maidArmor != None && Plugin_BeeingFemale
 		IsBabyArmor = akActor.IsEquipped(Game.GetFormFromFile(0x5D17D, "BeeingFemale.esm"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x5D17E, "BeeingFemale.esm"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x5D182, "BeeingFemale.esm"))\
@@ -745,7 +765,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x61D04, "BeeingFemale.esm"))
 	EndIf
 
-	if Plugin_FertilityMode && IsBabyArmor == false
+	if maidArmor != None && Plugin_FertilityMode && !IsBabyArmor
 		IsBabyArmor = akActor.IsEquipped(Game.GetFormFromFile(0x05E7E, "FertilityMode.esp"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x0BFB8, "FertilityMode.esp"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x0BFB9, "FertilityMode.esp"))\
@@ -756,7 +776,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x105D6, "FertilityMode.esp"))
 	endif
 
-	if Plugin_FertilityMode2 && IsBabyArmor == false
+	if maidArmor != None && Plugin_FertilityMode2 && !IsBabyArmor
 		IsBabyArmor = akActor.IsEquipped(Game.GetFormFromFile(0x08964, "Fertility Mode.esp"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x08ECE, "Fertility Mode.esp"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x08ECF, "Fertility Mode.esp"))\
@@ -767,7 +787,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x08ED4, "Fertility Mode.esp"))
 	endif
 
-	if Plugin_FertilityMode3 && IsBabyArmor == false
+	if maidArmor != None && Plugin_FertilityMode3 && !IsBabyArmor
 		IsBabyArmor = akActor.IsEquipped(Game.GetFormFromFile(0x08964, "Fertility Mode.esm"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x08ECE, "Fertility Mode.esm"))\
 					|| akActor.IsEquipped(Game.GetFormFromFile(0x08ECF, "Fertility Mode.esm"))\
@@ -799,14 +819,21 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 	MME_Storage.setLactacidCurrent(akActor, LactacidCnt)
 	MME_Storage.setPainCurrent(akActor, PainCnt)
 	MME_Storage.setMilkCurrent(akActor, MilkCnt, BreastScaleLimit)
-    If MMELog.IsDiagnosticEnabled()
+    If traceCycle
         MMELog.MasterDiagnostic("[MME Core] cycle | actor=" + akActor + " | hours=" + t + " | level=" + MaidLevel + " | gain=" + MilkTick + " | remaining fuel=" + LactacidCnt)
-    EndIf
-    If skipped > 0 && MMELog.IsDiagnosticEnabled()
-        MMELog.MasterDiagnostic("[MME Fast Travel] Milk pass for " + MaidName + ". Before " + milkBeforeTravelPass + ", passive gain " + MilkTick + ", after " + MME_Storage.getMilkCurrent(akActor))
+        If skipped > 0
+            MMELog.MasterDiagnostic("[MME Fast Travel] Milk pass for " + akActor.GetLeveledActorBase().GetName() + ". Before " + milkBeforeTravelPass + ", passive gain " + MilkTick + ", after " + MME_Storage.getMilkCurrent(akActor))
+        EndIf
+        storedAt = Utility.GetCurrentRealTime()
     EndIf
 	CurrentSize(akActor)
+    If traceCycle
+        sizedAt = Utility.GetCurrentRealTime()
+    EndIf
 	PostMilk(akActor)
+    If traceCycle
+        buffsAt = Utility.GetCurrentRealTime()
+    EndIf
 
 	if MilkMsgs
 		MilkCycleMSG(akActor)
@@ -828,13 +855,18 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			If PlayerREF == akActor
 				Debug.Notification(MMELocalization.Text("Your chest hurts, maybe you should rest, some sleeping might relief your pain") )
 			else
-				Debug.Notification(MaidName + MMELocalization.Text("'s chest hurts, maybe you should rest, some sleeping might relief her pain") )
+				Debug.Notification(akActor.GetLeveledActorBase().GetName() + MMELocalization.Text("'s chest hurts, maybe you should rest, some sleeping might relief her pain") )
 			endif
 		endif
 	endif
 
 	; Worn equipment can start a session during a production update.
 	if maidArmor != None && MME_Storage.getBreastRows(akActor) == 1
+		; Attachments may have changed during the body update.
+		Int attachmentClass
+		If !IsBabyArmor && !IsMilkingArmor
+			attachmentClass = MMEItemAttachments.GetClassFast(akActor, maidArmor as Armor)
+		EndIf
 		if IsBabyArmor
 			if MilkCnt >= 1 && akActor.IsNearPlayer()
 				Milking(akActor, 0, 4, 0)
@@ -857,14 +889,14 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 					MilkSelf.cast(akActor)
 				endif
 			endif
-		elseif StringUtil.Find(maidArmor.getname(), "Spriggan" ) >= 0\
-		|| StringUtil.Find(maidArmor.getname(), "Living Arm" ) >= 0\
-		|| StringUtil.Find(maidArmor.getname(), "Hermaeus Mora" ) >= 0\
-		|| (StringUtil.Find(maidArmor.getname(), "HM Priestess" ) >= 0 || MMEArmorNames.IsMoraChestName(maidArmor.getname()))\
-		|| StringUtil.Find(maidArmor.getname(), "Tentacle Armor" ) >= 0\
-		|| StringUtil.Find(maidArmor.getname(), "Tentacle Parasite" ) >= 0\
-		|| MMEItemAttachments.GetClassFast(akActor, maidArmor as Armor) == 2\
-		|| MMEItemAttachments.GetClassFast(akActor, maidArmor as Armor) == 3
+		elseif StringUtil.Find(armorName, "Spriggan" ) >= 0\
+		|| StringUtil.Find(armorName, "Living Arm" ) >= 0\
+		|| StringUtil.Find(armorName, "Hermaeus Mora" ) >= 0\
+		|| (StringUtil.Find(armorName, "HM Priestess" ) >= 0 || MMEArmorNames.IsMoraChestName(armorName))\
+		|| StringUtil.Find(armorName, "Tentacle Armor" ) >= 0\
+		|| StringUtil.Find(armorName, "Tentacle Parasite" ) >= 0\
+		|| attachmentClass == 2\
+		|| attachmentClass == 3
 			if LactacidCnt < 1 && MilkCnt <= 1
 				MME_Storage.changeLactacidCurrent(akActor, t)
 			endif
@@ -874,7 +906,7 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			int random = Utility.RandomInt((0-MilkCnt) as int, (MilkMax-MilkCnt) as int)
 			if (random == MilkMax || random < 0) && (akActor.GetLeveledActorBase().GetSex() == 1 || MaleMaids == true) && akActor.IsNearPlayer() && !SexLab.IsActorActive(akActor)
 				; Ask Estrus Chaurus to handle the effect when available.
-				if (StringUtil.Find(maidArmor.getname(), "Tentacle Armor" ) >= 0 || StringUtil.Find(maidArmor.getname(), "Tentacle Parasite" ) >= 0 || MMEItemAttachments.GetClassFast(akActor, maidArmor as Armor) == 3)\
+				if (StringUtil.Find(armorName, "Tentacle Armor" ) >= 0 || StringUtil.Find(armorName, "Tentacle Parasite" ) >= 0 || attachmentClass == 3)\
 				&& Plugin_EstrusChaurus && ECTrigger
 					int ECTrap = ModEvent.Create("ECStartAnimation")
 					if (ECTrap) && !akActor.IsInCombat() && !akActor.IsOnMount()
@@ -921,6 +953,14 @@ Function RunMilkCycle(Actor akActor, int t, int skipped)
 			MilkSelf.cast(akActor)
 		endif
 	endIf
+    If traceCycle
+        Float elapsed = MMELog.Elapsed(cycleStart, activeStart, cycleSession)
+        If elapsed >= 0.0
+            MMELog.MasterDiagnostic("[MME Core] timing | actor=" + akActor + " | totalSec=" + elapsed + \
+                " | productionSec=" + (producedAt - cycleStart) + " | gearAndStorageSec=" + (storedAt - producedAt) + \
+                " | sizeSec=" + (sizedAt - storedAt) + " | buffsSec=" + (buffsAt - sizedAt) + " | followupSec=" + (elapsed - (buffsAt - cycleStart)))
+        EndIf
+    EndIf
 EndFunction
 
 ; Register the character once. Check the player slot separately from the NPC limit.
@@ -2226,74 +2266,78 @@ EndFunction
 
 ; Refresh the effects that depend on fullness and breast size.
 Function PostMilk(Actor akActor)
-	Float MilkCnt = MME_Storage.getMilkCurrent(akActor)
-	Float MilkMax = MME_Storage.getMilkMaximum(akActor)
-	int numEffects
-    int effectCount
-	Float BreastsSize_Node = MME_Storage.getBreastNodeScale(akActor)
-	Float BreastRows = MME_Storage.getBreastRows(akActor)
+    ; Capacity can initialize on first read, even with buffs disabled.
+    Float MilkMax = MME_Storage.getMilkMaximum(akActor)
+    Bool applyBuffs = MilkQC.Buffs
+    Spell heavySpell = MME_Spells_Buffs.GetAt(1) as Spell
+    Spell wellSpell = MME_Spells_Buffs.GetAt(2) as Spell
+    Spell sizeSpell = MME_Spells_Buffs.GetAt(0) as Spell
+    Float MilkCnt
 
-	if MilkQC.Buffs != true
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(3) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(3) as Spell)
-		endif
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(4) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(4) as Spell)
-		endif
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(1) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(1) as Spell)
-		endif
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(2) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(2) as Spell)
-		endif
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(0) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(0) as Spell)
-		endif
-	else
-		numEffects = (MME_Spells_Buffs.GetAt(1) as Spell).GetNumEffects()
-		effectCount = 0
-		while (effectCount < numEffects)
-			(MME_Spells_Buffs.GetAt(1) as Spell).SetNthEffectMagnitude(effectCount, MilkCnt as int)
-			effectCount= effectCount + 1
-		endwhile
+    If applyBuffs
+        MilkCnt = MME_Storage.getMilkCurrent(akActor)
+        Float nodeScale = MME_Storage.getBreastNodeScale(akActor)
+        Float BreastRows = MME_Storage.getBreastRows(akActor)
 
-		numEffects = (MME_Spells_Buffs.GetAt(2) as Spell).GetNumEffects()
-		effectCount = 0
-		while (effectCount < numEffects)
-			(MME_Spells_Buffs.GetAt(2) as Spell).SetNthEffectMagnitude(effectCount, ((MilkMax-MilkCnt)*BreastsSize_Node) as int)
-			effectCount = effectCount + 1
-		endwhile
+        ; These spells are shared. Refresh all three for each actor.
+        Int heavyAmount = MilkCnt as Int
+        Int numEffects = heavySpell.GetNumEffects()
+        Int effectCount = 0
+        While effectCount < numEffects
+            heavySpell.SetNthEffectMagnitude(effectCount, heavyAmount)
+            effectCount += 1
+        EndWhile
 
-		numEffects = (MME_Spells_Buffs.GetAt(0) as Spell).GetNumEffects()
-		effectCount = 0
-		while (effectCount < numEffects)
-			(MME_Spells_Buffs.GetAt(0) as Spell).SetNthEffectMagnitude(effectCount, BreastRows * Math.pow( 2, BreastsSize_Node) * (1+ akActor.GetLeveledActorBase().GetWeight()/100))
-			effectCount = effectCount + 1
-		endwhile
+        Float missingMilk = (MilkMax - MilkCnt) * nodeScale
+        Int wellAmount = missingMilk as Int
+        numEffects = wellSpell.GetNumEffects()
+        effectCount = 0
+        While effectCount < numEffects
+            wellSpell.SetNthEffectMagnitude(effectCount, wellAmount)
+            effectCount += 1
+        EndWhile
 
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(1) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(1) as Spell)
-		endif
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(2) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(2) as Spell)
-		endif
-		if akActor.HasSpell(MME_Spells_Buffs.GetAt(0) as Spell)
-			akActor.RemoveSpell(MME_Spells_Buffs.GetAt(0) as Spell)
-		endif
+        numEffects = sizeSpell.GetNumEffects()
+        If numEffects > 0
+            Float sizeAmount = BreastRows * Math.Pow(2, nodeScale) * (1 + akActor.GetLeveledActorBase().GetWeight() / 100)
+            effectCount = 0
+            While effectCount < numEffects
+                sizeSpell.SetNthEffectMagnitude(effectCount, sizeAmount)
+                effectCount += 1
+            EndWhile
+        EndIf
+    Else
+        Spell painSpell = MME_Spells_Buffs.GetAt(3) as Spell
+        Spell exhaustionSpell = MME_Spells_Buffs.GetAt(4) as Spell
+        If akActor.HasSpell(painSpell)
+            akActor.RemoveSpell(painSpell)
+        EndIf
+        If akActor.HasSpell(exhaustionSpell)
+            akActor.RemoveSpell(exhaustionSpell)
+        EndIf
+    EndIf
 
-		akActor.AddSpell(MME_Spells_Buffs.GetAt(0) as Spell, false)
+    If akActor.HasSpell(heavySpell)
+        akActor.RemoveSpell(heavySpell)
+    EndIf
+    If akActor.HasSpell(wellSpell)
+        akActor.RemoveSpell(wellSpell)
+    EndIf
+    If akActor.HasSpell(sizeSpell)
+        akActor.RemoveSpell(sizeSpell)
+    EndIf
 
-		if MMEState.WellMilked(MilkCnt, MilkMax)
-			akActor.AddSpell(MME_Spells_Buffs.GetAt(2) as Spell, false)
-		elseif MilkCnt / MilkMax >= 0.6
-			akActor.AddSpell(MME_Spells_Buffs.GetAt(1) as Spell, false)
-			if akActor == PlayerRef && MilkMsgs
-				debug.Notification(MMELocalization.Text("Your breasts are getting heavy from all the milk sloshing inside."))
-			endif
-		endif
-
-	endif
-
+    If applyBuffs
+        akActor.AddSpell(sizeSpell, False)
+        If MMEState.WellMilked(MilkCnt, MilkMax)
+            akActor.AddSpell(wellSpell, False)
+        ElseIf MilkCnt / MilkMax >= 0.6
+            akActor.AddSpell(heavySpell, False)
+            If akActor == PlayerRef && MilkMsgs
+                Debug.Notification(MMELocalization.Text("Your breasts are getting heavy from all the milk sloshing inside."))
+            EndIf
+        EndIf
+    EndIf
 EndFunction
 
 ; Check overall milking progress.

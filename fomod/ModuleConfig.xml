@@ -1,5 +1,5 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-  <moduleName>MME Extensions 2.1.0 BETA 1</moduleName>
+  <moduleName>MME Extensions 2.1.0</moduleName>
   <requiredInstallFiles>
     <folder source="fomod/choices/breastfeeding-scenes" destination="" priority="10" />
     <folder source="Scripts" destination="Scripts" priority="0" />
@@ -158,7 +158,7 @@
         <group name="Milk Magic" type="SelectAny">
           <plugins order="Explicit">
             <plugin name="Milk Magic">
-              <description>Use Milk Spray, Milk Blast and Milk Aid in combat. Customize your spells and your Milk Maids in the MCM. Requires powerofthree’s Papyrus Extender. Install Open Animation Replacer for the casting poses. Enable MMESprayTest.esp, which keeps its original filename for existing saves.</description>
+              <description>Use Milk Spray, Milk Jet and Milk Aid in combat. Customize your spells and your Milk Maids in the MCM. Requires powerofthree’s Papyrus Extender. Install Open Animation Replacer for the casting poses. Enable MMESprayTest.esp, which keeps its original filename for existing saves.</description>
               <files>
                 <folder source="fomod/choices/milk-magic/core" destination="" priority="70" />
               </files>
@@ -170,7 +170,7 @@
         <group name="Optional Milk Maid UI" type="SelectAny">
           <plugins order="Explicit">
             <plugin name="Player Milk Bar">
-              <description>Show your milk supply above the compass. Enable the bar and adjust its size, position and percentage in the Body menu. Requires SkyUI.</description>
+              <description>Show your milk above the compass. The bar starts on. Adjust it or turn it off in General under Dashboard &amp; Notifications. Requires SkyUI.</description>
               <files>
                 <folder source="fomod/choices/player-milk-bar" destination="" priority="65" />
               </files>

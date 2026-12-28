@@ -2,7 +2,8 @@
 import array,json,struct,subprocess,unittest,wave
 from pathlib import Path
 from types import SimpleNamespace as NS
-from test_tentacle_tiers import translate
+from unittest.mock import Mock
+from test_tentacle_tiers import Memory, translate
 from prepare_movement_routes import build,ROUTES,LANDINGS
 from prepare_movement_slap import records,subrecords
 ROOT=Path(__file__).resolve().parents[1]
@@ -118,8 +119,8 @@ class MovementRoutes(unittest.TestCase):
   self.assertIn('current <= maximum * 0.5',npc)
   self.assertIn('choices.Length != count',SOURCE)
   self.assertIn('!npc && api >= 3',SOURCE)
-  self.assertIn('choices[9] = Landing()',SOURCE)
-  self.assertGreater(SOURCE.index('choices[9] = Landing()'),SOURCE.index('StorageUtil.IntListCopy'))
+  self.assertIn('choices[9] = landingChoice',SOURCE)
+  self.assertGreater(SOURCE.index('choices[9] = landingChoice'),SOURCE.index('StorageUtil.IntListCopy'))
   refresh=SOURCE.split('Function RefreshLanding()',1)[1].split('EndFunction',1)[0]
   self.assertNotIn('UpdatePolling()',refresh)
   self.assertIn('controller.UpdatePlayerMovementSlap()',refresh)
@@ -224,4 +225,95 @@ class MovementRoutes(unittest.TestCase):
   for guard in ['IsDhlpSuspended','IsMMEMilking','IsActorActive','IsActorInScene','MovementSlapGeneration','MovementSlapSession']:self.assertIn(guard,s)
   notification=s.split('Function TryMovementSlapNotification()')[1];self.assertIn('<= milkMaximum * 0.5',notification)
   m=(ROOT/'Source/Scripts/MMEAlertsMCM.psc').read_text();self.assertIn('SetSliderDialogInterval(5.0)',m);self.assertIn('Event OnOptionMenuAccept(Int option, Int index)',m);self.assertIn('index >= soundIDs.Length',m)
+
+class MovementLease(unittest.TestCase):
+    def setUp(self):
+        self.store = Memory()
+        self.store.UnsetIntValue = self.store.UnsetFloatValue
+        self.settings = {}
+        self.native = Mock()
+        self.native.GetMovementAudioAPIVersion.return_value = 4
+        self.native.GetMovementSlapSession.return_value = 1
+        self.native.RenewMovementAudio.return_value = True
+        read = Mock(side_effect=lambda actor,key: list(self.store.lists.get((actor,key),[])))
+        self.store.IntListToArray = self.store.FloatListToArray = self.read = read
+        def copy(actor,key,values):
+            self.store.lists[actor,key] = list(values)
+        self.store.IntListCopy = self.store.FloatListCopy = copy
+        get = lambda file,key,default: self.settings.get(key,default)
+        create = lambda n: [0] * n
+        self.env = dict(StorageUtil=self.store, MMEExtensionsNative=self.native,
+                        JsonUtil=NS(GetIntValue=get,GetFloatValue=get),
+                        Utility=NS(CreateIntArray=create,CreateFloatArray=create),
+                        Selection=Mock(side_effect=lambda route: route+1), Landing=lambda: 2,
+                        GainForActor=lambda route,sneak,npc: .3 if npc else .6)
+        for name,args in [('LandingGain','volume,master'),('Configure','target,baseRoute,npc'),('Invalidate','')]:
+            exec(translate(name,args,SOURCE.replace('required; update','required, update')),self.env)
+        self.configure = self.env['Configure']
+
+    def test_warm_lease_skips_arrays_and_tracks_live_route(self):
+        for npc in (False,True):
+            actor = object()
+            self.configure(actor,0,npc)
+            self.native.reset_mock()
+            self.read.reset_mock()
+            self.settings.update(enableMovementSoundPolling=0,enablePapyrusTrace=1)
+            self.configure(actor,6,npc)
+            self.native.RenewMovementAudio.assert_called_once_with(actor,6,-1 if npc else 2,False,True)
+            self.native.ConfigureMovementAudio.assert_not_called()
+            self.read.assert_not_called()
+            self.settings.clear()
+
+    def test_renewal_denied_reuses_cache_and_latest_landing(self):
+        self.configure('player',0,False)
+        self.native.RenewMovementAudio.return_value = False
+        self.env['Landing'] = lambda: 4
+        self.configure('player',2,False)
+        self.assertEqual(self.env['Selection'].call_count,9)
+        self.assertEqual(self.native.ConfigureMovementAudio.call_count,2)
+        actor, choices, gains, sneak, route, polling, trace = self.native.ConfigureMovementAudio.call_args.args
+        self.assertEqual((actor,len(choices),choices[9],route),('player',10,4,2))
+        self.assertEqual(len(gains),len(sneak))
+
+    def test_reset_and_settings_change_refresh_both_caches(self):
+        for trigger in ('first','invalidate','load'):
+            self.native.reset_mock()
+            if trigger == 'invalidate':
+                self.env['Invalidate']()
+                self.native.InvalidateMovementAudio.assert_called_once()
+            elif trigger == 'load':
+                self.native.GetMovementSlapSession.return_value += 1
+            self.configure('npc',6,True)
+            self.configure('player',2,False)
+            self.native.RenewMovementAudio.assert_not_called()
+            configs = self.native.ConfigureMovementAudio.call_args_list
+            self.assertEqual([len(item.args[1]) for item in configs],[9,10])
+            self.assertEqual([item.args[2][0] for item in configs],[.3,.6])
+
+    def test_previous_api_never_calls_the_new_bindings(self):
+        for version in (2,3):
+            self.native.GetMovementAudioAPIVersion.return_value = version
+            self.env['Invalidate']()
+            for _ in range(2):
+                self.configure('player',0,False)
+            args = self.native.ConfigureMovementAudio.call_args.args
+            self.assertEqual(len(args[1]),9 if version == 2 else 10)
+        self.native.InvalidateMovementAudio.assert_not_called()
+        self.native.RenewMovementAudio.assert_not_called()
+
+    def test_queued_native_changes_block_renewal(self):
+        native = (ROOT/'src/MovementSoundPlayback.cpp').read_text()
+        renew = native.split('bool Renew(')[1].split('void Invalidate(')[0]
+        for guard in ('state.pendingAudio.contains','!slot.configured','slot.lease <= Now()',
+                      'slot.trace != trace','slot.polling != polling','slot.choices[LandingIndex] != landing'):
+            self.assertLess(renew.index(guard),renew.index('slot.lease ='))
+        self.assertIn('++state.configRevision',native)
+        self.assertIn('data.pendingAudio.clear()',native)
+        configure = native.split('void Configure(')[1].split('void Remove(')[0]
+        self.assertLess(configure.index('revision != state.configRevision'),configure.index('slot.configured = true'))
+        for section in (configure,native.split('void Remove(')[1].split('void Pause(')[0]):
+            self.assertLess(section.index('++data.pendingAudio[id]'),section.index('AddTask('))
+            self.assertLess(section.index('epoch != state.generation'),section.index('--state.pendingAudio[id]'))
+
+
 if __name__=='__main__':unittest.main()

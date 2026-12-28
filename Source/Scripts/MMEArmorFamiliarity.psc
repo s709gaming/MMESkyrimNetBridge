@@ -31,6 +31,20 @@ Function Seed(Actor target, MilkQUEST milk = None) Global
     EndIf
 EndFunction
 
+; Equip callbacks handle normal swaps. Check arrivals, missed swaps and occasional outside edits.
+Function ObserveChanges(Actor[] actors) Global
+    Actor[] changed = MMEExtensionsNative.ChangedOutfits(actors)
+    If changed.Length == 0
+        Return
+    EndIf
+    MilkQUEST milk = MMEState.Milk()
+    Int index = 0
+    While index < changed.Length
+        Seed(changed[index], milk)
+        index += 1
+    EndWhile
+EndFunction
+
 Function Observe(Actor[] actors) Global
     ; Keep the player even when the nearby list is empty.
     Actor player = Game.GetPlayer()

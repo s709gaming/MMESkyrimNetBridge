@@ -1,11 +1,12 @@
 """Run the trade and fitting rules without changing a game save."""
 from pathlib import Path
 from types import SimpleNamespace as NS
+import ast
 import math
 import re
 import unittest
 
-from test_support_controls import environment, load, PapyrusArray, add
+from test_support_controls import environment, load, PapyrusArray, StringAddition, add
 from test_mcm_settings import script
 from test_tentacle_tiers import translate
 
@@ -436,15 +437,127 @@ class Services(unittest.TestCase):
         self.assertEqual(count, 2)
         self.assertEqual(stock[:2], ["normal","special"])
 
+    def test_original_sale_routes_keep_their_category_private(self):
+        original = (ROOT/"Source/MMECompatibilityOverrides/MilkECON.psc").read_text()
+        sale = original.split("Function InitiateDialogueTrade(")[1].split("EndFunction")[0]
+        self.assertNotIn("MilkTypeFormList", sale)
+        self.assertNotIn("Utility.Wait", sale)
+        self.assertIn("MMEMilkTrade.CategoryTrade(akActor, MilkQ, MilkType, True, None)", sale)
+        routed = []
+        conditions = NS(MME_SimpleMilkPotions=False)
+        env = dict(MilkQ=NS(MilkQC=conditions), MMEMilkTrade=NS(CategoryTrade=lambda *args: routed.append(args[2])))
+        exec(translate("InitiateDialogueTrade", "akActor, MilkType", original), env)
+        for simple in [False, True]:
+            conditions.MME_SimpleMilkPotions = simple
+            for category in range(7):
+                env["InitiateDialogueTrade"]("Player", category)
+        self.assertEqual(routed, [1, 2, 3, 4, 5, 3, 3, 3, 4, 5])
+
+    def test_category_quotes_removals_and_revalidation(self):
+        # Run the shipping sale logic against a mixed inventory and stale shared list.
+        code = script("MMEMilkTrade").replace(" as Potion", "").replace("Form[] ", "").replace("Potion ", "")
+        code = re.sub(r"(?m)^( +)(Int\[\] held|item)$", r"\1\2 = None", code)
+        code = code.replace("held.Length / 2", "held.Length // 2")
+        kinds = {"basic": 15, "race": 8, "other": 11, "special": 12}
+        inventory = {}
+        prompts, paid = [], []
+        def show(*args):
+            prompts.append(args)
+            return answer()
+        def sell(market, gross, tax, upkeep, who):
+            paid.append((market, gross, tax, upkeep))
+            inventory["gold"] += gross - tax - upkeep
+        def remove(item, count, silent):
+            if item != stuck:
+                inventory[item] -= count
+        def snapshot(_):
+            stock = [0]
+            for item in kinds:
+                if inventory[item] > 0:
+                    stock.extend([item, inventory[item]])
+                    stock[0] += inventory[item]
+            return stock
+        player = NS(GetCurrentLocation=lambda: 7, GetItemCount=inventory.get, RemoveItem=remove,
+                    AddItem=lambda item, count, silent: inventory.update({item: inventory[item] + count}))
+        message = NS(Show=show)
+        economy = NS(GetMarketIndexFromLocation=lambda x: x, MarketNames=list(range(10)), MilkNames=list(range(12)),
+                     CurrentDemand=lambda i: 8, GetRaceIndexFromMilk=kinds.get, CalculateBaseTrade=lambda item, count: count * 10,
+                     GetUpkeepCost=lambda count: count * 2, CalculateServiceTax=lambda i, gross: gross // 10,
+                     Gold="gold", MilkTradeDialogue5=message, MilkTradeDialogue=message, SellMilkDialogue=sell)
+        catalog = NS(GetSize=lambda: 4, HasForm=lambda item: True)
+        milk = NS(MilkE=economy, MME_Milk_Basic=catalog, MME_Milk_Race=catalog, MME_Milk_Vampire=catalog,
+                  MME_Milk_Succubus=catalog, MME_Milk_Werewolf=catalog, MilkPriceMod=1, TimesMilkedMult=20)
+        env = dict(add=add, Game=NS(GetPlayer=lambda: player, GetFormEx=lambda item: item),
+                   Utility=NS(CreateFormArray=lambda n: [None] * n, CreateIntArray=lambda n: [0] * n),
+                   MMEActorDrinkTransaction=NS(IsAvailableAdult=lambda _: True), Math=NS(Floor=math.floor),
+                   MMEBottleTrade=NS(SafeStock=snapshot), MMEState=NS(Label=str), Debug=NS(Notification=lambda _: None),
+                   MMELocalization=NS(Text=str))
+        for method, args in dict(MatchesCategory="category,kind,basic", FeeFree="category,market",
+                                 CategoryStock="player,milk,stock,category,counts,kinds", Payout="gross,fees,multiplier",
+                                 Restore="player,stock,counts,last", CategoryOffer="player,milk,economy,sell,buyer,category",
+                                 CategoryTrade="player,milk,category,sell,buyer").items():
+            tree = StringAddition().visit(ast.parse(translate(method, args, code)))
+            exec(compile(ast.fix_missing_locations(tree), method, "exec"), env)
+        def offer(category):
+            inventory.update(dict.fromkeys(kinds, 1), gold=0)
+            prompts.clear()
+            paid.clear()
+            return env["CategoryOffer"](player, milk, economy, True, None, category)
+        answer, stuck = lambda: 0, None
+        for category, removed, quote in ((1, ["basic"], (20, 2, 2)), (2, ["race", "other"], (50, 4, 5)),
+                (3, ["basic", "race", "other"], (70, 6, 7)), (4, ["special"], (20, 2, 2)), (5, list(kinds), (90,))):
+            with self.subTest(category=category):
+                inventory.update(dict.fromkeys(kinds, 1), gold=0)
+                before = inventory.copy()
+                preview = env["CategoryTrade"](player, milk, category, False, None)
+                self.assertIn(f"|bottles={len(removed)}|gold={quote[0] - sum(quote[1:])}|", preview)
+                self.assertIn(f"|gold0={quote[0]}|", preview)
+                self.assertEqual(inventory, before)
+                self.assertIn("verified=True", offer(category))
+                self.assertEqual(prompts, [quote])
+                self.assertEqual([k for k in kinds if not inventory[k]], removed)
+                self.assertEqual(inventory["gold"], quote[0] - sum(quote[1:]))
+        for market in (0, 4):
+            player.GetCurrentLocation = lambda: market
+            self.assertIn("verified=True", offer(4))
+            self.assertEqual(prompts, [(20,)])
+            self.assertEqual(paid, [(market, 20, 0, 0)])
+        player.GetCurrentLocation = lambda: 7
+        answer = lambda: 1
+        self.assertIn("cancelled", offer(1))
+        self.assertIn("cancelled", offer(4))
+        self.assertEqual(prompts, [(20, 2, 2)])
+        self.assertFalse(paid)
+        answer = lambda: inventory.update(race=2) or 0
+        self.assertIn("blocked", offer(2))
+        self.assertFalse(paid)
+        self.assertEqual(inventory["race"], 2)
+        answer = lambda: setattr(milk, "MilkPriceMod", 2) or 0
+        self.assertIn("Prices changed", offer(3))
+        self.assertFalse(paid)
+        self.assertTrue(all(inventory[item] == 1 for item in kinds))
+        milk.MilkPriceMod = 1
+        answer, stuck = lambda: 0, "other"
+        self.assertIn("partial", offer(3))
+        self.assertFalse(paid)
+        self.assertTrue(all(inventory[item] == 1 for item in kinds))
+
+        stuck = None
+        economy.SellMilkDialogue = lambda *args: None
+        self.assertIn("partial", offer(5))
+        self.assertTrue(all(inventory[item] == 1 for item in kinds))
+        self.assertEqual(inventory["gold"], 0)
+
     def test_sale_rechecks_stock_and_price_before_payment(self):
         code = script("MMEMilkTrade")
-        offer = code.split("String Function Offer(")[1]
+        offer = code.split("String Function CategoryOffer(")[1]
         indices = [offer.index(text) for text in ("If !sell", "MilkTradeDialogue5.Show(payoutGold)",
-            "Inventory(player, milk, current)", "player.GetItemCount(checkItem) != counts[i]",
+            "CategoryStock(player, milk, current, category, freshCounts, kinds)", "freshCounts[i] != counts[i]",
             "checkPrice != gross", "player.RemoveItem", "economy.SellMilkDialogue", "purse + payoutGold")]
         self.assertEqual(indices, sorted(indices))
         self.assertEqual(offer.count("economy.SellMilkDialogue"), 1)
         self.assertNotIn("MilkTypeFormList", code)
+        self.assertNotRegex(code, r"CategoryStock\([^\n]*\bNone\b")
         self.assertIn("FindFirstSupportedMilk(player, milk)", code)
         self.assertNotIn("FindFirstMilkForRecipient", code)
         self.assertNotIn("RegisterForUpdate", code)

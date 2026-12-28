@@ -44,16 +44,16 @@ String Function Wardrobe(Int slot, Int wardrobeAction) Global
     If !who
         Return "Missing fixture"
     EndIf
-    Spell jet = MMESprayRoster.Jet(who)
-    Spell bolt = MMESprayRoster.Lance(who)
+    Spell spray = MMESprayRoster.SpraySpell(who)
+    Spell bolt = MMESprayRoster.JetSpell(who)
     If wardrobeAction >= -1 && wardrobeAction <= 2
         MMESprayWardrobe.SetMode(who,wardrobeAction)
     ElseIf wardrobeAction == 3
-        who.EquipSpell(jet,1)
+        who.EquipSpell(spray,1)
     ElseIf wardrobeAction == 4
         who.EquipSpell(bolt,0)
     ElseIf wardrobeAction == 5
-        who.UnequipSpell(jet,1)
+        who.UnequipSpell(spray,1)
     ElseIf wardrobeAction == 6
         who.UnequipSpell(bolt,0)
     ElseIf wardrobeAction >= 7 && wardrobeAction <= 9
@@ -71,7 +71,7 @@ String Function Wardrobe(Int slot, Int wardrobeAction) Global
         EndIf
     EndIf
     Armor body = who.GetWornForm(4) as Armor
-    Return "mode=" + MMESprayWardrobe.Mode(who) + " jet=" + (who.GetEquippedSpell(1) == jet) + " bolt=" + (who.GetEquippedSpell(0) == bolt) + " body=" + body + " copy=" + who.GetWornItemId(4) + " policy=" + MMESprayWardrobe.Inspect(who,body)
+    Return "mode=" + MMESprayWardrobe.Mode(who) + " spray=" + (who.GetEquippedSpell(1) == spray) + " bolt=" + (who.GetEquippedSpell(0) == bolt) + " body=" + body + " copy=" + who.GetWornItemId(4) + " policy=" + MMESprayWardrobe.Inspect(who,body)
 EndFunction
 
 ; Disposable party in QASmoke. Start ordinary fights without forcing spell selection.
@@ -231,7 +231,7 @@ String Function Run(Int mode) Global
     EndIf
     Actor a = StorageUtil.GetFormValue(p,"MMESprayLabCaster") as Actor
     Actor b = StorageUtil.GetFormValue(p,"MMESprayLabOther") as Actor
-    Spell jet = Game.GetFormFromFile(0x821, "MMESprayTest.esp") as Spell
+    Spell spray = Game.GetFormFromFile(0x821, "MMESprayTest.esp") as Spell
     If mode == 1 || mode == 2 || mode == 3
         If a
             Return "Clear the current fixture first"
@@ -271,7 +271,7 @@ String Function Run(Int mode) Global
             b.SetPlayerTeammate(true)
         EndIf
     ElseIf mode == 6 && a
-        a.AddSpell(jet,false)
+        a.AddSpell(spray,false)
         a.SetRestrained(false)
     ElseIf mode == 7 && b && a
         a.MoveTo(p,0,160,0)
@@ -279,10 +279,10 @@ String Function Run(Int mode) Global
         a.SetRestrained(false)
         a.StartCombat(b)
     ElseIf mode == 8 && a
-        a.EquipSpell(jet,1)
+        a.EquipSpell(spray,1)
         a.DrawWeapon()
     ElseIf mode == 9 && a && b
-        jet.Cast(a,b)
+        spray.Cast(a,b)
     ElseIf mode == 10 && a
         a.DamageActorValue("Health",250)
     ElseIf mode == 11 && a
@@ -305,7 +305,7 @@ String Function Run(Int mode) Global
         b.MoveTo(p,310,0,0)
     ElseIf mode == 19 && a
         a.InterruptCast()
-        a.UnequipSpell(jet,1)
+        a.UnequipSpell(spray,1)
     ElseIf mode == 20 && a
         a.SetRestrained(true)
     ElseIf mode == 21
@@ -391,7 +391,7 @@ String Function Run(Int mode) Global
         Return "Reference requested"
     ElseIf mode == 46 && a && b
         MMESprayControl controller = MMESprayRoster.Control(a)
-        If !controller || !a.HasSpell(MMESprayRoster.Lance(a))
+        If !controller || !a.HasSpell(MMESprayRoster.JetSpell(a))
             Return "Missing NPC training"
         EndIf
         controller.FireLance(b)
@@ -421,7 +421,7 @@ String Function Run(Int mode) Global
     EndIf
     String result = Skills() + " P=" + p.GetActorValue("Health")
     If a
-        result += " A=" + a + " hp=" + a.GetActorValue("Health") + " combat=" + a.IsInCombat() + " knows=" + a.HasSpell(jet) + " hands=" + a.GetEquippedItemType(0) + "/" + a.GetEquippedItemType(1) + " ready=" + (a.GetEquippedSpell(1)==jet) + " cast=" + (PO3_SKSEFunctions.IsCasting(a,jet) || PO3_SKSEFunctions.IsCasting(a,Game.GetFormFromFile(0x822,"MMESprayTest.esp") as Spell)) + " body=" + a.GetWornForm(4)
+        result += " A=" + a + " hp=" + a.GetActorValue("Health") + " combat=" + a.IsInCombat() + " knows=" + a.HasSpell(spray) + " hands=" + a.GetEquippedItemType(0) + "/" + a.GetEquippedItemType(1) + " ready=" + (a.GetEquippedSpell(1)==spray) + " cast=" + (PO3_SKSEFunctions.IsCasting(a,spray) || PO3_SKSEFunctions.IsCasting(a,Game.GetFormFromFile(0x822,"MMESprayTest.esp") as Spell)) + " body=" + a.GetWornForm(4)
         If MMEExtensionsAPI.IsMilkMaid(a)
             result += " milk=" + MME_Storage.getMilkCurrent(a)
         EndIf

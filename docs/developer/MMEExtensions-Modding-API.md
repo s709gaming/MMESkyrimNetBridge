@@ -339,7 +339,7 @@ Wait for the quest on `not_ready`. Other failures include `unknown_key`,
 `unknown_operation`, `invalid` and `save_failed`.
 
 Use `MenuSetting("-", "check")` to request a health report. This adds one
-diagnostic line when Papyrus Logging is on. No call starts a background scan.
+diagnostic line when Diagnostic Logging is on. No call starts a background scan.
 
 ### TryPlayArousalAnimation
 
@@ -423,7 +423,7 @@ The optional fallback is displayed when the file is missing or malformed, the
 pool is absent or empty, or the selected entry is blank. Without a usable pool
 or fallback, the function returns `false`. Configuration failures use MME
 Extensions' smoke-alarm trace, while ordinary successful activity is logged
-only when the master Papyrus logging toggle is enabled. Callers remain
+only when the Diagnostic Logging toggle is enabled. Callers remain
 responsible for their own feature toggle, timing, and eligibility checks.
 
 ### First armor introduction
@@ -462,7 +462,7 @@ The editable pools are in
 - `milking_first_equip`
 - `milking_repeat_equip`
 
-Ordinary lifecycle footprints use the master Papyrus logging toggle. Missing
+Ordinary lifecycle footprints use the Diagnostic Logging toggle. Missing
 or malformed story data and an unresolved sound record use the established
 smoke-alarm trace.
 
@@ -500,7 +500,7 @@ player receives a visible **Special Armor Bond** Active Effect; NPC state is
 tracked without adding a visible spell. `ReleaseTimedArmor` is also the public
 hook for future blacksmith or quest-based removal mechanics.
 
-Normal lifecycle footprints obey the master Papyrus logging toggle. Missing
+Normal lifecycle footprints obey the Diagnostic Logging toggle. Missing
 records, malformed installed catalogs, failed protection, and failed release
 use the smoke-alarm channel.
 
@@ -613,7 +613,7 @@ third field serving only as a readable label:
 The shipped defaults classify only the unenchanted Dwarven Devious Cuirass
 record (`0x800`) as Dwemer Armor. The enchanted `0x80A` record is unsupported.
 Compatibility is inert when that plugin is absent and does not require Devious Devices. Normal registry activity is logged
-only when the master Papyrus logging toggle is enabled; malformed configuration
+only when the Diagnostic Logging toggle is enabled; malformed configuration
 or failed persistence uses the existing always-on smoke-alarm logging path.
 
 ### IsOStimBreastfeedingAvailable
@@ -775,7 +775,7 @@ not confirmed start or completed milking. MME's existing actor-bearing start/end
 events remain authoritative; the roster logs confirmation separately. The API
 does not implement milking, change progression, or convert actors.
 
-Sparse transaction footprints use the master Papyrus logging toggle even when
+Sparse transaction footprints use the Diagnostic Logging toggle even when
 verbose logging is off. They identify actor, selection, outcome, and cleanup.
 
 ### TryMilkArmorThought

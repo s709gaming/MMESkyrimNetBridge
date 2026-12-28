@@ -20,6 +20,12 @@ facade = unlocalize((ROOT / 'Source/Scripts/MMEOriginalSettings.psc').read_text(
 mcm = unlocalize((ROOT / 'Source/Scripts/MMEAlertsMCM.psc').read_text())
 states = set(re.findall(r'Add\w+OptionST\("(OG\w+)"', facade))
 assert len(states) == 14
+defaults = (ROOT / 'Source/Scripts/MMEAlertsFlatRateDefaults.psc').read_text()
+assert 'TimesMilkedMult' not in papyrus_code(defaults), 'Setup must preserve the original leveling multiplier'
+general = facade.split('Function DrawGeneralColumns(', 1)[1].split('EndFunction', 1)[0]
+assert re.findall(r'Add\w+OptionST\("(OG\w+)"', general)[0] == 'OGLeveling'
+assert '"Milk Maid Leveling Speed"' in general
+assert 'milk.TimesMilkedMult = multipliers[index]' in facade
 for state in states:
     assert re.search(r'(?m)^State ' + state + r'\s*$', mcm), state
 assert 'JsonUtil.Set' not in facade, 'MME values must not acquire a second authority'

@@ -20,7 +20,7 @@ String Function Page() Global
     rows += "|FreeLactacid~original~Off~Free Lactacid"
     rows += "|MaidLvlCap~original~Off~Apply the existing Maid level cap"
     rows += "|Mastery~original~0~Milk mastery for slots, independent of Maid level"
-    rows += "|Leveling~original~Normal~Leveling speed (also refreshes the economy)"
+    rows += "|Leveling~original~Normal~Milk Maid Leveling Speed"
     rows += "|MilkAsMaidTimesMilked~original~Off~Count milk toward level progress"
     rows += "|MilkingReq40PctMilk~original~On~Require fullness before milking where applicable"
     rows += "|MobileMilkingAnims~original~On~Mobile milking animations"

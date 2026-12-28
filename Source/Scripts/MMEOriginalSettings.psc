@@ -127,6 +127,7 @@ Function DrawGeneralColumns(SKI_ConfigBase menu, Int firstRow, Int rightRow) Glo
         Return
     EndIf
     menu.AddHeaderOption(MMELocalization.Text("Spells & Progression"))
+    menu.AddMenuOptionST("OGLeveling", MMELocalization.Text("Milk Maid Leveling Speed"), DifficultyLabel(milk))
     Int spellFlags = 0
     If milk.PlayerREF == None || milk.MilkSelf == None || milk.MilkTarget == None
         spellFlags = 1
@@ -140,7 +141,6 @@ Function DrawGeneralColumns(SKI_ConfigBase menu, Int firstRow, Int rightRow) Glo
     EndIf
     menu.AddToggleOptionST("OGMilkSelf", MMELocalization.Text("Milk Self Spell"), selfKnown, spellFlags)
     menu.AddToggleOptionST("OGMilkFriend", MMELocalization.Text("Milk Friend Spell"), friendKnown, spellFlags)
-    menu.AddMenuOptionST("OGLeveling", MMELocalization.Text("Leveling Speed"), DifficultyLabel(milk))
     menu.AddSliderOptionST("OGMastery", MMELocalization.Text("Milk Mastery (Maid Slots)"), Read(milk, "Mastery"), "{0}")
     menu.AddHeaderOption(MMELocalization.Text("Economy "))
     menu.AddSliderOptionST("OGPrices", MMELocalization.Text("Milk Price Multiplier"), milk.MilkPriceMod, "x{0}")
@@ -256,6 +256,10 @@ EndFunction
 Function SetDifficulty(SKI_ConfigBase menu, Int index) Global
     MilkQUEST milk = Resolve()
     If milk == None || index < 0 || index > 5
+        Return
+    EndIf
+    ; Re-selecting the current speed must not reroll market prices.
+    If index == DifficultyIndex(milk)
         Return
     EndIf
     Failure("economy", milk.MilkE == None, "set leveling speed", None, "MME economy quest unavailable")
@@ -375,8 +379,15 @@ Function SetSlider(SKI_ConfigBase menu, String settingName, Float value) Global
             Return
         EndIf
     EndIf
-    MMELog.MasterDiagnostic("[MME Original Settings] entry | setting=" + settingName + " | old=" + Read(milk, settingName) + " | requested=" + value)
+    Float previous = Read(milk, settingName)
+    MMELog.MasterDiagnostic("[MME Original Settings] entry | setting=" + settingName + " | old=" + previous + " | requested=" + value)
     If settingName == "Mastery"
+        If value < previous && !MMEOriginalControls.HasSlots(milk, value as Int)
+            If menu != None
+                menu.ShowMessage(MMELocalization.Text("No more Milk Maid slots"), False)
+            EndIf
+            Return
+        EndIf
         StorageUtil.SetFloatValue(None, "MME.Progression.Level", value)
     ElseIf settingName == "Speed"
         milk.GushPct = value as Int

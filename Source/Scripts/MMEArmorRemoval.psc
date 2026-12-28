@@ -98,6 +98,10 @@ String Function GetActorRemovalFailure(Actor target, Bool requireSafety = True) 
     If reason != ""
         Return reason
     EndIf
+    Return MissingArmorReason(target)
+EndFunction
+
+String Function MissingArmorReason(Actor target) Global
     If GetRemovableArmor(target) == None
         Return "no supported Living, Parasite, or Dwemer body armor"
     EndIf

@@ -16,7 +16,7 @@ for death inside the script was too late to prevent those calls from starting.
 The DLL remembers the last 512 removal pairs in memory. A live equipment event
 clears that actor's history. Loading a save or starting a game clears all pairs.
 An evicted pair can receive another cleanup. Dead equips are always blocked.
-There is no new saved setting, timer, or background script. Papyrus Logging
+There is no new saved setting, timer, or background script. Diagnostic Logging
 reports skipped events at counts 1, 2, 4, 8 and so on.
 
 ## Creature Framework
@@ -34,7 +34,7 @@ including transformations. No patch or additional download is required.
 ## Recheck
 
 Run tools/Test-ArmorEvents.ps1 and tools/test_attachment_lock_recovery.py.
-In an isolated game, enable Papyrus Logging, equip a helmet on a live test
+In an isolated game, enable Diagnostic Logging, equip a helmet on a live test
 actor and confirm the event in MMEExtensions.log. Confirm death before swapping
 the helmet again. Expect one removal, increasing skip totals and no dead equips.
 Check Papyrus stack dumps during the burst, then confirm a living actor can still

@@ -59,7 +59,7 @@ remain active. Histories and editable prose are not rewritten.
 
 ## Diagnostics and verification
 
-Master Papyrus Logging records changed snapshots, initialization, invalidation,
+Diagnostic Logging records changed snapshots, initialization, invalidation,
 expiry and cleanup. Milkmaid Bio Prompt adds focused resolver entry/return traces;
 these now diagnose local snapshot production, not Skyrim.Net's callback cache.
 Expected disabled/unknown states are skips. Invalid milk data and a missing expiry

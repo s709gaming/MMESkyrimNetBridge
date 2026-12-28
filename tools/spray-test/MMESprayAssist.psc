@@ -71,7 +71,7 @@ Bool Function AimAttack(Actor caster, Actor target, Bool lance, Bool logging) Gl
         result = MMEExtensionsNative.MilkAttackResult(ticket,tries == 6)
     EndWhile
     If logging && result != 1
-        Debug.Trace("[Milk Magic] shot blocked caster=" + caster + " target=" + target + " lance=" + lance)
+        MMELog.Diagnostic("[Milk Magic] shot blocked caster=" + caster + " target=" + target + " lance=" + lance)
     EndIf
     Return result == 1
 EndFunction
@@ -92,10 +92,10 @@ Bool Function Wounded(Actor caster, Actor ally, Float reach, Float threshold = -
     Return ally && ally != caster && NeedsAid(ally,threshold) && Reachable(caster,ally,reach) && !caster.IsHostileToActor(ally) && !ally.IsHostileToActor(caster) && Friend(caster,ally)
 EndFunction
 
-; Silly Mode can keep a clear offensive shot. A heal is still one burst.
+; Both combat modes hold a stream for seven seconds. Aid and play use a short cast.
 Float Function HoldSeconds(Bool silly, Bool healing, Bool splash) Global
-    If silly && !healing && !splash
-        Return 7.5
+    If !healing && !splash
+        Return 7.0
     EndIf
     Return 3.1
 EndFunction

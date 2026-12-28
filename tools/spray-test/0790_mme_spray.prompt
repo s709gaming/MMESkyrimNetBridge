@@ -19,7 +19,8 @@
 {% endif %}
 {% else if triggeringEvent.type == "hit" and existsIn(triggeringEvent, "targetActor") %}
 {% set event_text = format_event(triggeringEvent, "recent_events") %}
-{% set lance = contains(event_text, " with Milk Blast (") %}
+{# Pre-upgrade hits may still carry the original spell name. #}
+{% set lance = contains(event_text, " with Milk Jet (") or contains(event_text, " with Milk Blast (") %}
 {% set aid = contains(event_text, " with Milk Spray Aid (") %}
 {% set show = contains(event_text, " with Milk Show (") %}
 {% set is_hit = isValidActor(triggeringEvent.targetActor) and (show or lance or contains(event_text, " with Milk Spray (") or aid) %}
@@ -62,7 +63,7 @@ You’re running for your life from a squirt of breast milk. Shout one short, pa
 {% set outcome = 6 %}
 {% endif %}
 {% else if lance %}
-{# A Blast can land while the other hand is still spraying. Never share tickets. #}
+{# A Jet can land while the other hand is still spraying. Never share tickets. #}
 {% if source_id == player.UUID %}
 {% set shot = papyrus_util("GetIntValue", source_id, "MME.Blast.Active", 0) %}
 {% if shot > 0 and papyrus_util("GetIntValue", subject, "MME.Blast.Cast", 0) == shot %}

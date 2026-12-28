@@ -14,6 +14,8 @@ namespace MME::MovementPlayback
     RE::TESSound* SoundForm(RE::StaticFunctionTag*, std::int32_t);
     void Reset();
     void Pause();
+    bool Renew(RE::StaticFunctionTag*, RE::Actor*, std::int32_t, std::int32_t, bool, bool);
+    void Invalidate(RE::StaticFunctionTag*);
     void Configure(RE::StaticFunctionTag*, RE::Actor*, std::vector<std::int32_t>,
                    std::vector<float>, std::vector<float>, std::int32_t, bool, bool);
     void Remove(RE::StaticFunctionTag*, RE::Actor*);

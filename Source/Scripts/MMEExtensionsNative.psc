@@ -1,5 +1,11 @@
 Scriptname MMEExtensionsNative Hidden
 
+; A missing amount requests a fresh role and balance check. A missing maximum keeps the bound capacity.
+Function MilkBarChanged(Actor who, Float amount = -1.0, Float maximum = -1.0) Global Native
+Function ResetMilkBar() Global Native
+Int Function MilkBarRevision() Global Native
+Bool Function SyncMilkBar(Int revision, String root, Float amount, Float maximum, Float[] layout) Global Native
+
 ; Use MMEExtensionsAPI.GetToolCatalog and RunTool from other mods.
 Bool Function SameToolValue(String left, String right) Global Native
 Bool Function ToolValueAllowed(String value, String choices) Global Native
@@ -14,7 +20,15 @@ String Function ToolCatalog() Global Native
 String[] Function PlanTool(String toolName, String arguments) Global Native
 String Function FinishTool(String toolName, String arguments, String[] replies) Global Native
 
-; Returns the saved path, "missing" when no log exists, or empty on failure.
+Bool Function DiagnosticsEnabled() Global Native
+Bool Function WriteDiagnostic(String reportText, Int severity, Bool alarm) Global Native
+String Function DiagnosticStats() Global Native
+String Function DiagnosticSummary() Global Native
+Int Function BeginNativeRegression() Global Native
+Int[] Function RunNativeRegression(Int runId) Global Native
+Bool Function FinishNativeRegression(Int runId, Int total, Int failed, Int failedChecks) Global Native
+
+; Legacy name. Returns the combined report path, or an empty string on failure.
 String Function ExportPapyrusLog() Global Native
 
 ; Look for the chosen pose in the game files and on both actors.
@@ -147,8 +161,12 @@ Int Function AskArmorService(Actor wearer, Armor item, String question, String y
 ; Loaded roster members in distance order, excluding the player and duplicates.
 Bool Function NearbyServiceActor(Actor who, ActorBase leveledBase) Global Native
 Actor[] Function NearbyWearers(Actor vendor, Actor[] roster) Global Native
+; 0 unavailable, 1 ready, 2 combat, 3 mounted, 4 sitting.
+Int Function ActorPoseState(Actor target) Global Native
 ; Per actor: -1 unavailable, 0 check stored level, 1 Maid faction.
 Int[] Function RoomMaidFacts(Actor[] actors, Faction maidFaction) Global Native
+; First value is zero for a healthy, peaceful room. Remaining values index nearby trained casters.
+Int[] Function MilkMagicRoom(Actor[] nearby, Form[] trained, Float threshold) Global Native
 Bool Function PlayCollectionSound() Global Native
 ; Recipient buttons use 10 plus the button index. Cancel is first.
 Int Function ChooseWearer(String prompt, String[] labels) Global Native
@@ -179,6 +197,13 @@ Int Function QueueItemAttachment(Actor wearer, Armor item, Int operation, String
 Function ReportMasterLoggingState(Bool enabled, String reason) Global Native
 Bool Function IsBossTrapChest(ObjectReference chest) Global Native
 Function ReportBossChestLoggingSetting(String chestIdentity, Bool enabled) Global Native
+Bool Function RenewMovementAudio(Actor target, Int baseRoute, Int landingChoice, Bool polling, Bool traceEnabled) Global Native
+Function InvalidateMovementAudio() Global Native
+Function TrackMilkChanges(Bool capacity, Bool body) Global Native
+Bool Function TakeBodyChange() Global Native
+Actor[] Function TakeMilkChanges(Float radius) Global Native
+Actor[] Function LeakWatchActors(Actor[] roster, Float radius) Global Native
+Actor[] Function ChangedOutfits(Actor[] room) Global Native
 Function ConfigureMovementAudio(Actor target, Int[] choices, Float[] gains, Float[] sneakGains, Int baseRoute, Bool polling, Bool traceEnabled) Global Native
 Function RemoveMovementAudio(Actor target) Global Native
 Int Function GetMovementAudioInstance(Actor target) Global Native
@@ -217,6 +242,8 @@ String Function GetMovementSoundName(Int soundID) Global Native
 Sound Function GetMovementSoundForm(Int soundID) Global Native
 
 Bool Function IsArousalCandidate(Actor target, ActorBase resolvedBase) Global Native
+Int Function BeginBodyUpdate() Global Native
+Int Function EndBodyUpdate(Int token, Bool replay) Global Native
 Int Function BeginNearbyScan() Global Native
 Function EndNearbyScan(Int token) Global Native
 
@@ -226,8 +253,21 @@ Int Function EndActorPromptRefresh(Actor target, Int token, Bool replay) Global 
 Function TrackSpray(Actor caster, Spell channel, Bool trace) Global Native
 ; Save the follower's gear first. Watch keeps Spray equipped until combat ends or reload.
 Function BeginMilkMageOrders(Actor caster, Armor ordinaryShield, Bool trace, Float reach, Bool allowLance) Global Native
+Function BeginMilkMageMovement(Actor caster, Armor ordinaryShield, Bool trace, Float reach, Bool allowLance) Global Native
 Function BeginMilkMage(Actor caster, Armor ordinaryShield, Bool trace, Float reach) Global Native
 Function RearmMilkMage(Actor caster, Actor enemy) Global Native
+; 1 ready, 0 blending, -1 missing anchors, -2 unsafe water or no caster.
+Int Function CheckMilkCast(Actor caster, Actor target, Bool pose, Bool trace) Global Native
+Int Function MilkCastReady(Actor caster, Actor target, Bool held, Bool checkPose, Bool trace) Global Native
+Bool Function MilkNeedsAid(Actor player, Actor caster, Actor[] room, Float threshold) Global Native
+; Zero base disables the effect. Per level, 40 adds 0.40 points. Per Maid level, 50 adds 5%.
+Float Function MilkSpellPower(Int level, Int maid, Float baseValue, Int perLevel, Int perMaid) Global Native
+Int Function MilkVolleyLimit(Int mode, Int limit, Int spent, Float remaining, Float cost, Bool budgetEnabled) Global Native
+Int Function StartMilkVolley(Actor caster, Actor enemy, Int maxShots, Float damage, Bool silly, Bool trace, Float sprayReach, Bool pressure, Float interval) Global Native
+Int Function MilkVolleyResult(Int ticket, Bool cancel) Global Native
+Function AimMilkStream(Actor caster, Actor target) Global Native
+Function MilkShotBlocked(Actor caster, Actor target, Bool trace) Global Native
+Function ClearMilkCover(Actor caster) Global Native
 Function WatchMilkCombat(Actor caster, Bool enabled, Bool trace) Global Native
 Float Function TakeSpraySeconds() Global Native
 ; Player only. Read and clear left and right Spray time, including the last partial tick.
@@ -251,6 +291,8 @@ Int Function NextMilkBlast() Global Native
 Int Function MilkBlastHand(Int ticket) Global Native
 ; Claim a simultaneous shot from the opposite hand before consuming either hit.
 Int Function MilkBlastPartner(Int ticket) Global Native
+; A negative ticket identifies one projectile shared by both hands.
+Int Function TakeMilkJetContact(Actor target) Global Native
 Function FireMilkLance(Actor caster, Actor target, Bool trace) Global Native
 ; Check the path on the game thread. Lance also launches a single shot.
 Int Function AimMilkAttack(Actor caster, Actor target, Bool lance, Bool trace) Global Native
@@ -263,6 +305,7 @@ Bool Function MilkHitReady(Int ticket) Global Native
 Actor Function TakeMilkHit(Int ticket) Global Native
 Int Function SprayHands(Actor caster, Spell channel) Global Native
 Bool Function MilkCastingReady(Actor target) Global Native
+Bool Function PlayerAttackReady(Actor target) Global Native
 Float Function SprayImpact(Actor caster, Actor target, Int cooldown, Bool trace) Global Native
 ; Reuse one serial per cast. Only -1 needs another check. 1 confirms fear, 0 skips.
 ; Older scripts use the shared five-minute cooldown.
@@ -282,6 +325,7 @@ Int Function BeginMilkLeak(Actor target) Global Native
 Function EndMilkLeak(Actor target, Int token) Global Native
 
 Actor[] Function LoadedPatronWorkers(Actor[] roster) Global Native
+Actor[] Function WorkersNearPatrons(Actor[] workers, Faction excludedMaids) Global Native
 
 ; Returns bottles delivered and status (0 done, 1 busy, 2 incomplete). Never retries.
 Int[] Function CollectMilk(Actor maid, FormList[] kinds, Form lactacid, Faction excluded, Bool sound) Global Native

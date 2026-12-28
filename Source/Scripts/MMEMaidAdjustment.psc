@@ -12,14 +12,22 @@ String Function Ready(Actor who, MilkQUEST milk) Global
     If milk == None || !milk.IsRunning() || !milk.MilkFlag || MMEState.Role(who, milk) != "maid"
         Return "Check registration. This needs one active Milk Maid"
     EndIf
+    reason = DataBlock(who, milk, MMEExtensionsAPI.GetMilkMaidLevel(who))
+    If reason != ""
+        Return reason
+    EndIf
+    Return MMEAnimationSafety.GetStartBlockReason(who, milk, False)
+EndFunction
+
+String Function DataBlock(Actor who, MilkQUEST milk, Int level) Global
     Int index = milk.MilkMaid.Find(who)
     If milk.MilkSlave.Length == 0 || index < 0 || (index + 1 < milk.MilkMaid.Length && milk.MilkMaid.Find(who, index + 1) >= 0) || ((index == 0) != (who == Game.GetPlayer()))
         Return "Check duplicate or misplaced Maid slots"
     EndIf
-    If MMEState.Capacity(who) <= 0 || MMEState.Amount(who) < 0 || MMEExtensionsAPI.GetMilkMaidLevel(who) < 0
+    If MMEState.Capacity(who) <= 0 || MMEState.Amount(who) < 0 || level < 0
         Return "Incomplete Maid data"
     EndIf
-    Return MMEAnimationSafety.GetStartBlockReason(who, milk, False)
+    Return ""
 EndFunction
 
 String Function Choices(Actor who, MilkQUEST milk, String field) Global

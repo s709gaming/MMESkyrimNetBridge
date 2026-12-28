@@ -278,6 +278,7 @@ Int dwemerEffectPlayerNarrationOption
 Int dwemerEffectNarrationChanceOption
 Int papyrusTraceOption
 Int regressionOption = -1
+Int diagnosticSummaryOption = -1
 Bool regressionRunning
 Int createBugReportOption
 Int diagnosticInstallStatusOption
@@ -760,7 +761,7 @@ Function DrawProstitution()
     EndIf
     AddToggleOptionST("SetRandomPatronPoses", MMELocalization.Text("Random Patron Poses"), JsonUtil.GetIntValue(SettingsFile, "randomPatronPoses", 1) == 1)
     AddHeaderOption(MMELocalization.Text("Player Solicitation"))
-    AddToggleOptionST("SetPlayerPatrons", MMELocalization.Text("Patrons Approach Me"), JsonUtil.GetIntValue(SettingsFile, "playerPatrons", 0) == 1)
+    AddToggleOptionST("SetPlayerPatrons", MMELocalization.Text("Patrons Approach Me"), JsonUtil.GetIntValue(SettingsFile, "playerPatrons", 1) == 1)
     AddSliderOptionST("SetPlayerPatronChance", MMELocalization.Text("Approach Chance"), JsonUtil.GetIntValue(SettingsFile, "playerPatronChance", 50), "{0}%")
     AddSliderOptionST("SetPlayerPatronMinutes", MMELocalization.Text("Approach Cooldown"), JsonUtil.GetIntValue(SettingsFile, "playerPatronMinutes", 5), "{0} min")
     AddSliderOptionST("SetPlayerPatronRange", MMELocalization.Text("Approach Range"), JsonUtil.GetIntValue(SettingsFile, "playerPatronRange", 2000), "{0} units")
@@ -1028,7 +1029,7 @@ State SetPlayerPatrons
         ForcePageReset()
     EndEvent
     Event OnDefaultST()
-        MMEMenuCatalog.Request("prostitution.playerPatrons", "set", "Off", "MCM")
+        MMEMenuCatalog.Request("prostitution.playerPatrons", "set", "On", "MCM")
         ForcePageReset()
     EndEvent
     Event OnHighlightST()
@@ -2954,6 +2955,7 @@ Event OnPageReset(String page)
     narrationReloadOption = -1
     papyrusTraceOption = -1
     regressionOption = -1
+    diagnosticSummaryOption = -1
     createBugReportOption = -1
     diagnosticInstallStatusOption = -1
     diagnosticOStimStatusOption = -1
@@ -3012,8 +3014,12 @@ Event OnOptionHighlight(Int option)
         SetInfoText(MMELocalization.Text("Enable patron services for you and other Milk Maids, including dialogue, offers and Work Here encounters."))
         Return
     EndIf
+    If option == diagnosticSummaryOption
+        SetInfoText(MMELocalization.Text("View recent timings and the last test results without running the tests again."))
+        Return
+    EndIf
     If option == regressionOption
-        SetInfoText(MMELocalization.Text("Run the built-in checks and show how many passed or failed."))
+        SetInfoText(MMELocalization.Text("Run script and native checks on a test save only."))
         Return
     EndIf
     If option == femaleVoiceOption
@@ -3651,9 +3657,9 @@ Event OnOptionHighlight(Int option)
     ElseIf option == dwemerEffectNarrationChanceOption
         SetInfoText(MMELocalization.Text("Chance of one SkyrimNet request per successful Dwemer effect check."))
     ElseIf option == papyrusTraceOption
-        SetInfoText(MMELocalization.Text("Record MME activity and troubleshooting details. Turn this off after reproducing the problem."))
+        SetInfoText(MMELocalization.Text("Record MME script and native activity in MMEExtensions.log. Turn this off after testing."))
     ElseIf option == createBugReportOption
-        SetInfoText(MMELocalization.Text("Turn on Papyrus Logging, close the menu and reproduce the issue. Return here to select Create Bug Report. Attach the saved file."))
+        SetInfoText(MMELocalization.Text("Turn on Diagnostic Logging, close the menu and reproduce the issue. Return here and select Create Bug Report."))
     ElseIf option == diagnosticInstallStatusOption
         SetInfoText(MMELocalization.Text("Shows whether MMEAlert.esp has the quest and dialogue for creating a Milk Maid."))
     ElseIf option == diagnosticOStimStatusOption
@@ -3766,7 +3772,7 @@ Event OnOptionSelect(Int option)
             If cleared >= 0
                 Debug.Notification(MMELocalization.Text("Legacy artisan armor entries cleared: ") + cleared)
             Else
-                Debug.Notification(MMELocalization.Text("Legacy armor cleanup failed. Check the Papyrus log."))
+                Debug.Notification(MMELocalization.Text("Legacy armor cleanup failed. Check MMEExtensions.log."))
             EndIf
         EndIf
         ForcePageReset()
@@ -4107,21 +4113,30 @@ Event OnOptionSelect(Int option)
         ToggleMenuSwitch(option, "effects.enableDwemerEffectPlayerNarration")
         Return
     ElseIf option == papyrusTraceOption
-        MMEMCMSettings.SaveNumber(True, (!MMELog.IsDiagnosticEnabled()) as Int, "MCM")
+        String logResult = MMEMCMSettings.SaveNumber(True, (!MMELog.IsDiagnosticEnabled()) as Int, "MCM")
+        If logResult != "On" && logResult != "Off"
+            Debug.Notification(MMELocalization.Text("Could not save Diagnostic Logging."))
+        EndIf
         SetToggleOptionValue(option, MMELog.IsDiagnosticEnabled())
         Return
     ElseIf option == regressionOption
         RunDeveloperRegression(True)
+    ElseIf option == diagnosticSummaryOption
+        If MMEDevQuickStart.Enabled() && MMELog.HasDiagnostics()
+            If regressionRunning
+                Debug.Notification(MMELocalization.Text("Regression tests are running."))
+            Else
+                Debug.MessageBox(MMEExtensionsNative.DiagnosticSummary())
+            EndIf
+        EndIf
     ElseIf option == createBugReportOption
-        MMELog.MasterDiagnostic("[MME Bug Report] Export requested")
-        String reportPath = MMEExtensionsNative.ExportPapyrusLog()
-        If reportPath == "missing"
-            Debug.MessageBox(MMELocalization.Text("No Papyrus log found. Enable Skyrim Papyrus logging in Skyrim.ini, restart Skyrim, and reproduce the bug first."))
-        ElseIf reportPath == ""
-            Debug.MessageBox(MMELocalization.Text("Could not export the Papyrus log. Check the SKSE log for details."))
+        String report = MMEMCMSettings.ExportReport("MCM")
+        If StringUtil.Find(report, "path=") == 0
+            Debug.MessageBox(MMELocalization.Text("Bug report saved. Review it before sharing.") + "\n\n" + StringUtil.Substring(report, 5))
+        ElseIf report == "needs_diagnostics"
+            Debug.MessageBox(MMELocalization.Text("Update the MME Extensions DLL to create a bug report."))
         Else
-            MMELog.MasterDiagnostic("[MME Bug Report] Export saved")
-            Debug.MessageBox(MMELocalization.Text("Bug report saved. Attach this file when reporting the issue.") + "\n\n" + reportPath)
+            Debug.MessageBox(MMELocalization.Text("Could not save the bug report. Check the SKSE folder."))
         EndIf
     ElseIf option == smartNarrationOption
         ToggleMenuSwitch(option, "skyrimnet.enableSmartNarration")
@@ -5864,7 +5879,7 @@ State OGLeveling
         MMEOriginalSettings.SetDifficulty(Self, index)
     EndEvent
     Event OnHighlightST()
-        SetInfoText(MMELocalization.Text("Faster difficulty presets require less milking to advance. Changing difficulty also updates MME's milk market."))
+        SetInfoText(MMELocalization.Text("Faster settings require less milk to raise Milk Maid levels and Milk Mastery. Changing this also refreshes the milk market."))
     EndEvent
 EndState
 
@@ -6954,7 +6969,7 @@ Function DrawTroubleshootPage()
     diagnosticSexLabStatusOption = AddTextOption(MMELocalization.Text("SexLab Framework"), MMEDiagnostics.GetSexLabStatus(), OPTION_FLAG_DISABLED)
     diagnosticGateStatusOption = AddTextOption(MMELocalization.Text("OStim Dialogue Availability"), MMEDiagnostics.GetGateStatus(), OPTION_FLAG_DISABLED)
     AddHeaderOption(MMELocalization.Text("Bug Reports"))
-    papyrusTraceOption = AddToggleOption(MMELocalization.Text("Papyrus Logging"), MMELog.IsDiagnosticEnabled())
+    papyrusTraceOption = AddToggleOption(MMELocalization.Text("Diagnostic Logging"), MMELog.IsDiagnosticEnabled())
     createBugReportOption = AddTextOption(MMELocalization.Text("Create Bug Report"), MMELocalization.Text("EXPORT"))
     AddHeaderOption(MMELocalization.Text("Narration"))
     narrationReloadOption = AddTextOption(MMELocalization.Text("Reload Narration JSON"), MMELocalization.Text("RELOAD"))
@@ -6971,6 +6986,9 @@ Function DrawTroubleshootPage()
         AddHeaderOption(MMELocalization.Text("Development"))
         DrawPosePreview()
         regressionOption = AddTextOption(MMELocalization.Text("Run Regression Tests"), MMELocalization.Text("RUN "))
+        If MMELog.HasDiagnostics()
+            diagnosticSummaryOption = AddTextOption(MMELocalization.Text("Diagnostic Summary"), MMELocalization.Text("OPEN"))
+        EndIf
     EndIf
 EndFunction
 

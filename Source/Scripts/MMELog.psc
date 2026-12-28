@@ -4,26 +4,35 @@ String Function GetSettingsFile() Global
     Return "/MMEAlerts/Settings"
 EndFunction
 
-Bool Function IsDiagnosticEnabled() Global
-    Return JsonUtil.GetIntValue(GetSettingsFile(), "enablePapyrusTrace", 0) == 1
+; Older DLLs do not have the shared writer.
+Bool Function HasDiagnostics() Global
+    Return SKSE.GetPluginVersion("MMEExtensions") >= 0x00060000
 EndFunction
 
+Bool Function IsDiagnosticEnabled() Global
+    Return HasDiagnostics() && MMEExtensionsNative.DiagnosticsEnabled()
+EndFunction
+
+; The writer checks the live switch even for queued events.
 Function Diagnostic(String reportText, Int severity = 0) Global
     If IsDiagnosticEnabled()
-        Debug.Trace(reportText, severity)
+        MMEExtensionsNative.WriteDiagnostic(reportText, severity, False)
     EndIf
 EndFunction
 
-; Existing scripts use both names. The same switch controls both.
 Function MasterDiagnostic(String reportText, Int severity = 0) Global
     Diagnostic(reportText, severity)
 EndFunction
 
 Function Status(String reportText, Int severity = 0) Global
-    Debug.Trace(reportText, severity)
+    Diagnostic(reportText, severity)
 EndFunction
 
 Function Alarm(String reportText, Int severity = 2) Global
+    If HasDiagnostics() && MMEExtensionsNative.WriteDiagnostic(reportText, severity, True)
+        Return
+    EndIf
+    ; A missing or incompatible writer must not hide a real failure.
     Debug.Trace(reportText, severity)
 EndFunction
 

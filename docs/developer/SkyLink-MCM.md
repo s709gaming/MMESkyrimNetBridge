@@ -63,8 +63,7 @@ calls. It cannot verify consent. Never repeat a write after a timeout without
 checking the result. For a setting change, look for `verified=true`.
 A blocked, unknown or unverified response does not mean success.
 
-The built-in event summary reports log age in seconds. It never exports the
-log. Only `mme_bug_report` writes a report. A report may contain private details.
+The event summary reads counters kept by the game. Only `mme_bug_report` writes a local report.
 
 ## Help one character
 
@@ -130,7 +129,7 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | `mme_scene_diagnostics` | Look for missing files and check which animation clips the actors are using. |
 | `mme_scene_cancel` | Ask MME to stop just that request. |
 | `mme_regression` | Run the in-game checks on a test save with Dev Quick Start enabled. |
-| `mme_bug_report` | Export the entire Papyrus log to the same local file as Create Bug Report. Replaces the previous report. Review before sharing. |
+| `mme_bug_report` | Save the same local report as Create Bug Report. Review it before sharing. |
 | `mme_trap_status` | Check the current MME mimic or worm, actor, stage, story pause and release. A blocker describes this instant and can clear. |
 | `mme_set_setting` for leaks | Use `body.milkLeakProvider`, `body.leakAtFullness`, `body.milkLeakThreshold`, `body.milkLeakThroughClothing`. Read choices with `mme_get_setting`. Off leaves independent mods alone. |
 | `mme_follower_status` | Omit `actor` for the roster. Pass an NPC reference to check the saved order, wait point, protection, movement, combat pose, gold, earnings and timing. |
@@ -139,18 +138,21 @@ A batch checks values before writing and stops on failure. Inspect any partial r
 | `mme_start_leak` | Request a leak with `actor` and `confirm=true`. Check `mme_leak_status` for actual effects. An accepted request can still be blocked by Milk FX. |
 | `mme_leak_trigger` | Set one `trigger` to `value` (`on` or `off`) with `confirm=true`. DW uses `dw_player` and `dw_npc` in this save. Milk FX uses `fx_climax`, `fx_sexlab`, `fx_spank` and `fx_breastplay` across saves. Disable both `fx_climax` and `fx_sexlab` before enabling DW. |
 | `mme_armor_status` | Inspect the player's chest armor or pass an actor reference. Check the timed lock and whether dungeon traps may strip this item. |
-| `mme_event_stats` | Count recent armor detections, trap failures and releases in the local Skyrim SE log. Use SkyLink's `stack_report` for live stacks. |
-| `mme_diagnostics` | Run the status checks and leave one trace if Papyrus Logging is on. |
+| `mme_event_stats` | Read the current session’s script and native counts, timings and last test results. Use SkyLink's `stack_report` for live stacks. |
+| `mme_diagnostics` | Run the status checks and leave one trace if Diagnostic Logging is on. |
 | `mme_mcm` | Browse categories, search, get, set, preview, apply or check a result. |
 
 For a stuck trap, check `mme_trap_status` first. If the stage changed during the check, read it again.
 Idle means there is no active encounter. Check `mme_event_stats` for earlier failures.
-It reads only the last 1 MiB of Papyrus.0.log on the PC running the adapter. Check the
-file timestamp. The log can be old, and an encounter can cross the sample boundary.
-The stack frame counts show how often a function appears in log dumps. One stack can appear repeatedly.
-The armor peak counts logged detections in one second. It cannot count events filtered out before logging.
-For a full report, enable Skyrim Papyrus logging and MME Papyrus Logging, reproduce the problem,
-then request `mme_bug_report`. The report can contain other mods' messages and character names.
+The counters reset when you load a save. Turn on **Troubleshoot → Diagnostic Logging** before
+reproducing the problem. Both connections use the same counters. A toggle change preserves
+earlier samples. With logging off, routine counts and timings stop. Serious failures can still
+appear in the in-memory alarm count. The armor peak counts recorded detections per second.
+
+To save a report, request `mme_bug_report`. The file is under the game's Documents folder
+in `SKSE/MME Extensions Diagnostics/MME-Bug-Report.log`. Each export replaces the previous
+report. Review it before sharing. No Skyrim.ini change is required. If the engine log is
+available, its sample appears separately in the report. It never adds to the session totals.
 
 Armor lock time is in game days. The locked item may differ from the one worn in slot 32.
 An unloaded actor's equipment is unknown. Passing the item check alone never starts a trap.
@@ -228,8 +230,10 @@ stays empty until MME can identify the selection. After a timeout, check status
 before retrying. Loading a save or starting another request can make the old
 ID unknown. Run a fresh check if you change the pair, framework or pose.
 
-`mme_regression` reports the in-game pass and fail counts. It leaves Dev Quick
-Start unchanged. Use Papyrus Logging for extra detail.
+`mme_regression` counts native and Papyrus tests together and leaves Dev Quick Start
+unchanged. Read `mme_event_stats.lastRegression` for the run ID, native subset, elapsed
+milliseconds and failure IDs. A null result means no completed run is available in this
+session. Reading the summary never runs tests.
 
 ### Did the animation play?
 
@@ -302,7 +306,7 @@ changing a setting remotely. Reopen its page to see the new value.
 | Setting | Menu | Choices | Default |
 | --- | --- | --- | --- |
 | `feeding.animation` | Milk Drinking → Breastfeeding Animation | Random, Original, Shadowman | Random |
-| `logging.papyrus` | Troubleshoot → Papyrus Logging | Off, On | Off |
+| `logging.papyrus` | Troubleshoot → Diagnostic Logging | Off, On | Off |
 | `traps.chestChance` | Traps & Curses → Chest Trap Chance | 0 to 100 in steps of 5 | 10 |
 
 Random picks a compatible pose for the next scene. A fixed choice skips the

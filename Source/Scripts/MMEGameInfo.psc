@@ -104,7 +104,10 @@ String Function Progress(Actor target, MilkQUEST milk) Global
     If !MMEState.CanRead(target) || milk == None
         Return "progress=unavailable"
     EndIf
-    Int level = MMEExtensionsAPI.GetMilkMaidLevel(target)
+    Return DescribeProgress(target, milk, MMEState.StoredLevel(target))
+EndFunction
+
+String Function DescribeProgress(Actor target, MilkQUEST milk, Int level) Global
     Float earned = StorageUtil.GetFloatValue(target, "MME.MilkMaid.TimesMilked", -1.0)
     If level < 0 || milk.TimesMilkedMult <= 0
         Return "progress=unknown"

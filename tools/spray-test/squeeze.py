@@ -43,7 +43,7 @@ def condition(name, **fields):
 
 
 def steps(stance):
-    # Blast uses separate wind-up and hold clips. Keep the original timings
+    # Jet uses separate wind-up and hold clips. Keep the original timings
     # and spell cues, including the longer charge while crouched.
     for hand in ('mlh', 'mrh'):
         for action in ('precharge', 'chargeloop', 'readyloop'):
@@ -215,7 +215,7 @@ def build_first_person(folder, game):
     folder.mkdir(parents=True, exist_ok=True)
     (folder/'config.json').write_text(json.dumps({
         'name': 'MME Milk Magic First Person',
-        'description': 'Lower the hand holding Milk Spray or Milk Blast in first person.'
+        'description': 'Lower the hand holding Milk Spray or Milk Jet in first person.'
     }, indent=2))
     helper = condition('IsInFaction', Faction={'pluginName': 'MMESprayTest.esp', 'formID': '824'}, negated=True)
     for index, (hand, joints) in enumerate(FP_JOINTS.items()):
@@ -238,7 +238,7 @@ def build_poses(out, motion, game):
     folder.mkdir(parents=True, exist_ok=True)
     (folder/'config.json').write_text(json.dumps({
         'name': 'MME Milk Spray',
-        'description': 'Hold the squeeze while Milk Spray or Milk Blast is drawn. Lower hands by sheathing.'
+        'description': 'Hold the squeeze while Milk Spray or Milk Jet is drawn. Lower hands by sheathing.'
     }, indent=2))
     arms = arm_pose(pose_data('Standing')[0])
     build_player_poses(folder, arms, game)
@@ -276,7 +276,7 @@ def build_poses(out, motion, game):
             (sub/'sneakmtidle.hkx').write_bytes(data)
         else:
             data = face_forward(data)
-        # Change only the arms on movement and Blast charge clips.
+        # Change only the arms on movement and Jet charge clips.
         files = movement_files(motion, stance)
         for name, src in steps(stance):
             walking = apply_pose(files[src], arms)

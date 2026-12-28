@@ -12,6 +12,7 @@ Int Function GetMilkQty(Int milkCount)
 EndFunction
 
 MiscObject Property Gold Auto
+Message Property MilkTradeDialogue Auto
 Message Property MilkTradeDialogue5 Auto
 String[] Property MarketNames Auto
 String[] Property MilkNames Auto
@@ -24,6 +25,10 @@ EndFunction
 Int Function GetRaceIndexFromMilk(Potion Milk)
 EndFunction
 Int Function CalculateBaseTrade(Potion finalPotion, Int finalQty)
+EndFunction
+Int Function GetUpkeepCost(Int milkCount)
+EndFunction
+Int Function CalculateServiceTax(Int marketIndex, Int basePayout)
 EndFunction
 Function SellMilkDialogue(Int marketIndex, Int baseTrade, Int milkTax, Int upkeep, Actor akActor)
 EndFunction

@@ -40,15 +40,24 @@ for master, verbose in product((None, 0, 1), repeat=2):
     upgrade()
     assert settings == expected and len(saves) == int(master is None)
 
-for status, message in [('missing', 'No Papyrus log'), ('', 'Could not export'), ('report.log', 'Bug report saved')]:
+for status, message in [('needs_diagnostics', 'Update the MME'), ('export_failed', 'Could not save'), ('path=report.log', 'Bug report saved')]:
     messages = []
     calls = []
-    native = NS(ExportPapyrusLog=lambda: calls.append('export') or status)
-    execute(action('createBugReportOption'), MMEExtensionsNative=native, Debug=NS(MessageBox=messages.append),
-            MMELog=NS(MasterDiagnostic=lambda text: None))()
-    assert calls == ['export'] and len(messages) == 1 and messages[0].startswith(message)
-    if status == 'report.log':
-        assert status in messages[0]
+    settings = NS(ExportReport=lambda origin: calls.append(origin) or status)
+    execute(action('createBugReportOption'), MMEMCMSettings=settings, Debug=NS(MessageBox=messages.append),
+            StringUtil=NS(Find=str.find, Substring=lambda s,i:s[i:]))()
+    assert calls == ['MCM'] and len(messages) == 1 and messages[0].startswith(message)
+    if status.startswith('path='):
+        assert 'report.log' in messages[0] and 'path=' not in messages[0]
+
+for dev, busy, available in product((False, True), repeat=3):
+    messages = []
+    execute(action('diagnosticSummaryOption'),
+            MMEDevQuickStart=NS(Enabled=lambda:dev), MMELog=NS(HasDiagnostics=lambda:available),
+            regressionRunning=busy, MMEExtensionsNative=NS(DiagnosticSummary=lambda:'summary'),
+            Debug=NS(MessageBox=messages.append,Notification=messages.append))()
+    expected = ['Regression tests are running.' if busy else 'summary'] if dev and available else []
+    assert messages == expected, (dev,busy,available,messages)
 
 for dev, busy in product((False, True), repeat=2):
     calls = []

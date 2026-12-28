@@ -4,18 +4,18 @@ December 25, 2026. The approved changes are installed for testing in Default. Th
 
 ## Milk Magic follow-up
 
-- **Shared fear cooldown.** Player and NPC Spray and Blast share a five-minute wait after confirmed fear. Misses and immunity leave the timer alone. Casts accepted together can still frighten separate enemies. Zero removes the wait. The chance to cause fear is unchanged.
+- **Shared fear cooldown.** Player and NPC Spray and Jet share a five-minute wait after confirmed fear. Misses and immunity leave the timer alone. Casts accepted together can still frighten separate enemies. Zero removes the wait. The chance to cause fear is unchanged.
 - **Fear narration.** A confirmed scare replaces the normal hit reaction. One fleeing victim can speak per minute by default, even if an ordinary reply was just requested. Other scares give SkyrimNet brief context. Both narration switches must be on for speech. The MCM and MCP expose both timers in ten-second steps.
 - **Milk Shows.** The performer addresses the customer. The customer knows the splash was requested and gives a playful compliment. Witnesses comment from the sidelines. In the live retest, Saadia complimented Lydia by name. The player and NPC shows each consumed one milk and paid 50 gold once at the test settings.
 - **Milk Aid.** A heal could take over between the last offer line and the start of a paid show. The caster now checks the existing patron reservation before committing to a heal. With the player wounded, Lydia finished the show and healed afterward.
-- **Spell audio.** The test build balances the eight private loop copies and keeps the original recordings intact. Milk Spell Volume uses the existing saved value. Blast starts its sound with the visual. Diagnostic logs identify each sample, caster, sound instance and stop.
+- **Spell audio.** The test build balances the eight private loop copies and keeps the original recordings intact. Milk Spell Volume uses the existing saved value. Jet starts its sound with the visual. Diagnostic logs identify each sample, caster, sound instance and stop.
 
 The Default profile passed 361 in-game checks. The local SkyrimNet preview passed 197 checks across three speaker roles. The desktop run passed 151 suites. See `tools/spray-test/Testing.md` for repeatable checks.
 
 ## Implementation and checks
 
 - Smart Narration collects related requests for two seconds and allows one accepted reaction per actor every 15 seconds. Clothing took priority over drinking in the live test. Passive NPC drink history succeeded with forced narration off.
-- Milk Blast keeps existing form IDs and integration keys. The MCM and Magelight now explain sheathing. The Bannered Mare qualified with the player sheathed. Alternate Perspective's Helgen inn has inn and dwelling tags, and its parent locations have no qualifying settlement tag. The location filter is unchanged.
+- Milk Jet keeps existing form IDs and integration keys. The MCM and Magelight now explain sheathing. The Bannered Mare qualified with the player sheathed. Alternate Perspective's Helgen inn has inn and dwelling tags, and its parent locations have no qualifying settlement tag. The location filter is unchanged.
 - The ordinary show used ZaZAPCHorFB behind the counter and on open floor without the suspended pose. The first test also ruled out the counter as a requirement for floating. The specific cause inside the animation graph remains unconfirmed. Custom events and shared ZaZ assets are untouched.
 - A stale Well Milked effect no longer blocks a refilled Maid above MME's original cutoff. Accepted invitations keep the customer waiting during the handoff. Player shows tolerate external control refreshes while checking actual movement, equipment and ownership.
 - With the optional Milk Magic build, Hulda completed forced ordinary and Spray shows at both locations. Paid visits settled once. Work Here deferred payment as expected. Three player Sprays completed in about ten seconds each. Moving the player during another cast stopped it after 4.53 seconds without consuming milk or paying gold. Clothing, sword and controls returned.
@@ -29,7 +29,7 @@ The Default profile passed 361 in-game checks. The local SkyrimNet preview passe
 
 ## Original Milk Magic scope
 
-- Rename Milk Lance to Milk Blast across visible and AI-facing text, descriptions, MCM, Magelight, notifications, lore, translations and documentation. Describe a high-pressure burst. Preserve internal forms, action names, settings and API compatibility.
+- Rename Milk Lance to Milk Jet across visible and AI-facing text, descriptions, MCM, Magelight, notifications, lore, translations and documentation. Describe a high-pressure burst. Preserve internal forms, action names, settings and API compatibility.
 
 ## Original patron scope
 

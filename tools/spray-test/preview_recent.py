@@ -51,11 +51,11 @@ def check_recent(player, maid, weapon):
         (4, 'Milk Spray', 'steady stream'),
         (33, 'Milk Spray', 'steady stream'),
         (34, 'Milk Spray Aid', 'meant to heal'),
-        (40, 'Milk Blast', 'high-pressure burst'),
-        (42, 'Milk Blast', 'high-pressure burst'),
+        (40, 'Milk Jet', 'high-pressure burst'),
+        (42, 'Milk Jet', 'high-pressure burst'),
         (54, 'Milk Show', ''),
         # A similar title or a prefix match must never claim a different spell.
-        (400, 'Milk Blast', ''),
+        (400, 'Milk Jet', ''),
         (None, 'Healing', ''),
     )
     for source in (player, maid):

@@ -40,8 +40,8 @@ chance, or timing in MCM rather than making a template empty.
 
 Missing files/entries use compiled defaults. Malformed JSON, unsupported schema,
 wrong types, empty pools, or invalid placeholders also use defaults and generate a
-deduplicated Papyrus smoke alarm. Routine fallback/reload traces follow the master
-Papyrus logging toggle. Ordinary narration never saves or rewrites these JSON files.
+single warning for repeated failures. Turn on Diagnostic Logging to see routine
+fallbacks and reloads in MMEExtensions.log. Narration never rewrites these files.
 The reload count reports files with all expected routes valid.
 
 Legacy customization: use Import legacy narration in the same MCM section once.

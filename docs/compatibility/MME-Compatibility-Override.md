@@ -70,7 +70,7 @@ General and Body offer 14 shortcuts to the original MME settings. Both menus
 read the same values. Reopen a page to see changes from the other menu.
 The shortcuts still work when Extensions gameplay is off.
 
-- **Leveling Speed** also changes the economy. A multiplier outside the six
+- **Milk Maid Leveling Speed** also changes the economy. A multiplier outside the six
   presets appears as Custom.
 - **Milking Speed** controls how much of the remaining milk comes out per
   cycle, with a minimum of one unit. **Cycle Duration** sets the length of

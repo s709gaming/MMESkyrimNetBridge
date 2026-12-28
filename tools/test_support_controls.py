@@ -75,6 +75,36 @@ def environment():
                                        GetMovementSlapSession=lambda: 1))
 
 
+class OriginalMenu(unittest.TestCase):
+    def setUp(self):
+        self.milk = NS(MilkMaid=[None, object(), None, object(), object()],
+                       TimesMilkedMult=50, MilkE=NS(InitializeMilkProperties=Mock()))
+        self.menu = NS(ShowMessage=Mock(), ForcePageReset=Mock())
+        self.env = environment()
+        self.env.update(Resolve=lambda: self.milk, Failure=Mock(), MMELog=NS(MasterDiagnostic=Mock()),
+                        StorageUtil=NS(GetFloatValue=lambda *_: 9.0, SetFloatValue=Mock()),
+                        MMELocalization=NS(Text=str))
+        load(self.env, "MMEOriginalControls", {"HasSlots": "milk,mastery"})
+        self.env["MMEOriginalControls"] = NS(HasSlots=self.env["HasSlots"])
+        load(self.env, "MMEOriginalSettings", {"DifficultyIndex": "milk", "SetDifficulty": "menu,index",
+                                              "Read": "milk,settingName", "SliderSpec": "milk,settingName",
+                                              "SetSlider": "menu,settingName,value"})
+
+    def test_confirming_current_speed_does_not_reroll_the_market(self):
+        self.env["SetDifficulty"](self.menu, 3)
+        self.milk.MilkE.InitializeMilkProperties.assert_not_called()
+        self.env["SetDifficulty"](self.menu, 4)
+        self.assertEqual(self.milk.TimesMilkedMult, 25)
+        self.milk.MilkE.InitializeMilkProperties.assert_called_once()
+
+    def test_mastery_cannot_drop_below_three_occupied_npc_slots(self):
+        self.env["SetSlider"](self.menu, "Mastery", 4)
+        self.menu.ShowMessage.assert_called_once()
+        self.env["StorageUtil"].SetFloatValue.assert_not_called()
+        self.env["SetSlider"](self.menu, "Mastery", 5)
+        self.env["StorageUtil"].SetFloatValue.assert_called_once_with(None, "MME.Progression.Level", 5)
+
+
 class Settings(unittest.TestCase):
     def setUp(self):
         self.saved = {}
@@ -193,11 +223,54 @@ class Characters(unittest.TestCase):
             MMEArmorRemoval=NS(RequestActorRemoval=Mock(return_value=True)), Refresh=Mock())
         load(self.env, "MMEMaidDetails", {"Key": "field"})
         self.env["MMEMaidDetails"] = NS(Key=self.env["Key"])
-        load(self.env, "MMEMaidAdjustment", {"Ready": "who,milk", "Choices": "who,milk,field",
+        load(self.env, "MMEMaidAdjustment", {"Ready": "who,milk", "DataBlock": "who,milk,level", "Choices": "who,milk,field",
                                              "Read": "who,field", "Change": "who,field,value,applyChange"})
         load(self.env, "MMESupport", {"Recover": "who,actionName"})
         self.change = self.env["Change"]
         self.recover = self.env["Recover"]
+
+    def inspector(self):
+        load(self.env, "MMESupport", {"Inspect": "who"})
+        load(self.env, "MMEGameInfo", {"DescribeProgress": "target,milk,level"})
+        self.env["MMEGameInfo"] = NS(DescribeProgress=self.env["DescribeProgress"])
+        self.env["MMEMaidAdjustment"] = NS(DataBlock=self.env["DataBlock"], Read=lambda *_: "Auto")
+        self.npc.Is3DLoaded = lambda: True
+        self.milk.MilkPoll, self.milk.MilkProdMod, self.milk.TimesMilkedMult = 3, 100, 10
+        state = self.env["MMEState"]
+        state.DescribeActor = lambda who, milk, role: "state=" + role
+        state.StoredLevel = lambda who: who.level
+        state.Role = Mock(return_value="maid")
+        self.env["StorageUtil"].GetFloatValue = lambda who, key, default: default
+        self.env["MMEArmorRemoval"].MissingArmorReason = Mock(return_value="no armor")
+        self.env["MMEAnimationSafety"].GetStartBlockReason = Mock(return_value="")
+        self.env["MMEAnimationSafety"].ExternalResetBlockReason = Mock(return_value="combat took control")
+        return self.env["Inspect"]
+
+    def test_troubleshoot_shares_checks_within_one_report_only(self):
+        inspect = self.inspector()
+        safety = self.env["MMEAnimationSafety"]
+        report = inspect(self.npc)
+        self.assertIn("state=maid|progress=unknown|nextLevelAt=40", report)
+        self.assertIn("|changeBlock=|movementBlock=|armorBlock=no armor", report)
+        self.env["MMEState"].Role.assert_called_once()
+        safety.GetStartBlockReason.assert_called_once_with(self.npc, self.milk, False)
+        safety.ExternalResetBlockReason.assert_not_called()
+        safety.GetStartBlockReason.return_value = "in combat"
+        self.assertIn("|changeBlock=in combat|movementBlock=combat took control|armorBlock=in combat", inspect(self.npc))
+        self.env["MMEArmorRemoval"].MissingArmorReason.assert_called_once()
+        self.assertIn("stage=blocked", self.change(self.npc, "milk", "1", True))
+        self.assertEqual(self.npc.milk, 8)
+
+    def test_troubleshoot_preserves_bad_slots_and_unloaded_actor_reasons(self):
+        inspect = self.inspector()
+        self.milk.MilkMaid.append(self.npc)
+        self.assertIn("changeBlock=Check duplicate or misplaced Maid slots", inspect(self.npc))
+        self.npc.Is3DLoaded = lambda: False
+        report = inspect(self.npc)
+        self.assertIn("changeBlock=Load the living adult character first", report)
+        self.assertNotIn("movementBlock=", report)
+        self.env["MMEState"].Unavailable = lambda who: "deleted"
+        self.assertEqual(inspect(self.npc), "state=deleted")
 
     def test_units_fullness_and_soreness_target_one_maid(self):
         for field, value in [("milk", "3"), ("percent", "75"), ("soreness", "1")]:

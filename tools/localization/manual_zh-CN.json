@@ -1204,7 +1204,7 @@
   "Test New Milk Maid on the NPC under your crosshair. Steps 01–05 run immediately. Choose the dialogue to continue through 06–16.": "自动针对十字线 NPC 测试已启用的 OStim 或 SexLab 新奶娘路线。 01-05 站是即时的；选择对话继续停止06-16。跟踪切换是可选的。",
   "Check your Milk Maid status, the selected NPC, body armor and protections. A successful check waits for the greeting. Nothing changes.": "审核十字准线 NPC、玩家 Milk Maid 状态、slot-32 盔甲、受保护的优先级和 MME 注册表，无需更改任何内容。飞行前的飞行等待实时问候轨迹。",
   "Set Milk Mastery for everyone. Higher mastery unlocks more Milk Maid slots. Each maid keeps her own level.": "直接设置全局MME牛奶掌握度（0-40）。掌握程度越高，可解锁更多奶娘槽位，让您在 MME 的限制内拥有更多奶娘。这是全局进度，与每个女仆的个人级别分开。",
-  "Faster difficulty presets require less milking to advance. Changing difficulty also updates MME's milk market.": "控制进展所需的挤奶量。更快的预设需要更少的挤奶。这种原始的 MME 难度设置也会影响经济并刷新其市场属性。",
+  "Faster settings require less milk to raise Milk Maid levels and Milk Mastery. Changing this also refreshes the milk market.": "速度越快，提升奶娘等级和挤奶熟练度所需的乳量就越少。更改此设置也会刷新乳品市场。",
   "Each cycle removes this share of the remaining milk, with a minimum of one unit when available. Higher percentages empty milk faster.": "每个周期提取的剩余母乳的百分比，当有母乳可用时至少提取一个单位。数值越高，排空奶的速度越快。总时间取决于奶量和挤奶周期持续时间。原名：挤奶喷涌效应。",
   "Choose milk by type first, then race. Succubus takes priority over Vampire, then Werewolf. Unknown races use Exotic milk. Skips quality tiers for everyone. Turn off for normal MME selection.": "默认开启。按 MME 检测或强制指定的超自然类型，其次按种族选择奶。优先级：魅魔、吸血鬼、狼人、普通种族。未知种族使用对应的异族奶。使用基础款，不按奶妈等级提升品质。关闭恢复 MME 原有选择规则。与原版 MME 的 Simple Milk 设置共用，适用于玩家和 NPC 奶妈。",
   "With fixed production, each game hour uses one stored Lactacid, including sleep and waiting. Inventory bottles stay untouched. Turn off for normal MME consumption.": "默认开启。只有使用固定牛奶产量的角色才能在存储的 Lactacid 持续期间获得选定的奖励。每个模拟游戏小时消耗 1 个存储单位，包括睡眠/等待补时。不喝库存瓶。关闭恢复原来的MME固定模式消耗。动态生产不变。",
@@ -2578,5 +2578,17 @@
   "Very well. I'll keep my purse ready and my hopes high!": "好吧。钱袋随时备着，盼头也留着！",
   "Understandable. A woman of your considerable resources has options!": "理解，像你这样资本雄厚的姑娘自然不缺选择！",
   "Perhaps next time! Good suppliers are so difficult to get one's hands on!": "下次也好！好货源真不容易弄到手！",
-  "Alas! My customers will have to settle for mead!": "唉！我的顾客只能喝蜂蜜酒凑合了！"
+  "Alas! My customers will have to settle for mead!": "唉！我的顾客只能喝蜂蜜酒凑合了！",
+  "Diagnostic Logging": "诊断日志",
+  "Diagnostic Summary": "诊断摘要",
+  "View recent timings and the last test results without running the tests again.": "查看最近的耗时数据和上次的测试结果，不会重新运行测试。",
+  "Run script and native checks on a test save only.": "检查脚本和原生插件。请仅在测试存档上运行。",
+  "Record MME script and native activity in MMEExtensions.log. Turn this off after testing.": "将 MME 脚本和原生插件的活动记录到 MMEExtensions.log。测试后请关闭。",
+  "Turn on Diagnostic Logging, close the menu and reproduce the issue. Return here and select Create Bug Report.": "启用“诊断日志”，关闭菜单并重现问题。然后回到这里，选择“创建错误报告”。",
+  "Legacy armor cleanup failed. Check MMEExtensions.log.": "旧版护甲记录清理失败。请检查 MMEExtensions.log。",
+  "Could not save Diagnostic Logging.": "无法保存诊断日志设置。",
+  "Regression tests are running.": "回归测试正在运行。",
+  "Bug report saved. Review it before sharing.": "错误报告已保存。分享前请检查内容。",
+  "Update the MME Extensions DLL to create a bug report.": "请更新 MME Extensions 的 DLL，再创建错误报告。",
+  "Could not save the bug report. Check the SKSE folder.": "无法保存错误报告。请检查 SKSE 文件夹。"
 }

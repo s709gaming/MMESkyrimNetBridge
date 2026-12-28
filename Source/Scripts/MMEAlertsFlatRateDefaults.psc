@@ -1,20 +1,6 @@
 Scriptname MMEAlertsFlatRateDefaults extends Quest
 
-; PERSONAL MME DEFAULTS
-; ---------------------
-; This optional profile reproduces a small set of personal MME preferences:
-;   1. Fixed milk production. With otherwise-normal MME settings this naturally
-;      produces the desired near-24-hour filling cycle and needs no Lactacid.
-;   2. Milkmaid level limiting enabled. MME's own natural cap remains 10.
-;   3. Novice progression. MME implements this as TimesMilkedMult = 10.
-;
-; Milk-generation value and production multiplier remain under MME and the
-; player's MCM choices. The preferred body, gush, and MME-debug values below are
-; included deliberately and documented beside their assignments.
-;
-; Earlier project decisions also keep the MME progression convenience at 10 and
-; provide MME's own utility spells. Those additions are listed explicitly below
-; so future developers can distinguish them from milk-production preferences.
+; Apply the selected starter settings once. Keep MME's own leveling speed.
 String InstallerFile = "/MMEAlerts/Installer"
 
 ; This persists in the save so the selected preset is applied only once.
@@ -54,8 +40,6 @@ Function ApplyDefaults()
     ; Turn on MME's own level limiter. MilkLvlCap is not rewritten because MME
     ; initializes it to the desired natural cap of 10.
     milkController.MaidLvlCap = True
-    ; MME's Difficulty menu maps Novice to ten milkings per progression unit.
-    milkController.TimesMilkedMult = 10
 
     ; Personal body defaults: no belly scaling, no enforced breast-scale ceiling,
     ; and consistent 0.20 growth increments for milk and Milkmaid levels.
@@ -87,7 +71,7 @@ Function ApplyDefaults()
 
     ; Commit the save latch only after every available preference/grant ran.
     defaultsApplied = True
-    MMELog.Diagnostic("[MME Extensions Defaults] fixed production, level cap, and Novice profile applied")
+    MMELog.Diagnostic("[MME Extensions Defaults] starter settings applied, leveling speed unchanged")
 EndFunction
 
 Function AddSpellIfMissing(Actor playerActor, Spell spellToAdd)

@@ -1,3 +1,4 @@
+#include "../include/Diagnostics.h"
 #include <SKSE/SKSE.h>
 #include "../include/FollowerTrade.h"
 #include <RE/Skyrim.h>
@@ -32,7 +33,6 @@ constexpr std::uint32_t signature=0x44454D4D; // MMED; plugin-specific SKSE seri
 void Alarm(const std::string& text) {
  if(failures.insert(text).second) SKSE::log::error("[MME Item Attachments] {}",text);
 }
-void Trace(bool enabled,const std::string& text) { if(enabled) SKSE::log::info("[MME Item Attachments] {}",text); }
 // The engine caches temper text inside displayName. Compare only the custom-name
 // prefix, so tempering doesn't look like a player rename or duplicate '(Fine)'.
 NameSnapshot ReadName(RE::ExtraDataList* list) {
@@ -58,32 +58,32 @@ void NameChanged(RE::Actor* wearer,RE::TESObjectARMO* armor) {
 }
 std::string Label(RE::Actor* wearer,RE::TESObjectARMO* armor,RE::ExtraDataList* list,Attachment& record,bool trace) {
  auto& label=record.label;const auto before=ReadName(list);const bool protectedName=ProtectedName(list);
- const auto context=" actor="+std::to_string(wearer->GetFormID())+" armor="+std::to_string(armor->GetFormID())+" serial="+std::to_string(record.serial);
+ const auto context = [&] { return " actor="+std::to_string(wearer->GetFormID())+" armor="+std::to_string(armor->GetFormID())+" serial="+std::to_string(record.serial); };
  if(protectedName && label.examined)label.owns=false;
  const auto* baseName=armor->GetName();
  if(!label.Plan(before,protectedName,baseName?baseName:"",record.category)) {
   const std::string reason=protectedName?"protected name":label.Matches(before)?"already labelled":"existing/player name preserved";
-  Trace(trace,"label skip"+context+" reason="+reason);return "ok|label skipped: "+reason;
+  if (trace && Diagnostics::Enabled()) SKSE::log::info("[MME Item Attachments] {}","label skip"+context()+" reason="+reason);return "ok|label skipped: "+reason;
  }
  list->SetOverrideName(label.applied.c_str());
  if(!label.Matches(ReadName(list))) {
   // Do not roll back a valid gameplay attachment for a cosmetic failure.
-  label=LabelState{};Alarm("label apply readback failed"+context);return "error|label apply readback failed";
+  label=LabelState{};Alarm("label apply readback failed"+context());return "error|label apply readback failed";
  }
- NameChanged(wearer,armor);Trace(trace,"label applied"+context);return "ok|label applied";
+ NameChanged(wearer,armor);if (trace && Diagnostics::Enabled()) SKSE::log::info("[MME Item Attachments] {}","label applied"+context());return "ok|label applied";
 }
 bool RestoreName(RE::Actor* wearer,RE::TESObjectARMO* armor,RE::ExtraDataList* list,const Attachment& record,bool trace) {
  const auto& label=record.label;
- const auto context=" actor="+std::to_string(wearer->GetFormID())+" armor="+std::to_string(armor->GetFormID())+" serial="+std::to_string(record.serial);
- if(ProtectedName(list) || !label.Matches(ReadName(list))) {Trace(trace,"label removal preserves external/unowned name"+context);return true;}
+ const auto context = [&] { return " actor="+std::to_string(wearer->GetFormID())+" armor="+std::to_string(armor->GetFormID())+" serial="+std::to_string(record.serial); };
+ if(ProtectedName(list) || !label.Matches(ReadName(list))) {if (trace && Diagnostics::Enabled()) SKSE::log::info("[MME Item Attachments] {}","label removal preserves external/unowned name"+context());return true;}
  if(label.previous.present) {
   auto* text=list->GetByType<RE::ExtraTextDisplayData>();
   text->displayName=label.previous.text;text->ownerInstance=static_cast<RE::ExtraTextDisplayData::DisplayDataType>(label.previous.kind);
   text->temperFactor=label.previous.temper;text->customNameLength=label.previous.length;
  } else if(!list->RemoveByType(RE::ExtraDataType::kTextDisplayData)) {
-  Alarm("label restore removal failed"+context);return false;
+  Alarm("label restore removal failed"+context());return false;
  }
- NameChanged(wearer,armor);Trace(trace,"label restored"+context);return true;
+ NameChanged(wearer,armor);if (trace && Diagnostics::Enabled()) SKSE::log::info("[MME Item Attachments] {}","label restored"+context());return true;
 }
 // Only called on the game thread. Never retain inventory pointers across tasks.
 View Inspect(RE::Actor* actor,bool assign,RE::ExtraDataList** selectedOut=nullptr) {
@@ -284,7 +284,9 @@ int QueueClass(RE::StaticFunctionTag*,RE::Actor* actor,RE::TESObjectARMO* armor,
   }
   views[r.actor]=Inspect(wearer,false); // label state and cached identity agree after commit
   if(r.result.starts_with("error|")) Alarm("transaction actor="+std::to_string(r.actor)+" armor="+std::to_string(r.armor)+" "+r.result);
-  Trace(r.trace,"request="+std::to_string(token)+" actor="+std::to_string(r.actor)+" armor="+std::to_string(r.armor)+" class="+std::to_string(r.category)+" operation="+std::to_string(r.op)+" "+r.result);
+  if (r.trace && Diagnostics::Enabled())
+   SKSE::log::info("[MME Item Attachments] request={} actor={} armor={} class={} operation={} {}",
+    token, r.actor, r.armor, r.category, r.op, r.result);
  });
  return token;
 }

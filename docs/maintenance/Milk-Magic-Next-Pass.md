@@ -4,12 +4,12 @@
 
 ## Magelight and MCM
 
-- **💦 Milk Spray** controls offensive spells for each NPC Milk Maid, including Milk Spray and Milk Blast.
+- **💦 Milk Spray** controls offensive spells for each NPC Milk Maid, including Milk Spray and Milk Jet.
 - **Green ✚ Milk Aid** controls healing and rescuing downed allies. Give it a clear label and tooltip alongside the icon.
 - Allow attack only, aid only, both or neither. Switching one role must leave the other intact. Keep the player's spell controls separate.
-- Preserve the existing player and NPC balance controls. Check that Spray and Blast each let players lower NPC damage without weakening their own attacks or changing healing.
+- Preserve the existing player and NPC balance controls. Check that Spray and Jet each let players lower NPC damage without weakening their own attacks or changing healing.
 - Keep MCM defaults and individual Magelight choices consistent. Check older saves, language packs and MCP access to both roles.
-- Preserve the player's single Milk Blast spell. It heals friendly targets and damages enemies. NPC Blast is offensive only. NPC healing uses Milk Aid.
+- Preserve the player's single Milk Jet spell. It heals friendly targets and damages enemies. NPC Jet is offensive only. NPC healing uses Milk Aid.
 
 ## NPC combat rhythm
 
@@ -19,19 +19,19 @@ Give each row a **Base Cooldown** slider and a **Variation (±)** slider. Show t
 
 | NPC spell | Base | Variation | Possible delay |
 | --- | ---: | ---: | ---: |
-| Milk Blast (ranged) | 24 s | ±6 s | 18–30 s |
+| Milk Jet (ranged) | 24 s | ±6 s | 18–30 s |
 | Milk Spray (close range) | 24 s | ±6 s | 18–30 s |
 | Milk Aid | 30 s | ±5 s | 25–35 s |
 
 - Preserve the existing offensive timing by default. Allow one-second adjustments. Set variation to zero for a fixed cooldown. Limit variation so even the shortest delay is at least five seconds.
 - Roll once per Maid when the cooldown starts. Use an even chance across the range. The base is the average delay before another cast is allowed. Ordinary combat can make the actual wait longer.
-- Spray and Blast share one offensive timer per Maid. The spell just fired sets its duration. Changing spells, targets or giving a voice order cannot bypass it. Milk Aid has its own timer.
+- Spray and Jet share one offensive timer per Maid. The spell just fired sets its duration. Changing spells, targets or giving a voice order cannot bypass it. Milk Aid has its own timer.
 - Reuse Milk Aid's existing Healing Cooldown slider for the base. Preserve saved settings and start existing custom healing delays with zero variation. Include the new controls in translations and MCP.
 
 ### Casting and checks
 
-- Keep normal costs. Allow roughly three seconds of Spray or up to three seconds to line up one paid Blast shot. Start the timer on the first actual jet or shot, including a miss. The helper currently starts the Blast timer before the spell can fail. Check every cast path for bypasses.
-- Check the gap in automatic selection. At default range, Spray considers enemies through 690 units and Blast only beyond 768. Test both edges and use the actual reachable distance for the handoff.
+- Keep normal costs. Allow roughly three seconds of Spray or up to three seconds to line up one paid Jet shot. Start the timer on the first actual jet or shot, including a miss. The helper currently starts the Jet timer before the spell can fail. Check every cast path for bypasses.
+- Check the gap in automatic selection. At default range, Spray considers enemies through 690 units and Jet only beyond 768. Test both edges and use the actual reachable distance for the handoff.
 - After a successful heal, use the same rolled delay for the healer and patient. Switching patients cannot reset the healer's timer. A successful rescue also starts the separate five-minute patient timer.
 - Check fixed and randomized delays, independent slider settings and the minimum delay. Log each rolled delay once under master logging. Verify that the next eligible time stays the same across repeated checks, spell swaps and voice requests.
 - Test several Milk Maids against multiple enemies over several cooldowns, first without forced casts. Mix melee and ranged opponents, moving targets, cover, wounded allies and low milk. Check for idle casters, synchronized volleys, constant casting and lost ordinary attacks. Count actual casts, hits, healing, cost and time between casts per Maid. Revise and repeat if use is too frequent or too rare.
@@ -41,13 +41,13 @@ Give each row a **Base Cooldown** slider and a **Variation (±)** slider. Show t
 The installed SkyrimNet selector uses exact nearby actor names. MME already passes a speaker and named ally to Papyrus. The existing milk-sharing action and SeverActions' generic spell action exclude combat. Plan three dedicated YAML actions that pass the request to the normal NPC casting code. Combat voice selection still needs a live test.
 
 - “Lydia, heal me.” Use the speaker as healer and the player as patient. Keep Milk Aid's usual wound, range, role, stamina and cooldown checks. Test a named wounded ally separately.
-- “Lydia, use Milk Blast on that archer.” Allow one ranged opener against an identifiable hostile before melee. A distant enemy may be outside SkyrimNet's nearby list.
+- “Lydia, use Milk Jet on that archer.” Allow one ranged opener against an identifiable hostile before melee. A distant enemy may be outside SkyrimNet's nearby list.
 - “Lydia, spray that bandit.” Use the short stream within reach. For “your enemy” use the Maid's current combat target. Ask for clarification if a named target is missing or ambiguous. Never redirect to another actor.
 
 Follow the “Use when…” pattern in SeverActions' `castspell.yaml`. Describe the speaker's intent to act now. Keep confirmed results in the later narration.
 
 - **Milk Aid** — “Use when the Milk Maid agrees to heal someone now with a burst of breast milk.”
-- **Milk Blast** — “Use when the Milk Maid agrees to fire one high-pressure burst of milk from her breasts at an enemy now.”
+- **Milk Jet** — “Use when the Milk Maid agrees to fire one high-pressure burst of milk from her breasts at an enemy now.”
 - **Milk Spray** — “Use when the Milk Maid agrees to spray a nearby enemy with a steady stream of breast milk now.”
 
 Check the actual target, hostility, clear shot, spell and costs just before casting. A request may fail. Report only what happened. Test duplicate names, allies crossing the shot, interruptions and repeated orders while automatic casting is active.
@@ -74,9 +74,9 @@ A trained NPC can help a living ally back to their feet. A successful rescue sta
 **Be literal about the magic. Let the character supply the joke.** Describe what the caster did, who was hit and the confirmed result. Keep the acting direction out of remembered history.
 
 - A cast alone tells witnesses what was fired. Only a confirmed hit names a recipient. Report healing after health rises, damage after health falls and a rescue after the patient gets up.
-- Distinguish a sustained Milk Spray stream, a single high-pressure Milk Blast shot and a short Milk Aid burst. Use the actual caster and recipient, including when the player is the recipient.
+- Distinguish a sustained Milk Spray stream, a single high-pressure Milk Jet shot and a short Milk Aid burst. Use the actual caster and recipient, including when the player is the recipient.
 - Example Spray fact — “Twin jets of milk from Lydia’s breasts blast the bandit.”
-- Keep **Milk Blast** as the spell name in game. In MME's SkyrimNet cast, hit and memory text, describe the milk directly. Replace weapon metaphors in speaker cues too. Use the same wording for player and NPC casts.
+- Keep **Milk Jet** as the spell name in game. In MME's SkyrimNet cast, hit and memory text, describe the milk directly. Replace weapon metaphors in speaker cues too. Use the same wording for player and NPC casts.
 - Cast only — “A high-pressure burst of milk shoots from Lydia’s breasts.”
 - Confirmed damage — “A high-pressure burst of milk from Lydia’s breasts blasts the bandit.”
 - Confirmed healing — “A high-pressure burst of milk from Alex’s breasts heals Lydia’s wounds.” Use the player's actual name in game.
@@ -116,7 +116,7 @@ Lydia, Erik and Bandit stand in for actor names. Use you or your with matching v
 - Bandit wanted a closer look. Naturally, Lydia obliged!
 - Lydia gives Bandit a warm, creamy reminder to keep those eyes up here!
 
-### Milk Blast healing
+### Milk Jet healing
 
 - You deliver first aid to Erik from across the battlefield. Remarkable aim!
 - Erik receives a long-distance delivery from your personal dairy!
@@ -124,7 +124,7 @@ Lydia, Erik and Bandit stand in for actor names. Use you or your with matching v
 - You prove that distance is no obstacle to excellent nursing!
 - Erik receives a concentrated dose of your finest medicine!
 
-### Milk Blast enemy hit
+### Milk Jet enemy hit
 
 - Bandit gets an eyeful. So much for keeping a safe distance!
 - Lydia gives Bandit a penetrating lesson in dairy warfare!
