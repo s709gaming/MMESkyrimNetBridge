@@ -43,12 +43,13 @@
 - **Overrides:** Use overrides only when necessary. Separate them by target or FOMOD option.
 - **Script Focus:** Keep each script focused on one part of the mod.
 - **Reusability:** Create new APIs when they would be useful.
+- **Native Code:** Evaluate native implementation options during design. Prefer native code wherever practical to improve performance.
 
 ## Diagnostics
 
 - **Context:** Help developers follow what the code does.
   - **Detection:** If an error is unclear, add footprints at key points to locate failures.
-- **Footprints:** Gate Papyrus traces and similar diagnostics behind the master Papyrus logging switch.
+- **Footprints:** Add diagnostic footprints in both Papyrus and native code. Use the same diagnostic design for both and gate them behind the current master Papyrus logging toggle.
   - **Tracking:** Record key events and the paths the code follows.
   - **Timing:** Focus on when something starts, acts, or changes state.
 - **Alarms:** Log genuine failures, broken prerequisites and impossible states even when master logging is off.
@@ -101,7 +102,7 @@
 - **Changes:** Make the agreed changes and follow the compatibility and diagnostics rules above.
 - **Useful Extras:**
   - **Corrections and Efficiency:** Look for and fix obvious bugs and clear inefficiencies in the code you touch.
-  - **Wording:** Make minor wording improvements where helpful.
+  - **Comments:** Review and fix unclear or outdated comments in the code you touch. Keep them short and state what the code does or why it’s needed in terms a beginner modder can understand.
 
 ## Verification
 
@@ -113,7 +114,8 @@
 - **Review:** Complete all three passes before finalizing. Fix issues as you find them.
 - **First:** Check that the change works as designed.
 - **Second:** Reread the request. Look for missed requirements, overlooked dependencies, and unintended effects.
-- **Third:** Remove leftovers, fix inconsistencies, and audit script timing for redundant checks and avoidable delays.
+- **Third:** Fix inconsistencies and audit script timing for redundant checks and avoidable delays.
+  - **Cleanup:** Check the workspace, tracked repo files, and release package for temporary, duplicate, or obsolete files related to the task. Remove confirmed extras and keep files needed to build, install, or maintain the mod.
 - **Recheck:** After any correction, repeat the affected checks and rebuild the package if needed.
 
 ## Finalize
@@ -133,6 +135,6 @@
 - **Coverage:** Use the existing `Default` profile. Run the smallest test that covers the changed behavior and likely regressions.
 - **Data:** Gather necessary runtime data through MCP.
 - **Cleanup:** Close the game if you opened it for testing.
-- **Logs:** Review relevant logs for errors and unexpected behavior.
+- **Logs:** After each in-game test run, review the Papyrus logs from that run for script errors and unexpected behavior. Include relevant findings in the test report.
 - **Report:** Report what you tested, the results, any relevant errors, and any remaining issues.
   - **Status:** Pass, Fail or Needs attention.
