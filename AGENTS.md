@@ -107,7 +107,8 @@
 ## Verification
 
 - **Checks:** Compile affected scripts and rebuild the package.
-- **Plugins:** Check for dirty edits.
+- **Plugins:** Audit affected plugins in SSEEdit for dirty or unintended edits.
+- **Save Audit:** Review test saves for unusually high script instance counts or unexpected growth.
 
 ## Triple Check
 
