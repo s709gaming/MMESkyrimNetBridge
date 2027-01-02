@@ -109,6 +109,7 @@
 - **Checks:** Compile affected scripts and rebuild the package.
 - **Plugins:** Audit affected plugins in SSEEdit for dirty or unintended edits.
 - **Save Audit:** Review test saves for unusually high script instance counts or unexpected growth.
+- **Stateful Testing:** Test relevant action sequences, interruptions, save/reload, and recovery for persistent-state defects.
 
 ## Triple Check
 
